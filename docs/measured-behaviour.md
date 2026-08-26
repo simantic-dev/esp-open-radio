@@ -590,3 +590,73 @@ positions (`+0x01c`/`+0x020`) and their "-0x10 shift" counterparts
   counter-check while actively scanning or advertising, where a link-layer
   timebase would be expected to actually run, to give the 0x10-shift
   question a fairer test.
+
+
+## Experiment: what does the vendor controller enable that public IDF calls do not?
+
+**Question.** `esp_bt_controller_enable()` makes `0x60031000` respond; the
+obvious public sequence (power domain + BT peripheral clocks + PHY) does not.
+What is the difference?
+
+**Method.** One firmware, three states, `fw/clockdiff/`:
+A baseline out of reset; B after `esp_wifi_bt_power_domain_on()` +
+`periph_module_enable()` on all four BT modules + `esp_phy_enable(PHY_MODEM_BT)`;
+C after `esp_bt_controller_init/enable`. Dump `SYSTEM`, `SYSCON`, `RTC_CNTL` and
+the BLE core window in each state and diff.
+
+This observes hardware *state*, not the blob's instruction stream: the same dump
+would result from any firmware that brought the core up.
+
+**Observation.** `VERSION` read `0x00000000` in A and B, `0x09001b00` in C.
+Four registers outside the BLE core changed between B and C:
+
+```
+SYSTEM  +0x020  SYSTEM_BT_LPCK_DIV_INT   0x00000000 -> 0x00000028   (divider = 40)
+SYSTEM  +0x024  SYSTEM_BT_LPCK_DIV_FRAC  0x01001001 -> 0x04001000   (SEL_RTC_SLOW -> SEL_XTAL)
+RTCCNTL +0x088  RTC_CNTL_DIG_PWC         0x00000800 -> 0x00000000   (BT_FORCE_PD, bit 11, cleared)
+RTCCNTL +0x08c  RTC_CNTL_DIG_ISO         0x00400080 -> 0x00000080   (BT_FORCE_ISO, bit 22, cleared)
+```
+
+A->B, for contrast, cleared only `WIFI_FORCE_PD` (bit 17) and `WIFI_FORCE_ISO`
+(bit 28).
+
+**Conclusion.**
+
+- `MEASURED`: **`esp_wifi_bt_power_domain_on()` does not power the BT domain.**
+  Despite its name it clears only the Wi-Fi force-PD and force-ISO bits. The BT
+  bits, `RTC_CNTL_BT_FORCE_PD` and `RTC_CNTL_BT_FORCE_ISO`, are separate and
+  must be cleared for the core to respond. This is the reason the earlier
+  probes read all-zero.
+- `MEASURED`: the BT low-power clock is **XTAL / 40**. With the C3's 40 MHz
+  crystal that is **1 MHz** -- matching the ~1 MHz free-running counter
+  previously observed at `0x60035000`, which is therefore this clock.
+- `INFERRED`: the clock must be selected before the core is usable. The RW-BLE
+  IP documents that ordering as mandatory (`rw-ble-registers.md`); these two
+  `SYSTEM` registers are the C3's form of it. Not independently ordered-tested.
+
+## Experiment: can we bring the core up ourselves?
+
+**Question.** With the four registers above, does our own code make the core
+respond, with no vendor Bluetooth stack linked?
+
+**Method.** `components/blecore/` (L0) and `fw/bringup/`. Assert the CPU is
+sourced from PLL (TRM 6.2.4.3), power and de-isolate the BT domain, enable the
+four BT peripheral modules, set the BT low-power clock to XTAL/40, then read
+`VERSION`. `esp_phy_enable()` is called afterwards and `VERSION` is read on both
+sides of it.
+
+**Observation.**
+
+```
+VERSION before bring-up:          0x00000000
+VERSION after clocks, before PHY: 0x09001b00
+VERSION after PHY:                0x09001b00
+```
+
+**Conclusion.**
+
+- `MEASURED`: **our own bring-up brings the RW-BLE core up.** `VERSION` decodes
+  as TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00. L0 passes.
+- `MEASURED`: **the PHY is not required for the core to respond.** The digital
+  core clocks up without the analog front end, so `esp_phy_enable()` is needed
+  only where we actually transmit. L0-L4 need no vendor blob.

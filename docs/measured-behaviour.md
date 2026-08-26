@@ -1247,3 +1247,54 @@ CS[0], at EM `0x0400`:
 exchange table entry format with its timestamp in a unit we have independently
 verified, and a complete advertising CS with every inherited field confirmed on
 our own silicon. Step C is no longer blocked on guessing addresses.
+
+---
+
+## on-air confirmation, and the sniffer calibrated against it
+
+**Why this matters before step C.** The sniffer is the only oracle that can say
+whether an advertisement really went out. Pointing it at a *known-good*
+transmission first -- the vendor stack advertising under our own HCI commands --
+calibrates the tool and its decoder, so that when our controller is silent we
+know that is a fact about our controller and not about the capture path.
+
+**Method.** `tools/sniff.py` speaks the nRF Sniffer firmware's SLIP-framed UART
+protocol directly (no Wireshark or tshark installed or needed), asks it to scan
+continuously, and decodes advertising PDUs.
+
+One raw frame from the board running `fw/vendorem`:
+
+```
+sniffer hdr : 0a 01 26 2d 00 00 0e ca 50 09
+body        : d6 be 89 8e 22 12 00 02 90 c8 93 63 14 02 01 06 08 09 4f 50 45 4e 42 4c 45 54 bd 7e
+              |    AA     |hdr|len|pad|      AdvA      | flags  |   name "OPENBLE"  |   CRC  |
+```
+
+- `MEASURED`: **the PDU header in the sniffer's representation is three bytes**,
+  not two -- type/flags, length, then one more. Established by locating a known
+  AdvA in the raw frame, not by trying offsets until output looked right. The
+  decoder had been reading one byte early, which rendered every address shifted.
+
+**The cross-validation, which is the real result.**
+
+```
+ch37  -46 dBm  AA=8e89bed6  ADV_NONCONN_IND 14:63:93:c8:90:02  flags=0x06 name='OPENBLE'
+ch38  -45 dBm  ...
+ch39  -43 dBm  ...
+836 of 5220 adv PDUs matched, across 124 distinct advertisers in the room
+```
+
+- `MEASURED`: **the BD address on air is byte-for-byte the value read out of the
+  CS structure at EM `0x0406`** -- `02 90 c8 93 63 14` in memory,
+  `14:63:93:c8:90:02` on air.
+- `MEASURED`: **the access address on air matches CS `+0x0c` and register
+  `+0x370`**, both `0x8E89BED6`.
+- `MEASURED`: the PDU type on air is `ADV_NONCONN_IND`, matching the `0x03` we
+  passed to LE Set Advertising Parameters, and the payload matches the adv data
+  we set, on all three of channels 37/38/39.
+
+**Consequence.** The path from an Exchange Memory structure to a radiated packet
+is now traced end to end and independently observed. The CS fields we decoded
+are not an interpretation -- they are the bytes that came out of the antenna.
+Step C can be built against confirmed structure, and step E has a working,
+calibrated oracle waiting for it.

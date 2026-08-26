@@ -1071,3 +1071,68 @@ measurement -- it reads silicon state, runs no decompiler, and is exactly the
 method that produced the L0 bring-up sequence in "what does the vendor
 controller enable that public IDF calls do not". The delta names the registers
 that matter instead of us sweeping for them.
+
+---
+
+## what the vendor controller's register state shows
+
+**Method.** `fw/vendordelta` -- a **measurement instrument that deliberately
+links the vendor blob**, which every other firmware here is forbidden to do.
+It photographs `0x000..0x3FF`, runs `esp_bt_controller_init()` +
+`enable(ESP_BT_MODE_BLE)`, photographs again, and diffs. It runs no decompiler
+and reads no vendor code -- it reads silicon state, the same method that
+produced the L0 bring-up sequence. 85 registers differ.
+
+**Caveat on the diff.** The cold photograph is taken *unclocked*, so the diff
+conflates "the vendor wrote this" with "this is the power-on default once
+clocked". Cross-checked against our own post-bring-up survey values,
+`+0x0e0`, `+0x0f8`, `+0x178` and `+0x17c` are genuine vendor writes, while
+`+0x184/+0x1a4/+0x1c4 = 0x000a0000` are merely reset defaults.
+
+**Findings.**
+
+- `MEASURED`: **the vendor holds `RWBLECNTL = 0x0010070f`** -- bits 0,1,2,3,8,
+  9,10,20 together. `fw/emhunt` swept bit 8 alone and bit 8 paired with one
+  other bit at a time; a combination of eight was never in its search space.
+- `MEASURED`: **`+0x380` resets to `0x3fc88000`** -- a bare DRAM address, and a
+  **power-on default, not a vendor write**. Confirmed by reading it on a fresh
+  boot under our own L0 bring-up before writing anything. It sits *below* the
+  IDF heap start (`0x3FC8D900`), in static/BSS territory. `+0x384` resets to 7.
+- `MEASURED`: **`+0x0e0` is a timing register in 0.5 us units.** Reset
+  `0x01fe0096`; the vendor sets `0x0190012c`, whose low field is `0x12c` = 300,
+  and 300 x 0.5 us is exactly **150 us = T_IFS**. This independently corroborates
+  the 0.5 us unit measured on `FINETIMECNT`.
+- `MEASURED`: **the mapping table is content-addressed, not indexed.** The
+  vendor's entry 2 carries EM offset `0x0c00` -- page 3, not page 2 -- so the
+  entry's own offset field names the page rather than the entry's position doing
+  it. EM offsets are all 1 KB multiples but RAM targets are arbitrary and *not*
+  page aligned (`0x3fca0504`). 41 of 56 entries mapped.
+- `CORRECTION`: **the table is 56 entries, not the 57 recorded in step B.**
+  Indices 0x00..0x2F at `0x204..0x2c0` and 0x30..0x37 at `0x2e0..0x2fc`. Step B
+  counted `+0x2c4` as an entry because it is writable, but the vendor uses it as
+  something else (`0x07fe007f`, which decodes to a non-page-aligned offset). The
+  inherited map's count was right and ours was wrong.
+
+## does the vendor's control word turn on EM? (no)
+
+`fw/emlive` set `RWBLECNTL = 0x0010070f` with our map programmed, with the table
+blanked as a falsifier, and with `+0x380` repointed at our buffer.
+
+```
+RWBLE_EN alone (control)       raw 00000001 / 00000001  writes 0 / 0
+0x0010070f (vendor word)       raw 00000001 / 00000001  writes 0 / 0
+0x0010070f, table BLANKED      raw 00000001 / 00000001  writes 0 / 0
+0x0010070f + 0x380=buffer      raw 00000001 / 00000001  writes 0 / 0
+```
+
+- `MEASURED`: **the control word alone is still not sufficient.** Not one byte
+  was written into a 56 KB mapped buffer under any of the four configurations.
+
+**Consequence.** This strengthens step B's conclusion rather than replacing it:
+there is no single enable. The vendor also configures roughly 80 other
+registers, and -- more to the point -- a pre-fetcher with no scheduled event has
+nothing to fetch. The next experiment is to **replay the vendor's captured
+register state wholesale**, repointing only the mapping table at our own buffer,
+and see whether EM traffic appears. That converts an open-ended hunt into a
+single reproduction, and whatever we then remove one register at a time is the
+minimal configuration.

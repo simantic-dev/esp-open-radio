@@ -469,3 +469,124 @@ resolved this session: what `0x60034000` actually is.
   is still unvalidated on hardware. Left for next session: include a
   deliberately-faulting address (e.g. `0x80000000`) in a `regprobe` list and
   confirm it reports `FAULT` and resumes rather than looping.
+
+## Experiment: does 0x60031004 read a plausible RW-BLE VERSION word once the controller is clocked?
+
+Every prior sweep of `0x60031000`-`0x6003107c` above was taken with the
+vendor BLE controller never brought up, and read all zero throughout. This
+closes that gap using the controller's own **public** API — a black-box
+call, not a clean-room violation (`CONTRIBUTING.md`).
+
+**Experiment.** Built `fw/version-probe` (standalone, does not touch `main/`
+— the top-level app stays link-clean per `README.md`), controller-only BT
+config (`CONFIG_BT_CONTROLLER_ONLY=y`, no Bluedroid/NimBLE host). Sequence:
+read `0x60031000`-`0x6003103c` (before any BT call); call
+`esp_bt_controller_init()` then `esp_bt_controller_enable(ESP_BT_MODE_BLE)`;
+read the same window again; decode `0x60031004` as
+`TYP[31:24]/REL[23:16]/UPG[15:8]/BUILD[7:0]` per the public map
+(`docs/rw-ble-public-map.md`). Then, for Q2: dump the full
+`0x60031000`-`0x600310fc` window post-init, and back-to-back timestamped
+reads (8 samples, 50 ms apart, `esp_timer_get_time()`) at four candidate
+"free-running counter" offsets: the public `BASETIMECNT`/`FINETIMECNT`
+positions (`+0x01c`/`+0x020`) and their "-0x10 shift" counterparts
+(`+0x00c`/`+0x010`).
+
+**Observation.**
+
+- **Pre-init**: the whole `0x60031000`-`0x6003103c` window read
+  `0x00000000`, every word — consistent with every earlier sweep in this
+  document.
+- `esp_bt_controller_init()` and `esp_bt_controller_enable(ESP_BT_MODE_BLE)`
+  both returned `0` (`ESP_OK`); the controller logged
+  `BT_INIT: BT controller compile version [b7de11e]` and
+  `Bluetooth MAC: 14:63:93:c8:90:02` (device's own base MAC
+  `14:63:93:c8:90:00` plus the vendor's usual BT offset).
+- **Post-init**, `0x60031004` read `0x09001b00` on every pass (5+ passes,
+  across two separate flash/reset cycles), stable, no fault. Decoded:
+  `TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00`.
+- The rest of the `0x00`-`0x3c` window also went non-zero and stayed stable
+  across passes: `0x000`(`RWBLECNTL`)`=0x0010070f`, `0x008`=`0x0f22d0b0`,
+  `0x00c`=`0x00640166`, `0x014`=`0x00000001`, `0x01c`=`0x00000006`,
+  `0x020`=`0x00000021` (varied between `0x0000003b`/`0x000000bf`/`0x00000021`
+  across different flash/reset cycles — see counter-check below), `0x024`=
+  `0x00001000`. `0x010`, `0x018`, `0x028`-`0x03c` stayed zero.
+- Full-window dump (`0x60031000`-`0x600310fc`), post-init, one pass:
+  non-zero words at `0x000`, `0x004`, `0x008`, `0x00c`, `0x014`, `0x01c`,
+  `0x020`, `0x024` (as above); `0x048`=`0x0003fff7`; `0x070`=`0x00000002`,
+  `0x074`=`0x00001020`, `0x078`=`0x0cc10100`, `0x07c`=`0xe400e400`; `0x080`,
+  `0x084`, `0x088`=`0x00640064` each, `0x08c`=`0x00000064`; `0x090`=
+  `0x00200408`, `0x094`=`0x00020407`, `0x098`=`0x0f020407`, `0x09c`=
+  `0x0a020008`; `0x0e0`=`0x0190012c`; `0x0f8`=`0x00001221`. Everything from
+  `0x0a0`-`0x0dc` (except the `0x0e0` word) and `0x0e4`-`0x0f4`,
+  `0x0fc` read zero. **`0x100`-`0x10c` (`COEXIFCNTL0/1`, `BLEMPRIO0/1`) was
+  not swept this session** — the sweep stopped at `0x0fc`.
+- Counter-check, idle post-init (no scan/advertise/connection active): all
+  four candidate offsets (`0x01c`, `0x020`, `0x00c`, `0x010`) read a
+  **constant** value across all 8 timestamped samples each (50 ms apart,
+  400 ms total per offset) — none free-ran in this state. Values:
+  `0x01c=0x00000006` (constant), `0x020=0x00000021` (constant this run;
+  `0x0000003b`/`0x000000bf` in two earlier standalone reads of the same
+  offset, taken in separate boots — different constant each boot, but
+  static *within* a boot), `0x00c=0x00640166` (constant, same value as the
+  full-window dump's `0x00c`), `0x010=0x00000000` (constant).
+
+**Conclusion.**
+
+- `MEASURED`, high confidence, **Q1 answered decisively**: `0x60031004`
+  reads `0x00000000` before the vendor BLE controller is brought up, and
+  `0x09001b00` after `esp_bt_controller_init()` +
+  `esp_bt_controller_enable(ESP_BT_MODE_BLE)`, repeatably, across separate
+  flash/reset cycles. This is a **plausible VERSION decode**
+  (`TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00`), and the whole surrounding
+  window (`RWBLECNTL` at `0x000` etc.) goes from all-zero to populated in
+  lockstep with the same call — this address range is the RW-BLE core, base
+  `0x60031000` is confirmed by our own measurement, and it is unmapped/
+  clock-gated-to-zero, not "dead", exactly as `INFERRED` in the earlier
+  zero-readback experiments above.
+- `MEASURED`: this exact word, `0x09001b00`, is the same value the task's
+  brief cited as "the inherited C3 value" from the prior (decompiler-based)
+  effort — an independent, black-box-API measurement now reproduces it. That
+  is a real cross-check (Tier 2 of `inherited-observations.md`'s policy: a
+  direct hardware measurement, now re-derived ourselves), not an import of
+  the prior claim as fact.
+- `INFERRED`, on the 0x10-shift hypothesis (`docs/rw-ble-public-map.md`):
+  the one word in the `0xe0`-`0xf8` region that was non-zero and looked
+  plausibly deliberate (not just leftover noise) is `0x0f8=0x00001221`,
+  which sits at the **public, unshifted** `FINETIMTGT` offset (`0x0f8`) —
+  the "-0x10-shifted" candidate position for that register (`0x0ec`/`0x0e8`
+  per the public-map doc's own uncertainty) read zero instead. This is one
+  data point, from an idle controller with nothing programmed to fire, and
+  it argues mildly **against** the shift for at least this register, but it
+  is far short of resolving the hypothesis — `GROSSTIMTGT`'s two candidate
+  positions (`0x0f4` public, `0x0e4` shifted) both read zero, uninformative
+  either way, and the AES/whitelist region (`0x0b0`-`0x0dc`, both public and
+  shifted candidate positions) read zero throughout, also uninformative
+  since nothing here is exercised by an idle, unencrypted controller. **Not
+  resolved this session.**
+- `MEASURED`: neither `BASETIMECNT`/`FINETIMECNT` at their public offsets
+  nor at the "-0x10-shifted" offsets were free-running while the controller
+  was enabled but otherwise idle (no scan, no advertising, no connection) —
+  all four read a constant value across 400 ms of repeated sampling.
+  `INFERRED`: this is consistent with these being link-layer/radio-event
+  timebases that only run while a scan/advertising/connection event is
+  actually scheduled, rather than always-on free-running counters (unlike
+  the unrelated `0x60035000` block found earlier in this document, which
+  *does* free-run with no BT bring-up at all) — not the same kind of
+  register as that one. This session did not attempt to start
+  scanning/advertising to re-test under an active radio state; left open.
+- `MEASURED`: `0x024` (public `BDADDRL`) read `0x00001000`, constant, and
+  does **not** contain any recognisable encoding of the controller's own
+  reported Bluetooth MAC (`14:63:93:c8:90:02`, logged by `BLE_INIT` at
+  bring-up) in either byte order, at `0x024` or `0x028` (which read `0`).
+  This corroborates the public map document's own flagged disagreement at
+  `0x024` — whatever public `BDADDRL` maps to on this core revision, it is
+  not visibly this register, or the device address is not sourced from
+  NVS/config in this controller-only build (no `nvs_flash_init()` was
+  called, and the phy_init log reported no calibration data in NVS) and so
+  may not be programmed into this register at all in this configuration.
+  Not resolved.
+- Gap left for next session: sweep `0x60031100`-`0x6003110c`
+  (`COEXIFCNTL0/1`, `BLEMPRIO0/1`) — not covered this run. Re-run the
+  counter-check while actively scanning or advertising, where a link-layer
+  timebase would be expected to actually run, to give the 0x10-shift
+  question a fairer test.

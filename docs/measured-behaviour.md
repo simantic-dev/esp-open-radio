@@ -1003,3 +1003,71 @@ with "nothing is configured yet" and does not distinguish between them.
 organised and dense, but nothing in it looks like a displaced copy of the
 documented low registers, so the hypothesis is neither confirmed nor killed
 here. It remains a live risk for any address used above `~0x0B0`.
+
+---
+
+## what makes the core read Exchange Memory? (nothing we have found)
+
+**First, a correction to the step B write-up.** B4 concluded that `RWBLE_EN`
+produces no EM traffic, and that conclusion still stands -- but its evidence was
+weaker than it was recorded as. B4 varied only EM **page 0** and left pages
+1..56 at a constant poison. If the core reads any offset at or above `0x400` it
+saw identical bytes in every trial, so a *live* map would have produced exactly
+the null result that was written up. B4 could only ever have detected a fetch
+from page 0.
+
+**Method.** `fw/emhunt` removes the guess: fill the **whole** buffer uniformly
+and vary that, so whatever offset the core reads it reads the value under test,
+and any byte differing from the fill is an unambiguous core write. Three stages
+-- whole-buffer variation under `RWBLE_EN`; `RWBLE_EN` paired with each of the
+other 25 implemented `RWBLECNTL` bits; and every implemented register in
+`0x080..0x1FC` loaded with a plausible EM offset. `INTRAWSTAT` bits 0 and 11 are
+excluded from comparisons, being known timer ticks that fire on dwell alone.
+
+```
+1: RWBLE_EN alone            raw 00000001 / 00000001  writes 0 / 0
+2: RWBLE_EN | bit 30         raw 00600801 / 00000801  writes 0 / 0   <-- SIGNAL
+3: 0x080..0x1fc              no register turns on EM reads
+```
+
+**The one hit did not survive.** `fw/bit30` re-ran that exact configuration
+eight times alternating the fills, five more times across five fill patterns,
+with and without `RWBLE_EN`, and with the mapping table blanked as a control.
+The watched bits `0x00600000` **never appeared again in 21 trials**, and zero
+words were written across the whole 57 KB buffer.
+
+```
+A: 4 of 8 trials matched (the 4 that expected "clear" -- the bits never set)
+B: fills 00/11/55/a5/ff all -> raw 00000801, watched 00000000
+C: unmapped control -- identical, so the control could not even discriminate
+D: bit 30 alone 00000000/00000000; RWBLE_EN|bit 30 00000801/00000801
+E: 0 / 0 words written
+```
+
+**Conclusion.**
+
+- `MEASURED`: **the `RWBLE_EN | bit 30` signal was noise.** It reproduces at
+  0 of 21. Bits 21/22 were already known from step B to mirror `INTCNTL` rather
+  than report events, which is why this was treated as suspect and tested to
+  destruction rather than written up.
+- `MEASURED`: **nothing in `RWBLECNTL`, and no register in `0x080..0x1FC`,
+  makes the core read Exchange Memory.** Not a single byte was written into a
+  57 KB mapped buffer under any configuration tried.
+
+**Consequence.** Whatever arms the fetch is outside the address space we have
+mapped. Three places it can still be, in increasing cost to check:
+
+1. `0x024..0x07C` -- swept **read-only** in an early session and never
+   write-probed. The cheapest remaining gap.
+2. `0x300` and above -- never looked at at all.
+3. Outside the BLE core entirely. Reading EM means the core masters the system
+   bus, and the arbitration or bus-access enable for that may well be a SYSTEM
+   or APB register rather than a core register.
+
+There is also a fourth option that needs no guessing, and it is the strongest:
+**observe the vendor controller's register state.** Bringing up the closed stack
+and snapshotting the register block before and after is a pure hardware
+measurement -- it reads silicon state, runs no decompiler, and is exactly the
+method that produced the L0 bring-up sequence in "what does the vendor
+controller enable that public IDF calls do not". The delta names the registers
+that matter instead of us sweeping for them.

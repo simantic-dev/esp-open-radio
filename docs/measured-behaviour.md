@@ -781,3 +781,96 @@ actually reads is in half-slots, the units of a programmed start time are now an
 open question, and getting them wrong by a factor of two means every event is
 either past-due or a half-slot late. This is the first thing to pin down when we
 program an event.
+
+---
+
+## does the hardware read the Exchange Memory map?
+
+**Question.** Step 1 (`fw/emmap`) established what the mapping table *is*: 57
+words, empty out of reset, every bit writable. That settled ownership but not
+consumption -- a 57-word scratchpad nothing reads would have behaved
+identically. So: is the table resolved through by hardware, and what does it
+take to make that happen?
+
+**Method.** `fw/emprogram`, four stages on our own board. Program every entry
+from a real DRAM allocation and decode the read-back (B1); poison the backing
+RAM and confirm an idle core leaves it alone (B2); enable the Exchange Table
+pre-fetch and watch for core-initiated writes (B3); then vary what sits behind
+the map and see whether the core's reaction follows it (B4).
+
+```
+B1 PASS: 57 of 57 entries round-tripped
+  [ 0] @+0x204 reg=00024200  em=0x0000  ram=0x3fc90800  OK
+  [ 1] @+0x208 reg=04024300  em=0x0400  ram=0x3fc90c00  OK
+  [56] @+0x2fc reg=e0027a00  em=0xe000  ram=0x3fc9e800  OK
+B2 PASS: 0 of 57 pages disturbed after 500 ms idle, INTRAWSTAT=00000000
+B3: INTCNTL=0060003f out of reset; masking to 0
+    RWBLECNTL=00000100 -> INTRAWSTAT 00000000 -> 00000001, no RAM written
+B4  page0 = 0x00, mapped     INTRAWSTAT 00000000 -> 00000001  page0 changed: 0
+    page0 = 0xff, mapped     INTRAWSTAT 00000000 -> 00000001  page0 changed: 0
+    page0 = 0xa5, mapped     INTRAWSTAT 00000000 -> 00000001  page0 changed: 0
+    page0 = 0x00, UNMAPPED   INTRAWSTAT 00000000 -> 00000001  page0 changed: 0
+```
+
+**Conclusion.**
+
+- `MEASURED`: **the inherited encoding is correct on our board.** All 57 entries
+  round-trip through `EM offset = (reg >> 18) << 2` and
+  `RAM = ((reg & 0x3ffff) << 2) | 0x3fc00000`, and entry 1 resolves to EM offset
+  `0x0400` exactly as inherited. The encoding spans all of C3 DRAM by
+  construction: `0x3fc80000` encodes to field `0x20000`, `0x3fce0000` to
+  `0x38000`, both inside 18 bits.
+- `MEASURED`: **an idle core is genuinely idle.** This is the control every
+  other experiment here leans on, and it had never actually been checked.
+- `MEASURED`: **`RWBLE_EN` alone produces no EM traffic.** The core reacts to
+  being enabled, but the reaction is byte-identical with page 0 holding `0x00`,
+  `0xff` or `0xa5`, and byte-identical again with the table blanked back to
+  unmapped. Nothing is resolving through the map yet.
+- `MEASURED`: **`INTCNTL` is not zero out of reset -- it reads `0x0060003f`**,
+  with sources enabled before any firmware asks. Nothing crashed only because
+  the aggregated RWBLE line is not routed to a CPU handler. Mask it explicitly.
+  Masking it also cleared `INTRAWSTAT` bits 21/22, which mirror `INTCNTL`
+  rather than reporting events -- the first run's `0x00600001` was partly that
+  artifact, and the real signal is bit 0 alone.
+
+**Consequence for the plan.** The map cannot be validated on its own. Making the
+core read EM needs a scheduled event behind it, which merges what was planned as
+step B with step D: the first programmed event is also the experiment that
+proves the map is live.
+
+---
+
+## what is in RWBLECNTL?
+
+**Question.** Exactly one of its 32 bits was known (`RWBLE_EN`, bit 8), and step
+B ended needing to know what else is available.
+
+**Method.** `fw/cntlmap`. Set one bit, read back, restore, with `VERSION` checked
+after every probe and the core brought back up if it went quiet. Three outcomes
+are distinguishable: sticky (a mode we can hold), self-clearing (a command
+strobe), unimplemented.
+
+```
+RWBLECNTL out of reset: 00000000
+sticky (modes/enables)   : f81ff7ff
+self-clearing (strobes)  : 00000000
+reset the core           : 00000000
+raised an interrupt      : 08000000
+  bit 27: RWBLECNTL=08000000 -> INTRAWSTAT 00000000 -> 00001000
+```
+
+**Conclusion.**
+
+- `MEASURED`: **26 bits are implemented, mask `0xf81ff7ff`.** Bits 11 and 21-26
+  (`0x07e00800`) do not exist on this core.
+- `MEASURED`: **there are no soft-reset bits.** Nothing in the register reset the
+  core, including bits 29-31 where the RW-BLE convention would place them.
+  `VERSION` held `0x09001b00` across all 32 probes.
+- `MEASURED`: **every implemented bit is sticky.** No command strobes.
+- `MEASURED`: **bit 27 is the software interrupt trigger.** Setting it raises
+  `INTRAWSTAT` bit `0x1000`, which the inherited interrupt table lists as the
+  software interrupt -- an independent confirmation of that table entry, and a
+  way to exercise interrupt delivery with no radio involved.
+- Corroborating the section above: bit 8 raised nothing here, where the dwell is
+  a few microseconds, but raised `INTRAWSTAT` bit 0 in step B where it was held
+  100-200 ms. **Bit 0 is time-dependent -- a timer tick, not a fetch result.**

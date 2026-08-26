@@ -195,6 +195,7 @@ do with a fact:
 |---|---|---|
 | **Public datasheets** of other RivieraWaves licensees | register offsets, bitfields — the IP core is licensed to several vendors and they document it | `rw-ble-public-map.md`, `rw-ble-registers.md` |
 | **Public ESP-IDF headers** | peripheral IDs, interrupt source numbers, power/clock APIs | — |
+| **The ESP32-C3 TRM** | address map, clocks, power domains, interrupt matrix — everything *around* the BLE core, which it does not document | `reference/esp32c3/README.md` |
 | **Our own measurements** | anything we confirmed on our board. **Outranks everything else.** | `measured-behaviour.md` |
 | **Prior measurement on this silicon** | memory architecture, structure layouts, confirmed on hardware | `inherited-hardware-map.md` |
 

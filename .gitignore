@@ -9,3 +9,5 @@ dependencies.lock
 .cache/
 docs/reference/rw-ble/*.pdf
 docs/reference/rw-ble/*.txt
+docs/reference/esp32c3/*.pdf
+docs/reference/esp32c3/*.txt

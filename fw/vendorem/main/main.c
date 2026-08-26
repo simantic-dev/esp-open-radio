@@ -31,6 +31,8 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_bt.h"
+#include "esp_cpu.h"
+#include "esp_private/esp_clk.h"
 
 static const char *TAG = "vem";
 
@@ -170,6 +172,167 @@ static void diff_regs(void)
     ESP_LOGI(TAG, "%u registers differ between idle and advertising", n);
 }
 
+/* IS +0x100 A DOORBELL THE FIRMWARE RINGS, OR A STATUS THE HARDWARE REPORTS?
+ *
+ * Every L4 experiment assumed the first: hand the scheduler an event by writing
+ * `slot | 0x80000000`. That comes from the inherited map, not from measurement.
+ * What we have actually measured is weaker -- bit 31 latches when RWBLE_EN is on
+ * and self-clears -- and is equally consistent with a write-only bit that does
+ * nothing. Against that, the one running scheduler we have ever seen read
+ * +0x100 = 0x0000000a, which is a slot INDEX, i.e. a status.
+ *
+ * So watch a working scheduler and see which it is. Two arms:
+ *
+ *   A  Poll with interrupts ENABLED, across several advertising intervals, and
+ *      record every change in (+0x100, +0x104). If the vendor's firmware ever
+ *      rings a doorbell, bit 31 has a chance of being caught here.
+ *
+ *   B  THE DECISIVE ONE. Poll with interrupts DISABLED. The vendor's controller
+ *      runs from interrupts, so with them off it cannot program anything. If the
+ *      slot index still advances and +0x104 still loads new start times, then
+ *      the hardware is walking the exchange table BY ITSELF and there is no
+ *      doorbell to ring -- which would mean every L4 experiment has been
+ *      pressing a button that is not a button.
+ *
+ * HONEST LIMIT OF ARM A: a self-clearing strobe can be shorter than one sample,
+ * so not catching bit 31 is not proof it never happened. That is exactly why
+ * +0x104 is sampled alongside -- it PERSISTS, so a load cannot be missed even if
+ * the strobe is. Arm B is the one that carries the conclusion.
+ */
+#define O_EVTPROG_R  0x100u
+#define O_EVTLOAD_R  0x104u
+#define SAMPLES      192u
+
+static struct { uint32_t cyc, prog, load; } trace[SAMPLES];
+
+static unsigned poll_watch(unsigned ms, bool irq_off)
+{
+    uint32_t hz = esp_clk_cpu_freq();
+    uint32_t budget = (uint32_t)((uint64_t)hz * ms / 1000u);
+    uint32_t t0 = esp_cpu_get_cycle_count();
+    uint32_t lp = 0xffffffffu, ll = 0xffffffffu;
+    unsigned n = 0;
+
+    if (irq_off) { portDISABLE_INTERRUPTS(); }
+    while ((esp_cpu_get_cycle_count() - t0) < budget) {
+        uint32_t p = rd(O_EVTPROG_R);
+        uint32_t l = rd(O_EVTLOAD_R);
+        if ((p != lp || l != ll) && n < SAMPLES) {
+            trace[n].cyc  = esp_cpu_get_cycle_count() - t0;
+            trace[n].prog = p;
+            trace[n].load = l;
+            n++;
+            lp = p; ll = l;
+        }
+    }
+    if (irq_off) { portENABLE_INTERRUPTS(); }
+    return n;
+}
+
+static void report(const char *what, unsigned n, unsigned ms)
+{
+    ESP_LOGI(TAG, "--- %s: %u changes in %u ms ---", what, n, ms);
+
+    bool saw_go = false;
+    for (unsigned i = 0; i < n; i++) {
+        if (trace[i].prog & 0x80000000u) { saw_go = true; }
+        if (i < 24u) {
+            printf("    +%8" PRIu32 " cyc  +0x100=%08" PRIx32 "  +0x104=%08" PRIx32 "\n",
+                   trace[i].cyc, trace[i].prog, trace[i].load);
+        }
+    }
+    if (n > 24u) { printf("    ... %u more\n", n - 24u); }
+    ESP_LOGI(TAG, "  bit 31 (the 'go' strobe) seen: %s", saw_go ? "YES" : "no");
+}
+
+/* ARM C: catch the strobe, if there is one.
+ *
+ * Arm A samples at roughly 0.3 us -- two volatile reads, a compare and a cycle
+ * counter per iteration -- so a strobe one or two cycles wide would be missed
+ * about 99 times out of 100. Not seeing bit 31 there is therefore no evidence at
+ * all, and saying otherwise would be the kind of negative that is really just a
+ * blunt instrument.
+ *
+ * So: wait for a slot advance, which arm A showed is followed ~0.9 ms later by
+ * the firmware writing the next start time, then capture +0x100 as fast as the
+ * CPU can read it -- nothing in the loop but the read and the store -- across
+ * that whole window. One byte per sample: bit 7 is the go bit, low nibble the
+ * slot. If firmware ever writes bit 31, it is inside this window.
+ *
+ * INTERRUPTS STAY ON HERE, and that is deliberate: arm B proved the programming
+ * is firmware-driven, so masking interrupts would stop the very write we are
+ * trying to see. Which exposes this arm's real limit -- if the write happens
+ * inside an ISR, that ISR PREEMPTS this loop, and a polling CPU cannot sample
+ * itself while it is not running. So a negative here is NOT evidence that no
+ * strobe exists; only a positive means anything. Recorded rather than glossed,
+ * because a blunt instrument reporting "no" is how the +0x100 bit-31 mistake
+ * was made the first time.
+ */
+#define BURST 24000u
+static uint8_t burst[BURST];
+
+static void catch_strobe(void)
+{
+    ESP_LOGI(TAG, "--- C: burst-capture the window where firmware programs ---");
+
+    uint32_t seed = rd(O_EVTPROG_R) & 0x0fu;
+    uint32_t t0 = esp_cpu_get_cycle_count();
+    uint32_t hz = esp_clk_cpu_freq();
+
+    /* Wait for the slot to advance, but do not wait forever. */
+    while ((rd(O_EVTPROG_R) & 0x0fu) == seed) {
+        if ((esp_cpu_get_cycle_count() - t0) > hz / 2u) {
+            ESP_LOGW(TAG, "  no slot advance within 500 ms; skipping");
+            return;
+        }
+    }
+
+    for (unsigned i = 0; i < BURST; i++) {
+        uint32_t v = rd(O_EVTPROG_R);
+        burst[i] = (uint8_t)(((v >> 31) << 7) | (v & 0x0fu));
+    }
+
+    unsigned go = 0, transitions = 0;
+    uint8_t last = burst[0];
+    for (unsigned i = 0; i < BURST; i++) {
+        if (burst[i] & 0x80u) { go++; }
+        if (burst[i] != last) { transitions++; last = burst[i]; }
+    }
+    uint32_t span = esp_cpu_get_cycle_count() - t0;
+    ESP_LOGI(TAG, "  %u samples, %u transitions, %u with bit 31 set", BURST, transitions, go);
+    ESP_LOGI(TAG, "  window ~%" PRIu32 " us at %" PRIu32 " MHz",
+             span / (hz / 1000000u), hz / 1000000u);
+    if (go) {
+        ESP_LOGW(TAG, "  THE STROBE IS REAL: firmware writes bit 31 of +0x100.");
+    } else {
+        ESP_LOGW(TAG, "  no bit 31 at full CPU sample rate -- but see the note "
+                      "above: if the write is in an ISR it preempts this loop, "
+                      "so this negative proves nothing.");
+    }
+}
+
+static void doorbell_or_status(void)
+{
+    ESP_LOGI(TAG, "=== is +0x100 rung by firmware, or reported by hardware? ===");
+
+    unsigned n = poll_watch(400, false);
+    report("A: interrupts ENABLED, 400 ms", n, 400);
+    catch_strobe();
+
+    n = poll_watch(250, true);
+    report("B: interrupts DISABLED, 250 ms -- firmware CANNOT program anything", n, 250);
+
+    if (n > 1) {
+        ESP_LOGW(TAG, "  the scheduler moved with the firmware unable to run. "
+                      "The hardware walks the exchange table BY ITSELF, and "
+                      "+0x100 is a status. There is no doorbell to ring.");
+    } else {
+        ESP_LOGW(TAG, "  nothing moved while interrupts were off, so the "
+                      "schedule is firmware-driven after all and the handover "
+                      "is real -- keep hunting for how it is written.");
+    }
+}
+
 void app_main(void)
 {
     vTaskDelay(pdMS_TO_TICKS(2000));
@@ -202,6 +365,8 @@ void app_main(void)
     dump_block("the vendor's whole register block WHILE ADVERTISING", adv_regs);
     diff_regs();
     dump_em();
+
+    doorbell_or_status();
 
     ESP_LOGI(TAG, "=== done (still advertising; sniff it now if you like) ===");
     while (1) { vTaskDelay(pdMS_TO_TICKS(1000)); }

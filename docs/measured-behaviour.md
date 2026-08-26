@@ -1585,3 +1585,78 @@ past-due, unmapped  armed 00000c22  +0x104=00000000  +0x0ec=00000000  |  0 writt
   registers never load, nothing is written, and the doorbell behaves the same.
   The hypothesis that the scheduler refuses to run any event without the RF clock
   is **falsified**. Whatever the scheduler is missing, it is not the radio.
+
+---
+
+## the schedule is firmware-driven; the hardware does not walk the table
+
+**Why this was asked.** Every L4 experiment assumed you start an event by writing
+`slot | 0x80000000` to `+0x100`. That comes from the inherited map, not from
+measurement, and what we had actually measured was weaker: bit 31 latches when
+`RWBLE_EN` is on and self-clears, which is equally consistent with a write-only
+bit that does nothing. Against it, the one running scheduler we have ever
+photographed read `+0x100 = 0x0000000a` -- a slot **index**, i.e. a status. If
+the hardware walks the exchange table by itself, there is no doorbell at all and
+every L4 experiment has been pressing a button that is not a button.
+
+**Method.** `fw/vendorem`, watching its own working scheduler while advertising.
+
+**Arm A -- interrupts enabled, 400 ms.** Nine changes, and the pattern is clean:
+
+```
++     353 cyc  +0x100=00000006  +0x104=000027d3
++ 2680935 cyc  +0x100=00000007  +0x104=000027d3
++ 2822655 cyc  +0x100=00000007  +0x104=00002927
++18880895 cyc  +0x100=00000008  +0x104=00002927
++19022653 cyc  +0x100=00000008  +0x104=00002a6b
+   ... and so on, 0x09 then 0x0a
+```
+
+- `MEASURED`: **the slot advances once per advertising interval.** Successive
+  advances are 16 199 960 / 16 100 004 / 16 600 024 cycles apart, which at
+  160 MHz is 101.2 / 100.6 / 103.8 ms -- the 100 ms interval plus `advDelay`.
+- `MEASURED`: **the slot advances FIRST, and the next start time is written
+  ~0.886 ms later.** The gap is 141 720 / 141 758 / 141 758 cycles, the same
+  every time. Two separate actions, in a fixed order.
+- `MEASURED`: `+0x104` deltas are 340, 324, 322, 332 half-slots -- all inside the
+  320..352 band that 100 ms plus `advDelay` predicts, independently corroborating
+  the half-slot unit a fourth time.
+
+**Arm B -- interrupts disabled, 250 ms. This is the one that decides it.** The
+vendor's controller runs from interrupts, so with them masked it cannot program
+anything. 250 ms spans two advertising events.
+
+- `MEASURED`: **nothing moved at all.** The slot did not advance and `+0x104` did
+  not change. **The hardware does not walk the exchange table by itself.** The
+  schedule is firmware-driven, and the ~0.886 ms gap in arm A is exactly what an
+  event-end interrupt handler doing work looks like.
+
+**Arm C -- burst capture, and what it cannot tell us.** Arm A samples at roughly
+0.3 us per iteration, so a one- or two-cycle strobe would be missed about 99
+times in 100; not seeing bit 31 there is no evidence. Arm C waits for a slot
+advance and then reads `+0x100` as fast as the CPU can, 24 000 samples across the
+~1.5 ms window in which arm A showed the programming happens.
+
+```
+24000 samples, 0 transitions, 0 with bit 31 set
+```
+
+- `MEASURED`: `+0x100` does not change at all during the window where the
+  firmware writes the next start time. The two are separate events.
+- **This is deliberately NOT reported as evidence that no strobe exists.** If the
+  write happens inside an ISR, that ISR preempts the sampling loop, and a polling
+  CPU cannot sample itself while it is not running. Only a positive would have
+  meant anything here. Recorded plainly because assuming a blunt instrument's
+  "no" is how this program's bit-31 mistake was made the first time.
+
+**What this settles, and what it does not.**
+
+- Settled: **the hardware is not autonomous.** Something in software programs
+  each event. So there *is* a handover, and finding it is the right goal.
+- Settled: `+0x100`'s low nibble tracks the schedule one event at a time, in
+  lockstep with `+0x104` loading from the exchange table.
+- Not settled: whether that handover is the `+0x100` bit-31 write. Polling cannot
+  answer it, and the honest next move is to stop trying to catch the vendor in
+  the act and instead **drive its working machine ourselves** -- write our own
+  entry into a free slot of the vendor's own exchange memory, try to run it, and
+  let the sniffer say whether a packet left the antenna.

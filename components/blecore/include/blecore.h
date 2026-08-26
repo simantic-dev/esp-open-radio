@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdbool.h>
 #include "esp_err.h"
 
 /* The core identifies itself here. Measured on our board; see
@@ -34,3 +35,13 @@ typedef struct {
 } blecore_version_t;
 
 blecore_version_t blecore_version_decode(uint32_t raw);
+
+/* A coherent sample of the core's timebase. Both counters are latched together
+ * by one capture handshake; reading them without it returns zero. */
+typedef struct {
+    uint32_t halfslot;   /* 27-bit, ticks every 312.5 us               */
+    uint16_t fine;       /* 0.5 us units, counts DOWN from 624 to 0    */
+} blecore_time_t;
+
+bool blecore_time_now(blecore_time_t *t);
+uint32_t blecore_time_elapsed_us(const blecore_time_t *a, const blecore_time_t *b);

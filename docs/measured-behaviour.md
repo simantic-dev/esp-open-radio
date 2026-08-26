@@ -715,3 +715,69 @@ stage 4: RW run: +0x204 .. +0x2c4  (49 words)
   unknown; writing and restoring it did not disturb anything.
 - Not yet shown: that the hardware actually *honours* an entry we write. Every
   result above is CPU-side. See the next experiment.
+
+## Experiment: how is the core's timebase read, and in what units?
+
+**Question.** Three at once, because they are cheap together and our two sources
+disagree about two of them:
+
+1. Does the counter run with `RWBLECNTL` still `0`? The licensee datasheet says
+   `RWBLE_EN` (bit 8) enables the Exchange Table *pre-fetch*, not the core -- so
+   there may be no master enable at all.
+2. How is a coherent sample taken? Three candidates: it free-runs; the
+   datasheet's `SAMPLECLK.SAMP` (bit 0 at `0x0FC`); or the inherited C3 claim
+   that `BASETIMECNT` bit 31 is a self-clearing capture handshake.
+3. What are the units? The datasheet documents `BASETIMECNT` as a 625 us slot
+   counter and `FINETIMECNT` as a 1 us up-counter. The inherited note says the
+   C3's fine counter is a complement.
+
+This is also the cheapest possible test that the core is *alive* rather than
+merely answering identity reads, and it needs no EM, no radio and no PHY.
+
+**Method.** `fw/timebase/`. Try each sampling method in turn, ordered by risk
+(pure reads, then a write to a documented-read-only counter, then a write to a
+provisional address), and only if all show a dead clock set `RWBLE_EN` and
+repeat. Then measure the tick against `esp_timer`, and sample hard for 200 ms to
+find the fine counter's range and count its reloads.
+
+**Observation.**
+
+```
+RWBLECNTL=00000000  (untouched since bring-up)
+  plain read         base        0 ->        0 (d=0)     fine    0 ->    0
+  BASETIMECNT bit31  base      767 ->     1406 (d=639)   fine  139 ->   29
+fine: 0 increasing, 11 decreasing  -> counts DOWN
+fine range over 200002 us: min=0 max=624 span=625 values
+  reloads=640 base ticks=640
+long rate: 15992 ticks in 4997523 us -> 312.5014 us/tick
+  vs 312.5 (half-slot): +0.000 %   vs 625.0 (slot): -50.000 %
+driver: 2998940 us   esp_timer: 2998943 us   error -0.0001 %
+```
+
+**Conclusion.**
+
+- `MEASURED`: **the timebase runs with `RWBLECNTL` at zero.** There is no master
+  enable to set; the datasheet is right that `RWBLE_EN` is only the pre-fetch
+  enable. The step we expected to be riskiest does not exist.
+- `MEASURED`: **a capture handshake is required.** A plain read returns `0`
+  indefinitely -- the counters are latched, not live.
+- `MEASURED`: **the handshake is `BASETIMECNT` bit 31**, as inherited: OR it in,
+  write it back, spin until it self-clears, then read both counters. The
+  datasheet's `SAMPLECLK` at `0x0FC` was never reached, since bit 31 answered
+  first, so it remains untested rather than disproved.
+- `MEASURED`: **`BASETIMECNT` ticks every 312.5 us -- a HALF-slot, not the
+  625 us slot the datasheet documents.** 312.5014 us over 5 s, +0.000 %.
+- `MEASURED`: **`FINETIMECNT` is a 0.5 us DOWN-counter spanning 624..0**, not a
+  1 us up-counter. It has exactly 625 distinct values and reloads exactly once
+  per base tick (640 reloads across 640 ticks, no slop).
+- The two counters **corroborate each other**: 625 counts x 0.5 us is exactly
+  one base tick. Two independent routes to 312.5 us, jointly contradicting the
+  datasheet by a factor of two. `components/blecore/timebase.c` implements this
+  and tracks `esp_timer` to -0.0001 % over 3 s.
+
+**Consequence for the scheduler.** The inherited `sch_prog` note describes a
+slot's start time as a "CLKN slot count (625 us)". Since the counter software
+actually reads is in half-slots, the units of a programmed start time are now an
+open question, and getting them wrong by a factor of two means every event is
+either past-due or a half-slot late. This is the first thing to pin down when we
+program an event.

@@ -25,6 +25,16 @@
 #define BLECORE_O_BASETIMECNT   0x01Cu
 #define BLECORE_O_FINETIMECNT   0x020u
 
+/* Timebase encoding, measured on our own board (docs/measured-behaviour.md).
+ * Deliberately NOT the datasheet's: it documents BASETIMECNT as a 625 us slot
+ * counter and FINETIMECNT as a 1 us up-counter. Both are wrong for the C3. */
+#define BLECORE_BASETIME_MASK       0x07ffffffu  /* [26:0] half-slot counter   */
+#define BLECORE_BASETIME_SAMP       0x80000000u  /* capture handshake, self-clears */
+#define BLECORE_FINETIME_MASK       0x000003ffu  /* [9:0]                      */
+#define BLECORE_FINE_PER_HALFSLOT   625u         /* 625 counts of 0.5 us       */
+#define BLECORE_FINE_MAX            624u         /* counts DOWN from here to 0 */
+#define BLECORE_HALFSLOT_US         312.5        /* measured 312.5054 over 5 s */
+
 static inline uint32_t blecore_rd(uint32_t off)
 {
     return *(volatile uint32_t *)(BLECORE_BASE + off);

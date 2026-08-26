@@ -2,7 +2,6 @@
 #include "blecore_regs.h"
 
 #include "esp_log.h"
-#include "esp_phy_init.h"
 #include "esp_private/periph_ctrl.h"
 #include "soc/periph_defs.h"
 #include "soc/rtc.h"
@@ -49,12 +48,13 @@ esp_err_t blecore_bringup(void)
 
     /* 1. Power the BT domain and take it out of isolation.
      *
-     * esp_wifi_bt_power_domain_on() does NOT do this despite its name -- it
-     * clears only WIFI_FORCE_PD/WIFI_FORCE_ISO. Measured: with it alone the
-     * core stays dark. The BT bits are separate and must be cleared too.
+     * These two bits are the whole story, and they are NOT what
+     * esp_wifi_bt_power_domain_on() touches: despite its name that function
+     * clears only WIFI_FORCE_PD/WIFI_FORCE_ISO, which our measured reset state
+     * (DIG_PWC=0x00000800, DIG_ISO=0x00400080) shows are already clear. So the
+     * call was a no-op here, and it is gone -- it lives in esp_phy_init.h, which
+     * dragged the vendor PHY component into a layer that must not link one.
      * See docs/measured-behaviour.md, "what the vendor enable adds". */
-    esp_wifi_bt_power_domain_on();
-
     CLEAR_PERI_REG_MASK(RTC_CNTL_DIG_PWC_REG, RTC_CNTL_BT_FORCE_PD);
     CLEAR_PERI_REG_MASK(RTC_CNTL_DIG_ISO_REG, RTC_CNTL_BT_FORCE_ISO);
 
@@ -75,19 +75,17 @@ esp_err_t blecore_bringup(void)
                         SYSTEM_LPCLK_SEL_XTAL32K);
     SET_PERI_REG_MASK(SYSTEM_BT_LPCK_DIV_FRAC_REG, SYSTEM_LPCLK_SEL_XTAL);
 
-    /* Does the digital core clock up without the analog front end? Reading an
-     * identity register should not need a calibrated radio. If it does not,
-     * L0-L4 need no vendor PHY blob at all, and esp_phy_enable() moves down to
-     * L5 where we actually transmit. */
-    uint32_t without_phy = blecore_version();
-    ESP_LOGI(TAG, "VERSION after clocks, before PHY: 0x%08" PRIx32, without_phy);
-
-    esp_phy_enable(PHY_MODEM_BT);
-
+    /* No esp_phy_enable() here. Measured: the digital core clocks up and answers
+     * without the analog front end -- VERSION read identically either side of
+     * the call (docs/measured-behaviour.md). So the PHY belongs at L5, where we
+     * actually key the radio up, and L0-L4 link no vendor blob at all.
+     *
+     * This is not only tidiness. The PHY blob spins on radio registers nothing
+     * has characterised yet, which hangs a simulator outright -- so keeping it
+     * out of L0 is also what lets the same binary run on the bench and under
+     * sim, which is the only way the two can be compared. */
     uint32_t raw = blecore_version();
-    ESP_LOGI(TAG, "VERSION after PHY:       0x%08" PRIx32, raw);
-    ESP_LOGI(TAG, "PHY needed for the core to respond: %s",
-             (without_phy == raw) ? "NO" : "YES");
+    ESP_LOGI(TAG, "VERSION after clocks: 0x%08" PRIx32, raw);
 
     if (raw == 0) {
         ESP_LOGE(TAG, "core did not respond");

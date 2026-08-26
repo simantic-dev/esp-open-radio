@@ -14,6 +14,11 @@ address, and which of these its core revision implements, must be measured on
 our own board — that is what makes it ours. Every row below is *where to look*,
 at a much higher confidence than a guess.
 
+**Bitfield-level detail** — every bit, symbol, description, and reset value for
+these registers, plus the datasheet's documented deep-sleep and bring-up
+sequences, and the DA14585-vs-DA14531 divergences — is in
+[`rw-ble-registers.md`](rw-ble-registers.md).
+
 ## The published map
 
 | Offset | Register | Description |

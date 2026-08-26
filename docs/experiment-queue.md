@@ -1,15 +1,26 @@
 # Experiment queue
 
-Tier 3 material — **search hints, not facts.**
+Experiments to run on our own board.
 
-A prior effort established structure layouts and register addresses with
-decompiler assistance. We do not adopt those. What we take is the far weaker and
-entirely legitimate thing: **knowing which questions are worth asking.** Each
-item below is a question plus a method for answering it on our own board.
+**Tier 3 is now admitted** — see `inherited-observations.md`. The structural
+facts the prior effort established live in `inherited-hardware-map.md` and may
+be implemented against. This file is what remains genuinely *open*: questions
+whose answers we do not have, plus re-verifications worth doing.
 
 Answering one produces a finding for `measured-behaviour.md`, with our
-experiment behind it. Until then, nothing here may be cited or implemented
-against.
+experiment behind it.
+
+**Already answered by the inherited map — do not re-derive from scratch:**
+
+| Experiment | Status |
+|---|---|
+| E1, E2 | **Answered on our own board.** `0x60031000` reads zero until the controller is clocked, then returns `VERSION = 0x09001b00`. See `measured-behaviour.md`. |
+| E5 | **Answered.** `VERSION` at `+0x004`, `TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00`. |
+| E7 | **Answered.** Event programming is index-based: `slot \| 0x80000000`, parameters in the slot, not the register. |
+| E8 | **Answered.** EM is page-mapped through `EM_BASE_REG[]`, not a flat aperture. The offset map is hardware; RAM targets are per-boot allocation. |
+| E9 | **Answered.** `CS+0x44` is the WinOffset, joined against sniffer `CONNECT_IND`s by session AA, 5/5 across a 3..39 spread. |
+
+What follows is still open, or worth confirming ourselves.
 
 Ordered roughly cheapest-and-most-falsifying first.
 

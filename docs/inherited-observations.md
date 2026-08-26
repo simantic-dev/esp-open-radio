@@ -20,11 +20,31 @@ tiers and what we do with each.
 |---|---|---|
 | **1** | **On-air observations** — sniffer captures of radio emissions. Anyone with a sniffer can capture the same thing; no code involved. | **Admitted.** Re-verify when cheap. |
 | **2** | **Direct hardware measurements** — values read from a running board, rates, growth patterns. Facts about a device. | **Admitted.** Re-verify before promoting. |
-| **3** | **Structure layouts and register addresses** — where to look. Confirmed by measurement, but the decompiler is what pointed at the offset. | **Search hints only.** Recorded as experiments to run, never as facts. Listed in `experiment-queue.md`. |
+| **3** | **Structure layouts and register addresses** — where to look. The decompiler is what pointed at the offset, but the offset was then **confirmed by measurement on silicon**. | **Admitted.** Recorded in `inherited-hardware-map.md`. Re-verify before promoting. |
 | **4** | Function bodies, algorithms as the vendor expressed them, ROM addresses, symbol names. | **Banned.** Not recorded anywhere. |
 
 This follows standard clean-room practice: a specification may carry *facts*
 learned from studying a system; it may not carry *expression*.
+
+## Why Tier 3 is admitted
+
+A decompiler pointing at an offset does not make the hardware at that offset
+Espressif's property. Where a pointer was followed by a **measurement on the
+running chip**, what we hold is a corroborated fact about silicon — and facts
+are exactly what the specification side of a clean room exists to carry across.
+The algorithm we build on top of those facts is then **ours, derived from
+observed silicon behaviour**, not a transcription of anyone's code.
+
+The line is *fact vs. expression*, not *how the fact was first noticed*:
+
+- **Admitted:** where a register is, what it does, what a field means, how the
+  hardware responds. All of it describes the chip.
+- **Banned:** function bodies, control flow as the vendor wrote it, symbol
+  names, ROM addresses. All of it describes one firmware's *opinion* of the
+  chip, which is both protected and less useful than the chip.
+
+Unchanged: **we do not operate a decompiler.** That is a rule about our own
+conduct, and it was never a claim that facts already established are unusable.
 
 ---
 

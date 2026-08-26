@@ -1,0 +1,9 @@
+# esp32-open-ble: minimal skeleton, no vendor BT/Wi-Fi stack linked in.
+CONFIG_IDF_TARGET="esp32c3"
+
+# Bench serial (see docs/measured-behaviour.md): USB-Serial-JTAG, not UART0.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Reaching a fault must reboot-and-report, not silently halt, so the
+# register-probe harness (components/regprobe) can resume past a bad address.
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y

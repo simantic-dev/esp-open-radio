@@ -47,6 +47,28 @@ the hardware does, write it down. `docs/measured-behaviour.md` is that record an
 is the only specification this project implements from. It starts empty and
 grows one experiment at a time.
 
+## Building
+
+```
+. ~/.espressif/tools/activate_idf_v5.4.4.sh   # or your own IDF v5.4+ setup
+idf.py set-target esp32c3
+idf.py build
+```
+
+`tools/verify_no_bt_link.sh build/openble.map` checks the resulting map file
+for any object actually pulled in from Espressif's `libbtdm_app.a`/`libbt.a`/
+`libbtbb.a` or a reachable `esp_bt_controller_*` entry point — map-file
+inspection only, never the library contents. `tools/sim_smoke_test.sh` builds,
+runs that check, and boots the result under `sim` as a pre-flight before
+flashing real hardware.
+
+`components/regprobe/` is a register-probe harness: it reads a small,
+easy-to-edit list of addresses (`components/regprobe/probe_list.c`) at boot
+and prints each one in the format documented in
+`docs/probe-output-format.md`. A read from an unmapped address is survived —
+the reboot it causes is treated as an expected outcome and the harness
+resumes past it — so a bad guess at an address costs one reboot, not the run.
+
 ## Milestones
 
 | # | Milestone | Gate |

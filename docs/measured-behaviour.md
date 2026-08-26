@@ -931,3 +931,75 @@ INTCNTL out of reset: 0060003f
 involved, so when the first scheduled event fires we can attribute a silent
 result to the event rather than to the plumbing. `RWBLECNTL` bit 27 also stays
 useful as a way to exercise a handler on demand.
+
+---
+
+## what is at 0x080..0x1FF?
+
+**Question.** The only fine-grained sweep this project had done covered offsets
+`0x000..0x07c`, plus the mapping-table window at `+0x200`. The 96 words between
+them had never been read, and step B ended needing to know where the core looks
+for the Exchange Table -- something nothing in the surveyed region points to.
+
+**Method.** `fw/regsurvey`. Read the region twice with no writes; then
+write/read-back/restore each word individually, recording the writable mask,
+with `VERSION` checked after every word and the core brought back up if it went
+quiet. `RWBLECNTL` was left at its reset value throughout, `INTCNTL` masked, PHY
+off. Classify by writable width rather than presenting 96 lines of hex.
+
+```
+1: 12 of 96 words non-zero, 0 changed between reads
+2: 0 words took the core down
+3: 71 of 96 words are implemented at all
+4: 1 word differs from the pre-probe snapshot (+0x0b0)
+   RWBLECNTL=00000000 VERSION=09001b00 INTRAWSTAT=00000100
+```
+
+**Conclusion -- structure, which is worth more than any single address.**
+
+- `MEASURED`: **71 of 96 words are implemented, and none of them resets the
+  core.** The region is dense and safe to probe.
+- `MEASURED`: **there are three identical 32-byte blocks, at `0x180`, `0x1a0`
+  and `0x1c0`.** Their writable-width signatures match word for word:
+
+  | within block | width / mask | instances |
+  |---|---|---|
+  | `+0x00` | 5 bits | `0x180` `0x1a0` `0x1c0` |
+  | `+0x04` | `003f00ff`, reset `000a0000` | `0x184` `0x1a4` `0x1c4` |
+  | `+0x08` | 32 bits | `0x188` `0x1a8` `0x1c8` |
+  | `+0x0c` | 32 bits | `0x18c` `0x1ac` `0x1cc` |
+  | `+0x10` | `00ff00ff` | `0x190` `0x1b0` `0x1d0` |
+  | `+0x14` | 32 bits | `0x194` `0x1b4` `0x1d4` |
+  | `+0x18` | 7 bits | `0x198` `0x1b8` `0x1d8` |
+  | `+0x1c` | unimplemented | `0x19c` `0x1bc` `0x1dc` |
+
+  A three-instance bank is a strong shape in a BLE controller -- there are three
+  advertising channels -- but that is a **hypothesis, not a measurement**. The
+  `003f00ff` word carries a 6-bit field at bits[21:16], which is the width a
+  channel index (0..39) needs, resetting to 10.
+- `MEASURED`: **four `(24-bit, 16-bit)` register pairs**, at `0x130/0x134`,
+  `0x138/0x13c`, `0x140/0x144` and `0x170/0x174`. A 24-bit field is the width of
+  a BLE CRC init value; again a shape, not yet an identification.
+- `MEASURED`: **`+0x0e0` resets to `0x01fe0096`** under mask `03ff01ff` -- two
+  fields, bits[8:0] = **150** and bits[25:16] = 510. 150 is exactly T_IFS in
+  microseconds. This is a spec constant, not a fitted one, and it is the
+  strongest single-register hint in the region.
+- `MEASURED`: **`+0x0b0..+0x0c0` behaves like a crypto block and is being left
+  alone deliberately.** `+0x0b0` accepts only bit 1; `+0x0b4..+0x0c0` are four
+  full 32-bit words, which is 128 bits; and probing the region left `+0x0b0`
+  bit 0 set and raised `INTRAWSTAT` bit `0x0100`. The inherited interrupt table
+  lists AES/crypt complete at `0x0080` rather than `0x0100`, so either that
+  entry or our reading is off by one position. Not pursued: AES is explicitly
+  out of scope until much later, and this survey's value here is knowing what
+  **not** to touch.
+
+**Exchange-Table pointer candidates.** No word has the 14-bit shape the mapping
+table's own EM-offset field uses. The plausible carriers of an EM offset, by
+width, are `+0x08c` (15 bits), `+0x0c4`, `+0x134`, `+0x13c`, `+0x144`, `+0x174`
+(16 bits each) and `+0x1e4` (17 bits). All reset to zero, which is consistent
+with "nothing is configured yet" and does not distinguish between them.
+
+**On the suspected `0x10` shift.** This survey does not settle it. The region is
+organised and dense, but nothing in it looks like a displaced copy of the
+documented low registers, so the hypothesis is neither confirmed nor killed
+here. It remains a live risk for any address used above `~0x0B0`.

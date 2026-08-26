@@ -45,3 +45,35 @@ typedef struct {
 
 bool blecore_time_now(blecore_time_t *t);
 uint32_t blecore_time_elapsed_us(const blecore_time_t *a, const blecore_time_t *b);
+
+/* ---- L1: Exchange Memory ----
+ *
+ * EM is not SRAM the core owns; on the C3 it is a window onto ordinary DRAM,
+ * translated by a 56-entry table that FIRMWARE must build. See em.c.
+ */
+#define BLECORE_EM_PAGE    1024u
+#define BLECORE_EM_PAGES   56u                                   /* MEASURED */
+#define BLECORE_EM_BYTES   (BLECORE_EM_PAGES * BLECORE_EM_PAGE)
+
+/* Known structure offsets, measured out of the vendor while advertising. */
+#define BLECORE_EM_ET      0x0000u   /* exchange table, 16 bytes per slot */
+#define BLECORE_EM_CHANNEL 0x0100u   /* 40 channel indices, stored as i*2  */
+#define BLECORE_EM_CS      0x0400u   /* control structures, stride 0x5a    */
+
+/* Allocate the backing DRAM and program the mapping table. */
+esp_err_t blecore_em_init(void);
+
+/* Program or blank every entry. Blanking is the standard falsifier: with the
+ * table dark the core cannot reach our memory at all. */
+void blecore_em_map(bool on);
+
+/* CPU-side access. These reach the DRAM directly and do NOT go through the
+ * translation -- only the core does that. */
+uint8_t *blecore_em_ptr(uint32_t off);
+void     blecore_em_w16(uint32_t off, uint16_t v);
+uint16_t blecore_em_r16(uint32_t off);
+
+/* Checks the encoder against two entries measured out of a working controller,
+ * and that every mapping register is writable. Read em.c for what this
+ * deliberately does not claim. */
+bool blecore_em_selftest(void);

@@ -1660,3 +1660,67 @@ advance and then reads `+0x100` as fast as the CPU can, 24 000 samples across th
   the act and instead **drive its working machine ourselves** -- write our own
   entry into a free slot of the vendor's own exchange memory, try to run it, and
   let the sniffer say whether a packet left the antenna.
+
+---
+
+## L1 confirmed against ground truth, and the open stack runs end to end
+
+**The deliverable.** `fw/selftest` is not a probe. It brings the core up from
+cold, builds Exchange Memory, runs the timebase and arms the radio, with **no
+Espressif Bluetooth controller linked anywhere in the image** --
+`tools/verify_no_bt_link.sh` passes on it.
+
+```
+[L0] core out of reset, VERSION as expected       PASS
+[L1] Exchange Memory allocated and mapped         PASS
+[L3] half-slot timebase within 2% of 312.5us      PASS
+[L5] vendor PHY armed under our own bring-up      PASS
+4 passed, 0 failed
+```
+
+**L1 is now a real component**, `components/blecore/em.c`: an allocator, a
+mapping-table programmer, and CPU-side accessors. Roughly 80 lines, and it is
+the layer everything above it depends on.
+
+- `MEASURED`: **our mapping-table encoder reproduces the vendor's own entries
+  bit for bit.** Fed the RAM addresses and EM offsets read out of a *working*
+  controller, it emits exactly the register words that controller programmed:
+
+  ```
+  encode EM 0x0000 -> 0x00028141 (RAM 0x3fca0504): vendor programmed 0x00028141  MATCH
+  encode EM 0x0400 -> 0x04028196 (RAM 0x3fca0658): vendor programmed 0x04028196  MATCH
+  ```
+
+  This is ground truth, not self-consistency: a wrong shift, mask or base would
+  fail it. The `(reg >> 18) << 2` / `((reg & 0x3ffff) << 2) | 0x3fc00000`
+  encoding is correct.
+- `MEASURED`: **all 56 mapping entries are writable and read back.** That rules
+  out a failure class -- read-only or ignored registers -- which would otherwise
+  be indistinguishable from a dead scheduler.
+- `MEASURED`: the half-slot clock runs at **312.5531 us/tick**, 0.02% from the
+  nominal 312.5, measured against `esp_timer` as an independent clock domain
+  (3180 half-slots in 993 919 us).
+
+### what the L1 self-test deliberately does NOT claim
+
+The obvious test -- alias two EM offsets onto one page, write through one and
+read through the other -- **cannot work**, and this is worth recording so nobody
+writes it later.
+
+- `MEASURED`: **the CPU reaches DRAM directly; only the core goes through the
+  translation.** Any read the CPU performs bypasses the table entirely. Such a
+  test would compare our own arithmetic against itself and would pass whether or
+  not the hardware honours a single entry -- a tautology dressed as a
+  measurement.
+
+So "round-trip the map" as a standalone L1 check, proposed as route A in the
+plan, **is not achievable**. Proving the core honours the table requires the core
+to fetch, which requires the scheduler, which is the thing that does not work.
+That circularity is real and is not resolved.
+
+**What this changes.** Route A is withdrawn. What replaces it is weaker but
+honest: the encoding is verified against a working controller, the registers are
+verified writable, and the remaining doubt about L1 is narrowed to exactly one
+question -- does the core consult the table at all? -- which only a working fetch
+can answer. Route B, driving the vendor's own running machine and letting the
+sniffer answer, is now the only route that can settle it.

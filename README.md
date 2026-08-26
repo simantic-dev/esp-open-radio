@@ -36,6 +36,14 @@ reason. Calling a vendor blob's published API is not a clean-room violation
 ROM utility routines (flash, printf, delay) at runtime. That is silicon doing
 its job, not a dependency this project could remove.
 
+## Understanding the hardware
+
+**New to Bluetooth silicon? Start with [`docs/architecture.md`](docs/architecture.md).**
+It explains which half of the Bluetooth stack this project replaces, how the
+C3's radio hardware actually works (it is an *event engine*, not a packet
+interface), how the code is layered, and where each piece of our knowledge comes
+from. It assumes no prior Bluetooth experience.
+
 ## Hardware being targeted
 
 The C3's BLE controller hardware is absent from the ESP32-C3 TRM. Espressif

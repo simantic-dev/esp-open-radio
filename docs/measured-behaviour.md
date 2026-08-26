@@ -1298,3 +1298,103 @@ is now traced end to end and independently observed. The CS fields we decoded
 are not an interpretation -- they are the bytes that came out of the antenna.
 Step C can be built against confirmed structure, and step E has a working,
 calibrated oracle waiting for it.
+
+---
+
+## L4: the event-program doorbell is real, and it is consumed
+
+**Question.** Every attempt to make the core read Exchange Memory has failed,
+and the standing explanation was that a pre-fetcher with no scheduled event has
+nothing to pre-fetch. `fw/vendorem` gave us a real event to copy. So: build one
+and hand it over.
+
+**The entry format, decoded.** The vendor's captured 16-byte Exchange Table entry
+lines up against the inherited `sch_prog` field map on four independent fields:
+
+```
+em 0000: 1a 28 | 05 0b 00 00 | 70 02 | 00 02 | bd 08 | 00 0c | 00 0f
+         status   start time   fine    CS ptr   dur     prio     ?
+```
+
+- `MEASURED`: **`+0x06` reads `0x0270` = 624**, exactly the inherited
+  "`624 - us` into that slot" at zero offset. The inherited map calls this one
+  byte; it is a halfword.
+- `MEASURED`: **`+0x08` reads `0x0200` and CS[0] is at EM `0x0400`**, so the CS
+  pointer is an EM offset in **halfword units**.
+- `MEASURED`: **`+0x00` = `0x281a`, whose bits[5:3] are 3** -- the inherited
+  "init" status.
+- Corroborating the earlier capture, `+0x02` rises by 320..352 per event, which
+  is 100 ms plus `advDelay` in half-slots.
+
+**Method.** `fw/sched`, our own bring-up, no vendor blob (`verify_no_bt_link.sh`
+passes). Build the entry above at EM `0x0000` with a start time we choose and the
+captured CS[0] at EM `0x0400`; poison the other 54 KB; program the map; hold
+`RWBLECNTL = 0x0010070f`; ring `+0x100` with `slot | 0x80000000`.
+
+The experiment is a **past-due** event on purpose: the inherited map records that
+the hardware refuses one rather than running it late, and a refusal is a status
+the hardware must write back into our EM. With the PHY off, one changed byte at
+EM `0x0000` would have proved the map live, the format right and the doorbell
+found, without any radio.
+
+```
+resets to 00000000, all-ones reads back 8000000f   (bit31 go + 4-bit slot field)
+RWBLE_EN off: 00000000 -> 00000000
+RWBLE_EN on : 80000000 -> 00000000
+past-due    door 80000000->00000000 | raw 00000000->00000001 | ET 281a (init) | 0 written
+future      door 80000000->00000000 | raw 00000000->00000001 | ET 281a (init) | 0 written
+no doorbell door 00000000->00000000 | raw 00000000->00000001 | ET 281a (init) | 0 written
+unmapped    door 80000000->00000000 | raw 00000000->00000001 | ET 281a (init) | 0 written
+```
+
+**Conclusion.**
+
+- `MEASURED`: **`+0x100` is the event-program doorbell, and the inherited map is
+  right where the public one is wrong.** Writing all-ones reads back `8000000f`:
+  bit 31 plus a **four-bit field**, which is a go strobe over a **16-slot ring** --
+  and 16 slots is exactly what the inherited map says the ring holds. The public
+  RivieraWaves map calls this offset `COEXIFCNTL0`; on this core it is not.
+- `MEASURED`: **the handover is consumed.** The go bit latches only when the core
+  is enabled and clears by itself; with `RWBLE_EN` off it never latches at all.
+  Something on the other side accepts the write. This is the first positive
+  reaction the core has ever given us beyond `VERSION` and the timers.
+- `MEASURED`: **and still not one byte of EM is read or written.** Past-due and
+  future events behave identically, and identically to the unmapped-table
+  control. The scheduler takes the handover and then does not go looking for the
+  entry where we put it.
+
+**Consequence.** The blocker has moved, which is progress: it is no longer "what
+turns EM on" but "where does the scheduler look for slot 0". The Exchange Table
+base is evidently not implicitly EM `0x0000` for us the way it is for the vendor,
+so the next experiment is to find what carries it -- most likely a register the
+vendor writes that our replay repointed or missed.
+
+### Two corrections to this program's own earlier runs
+
+- `CORRECTION`: **the first run's "past-due" events were not past-due.** The core
+  had been up 124 half-slots, so `now - 200` wrapped in 32-bit arithmetic and,
+  masked into the 28-bit field, armed a far-future time. The counter is 27 bits
+  and the subtraction must be modulo that. Every stage-1 result in that run was
+  meaningless; the negative only stands because the corrected run reproduced it.
+- `CORRECTION`: **`+0x100` bit 31 is implemented.** Run 1 read back `0000000f`
+  and concluded it was not; run 2 read `8000000f` from identical code. The bit
+  self-clears faster than a read-back loop can see, and run 1 lost the race. For
+  the same reason, comparing how many polls it takes to clear says nothing --
+  the discriminator is whether it latches at all.
+
+## the PHY does not come up under our own firmware
+
+**Why it was tried.** The radio clock domain is the one thing L0 deliberately
+removed, and a scheduler with no RF clock might never run its state machine. The
+plan was to vary it as one axis of the matrix above.
+
+- `MEASURED`: **`esp_phy_enable(PHY_MODEM_BT)` never returns.** It spins inside
+  the PHY blob's own `ram_iq_est_enable` until the task watchdog fires, repeatedly.
+  This happens **after** our bring-up and **before** it, and with
+  `nvs_flash_init()` returning `ESP_OK` so calibration data can be loaded. It is
+  neither an ordering problem nor a consequence of our L0.
+
+**Consequence.** `architecture.md` places `esp_phy_enable()` at L5 and treats it
+as a call we simply make. It is not free, and L5 will have to settle it before
+anything can transmit. The PHY arm was removed from `fw/sched` rather than left
+in the tree as a firmware that hangs.

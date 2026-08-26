@@ -1175,3 +1175,75 @@ scheduled event, which is precisely the structure we cannot currently
 construct. EM contents are hardware-facing structure, not firmware-private
 state: the silicon reads them, and the CS layout at EM `0x400` is already in the
 inherited map.
+
+---
+
+## the vendor's Exchange Memory, captured while advertising
+
+**Method.** `fw/vendorem` -- the second instrument that links the vendor blob on
+purpose. It brings the closed controller up, drives it to advertise with four
+raw HCI commands over VHCI (public API, no host stack), then reads the RAM
+behind each mapped EM page through the vendor's own mapping table. EM contents
+are hardware-facing structure: the silicon reads them, and the CS layout at EM
+`0x400` is already in the inherited map.
+
+Advertising was `ADV_NONCONN_IND`, 100 ms interval, all three channels, name
+"OPENBLE". All four commands returned `Command Complete, status 0x00`.
+
+### The Exchange Table is at EM 0x0000, 16 bytes per entry
+
+```
+em 0000: 1a 28 05 0b 00 00 70 02 00 02 bd 08 00 0c 00 0f
+em 0010: 1a 28 4b 0c 00 00 70 02 00 02 bd 08 00 0c 00 0f
+em 0020: 1a 28 91 0d 00 00 70 02 00 02 bd 08 00 0c 00 0f
+...12 entries, then a different structure at 0x00c0
+```
+
+- `MEASURED`: **the field at +0x02 is a timestamp, and its unit is HALF-SLOTS.**
+  The twelve values rise monotonically with deltas of 326, 326, 340, 340, 338,
+  326, 320, 348, 322, 330, 328. A 100 ms interval is exactly **320** half-slots
+  of 312.5 us, and the Bluetooth spec adds `advDelay`, a random 0..10 ms, which
+  is 0..32 half-slots. Every observed delta falls inside 320..352.
+
+  **This resolves the scheduler unit ambiguity flagged after step A.** The
+  inherited `sch_prog` note called a start time a "625 us slot count"; the
+  hardware disagrees, and a programmed event time is in the same half-slots that
+  `BASETIMECNT` counts. Getting this wrong would have made every event either
+  past-due or half a slot late.
+
+### The CS array is at EM 0x0400 with stride 0x5a, exactly as inherited
+
+Link-index fields appear at `0x045c`, `0x04b6`, `0x0510`, `0x056a`, ... Predicted
+from `EM 0x400 + i * 0x5a + 0x02`, those are `0x045c`, `0x04b6`, `0x0510` -- an
+exact match, and the values there are `01 00`, `02 00`, `03 00` in order.
+
+CS[0], at EM `0x0400`:
+```
+04 04 00 08 00 00 02 90 c8 93 63 14 d6 be 89 8e 55 55 55 ...
+```
+
+- `MEASURED`: **`+0x02` control word reads `0x0800` -- bit 11 set on the in-use
+  slot**, confirming the inherited "bit 11 is the better valid/enable candidate".
+- `MEASURED`: **`+0x0c` holds `0x8E89BED6`**, the fixed advertising access
+  address, confirming the inherited `+0x0c` session-access-address field.
+- `MEASURED`: **`+0x06` holds the BD address** little-endian
+  `02 90 c8 93 63 14` = `14:63:93:c8:90:02`, which is this board's base MAC
+  `14:63:93:c8:90:00` plus 2, the usual BLE offset.
+- `MEASURED`: **`+0x10` holds `55 55 55`**, the advertising CRC init `0x555555`.
+
+### Other structure
+
+- `MEASURED`: **a 40-entry channel table at EM `0x0100`**, holding `00 02 04 06
+  ... 4c 4e` -- the 40 BLE channel indices stored as index x 2.
+- `MEASURED`: **`+0x370` is an access-address register.** It reads zero when the
+  controller is idle and `0x8e89bed6` once advertising starts.
+- `MEASURED`: **mapping-table entry 7 (`+0x220`, EM offset `0x2400`) acquires a
+  RAM target only when advertising begins**, so the advertising working set is
+  allocated on demand rather than at enable.
+- 15 registers differ between idle and advertising, including a block at
+  `+0x100..+0x110` and `+0x0ec/+0x0f0` that moves with the schedule.
+
+**Consequence.** We now have the two structures we could not construct: the
+exchange table entry format with its timestamp in a unit we have independently
+verified, and a complete advertising CS with every inherited field confirmed on
+our own silicon. Step C is no longer blocked on guessing addresses.

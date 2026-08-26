@@ -1398,3 +1398,113 @@ plan was to vary it as one axis of the matrix above.
 as a call we simply make. It is not free, and L5 will have to settle it before
 anything can transmit. The PHY arm was removed from `fw/sched` rather than left
 in the tree as a firmware that hangs.
+
+---
+
+## the scheduler mirrors the loaded event into registers
+
+**Why this was measured.** Every experiment so far has detected a fetch by
+scanning Exchange Memory for *writes*. That has a blind spot the size of the
+whole problem: the core may read an exchange-table entry and never write
+anything back, and we would see nothing either way. We needed a detector for a
+read.
+
+**Method.** `fw/vendorem`, extended to record the vendor's **whole register
+block while it is actually advertising** -- a state we had never photographed.
+`fw/vendordelta` only ever caught the vendor enabled and idle, and a per-event
+pointer is only loaded once an event exists. The 15-register idle-to-advertising
+diff had been summarised in one line and never written down.
+
+```
++0x00c: 00640166 -> 00640966      INTCNTL, bit 11 enabled
++0x0ec: 00000000 -> 0000195e
++0x0f0: 00000000 -> 00000270
++0x100: 00000000 -> 0000000a
++0x104: 00000000 -> 00001811
++0x108: 00000000 -> 0000026f
++0x10c: 00000000 -> 00001816
++0x110: 00000000 -> 00000164
++0x178: 0003f4c6 -> 0029b3e7
++0x17c: 003f0005 -> 00249605
++0x220: 24000000 -> 240288ba      map entry 7 gains a RAM target
++0x2c4: 07fe007f -> 07fe00ff
++0x2cc: 00000000 -> 00280028
++0x32c: 00000000 -> 4000000d
++0x370: 00000000 -> 8e89bed6      the advertising access address
+```
+
+**The decode, and it is exact.** In the same photograph `BASETIMECNT` (`+0x01c`)
+read `0x1816`, and the exchange table in EM held fourteen entries.
+
+- `MEASURED`: **`+0x100`'s low nibble is the slot the scheduler is on.** It read
+  `0x0a` -- slot 10.
+- `MEASURED`: **`+0x104` is the start time of the entry at that slot, copied out
+  of Exchange Memory.** ET slot 10 lives at EM `0x00A0`, and its start-time bytes
+  are `11 18` = `0x1811`. `+0x104` read `0x1811`. Byte for byte, no interpretation.
+- `MEASURED`: **`+0x108` mirrors the entry's `+0x06` fine field**, `0x026f`
+  against the entry's `0x0270`.
+- `MEASURED`: **`+0x0ec`/`+0x0f0` hold the NEXT armed event.** `+0x0ec` read
+  `0x195e` against slot 11's `0x1961` -- three half-slots of pre-fetch lead --
+  and `+0x0f0` read `0x0270`, the same 624.
+- `MEASURED`: `+0x10c` read `0x1816`, equal to `BASETIMECNT`, and is a current-
+  time snapshot.
+
+**Consequence.** `+0x104` and `+0x0ec` are a *read* detector. If the core ever
+loads our entry, our own start time has to appear in them, whether or not
+anything is written back. This is the instrument the previous four experiments
+lacked, and it costs no radio.
+
+### the detector says the core never loads our entry
+
+`fw/sched` now samples `+0x104`, `+0x0ec` and `+0x100` across the doorbell write.
+
+```
+past-due    door 80000000->00000000 | armed 000002b7  +0x104=00000000  +0x0ec=00000000  slot=00000000
+future      door 80000000->00000000 | armed 000004aa  +0x104=00000000  +0x0ec=00000000  slot=00000000
+no doorbell door 00000000->00000000 | armed 00000482  +0x104=00000000  +0x0ec=00000000  slot=00000000
+unmapped    door 80000000->00000000 | armed 00000562  +0x104=00000000  +0x0ec=00000000  slot=00000000
+```
+
+- `MEASURED`: **the mirror registers never move.** The doorbell latches and
+  clears exactly as before, but nothing is loaded behind it. The negative from
+  the EM scan was not a write-back blind spot; the core really is not reading
+  the entry.
+
+### configuration and an event, together, still nothing
+
+`fw/replay` applied the vendor's register state with **no event in EM to find**.
+`fw/sched` built an event with **no register state applied**. Neither half had
+ever been tried with the other, so `fw/sched` stage 3 now applies 37 of the
+vendor's registers -- including the four that only appear once it is advertising
+(`+0x2cc`, `+0x32c`, `+0x370`, and `+0x2c4`'s advertising value) -- and reruns
+the whole matrix.
+
+```
+past-due    armed 000008b7  +0x104=00000000  +0x0ec=00000000  |  0 written
+future      armed 00000aaa  +0x104=00000000  +0x0ec=00000000  |  0 written
+no doorbell armed 00000a82  +0x104=00000000  +0x0ec=00000000  |  0 written
+unmapped    armed 00000b62  +0x104=00000000  +0x0ec=00000000  |  0 written
+```
+
+- `MEASURED`: **the combination is still not sufficient.** Configuration plus a
+  real, correctly formatted event, with the read detector watching, produces no
+  load. `+0x380` was left at its reset `0x3fc88000` for this run, matching the
+  vendor exactly rather than repointing it as `fw/replay` did, so the one
+  remaining deviation from the vendor's state is gone too.
+
+### two hazards found the hard way
+
+- `MEASURED`: **writing zero back over the vendor configuration wedges the
+  register block.** The first stage-3 build undid the configuration by writing
+  zeros, and the next read of `+0x000` hung the bus until the watchdog reset the
+  chip -- seven times, a boot loop. `+0x008` (vendor value `0x0f22d0b0`) is the
+  likely culprit. **Zero is not the reset value**, and "undo by zeroing" is a bug
+  in the experiment, not a property of the core. There is now no teardown: the
+  falsifier for stage 3 is stage 2, which already ran without the configuration.
+- `CORRECTION`: **a mapping-table entry's RAM target is not a 1 KB page.**
+  `fw/vendorem` dumps 1024 bytes behind each entry, and entry 0's allocation is
+  only about `0x150` bytes long, so the dump spills into the neighbouring
+  allocation. The "copy of the CS at EM `0x0150`" in the advertising capture is
+  that spill -- it is entry 1's RAM (`0x3fca0658`) seen through entry 0's window,
+  not a second structure. EM offsets are 1 KB multiples; the RAM behind them is
+  sized to the structure.

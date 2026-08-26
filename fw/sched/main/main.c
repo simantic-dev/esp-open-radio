@@ -79,6 +79,15 @@ static const char *TAG = "sched";
 #define O_EVTPROG     0x100u
 #define EVTPROG_GO    0x80000000u
 
+/* MEASURED (fw/vendorem, while the vendor was advertising): the scheduler
+ * mirrors the exchange-table entry it has loaded into these. +0x104 held
+ * 0x1811, byte-for-byte the start time in the ET entry for the slot that
+ * +0x100's low nibble named (10, at EM 0x00A0); +0x0ec held the next event's
+ * time three half-slots early. They are the only evidence of a fetch that does
+ * not require the core to write anything back. */
+#define O_EVTNEXT     0x0ECu
+#define O_EVTLOADED   0x104u
+
 /* MEASURED (fw/vendordelta): the word the vendor controller holds while the
  * link layer is up. Not sufficient on its own -- see fw/emlive -- but it is the
  * configuration the vendor's own scheduler runs under. */
@@ -303,6 +312,22 @@ static void cell(const char *what, uint32_t start, bool ring)
         polls = ring_and_watch(0, &first, &last);
     }
 
+    /* THE DETECTOR. Measured on the vendor while advertising: the scheduler
+     * copies the entry it has loaded into +0x104 (start time) and +0x108 (fine),
+     * and +0x0ec/+0x0f0 hold the NEXT armed event. +0x104 matched the ET entry
+     * for the slot named in +0x100's low nibble exactly. So if the core ever
+     * reads our entry, our start time must appear here -- and unlike scanning
+     * for EM writes, this catches a read that never writes anything back, which
+     * is the blind spot every previous experiment had. */
+    uint32_t ld_cur = 0, ld_nxt = 0, slot_reg = 0;
+    for (unsigned i = 0; i < 400u; i++) {
+        uint32_t c = rd(O_EVTLOADED);
+        uint32_t n = rd(O_EVTNEXT);
+        if (c) { ld_cur = c; slot_reg = rd(O_EVTPROG); }
+        if (n) { ld_nxt = n; }
+        if (ld_cur && ld_nxt) { break; }
+    }
+
     vTaskDelay(pdMS_TO_TICKS(DWELL_MS));
     uint32_t after = rd(O_INTRAWSTAT);
     wr(O_RWBLECNTL, 0);
@@ -314,6 +339,11 @@ static void cell(const char *what, uint32_t start, bool ring)
     ESP_LOGI(TAG, "  %-28s door %08" PRIx32 "->%08" PRIx32 " in %u polls | "
                   "raw %08" PRIx32 "->%08" PRIx32 " | ET %04x (%s) | %u written",
              what, first, last, polls, before, after, st, status_name(code), wrote);
+    ESP_LOGI(TAG, "      armed %08" PRIx32 "  loaded +0x104=%08" PRIx32
+                  " next +0x0ec=%08" PRIx32 " slot=%08" PRIx32 "%s",
+             start, ld_cur, ld_nxt, slot_reg,
+             (ld_cur == start || ld_nxt == start)
+                 ? "   <== OUR START TIME REACHED THE SCHEDULER" : "");
 
     if ((after & INT_SKIP) && !(before & INT_SKIP)) {
         ESP_LOGW(TAG, "      SCHEDULER SKIP interrupt raised");
@@ -375,6 +405,51 @@ static void stage1_handshake(void)
     }
 }
 
+/* MEASURED (fw/vendordelta, and fw/vendorem for the four advertising-only
+ * values marked below): the register state the vendor's scheduler runs under.
+ *
+ * fw/replay applied this and saw nothing, but fw/replay had no event in EM to
+ * find; this program builds an event but had never applied the configuration.
+ * Neither half has been tried with the other, so it is applied here as a
+ * VARIABLE, with the same matrix run either way -- config-off is the falsifier.
+ *
+ * +0x380 is deliberately left at its reset 0x3fc88000: the vendor advertised
+ * with exactly that value and corrupted nothing, so matching it is the faithful
+ * reproduction rather than a containment deviation of our own. */
+static const struct { uint16_t off; uint32_t val; } VENDOR_REGS[] = {
+    {0x008, 0x0f22d0b0}, {0x024, 0x00001000}, {0x048, 0x0003fff7},
+    {0x070, 0x00000002}, {0x074, 0x00001020}, {0x078, 0x0cc10100},
+    {0x07c, 0xe400e400}, {0x080, 0x00640064}, {0x084, 0x00640064},
+    {0x088, 0x00640064}, {0x08c, 0x00000064}, {0x090, 0x00200408},
+    {0x094, 0x00020407}, {0x098, 0x0f020407}, {0x09c, 0x0a020008},
+    {0x0e0, 0x0190012c}, {0x0f8, 0x00001221}, {0x120, 0xffff02d9},
+    {0x124, 0x00010001}, {0x130, 0x000c0c00}, {0x134, 0x00000c00},
+    {0x138, 0x000c0c00}, {0x13c, 0x00000c00}, {0x148, 0x00000010},
+    {0x150, 0x000000f3}, {0x15c, 0x8888888f}, {0x170, 0x000a0c60},
+    {0x174, 0x00000c60},
+    {0x2c4, 0x07fe00ff},   /* advertising value; idle holds 0x07fe007f */
+    {0x2cc, 0x00280028},   /* ADVERTISING ONLY -- zero until an event exists */
+    {0x2d4, 0x000000ff}, {0x2d8, 0x0000001e},
+    {0x310, 0x0001efef},
+    {0x32c, 0x4000000d},   /* ADVERTISING ONLY */
+    {0x364, 0xc0007900},
+    {0x370, 0x8e89bed6},   /* ADVERTISING ONLY -- the advertising access address */
+    {0x378, 0x02006241}, {0x384, 0x00000007},
+};
+
+/* There is deliberately no teardown. MEASURED: writing zero back over these --
+ * +0x008 in particular, whose vendor value is 0x0f22d0b0 -- wedges the whole
+ * register block, and the next read of +0x000 hangs the bus until the watchdog
+ * resets the chip. Zero is not the reset value, and "undo by zeroing" was a bug
+ * of ours, not a property of the core. The falsifier for this stage is stage 2,
+ * which has already run without the configuration, so no undo is needed. */
+static void vendor_config(void)
+{
+    for (unsigned i = 0; i < sizeof VENDOR_REGS / sizeof VENDOR_REGS[0]; i++) {
+        wr(VENDOR_REGS[i].off, VENDOR_REGS[i].val);
+    }
+}
+
 /* 2: the event matrix -- past-due and future, each against the no-doorbell and
  * unmapped-table controls. `phy` only labels the rows; see app_main for why the
  * PHY itself could not be varied. */
@@ -430,6 +505,13 @@ void app_main(void)
     stage1_handshake();
     vTaskDelay(pdMS_TO_TICKS(200));
 
+    stage2_matrix(false);
+    vTaskDelay(pdMS_TO_TICKS(200));
+
+    /* 3: the combination nothing has tried -- the vendor's configuration AND a
+     * real event in EM at the same time. */
+    ESP_LOGI(TAG, "--- 3: same matrix, with the vendor's register config applied ---");
+    vendor_config();
     stage2_matrix(false);
 
     ESP_LOGI(TAG, "RWBLECNTL=%08" PRIx32 " VERSION=%08" PRIx32

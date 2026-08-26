@@ -140,6 +140,21 @@ static void dump_em(void)
     }
 }
 
+/* We have the vendor's registers cold and enabled-idle on record, but never
+ * while it is actually advertising -- and a per-event pointer would only be
+ * loaded then. Record the whole block, so the hunt for the exchange-table base
+ * is against evidence rather than a 15-line summary. */
+static void dump_block(const char *what, const uint32_t *b)
+{
+    ESP_LOGI(TAG, "--- %s ---", what);
+    for (unsigned i = 0; i < BLK_WORDS; i += 4) {
+        if (b[i] || b[i + 1] || b[i + 2] || b[i + 3]) {
+            printf("  +0x%03x: %08" PRIx32 " %08" PRIx32 " %08" PRIx32 " %08" PRIx32 "\n",
+                   i * 4u, b[i], b[i + 1], b[i + 2], b[i + 3]);
+        }
+    }
+}
+
 static void diff_regs(void)
 {
     ESP_LOGI(TAG, "--- registers that changed when advertising started ---");
@@ -184,6 +199,7 @@ void app_main(void)
     ESP_LOGI(TAG, "advertising should now be live as \"OPENBLE\"");
 
     photograph(adv_regs);
+    dump_block("the vendor's whole register block WHILE ADVERTISING", adv_regs);
     diff_regs();
     dump_em();
 

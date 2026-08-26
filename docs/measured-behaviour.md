@@ -874,3 +874,60 @@ raised an interrupt      : 08000000
 - Corroborating the section above: bit 8 raised nothing here, where the dwell is
   a few microseconds, but raised `INTRAWSTAT` bit 0 in step B where it was held
   100-200 ms. **Bit 0 is time-dependent -- a timer tick, not a fetch result.**
+
+---
+
+## can we take an interrupt from the core, and get out again?
+
+**Question.** Nothing had ever validated interrupt delivery -- every experiment
+so far polled. `INTCNTL` reads `0x0060003f` out of reset, with sources enabled
+before any firmware asks, and that has been harmless only because the aggregated
+line was never routed to a handler. The moment a scheduled event depends on an
+interrupt, that stops being harmless.
+
+**The hazard.** `ETS_RWBLE_INTR_SOURCE` is a *level* interrupt, and the
+`RWBLECNTL` inventory established the register has no self-clearing bits -- so
+the software-interrupt trigger at bit 27 is sticky. If acknowledging did not
+deassert the source, a handler would re-enter until the watchdog took the board.
+The ack protocol was therefore established *polled, with no handler installed*,
+and stage 3 was gated on it.
+
+**Method.** `fw/irq`, using `RWBLECNTL` bit 27 as an on-demand source: no PHY,
+no Exchange Memory, no scheduled event.
+
+```
+INTCNTL out of reset: 0060003f
+1: INTCNTL=00000000  INTRAWSTAT=00001000 INTSTAT=00000000
+   INTCNTL=00001000  INTRAWSTAT=00001000 INTSTAT=00001000
+   1 PASS
+2: trigger held:    raw 00001000 -> ack -> 00000000  cleared
+   trigger dropped: raw 00000000 -> ack -> 00000000  cleared
+   2 PASS: ack clears the source even with the trigger held
+3: handler ran 1 time(s), last INTSTAT=00001000
+   INTRAWSTAT now 00000000 INTSTAT now 00000000
+   3 PASS: exactly one interrupt delivered and cleanly acked
+4: handler ran 0 more time(s)
+   4 PASS: masked means masked
+```
+
+**Conclusion.**
+
+- `MEASURED`: **`INTSTAT` is `INTRAWSTAT & INTCNTL`.** Raw status latches
+  regardless of the mask; masked status follows it. Every later reading of
+  either register rests on this and it had never been checked.
+- `MEASURED`: **`INTACK` clears the source even while the sticky trigger is
+  held.** The interrupt status is a latch, not a live view of the condition, so
+  a level source does not re-assert behind an ack. This is the fact that makes
+  an event-driven controller safe to write, and it was the single most
+  dangerous unknown in the interrupt path.
+- `MEASURED`: **delivery works on `ETS_RWBLE_INTR_SOURCE`, which is source 8.**
+  One trigger produced exactly one handler entry, cleanly acked, with both
+  status registers back to zero afterwards. The public IDF header independently
+  confirms the inherited "all sources aggregate onto source 8" claim.
+- `MEASURED`: **`INTCNTL = 0` suppresses delivery.** The same trigger with
+  everything masked produced no handler entry at all.
+
+**Consequence.** The interrupt path is validated end to end with no radio
+involved, so when the first scheduled event fires we can attribute a silent
+result to the event rather than to the plumbing. `RWBLECNTL` bit 27 also stays
+useful as a way to exercise a handler on demand.

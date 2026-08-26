@@ -62,3 +62,36 @@ You do not. State the question as "what does the hardware do when I write X?"
 and answer it by writing X on a devkit and measuring. That answer is worth more
 anyway, because it is about silicon rather than about one firmware's opinion of
 silicon.
+
+## The simulator firewall
+
+The wider Simantic workspace contains a Renode model of this very core,
+`ESP32C3_Radio.cs`. It is a good model and it is **off limits as a reference**,
+because its own header records where its register decode comes from:
+
+> disassembling the C3 blob (`riscv32-esp-elf-objdump libbtdm_app.a`)
+
+Its register names are decompiler symbols -- `r_rwip_timer_hus_set`,
+`r_rwble_isr_hack`, `r_rwip_timer_10ms`. Reading it to learn what a register
+does imports disassembly-derived knowledge by a route other than a decompiler,
+which the section above already rules out. That it arrives through C# rather
+than through Ghidra changes nothing.
+
+**The rule, in one line:** open-ble firmware may *run on* the simulator; open-ble
+contributors may not *read* the BLE model's source.
+
+- **Allowed.** Running `fw/selftest` or any other firmware from this repo under
+  the simulator, in CI or locally, and treating a failure as a regression in
+  *our* code. We are testing our firmware, not learning from the model.
+- **Allowed.** Reading the non-BLE parts of the platform (CPU, SRAM, UART, SPI,
+  timers) -- those are TRM-documented silicon with no blob involved.
+- **Not allowed.** Taking a register name, offset, bit meaning, or sequencing
+  detail for the BLE core from the model into this repo.
+
+**A model is never an oracle.** Even setting provenance aside, the simulator is
+downstream of somebody's understanding of the hardware. If our firmware passes
+under it, that means our firmware has not regressed -- it says nothing about
+silicon. Every claim in `docs/measured-behaviour.md` must come from a devkit.
+
+If a measurement here and the model disagree, the measurement wins and the model
+has a bug. If they agree, that is pleasant and is still not evidence.

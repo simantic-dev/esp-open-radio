@@ -38,10 +38,14 @@ its job, not a dependency this project could remove.
 
 ## Hardware being targeted
 
-The BLE core is an RW-BLE v9 (RivieraWaves) block at `0x60031000`. It is
-absent from the ESP32-C3 TRM; every register used here was recovered by
-reverse-engineering the shipping ROM and `libbtdm_app.a` and by measuring a
-running devkit. See `docs/ble-core-register-map.md`.
+The C3's BLE controller hardware is absent from the ESP32-C3 TRM. Espressif
+documents the shared Wi-Fi/BT blocks but not this one, so there is no vendor
+specification to implement against.
+
+We build our own, by measurement: write a register on a real board, observe what
+the hardware does, write it down. `docs/measured-behaviour.md` is that record and
+is the only specification this project implements from. It starts empty and
+grows one experiment at a time.
 
 ## Milestones
 

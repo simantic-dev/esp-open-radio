@@ -46,17 +46,25 @@ esp_err_t blecore_bringup(void)
 
     ESP_LOGI(TAG, "VERSION before bring-up: 0x%08" PRIx32, blecore_version());
 
-    /* 1. Power the BT domain and take it out of isolation.
+    /* 1. Power the BT and WiFi domains and take both out of isolation.
      *
-     * These two bits are the whole story, and they are NOT what
-     * esp_wifi_bt_power_domain_on() touches: despite its name that function
-     * clears only WIFI_FORCE_PD/WIFI_FORCE_ISO, which our measured reset state
-     * (DIG_PWC=0x00000800, DIG_ISO=0x00400080) shows are already clear. So the
-     * call was a no-op here, and it is gone -- it lives in esp_phy_init.h, which
-     * dragged the vendor PHY component into a layer that must not link one.
-     * See docs/measured-behaviour.md, "what the vendor enable adds". */
-    CLEAR_PERI_REG_MASK(RTC_CNTL_DIG_PWC_REG, RTC_CNTL_BT_FORCE_PD);
-    CLEAR_PERI_REG_MASK(RTC_CNTL_DIG_ISO_REG, RTC_CNTL_BT_FORCE_ISO);
+     * CORRECTION. This used to clear only the BT pair, on the stated grounds
+     * that WIFI_FORCE_PD/WIFI_FORCE_ISO were "already clear" at reset from a
+     * measured DIG_PWC=0x00000800, DIG_ISO=0x00400080. That reading was wrong.
+     * fw/phyup photographs both registers cold on this board and gets
+     * DIG_PWC=0x00020800 (bit 17, WIFI_FORCE_PD, SET) and DIG_ISO=0x10400080
+     * (bit 28, WIFI_FORCE_ISO, SET), and esp_bt_controller_init() clears exactly
+     * those two along with the BT pair.
+     *
+     * It matters because the PHY lives in the WiFi/modem domain, not the BT one.
+     * With that domain powered down and isolated, esp_phy_enable() spins forever
+     * inside the blob waiting on analog registers that cannot answer -- which is
+     * the hang recorded against L5. Clearing all four is what makes the vendor
+     * PHY come up under our own firmware. */
+    CLEAR_PERI_REG_MASK(RTC_CNTL_DIG_PWC_REG,
+                        RTC_CNTL_BT_FORCE_PD | RTC_CNTL_WIFI_FORCE_PD);
+    CLEAR_PERI_REG_MASK(RTC_CNTL_DIG_ISO_REG,
+                        RTC_CNTL_BT_FORCE_ISO | RTC_CNTL_WIFI_FORCE_ISO);
 
     /* 2. Peripheral clocks. */
     periph_module_enable(PERIPH_WIFI_BT_COMMON_MODULE);

@@ -64,6 +64,8 @@
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "blecore.h"
+#include "esp_phy_init.h"
+#include "nvs_flash.h"
 
 static const char *TAG = "sched";
 
@@ -473,18 +475,20 @@ void app_main(void)
 
     ESP_LOGI(TAG, "=== L4: does a scheduled event make the core read EM? ===");
 
-    /* THE PHY ARM OF THIS EXPERIMENT IS NOT HERE, AND THAT IS ITSELF A RESULT.
+    /* THE PHY ARM IS BACK, AND IT WORKS.
      *
-     * The plan was a {PHY off, PHY on} x {past-due, future} matrix, because the
-     * radio clock domain is the one thing L0 deliberately removed and a
-     * scheduler without it might never run its state machine. But
-     * esp_phy_enable(PHY_MODEM_BT) never returns on this board: it spins inside
-     * the PHY blob's own ram_iq_est_enable until the task watchdog fires, and it
-     * does so whether it is called after our bring-up or before it, and with
-     * nvs_flash_init() returning ESP_OK so calibration data can be loaded. It is
-     * not an ordering problem and not our L0. Running it here would leave a
-     * firmware in the tree that hangs, so the PHY variable stays open and is
-     * recorded in docs/measured-behaviour.md for L5 to settle. */
+     * It was removed because esp_phy_enable(PHY_MODEM_BT) never returned. The
+     * cause was ours: our L0 powered and de-isolated the BT domain but left the
+     * WiFi/modem domain forced down and isolated, and the PHY lives in that one.
+     * fw/phyup found it by photographing RTC_CNTL across
+     * esp_bt_controller_init() -- the vendor clears WIFI_FORCE_PD and
+     * WIFI_FORCE_ISO too. blecore_bringup() now does the same.
+     *
+     * This links esp_phy, NOT the BT controller. libphy.a is the radio; the
+     * clean-room rule is about libbtdm_app.a. verify_no_bt_link.sh still passes.
+     *
+     * It also reopens the one axis of the L4 matrix that was never varied: the
+     * radio clock. Every negative so far was measured with the RF domain dark. */
 
     if (blecore_bringup() != ESP_OK) {
         ESP_LOGE(TAG, "L0 bring-up failed -- nothing below is meaningful");
@@ -508,11 +512,24 @@ void app_main(void)
     stage2_matrix(false);
     vTaskDelay(pdMS_TO_TICKS(200));
 
+    ESP_LOGI(TAG, "arming the PHY ...");
+    esp_err_t nerr = nvs_flash_init();
+    if (nerr == ESP_ERR_NVS_NO_FREE_PAGES || nerr == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        nvs_flash_erase();
+        nerr = nvs_flash_init();
+    }
+    ESP_LOGI(TAG, "nvs_flash_init: %s (the PHY reads its calibration from NVS)",
+             esp_err_to_name(nerr));
+    esp_phy_enable(PHY_MODEM_BT);
+    ESP_LOGI(TAG, "PHY IS UP -- esp_phy_enable returned under our own bring-up");
+    stage2_matrix(true);
+    vTaskDelay(pdMS_TO_TICKS(200));
+
     /* 3: the combination nothing has tried -- the vendor's configuration AND a
      * real event in EM at the same time. */
     ESP_LOGI(TAG, "--- 3: same matrix, with the vendor's register config applied ---");
     vendor_config();
-    stage2_matrix(false);
+    stage2_matrix(true);          /* the PHY is still on from stage 2's arm */
 
     ESP_LOGI(TAG, "RWBLECNTL=%08" PRIx32 " VERSION=%08" PRIx32
                   " INTRAWSTAT=%08" PRIx32,

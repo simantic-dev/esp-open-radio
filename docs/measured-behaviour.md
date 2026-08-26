@@ -1508,3 +1508,80 @@ unmapped    armed 00000b62  +0x104=00000000  +0x0ec=00000000  |  0 written
   that spill -- it is entry 1's RAM (`0x3fca0658`) seen through entry 0's window,
   not a second structure. EM offsets are 1 KB multiples; the RAM behind them is
   sized to the structure.
+
+---
+
+## the vendor PHY comes up under our own firmware (the L5 blocker, closed)
+
+**Scope, stated plainly because it is easy to get backwards.** We *intend* to use
+the vendor PHY. `libphy.a` and `libbtdm_app.a` are different blobs, and the
+clean-room rule is about the **controller**, not the radio: analog calibration
+and IQ tuning are silicon-and-physics work with no protocol semantics in them,
+and every open WiFi driver makes the same bargain. An open link layer on a vendor
+PHY is the goal, not a compromise. What follows is about making a **public API
+call work**, and is not a step towards reimplementing the PHY.
+
+**Method.** `fw/phyup`, in three runs, each one killing a hypothesis.
+
+- `MEASURED`: **it is not `fw/sched`'s build configuration.** With
+  `CONFIG_BT_ENABLED=y` and nothing else in the firmware,
+  `esp_phy_enable(PHY_MODEM_BT)` still never returns.
+- `MEASURED`: **it is not BT-specific.** `esp_phy_enable(PHY_MODEM_WIFI)` hangs
+  identically, after printing `phy_version 1232`. The PHY could not be brought up
+  standalone at all.
+- `MEASURED`: **it spins with interrupts disabled.** A 1 Hz heartbeat on another
+  task never prints, and with the task watchdog off there is no reset -- so it is
+  a genuine spin on a register that never becomes ready, not a timeout or a
+  deadlocked task.
+
+**The answer, and it is ours, not Espressif's.** `fw/phyup` photographs
+`RTC_CNTL` and `SYSTEM` across `esp_bt_controller_init()` -- *init* only, never
+`enable` -- and diffs. Five registers, and only five:
+
+```
+RTC_CNTL +0x088  DIG_PWC        00020800 -> 00000000
+RTC_CNTL +0x08c  DIG_ISO        10400080 -> 00000080
+RTC_CNTL +0x0c8  LOW_POWER_ST   08140120 -> 08140140   (status, not config)
+SYSTEM   +0x020  BT_LPCK_DIV_INT      00 -> 00000028   (= 40, XTAL/40 = 1 MHz)
+SYSTEM   +0x024  BT_LPCK_DIV_FRAC 01001001 -> 04001000  (low-power clock select)
+```
+
+The two `SYSTEM` writes are exactly what `blecore_bringup()` already did. The
+`RTC_CNTL` ones were not.
+
+- `CORRECTION`: **`WIFI_FORCE_PD` and `WIFI_FORCE_ISO` are SET at reset, not
+  clear.** `bringup.c` cleared only the BT pair, on the stated grounds that a
+  measured `DIG_PWC=0x00000800`, `DIG_ISO=0x00400080` showed the WiFi pair
+  already clear, and it dropped `esp_wifi_bt_power_domain_on()` as a no-op. The
+  cold photograph on this board reads `DIG_PWC=0x00020800` (bit 17,
+  `WIFI_FORCE_PD`) and `DIG_ISO=0x10400080` (bit 28, `WIFI_FORCE_ISO`). Both set.
+  The vendor clears both.
+- `MEASURED`: **the PHY lives in the WiFi/modem power domain, not the BT one.**
+  With that domain forced down and isolated, the PHY blob waits forever on analog
+  registers that cannot answer. That is the whole hang.
+- `MEASURED`: **clearing all four bits makes `esp_phy_enable(PHY_MODEM_BT)`
+  return under our own bring-up**, with `nvs_flash_init()` first so calibration
+  loads from NVS. `fw/sched` now arms the PHY and
+  `tools/verify_no_bt_link.sh` still passes: `esp_phy` is the radio, not the
+  controller.
+
+`architecture.md` treated `esp_phy_enable()` at L5 as a call we simply make. It
+is that again -- but only once L0 powers the right domain, so the call has moved
+into `blecore_bringup()`'s responsibility rather than L5's.
+
+### and the radio clock was NOT what the scheduler was waiting for
+
+This reopened the one axis of the L4 matrix that had never been varied: every
+previous negative was measured with the RF domain dark. With the PHY up:
+
+```
+past-due, PHY on    armed 00000994  +0x104=00000000  +0x0ec=00000000  |  0 written
+future,   PHY on    armed 00000b6a  +0x104=00000000  +0x0ec=00000000  |  0 written
+past-due, no door   armed 00000b42  +0x104=00000000  +0x0ec=00000000  |  0 written
+past-due, unmapped  armed 00000c22  +0x104=00000000  +0x0ec=00000000  |  0 written
+```
+
+- `MEASURED`: **identical to the PHY-off matrix, byte for byte.** The mirror
+  registers never load, nothing is written, and the doorbell behaves the same.
+  The hypothesis that the scheduler refuses to run any event without the RF clock
+  is **falsified**. Whatever the scheduler is missing, it is not the radio.

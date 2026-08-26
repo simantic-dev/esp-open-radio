@@ -1136,3 +1136,42 @@ register state wholesale**, repointing only the mapping table at our own buffer,
 and see whether EM traffic appears. That converts an open-ended hunt into a
 single reproduction, and whatever we then remove one register at a time is the
 minimal configuration.
+
+## replaying the vendor's register state (still no EM traffic)
+
+`fw/replay` writes back the 40 configuration registers captured by
+`fw/vendordelta`, plus `RWBLECNTL = 0x0010070f`, using **our** bring-up with no
+vendor blob linked. Two deliberate deviations, both for containment: the
+mapping table and `+0x380` point at our own buffer rather than the vendor's RAM,
+because `+0x380`'s value sits below the IDF heap in static/BSS and a core write
+through it would corrupt us.
+
+```
+all 40 + RWBLECNTL, mapped    raw 00000001 / 00000001  writes 0 / 0
+all 40, table BLANKED         raw 00000001 / 00000001  writes 0 / 0
+all 40 + INTCNTL, mapped      raw 00000001 / 00000001  writes 0 / 0
+```
+
+- `MEASURED`: **configuration is not the missing ingredient.** With the closed
+  controller's own register state applied, zero bytes were written into a 56 KB
+  mapped buffer.
+
+**Conclusion, and it closes the search.** Across four experiments we have now
+tried: `RWBLE_EN` alone; `RWBLE_EN` with each of 25 other control bits; all 96
+registers in `0x080..0x1FC` loaded with an EM offset; the vendor's own control
+word; and the vendor's entire configuration. None produces a fetch.
+
+The remaining explanation is the one step B arrived at: **a pre-fetcher with no
+scheduled event has nothing to pre-fetch.** The exchange table lives *in EM*,
+and every experiment so far has left EM full of uniform filler. We replayed the
+registers and forgot that the thing the core reads is the memory, not the
+configuration.
+
+**Next.** Capture what the vendor puts *in EM*, not just in its registers. Its
+own mapping table names the RAM behind each EM page, so those addresses can be
+read directly. Driving the controller to actually advertise first -- via public
+HCI over VHCI, no host stack -- means the exchange table will contain a real
+scheduled event, which is precisely the structure we cannot currently
+construct. EM contents are hardware-facing structure, not firmware-private
+state: the silicon reads them, and the CS layout at EM `0x400` is already in the
+inherited map.

@@ -660,3 +660,58 @@ VERSION after PHY:                0x09001b00
 - `MEASURED`: **the PHY is not required for the core to respond.** The digital
   core clocks up without the analog front end, so `esp_phy_enable()` is needed
   only where we actually transmit. L0-L4 need no vendor blob.
+
+## Experiment: is the Exchange Memory mapping table hardware or firmware state?
+
+**Question.** Every prior look at the EM mapping table was taken with the vendor
+controller already running, so it cannot distinguish two very different worlds:
+
+- **(a)** the table is a hardware reset default -- we resolve through it, and EM
+  lives where the silicon put it;
+- **(b)** the table is firmware-written allocation -- it is empty until someone
+  fills it, and filling it is our job.
+
+The answer decides whether L1 is "read the map" or "own the map".
+
+**Method.** `fw/emmap/`. After our own L0 bring-up and with no vendor Bluetooth
+stack ever having run, read the whole `+0x200 .. +0x2FC` window raw; decode it
+under the inherited encoding; then write/read-back/restore every word to find
+which are RW and which bits are implemented. Each word is restored immediately
+after its own probe, so an unexpected reset leaves at most one word disturbed.
+The one word that is non-zero out of reset is probed last and alone.
+
+**Observation.**
+
+```
+stage 1: 1 of 64 words non-zero        (only +0x2d4, reading 0x00000102)
+stage 2: 0 of 56 entries mapped
+stage 3: 56 of 56 entries writable, restored 56/56, writable bits ffffffff
+         0 words of the window differ from the stage-1 snapshot
+stage 4: RW run: +0x204 .. +0x2c4  (49 words)
+         RW run: +0x2e0 .. +0x2fc  ( 8 words)
+         guarded +0x2d4: orig=00000102 ones=000001ff zeros=00000000 restored ok
+```
+
+**Conclusion.**
+
+- `MEASURED`: **the mapping table is empty after reset, and every entry is
+  writable.** World (b). The map is firmware state, not a hardware default --
+  so programming it is this project's job, and L1 is "own the map", not
+  "read the map".
+- `MEASURED`: **all 32 bits of an entry are writable.** This corroborates the
+  inherited field split rather than merely being permissive: 14 bits of EM
+  offset (`reg >> 18`, x4 -> a 64 KB EM space) plus 18 bits of RAM pointer
+  (x4 -> 1 MB from `0x3fc00000`, which covers the C3's SRAM) accounts for
+  exactly 32 bits. Had any bits read back zero, the split would have been wrong.
+- `MEASURED`: **the bank is 57 words, not 56.** The two RW runs are
+  `+0x204..+0x2c4` (49) and `+0x2e0..+0x2fc` (8). The inherited map has the
+  first run ending one word earlier at `+0x2c0`. `+0x2c4` is RW and full-width
+  and is absent from the inherited map -- consistent with a 49th entry the
+  vendor firmware never used, which is exactly the kind of thing a map built by
+  watching one firmware cannot contain. Whether it is a map entry or an
+  unrelated full-width RW register is not yet established.
+- `MEASURED`: **the gap between the banks is real**, and `+0x2d4` is a live
+  9-bit register in it (write mask `0x1ff`, reset value `0x102`). Function
+  unknown; writing and restoring it did not disturb anything.
+- Not yet shown: that the hardware actually *honours* an entry we write. Every
+  result above is CPU-side. See the next experiment.

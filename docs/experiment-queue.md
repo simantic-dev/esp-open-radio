@@ -290,3 +290,51 @@ nobody knows the answers.
 | Symmetric vs early-only receive widening | Unknown (E12). |
 | Behaviour with multiple simultaneous connections | Unmeasured. All prior work is single-connection. |
 | Event slot priority field layout | Unknown. |
+
+# E14 — re-run every trigger candidate against the sequencer oracle
+
+**Status: designed 2026-08-27, ready to run. Supersedes E13, which rung A killed.**
+
+E13 rung B established that `+0x2cc` reports an event sequencer, and that entry
+into the `0x01xx` group is the signature of an event actually starting. It is
+read-only (rung A), local, and resolves 0.16 us. Every trigger experiment this
+project has run asked the sniffer "did anything go on air?" — seconds per trial,
+and a negative that cannot distinguish "no event started" from "an event started
+and did not transmit." The oracle splits exactly that.
+
+**A — re-read the negatives we already have.** Ring each candidate we have
+already tried, with the oracle watching: the `+0x100` bit-31 doorbell, the bare
+nibble, and the `+0x0ec` write. Each is already known not to transmit. The new
+question is whether the sequencer moved at all. *This changes nothing about the
+hardware and everything about what we know:* if none of them enters `0x01xx`, all
+three failed strictly before the sequencer, and the entire class of "the event
+started but the radio did not" explanations dies at once.
+
+**B — sweep the unexplored registers with the oracle as detector.** `+0x108`,
+`+0x110`, `+0x32c`, `+0x370`, `+0x0f0`, `+0x10c`, and the unexamined `RWBLECNTL`
+bits. Writability mask first for each, exactly as rung A — cheap falsifier
+before anything expensive. Then, for whatever is writable, the value the
+hardware itself holds, never an invented one.
+
+**Controls.** One candidate per boot; `quiet_check()` before each transition; the
+oracle's reference itinerary re-measured on the same boot, so a "did not enter
+`0x01xx`" is read against a sequencer we have just watched work.
+
+**If every candidate fails the oracle**, that is not another null result — it is
+the strongest evidence yet for the standing alternative that the trigger is not a
+register write at all, and the next work is in EM, not in the register block.
+
+# E15 — which sequencer state is the transmission?
+
+**Status: designed 2026-08-27.**
+
+The channel block is `0x0900` (77 us) -> `0x0901` (28 us) -> `0x0902` (67 us).
+One of those spans is the PDU on air. Rather than fit the numbers to a guessed
+PDU length, **change the length and see which span moves**: send `LE Set Adv
+Data` at several payload lengths and re-measure the block. A span that scales at
+1 us per byte is the transmission; spans that do not are setup and the receive
+window.
+
+This is a length-*sweep*, not a constant fitted until one number matched, and it
+yields an on-air timing model measured with no sniffer at all. It also gives the
+simulator its first real per-state duration model for an advertising event.

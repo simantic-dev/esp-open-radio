@@ -2352,3 +2352,88 @@ the same answer under both.** Its output then measures the instrument, not the
 hardware. This is the same failure as `fw/hijack` stage 6's first version, which
 masked interrupts without pre-filling slots and so could not tell "the hardware
 does not walk the table" from "there was nothing to walk to."
+
+## E13, run 2026-08-27: `+0x2cc` is read-only, and it is a sequencer we can read
+
+`fw/e13` ran rung A and rung B of E13 as designed in `docs/experiment-queue.md`.
+
+### Rung A: the falsifier fired. `+0x2cc` is READ-ONLY.
+
+Advertising stopped, machine confirmed quiet, one write set per boot:
+
+```
+  +0x2cc was      00380038
+  wrote ffffffff, read 00380038
+  wrote 00000000, read 00380038
+  restored 00380038, read 00380038 -- restored
+  WRITABLE MASK 00000000
+```
+
+Repeated on three boots, with three different starting values (`00380038`,
+`00380038`, `00240024`). The writable mask is zero every time.
+
+**E13's central hypothesis is dead.** `+0x2cc` is not the thing you write to
+start an event; it is status, like `+0x2d8` bit 15. Rungs C and D are cancelled:
+there is no write to make. The cheap falsifier cost one boot, which is the whole
+reason it was ordered first.
+
+**And it re-reads an earlier observation.** Our bit-31 doorbell was seen to move
+`+0x2cc` from `00340034` to `00140014` and hold. That was read as "our write had
+a persistent effect on this register." It cannot have been: the register is not
+writable. The hardware moved it in response to the doorbell -- and, as the next
+section shows, `0x34` and `0x14` are both **idle** values. The doorbell nudged an
+idle counter. It never entered the event sequence at all.
+
+### Rung B: the internal shape of a real advertising event
+
+Read-only sampling of `+0x2cc` alone, at a measured 0.16 us per sample, across
+nine consecutive vendor advertising events. Each event walks the same itinerary:
+
+| state | duration | note |
+|---|---|---|
+| `0x00XX` | ~90 ms | idle. A 6-bit counter mod `0x40`, +4 per event. |
+| `0x00XX` - 3 | 638 us before the burst | the counter steps back by 3, then the burst begins |
+| `0x0100` -> `0x010b` | ~0.2 us each | 12 states, **at the instrument floor -- states are being missed** |
+| `0x0500` -> `0x0503` | ~0.2 us each | 4 states |
+| *(gap)* | 160 us | |
+| `0x0900` | 77 us | **channel block, repeated three times** |
+| `0x0901` | 28 us | |
+| `0x0902` | 67 us | |
+| `0x0043` / `0x0049` | 384 us | inter-channel gap; blocks start 632 us apart |
+| `0x0105` -> `0x0115` -> `0x0116` | ~0.2 us each | teardown |
+| back to `0x00XX` | | idle counter, +4 |
+
+**Three near-identical blocks, one advertising event: those are the three
+advertising channels.** This is the first time this project has seen the inside
+of an event.
+
+The absolute microseconds carry a known systematic bias -- the timebase is
+calibrated on a tighter loop body than the one it times, and cross-checking the
+event period against the configured 100 ms advertising interval puts the
+shortfall around 14%. Relative structure is unaffected.
+
+### Two prior claims corrected
+
+**`+0x2d8` bit 15 does not bracket an event.** This document has said it does.
+Run 1 bracketed on it and found it set for a **single sample, at the END of the
+burst**, and absent entirely from three of the four events in view. The line the
+instrument printed as `<== EVENT BEGINS` was the event ending. Whatever bit 15
+is, it is not the event bracket, and the sequencer itself is a far better one.
+
+**The two 16-bit halves of `+0x2cc` are not one mirrored field.** E13's own
+design said they were, on the grounds that every value observed so far had equal
+halves. At 0.16 us resolution they are seen to **disagree during a transition**
+(`01000101`, `010b0500`, `09020049`, `0100003c`) and agree otherwise: two
+separately-latched copies of one state number. Which half leads is **not**
+consistent -- both orders appear in the same trace -- so "current and next" is
+not yet earned. Equal halves were an artefact of sampling too slowly to catch a
+0.2 us skew, which is Rule 3 again: the earlier instrument could not resolve the
+disagreement, so it reported none.
+
+### What this buys: an oracle
+
+`+0x2cc` is useless as a lever and valuable as a **witness**. Entry into `0x01xx`
+is a local, read-only, 0.16 us answer to "did an event actually start?" -- the
+question every trigger experiment so far has had to put to a sniffer, over
+seconds, with almost no information in a negative. Every past negative can now be
+re-read, and every future candidate tested in milliseconds. That is E14.

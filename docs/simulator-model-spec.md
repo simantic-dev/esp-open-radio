@@ -119,6 +119,10 @@ deliberately narrow. **Model only what is listed here.**
   reproducibly raises `INTRAW` bits 0 and 8 and **toggles bit 5 of both halves of
   `+0x2cc`**, which then holds. Measured across three boots:
   `00340034 -> 00140014`, `001c001c -> 003c003c`, `00000000 -> 00200020`.
+  **Re-read after E13** (see item 12): `+0x2cc` is read-only, so this is the
+  hardware's own response, not our value persisting -- and every one of those
+  six values is an IDLE state. The doorbell nudges the idle counter; it never
+  enters the event sequence.
 - `MEASURED`: writing the BARE slot index does none of that. Nothing moves.
 - **NOT MEASURED, and must not be modelled:** that writing `slot | 0x80000000`
   causes the exchange table to be read. On silicon it does not, in either link-
@@ -239,3 +243,43 @@ discover anything about the hardware. Every claim in
   about whose event is loaded.
 - `MEASURED`: INTCNTL bit 11 is SET in the steady advertising state and cleared
   by the vendor only for the span of an event.
+
+## 12. `+0x2cc` is a read-only event sequencer
+
+- `MEASURED` (`fw/e13` rung A, three boots, three different starting values):
+  writing `0xffffffff` then `0x00000000` leaves the register unchanged. The
+  writable mask is `0x00000000`. **Software cannot write it.** A model that lets
+  firmware drive the sequencer would let a fake event pass in the simulator.
+- `MEASURED` (`fw/e13` rung B, read-only sampling at 0.16 us across nine
+  consecutive vendor advertising events): both 16-bit halves carry the same
+  state number, latched separately -- they disagree for about 0.2 us across a
+  transition and agree otherwise. Which half leads is not consistent in the
+  data, so **do not model one as "current" and the other as "next".**
+- `MEASURED`: an advertising event walks a fixed itinerary.
+
+  | state | duration | meaning |
+  |---|---|---|
+  | `0x00XX` | ~90 ms | idle; 6-bit counter mod `0x40`, +4 per event |
+  | `0x0100`-`0x010b` | ~0.2 us each | setup (12 states; sampled at the instrument floor) |
+  | `0x0500`-`0x0503` | ~0.2 us each | setup |
+  | `0x0900` / `0x0901` / `0x0902` | 77 / 28 / 67 us | **channel block, repeated 3x -- the three advertising channels** |
+  | `0x0043` / `0x0049` | 384 us | inter-channel gap; blocks start 632 us apart |
+  | `0x0105`, `0x0115`, `0x0116` | ~0.2 us each | teardown |
+
+  Absolute figures carry a ~14% systematic under-estimate (the timebase is
+  calibrated on a tighter loop than the one it times); relative structure does
+  not. Which of the three channel-block states is the PDU on air is **not yet
+  measured** -- that is E15, a length sweep, and until it runs the durations
+  above must not be attributed to specific radio activity.
+- **Model note:** entry into the `0x01xx` group is the signature that an event
+  has actually started. It is the correct read-only witness for a simulator to
+  expose, and the correct thing for a bench to assert on.
+
+## 13. `+0x2d8` bit 15 does NOT bracket an event
+
+- **NOT TRUE, and previously claimed here and in `measured-behaviour.md` in
+  error:** that `+0x2d8` bit 15 is set for the span of an event.
+- `MEASURED` (`fw/e13` rung B): across four events in one window, bit 15 was seen
+  set for a **single sample, at the end of a burst**, and not at all in the other
+  three. It is not the event bracket. Item 10 (it is read-only) stands; only the
+  bracketing claim is withdrawn.

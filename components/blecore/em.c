@@ -61,9 +61,23 @@ esp_err_t blecore_em_init(void)
     }
     memset(s_em, 0, BLECORE_EM_BYTES);
 
-    if (((uint32_t)(uintptr_t)s_em) < RAM_BASE) {
-        ESP_LOGE(TAG, "buffer at %p is below the 0x%08" PRIx32 " window the "
-                      "encoding can express", s_em, (uint32_t)RAM_BASE);
+    /* The mapping entry stores (RAM - 0x3fc00000) >> 2 in 18 bits, so the
+     * encoding can only name 0x3fc00000..0x3fcffffc. Check BOTH ends: a buffer
+     * outside that window encodes to an address that silently aliases somewhere
+     * else, which would be a very hard bug to find later.
+     *
+     * ON DMA REACHABILITY, since the core reads this memory as a bus master and
+     * not through the CPU: on the C3 this is a non-issue and it is worth writing
+     * down so nobody re-derives it. SOC_DMA_LOW == SOC_DRAM_LOW == 0x3fc80000
+     * and SOC_DMA_HIGH == SOC_DRAM_HIGH == 0x3fce0000, so ALL internal DRAM is
+     * DMA-capable and MALLOC_CAP_INTERNAL already gives reachable memory.
+     * Internal SRAM is also uncached on this chip -- the cache serves SPI
+     * flash/PSRAM -- so there is no coherency flush to do either. */
+    uint32_t ram = (uint32_t)(uintptr_t)s_em;
+    if (ram < RAM_BASE || (ram + BLECORE_EM_BYTES) > (RAM_BASE + 0x100000u)) {
+        ESP_LOGE(TAG, "buffer at %p is outside the 0x%08" PRIx32 "..0x%08" PRIx32
+                      " window the mapping encoding can express",
+                 s_em, (uint32_t)RAM_BASE, (uint32_t)(RAM_BASE + 0x100000u));
         heap_caps_free(s_em);
         s_em = NULL;
         return ESP_ERR_INVALID_STATE;
@@ -99,6 +113,23 @@ void blecore_em_w16(uint32_t off, uint16_t v)
 uint16_t blecore_em_r16(uint32_t off)
 {
     return (uint16_t)(s_em[off] | ((uint16_t)s_em[off + 1] << 8));
+}
+
+/* Publish EM writes before touching a core register.
+ *
+ * `volatile` orders the COMPILER, not the hardware. Our EM writes go to DRAM and
+ * the register write that follows goes to the peripheral bus -- two different
+ * paths, with no ordering between them unless we ask for it. Without this the
+ * core can be told to look at an entry whose bytes have not landed yet, and the
+ * symptom would be a stale or half-written entry rather than an obvious fault:
+ * exactly the kind of bug that gets misdiagnosed as "the scheduler ignored us".
+ *
+ * Call this after building any structure in EM and before ringing anything. It
+ * is a full fence, which is heavier than strictly needed and costs nothing at
+ * the rate we use it. */
+void blecore_em_publish(void)
+{
+    __sync_synchronize();
 }
 
 /* WHAT CAN AND CANNOT BE TESTED HERE, STATED PLAINLY.

@@ -1,0 +1,182 @@
+# What the simulator's BLE core model must do
+
+This is a **specification written from our own bench measurements**, so that the
+Renode `ESP32C3_Radio` model can be corrected without anyone in this project
+reading it. That direction matters: see `CONTRIBUTING.md`, "The simulator
+firewall". Facts may flow **out** of here into the model. Nothing flows back.
+
+Every item below cites the firmware that measured it. Anything not in this file
+is not something we have measured, and the model should not be changed on our
+say-so without a measurement to point at.
+
+## Why this list exists
+
+`tools/sim_regress.sh` boots `fw/selftest` under the simulator and checks L0 and
+L1. It checks only those two because the model diverges from silicon in ways
+that make the rest meaningless. Each fix below unlocks a specific additional
+check, named in its entry. **A model is never an oracle** -- passing under it
+means our firmware has not regressed and nothing more -- but a model that
+diverges from silicon cannot even do that job.
+
+---
+
+## 1. VERSION must be gated on the BT power domain
+
+**Priority: highest. This one is not a detail; it is the whole of L0.**
+
+- `MEASURED` (`fw/phyup`, `components/blecore/bringup.c`): on silicon,
+  `+0x004` reads `0x00000000` until the BT power domain is powered and
+  de-isolated. It reads `0x09001b00` only afterwards.
+- The gate is `RTC_CNTL_DIG_PWC` (`0x60008088`) bit 11 `BT_FORCE_PD` and
+  `RTC_CNTL_DIG_ISO` (`0x6000808C`) bit 22 `BT_FORCE_ISO`, both of which must be
+  **clear**. Measured cold values on our board: `DIG_PWC = 0x00020800`,
+  `DIG_ISO = 0x10400080`.
+- `MEASURED` (`fw/selftest` under sim): the model currently returns
+  `0x09001b00` immediately, before any bring-up.
+
+**Why it matters:** firmware that forgets to power the domain passes in the
+simulator and fails on the bench. That is the exact inversion of what a
+regression test is for.
+
+**Unlocks:** nothing new -- L0 already passes -- but it makes the L0 pass *mean*
+something.
+
+## 2. The BASETIMECNT capture handshake must self-clear
+
+- `MEASURED` (`components/blecore/timebase.c`, and the whole of L3): both
+  counters read zero on a plain read. Software must write bit 31 of `+0x01C`,
+  which **latches both counters together and then self-clears**. Only after it
+  clears do the counters read live values.
+- `MEASURED` (`fw/selftest` under sim): the model never clears the bit, so
+  `blecore_time_now()` spins to its 100 000-iteration bound and L3 cannot run at
+  all. Each iteration is a modelled bus access, so the run also becomes very
+  slow.
+
+**Unlocks:** L3 in `sim_regress.sh`.
+
+## 3. Timebase rates
+
+- `MEASURED`: `+0x01C` `BASETIMECNT` is a **27-bit** counter that ticks every
+  **312.5 µs** -- a half-slot. Measured 312.5054 µs over 5 s on the bench, and
+  312.5531 µs over 1 s against `esp_timer` in `fw/selftest`.
+- `MEASURED`: `+0x020` `FINETIMECNT` is a **0.5 µs DOWN-counter spanning 624..0**,
+  reloading exactly once per base tick. 625 × 0.5 µs is exactly one base tick.
+- **These are deliberately NOT the RivieraWaves licensee datasheet values.** The
+  datasheets describe a 625 µs slot counter and a 1 µs up-counter. Both are wrong
+  for this core. If the model follows the datasheet it will disagree with
+  silicon by a factor of two.
+
+**Unlocks:** the rate assertion inside L3 (currently a 2 % band around 312.5 µs).
+
+## 4. The Exchange Memory mapping table
+
+- `MEASURED` (`fw/vendordelta`, `fw/vendorem`, `components/blecore/em.c`):
+  **56 entries**, at `+0x204..+0x2C0` (48) and `+0x2E0..+0x2FC` (8). Not 57 --
+  `+0x2C4` is writable but is used for something else.
+- Encoding, verified bit-for-bit against a working controller's own table:
+
+  ```
+  EM offset = (reg >> 18) << 2
+  RAM       = ((reg & 0x3FFFF) << 2) | 0x3FC00000
+  ```
+
+  Ground-truth vectors, read out of the vendor while advertising:
+
+  | EM offset | RAM target | register word |
+  |---|---|---|
+  | `0x0000` | `0x3FCA0504` | `0x00028141` |
+  | `0x0400` | `0x3FCA0658` | `0x04028196` |
+
+- `MEASURED`: the table is **content-addressed, not indexed**. An entry's own
+  offset field names the page; its position in the table does not. The vendor's
+  entry 2 carries EM offset `0x0C00`, which is page 3.
+- `MEASURED`: the RAM behind an entry is **sized to the structure, not to a 1 KB
+  page**. The vendor's entries 0 and 1 are `0x154` apart.
+- `MEASURED`: all 56 entries are writable and read back what is written.
+
+**Unlocks:** a real L1 check rather than the encoder-only one we have.
+
+## 5. `+0x100`, stated exactly as measured and no further
+
+This one has already been over-claimed once in this project, so the wording is
+deliberately narrow. **Model only what is listed here.**
+
+- `MEASURED` (`fw/sched`, `fw/hijack`): the **low nibble is a writable slot
+  index**. Write 5, read 5; write 6, read 6.
+- `MEASURED`: writing all-ones reads back `0x8000000F` -- bit 31 plus a four-bit
+  field, i.e. a 16-slot ring.
+- `MEASURED`: **bit 31 latches only when `RWBLE_EN` is set**, and then
+  self-clears faster than a read-back loop can observe. With `RWBLE_EN` clear it
+  never latches.
+- `MEASURED` (`fw/vendorem`): on a running controller the low nibble **tracks the
+  schedule, advancing one slot per advertising interval** (101.2 / 100.6 /
+  103.8 ms measured).
+- `MEASURED` (`fw/hijack`): writing it while the link layer is **idle** raises
+  `INTRAWSTAT` bit `0x0100` and a hardware FSM error. Writing it while the link
+  layer is **active** produces no observable effect at all.
+- **NOT MEASURED, and must not be modelled:** that writing `slot | 0x80000000`
+  causes the exchange table to be read. On silicon it does not, in either link-
+  layer state. The inherited map says it should; the bench says otherwise.
+
+## 6. The loaded-event mirror registers
+
+- `MEASURED` (`fw/vendorem`, on a running controller): the scheduler copies the
+  entry it has loaded into registers.
+
+  | Register | Holds |
+  |---|---|
+  | `+0x104` | start time of the entry at the slot named by `+0x100` |
+  | `+0x108` | that entry's `+0x06` fine field |
+  | `+0x0EC` | the **next** armed event's start time |
+  | `+0x0F0` | the next event's fine field (624) |
+  | `+0x10C` | a snapshot equal to `BASETIMECNT` |
+
+- Ground truth: with `+0x100 = 0x0A`, exchange-table slot 10 at EM `0x00A0` held
+  start time `0x1811`, and `+0x104` read `0x1811`. Byte for byte.
+- `MEASURED`: `+0x0EC` leads the next event by about three half-slots.
+
+## 7. Interrupt bit `0x0100` is undocumented and real
+
+- `MEASURED` (`fw/hijack`): ringing `+0x100` with the link layer idle sets
+  `INTRAWSTAT` bit 8. It is **not in the inherited interrupt table**, which lists
+  `0x0002` TX done, `0x0004` RX done, `0x0020` event end, `0x0040` scheduler
+  skip, `0x0080` AES, `0x0200`/`0x0400`/`0x0800` timers, `0x1000` software.
+- `MEASURED`: unmasking `INTCNTL` while bit `0x0100` is still pending delivers it
+  and the vendor's own handler asserts. It must be acknowledged via `+0x018`
+  first.
+
+## 8. The schedule is firmware-driven
+
+- `MEASURED` (`fw/vendorem`): with interrupts masked for 250 ms -- a window
+  spanning two advertising events -- **nothing moves**. The slot does not advance
+  and `+0x104` does not change.
+- So the model must **not** implement a scheduler that walks the exchange table
+  on its own. The hardware does not.
+
+---
+
+## What is still needed for full CI, beyond correctness
+
+**A PHY stub.** `fw/selftest` currently compiles the PHY stage out under sim
+(`OPENBLE_SKIP_PHY`) because `esp_phy_enable()` spins on analog registers the
+model does not implement. A stub that satisfies the blob's polls well enough for
+the call to return would let the complete self-test run in CI instead of two
+thirds of it. This is the largest single item on this list and the only one that
+is not a small correction.
+
+**The mask ROM.** `mcu-lib/scripts/esp32c3_build_image.py` needs Espressif's raw
+C3 mask ROM, which is not redistributable. CI has to supply it from a cache or a
+secret; the script already documents the constraint.
+
+**A pinned simulator version.** `sim_regress.sh` takes `$SIM` from the
+environment. CI should pin an exact build, so that a model change shows up as a
+deliberate bump rather than as a mysterious regression in our firmware.
+
+## A standing caveat
+
+Fixing items 5, 6 and 7 would let the simulator reproduce our L4 experiments.
+**That would prove nothing about silicon.** The model would then be encoding our
+current beliefs, and running L4 against it would confirm what we already think
+rather than test it. Use it to catch regressions in our own code; never to
+discover anything about the hardware. Every claim in
+`docs/measured-behaviour.md` comes from a devkit and must continue to.

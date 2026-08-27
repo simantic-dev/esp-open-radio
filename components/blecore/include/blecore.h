@@ -73,6 +73,12 @@ uint8_t *blecore_em_ptr(uint32_t off);
 void     blecore_em_w16(uint32_t off, uint16_t v);
 uint16_t blecore_em_r16(uint32_t off);
 
+/* Publish EM writes before touching a core register. `volatile` orders the
+ * compiler, not the bus: EM writes go to DRAM and register writes go to the
+ * peripheral bus, with no ordering between them unless asked. Call after
+ * building anything in EM and before ringing anything. */
+void blecore_em_publish(void);
+
 /* Checks the encoder against two entries measured out of a working controller,
  * and that every mapping register is writable. Read em.c for what this
  * deliberately does not claim. */

@@ -1,0 +1,76 @@
+# Build every firmware, enforce the clean-room boundary, and boot the open
+# controller under the simulator. No hardware in the loop -- the bench is where
+# claims about silicon come from, and CI cannot make any.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.4.4
+    steps:
+      - uses: actions/checkout@v4
+
+      # Every app in fw/ must build. The instruments that link the vendor
+      # controller are built too -- they are part of the tree and must not rot.
+      - name: build all firmware
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          for d in fw/*/; do
+            [ -f "$d/CMakeLists.txt" ] || continue
+            echo "::group::$d"
+            ( cd "$d" && idf.py set-target esp32c3 >/dev/null && idf.py build >/dev/null )
+            echo "::endgroup::"
+          done
+
+      # THE BOUNDARY. Controller firmware must link no vendor BT controller.
+      # The four measurement instruments are exempt BY NAME, and adding a name
+      # here should take a reviewer saying yes.
+      - name: no vendor BT controller in controller firmware
+        shell: bash
+        run: |
+          instruments="vendordelta vendorem phyup hijack"
+          rc=0
+          for elf in fw/*/build/*.elf; do
+            app=$(basename "$(dirname "$(dirname "$elf")")")
+            case " $instruments " in
+              *" $app "*) echo "skip $app (measurement instrument)"; continue ;;
+            esac
+            ./tools/verify_no_bt_link.sh "$elf" || rc=1
+          done
+          exit $rc
+
+  simulate:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.4.4
+    # The C3 mask ROM is Espressif's and is not redistributable, so this job
+    # only runs where a cached copy is available.
+    if: ${{ github.repository_owner != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: restore the mask ROM
+        id: rom
+        uses: actions/cache@v4
+        with:
+          path: ~/.sim_cache/roms
+          key: esp32c3-rom-v1
+
+      - name: boot the open controller under the simulator
+        if: steps.rom.outputs.cache-hit == 'true'
+        shell: bash
+        env:
+          SIM: ${{ vars.SIM_PATH }}
+        run: |
+          . $IDF_PATH/export.sh
+          ./tools/sim_regress.sh
+
+      - name: report a skip honestly
+        if: steps.rom.outputs.cache-hit != 'true'
+        run: |
+          echo "::warning::simulator job SKIPPED -- no cached C3 mask ROM."
+          echo "This is not a pass. See docs/simulator-model-spec.md."

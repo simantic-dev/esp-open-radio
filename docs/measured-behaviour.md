@@ -2437,3 +2437,82 @@ is a local, read-only, 0.16 us answer to "did an event actually start?" -- the
 question every trigger experiment so far has had to put to a sniffer, over
 seconds, with almost no information in a negative. Every past negative can now be
 re-read, and every future candidate tested in milliseconds. That is E14.
+
+## E14 rung A, run 2026-08-27: all three known candidates fail BEFORE the sequencer
+
+`fw/e14` fires one candidate per boot with the E13 sequencer oracle watching, in
+both link-layer states. Six boots.
+
+**The control that makes the negatives mean something.** Stage 2 refuses to
+continue unless the oracle is seen entering `0x01xx` on a real vendor event, on
+that boot, on that machine. On the active-machine runs the discrimination is a
+COUNT: the vendor produces exactly one event per ~90 ms window, so
+
+| | expected |
+|---|---|
+| control window, no write | 1 event |
+| fire window, candidate fired | 1 = nothing happened, 2 = ours ran |
+
+| candidate | quiet machine | active machine (control 1) |
+|---|---|---|
+| 1. `+0x100 <- slot \| 0x80000000` | sequencer never left idle | fire 1 |
+| 2. `+0x100 <- slot` (bare nibble) | sequencer never left idle | fire 1 |
+| 3. `+0x0ec <- start - 3` | sequencer never left idle | fire 1 |
+
+**None of them starts an event.** Not "started but did not transmit" -- the
+sequencer, which we can watch entering `0x01xx` 0.16 us after a real event
+begins, never moves at all. **The entire class of explanations in which our event
+began and the radio failed to fire is dead.** Every on-air negative this project
+has recorded is now accounted for upstream of the radio.
+
+### The quiet-machine negatives are the weaker half, and say so
+
+A stopped machine has nothing scheduled, so "the sequencer stayed idle" is what
+it does regardless of what we write. That is Rule 3: the instrument returns the
+same answer under both hypotheses. The active-machine runs are the ones that
+carry the weight -- there the sequencer is demonstrably running an event inside
+the very window we are watching, and ours still does not appear.
+
+### `+0x0ec` is writable, retentive, and inert
+
+Candidate 3 on the active machine: we wrote `0x188e` to `+0x0ec` and it was still
+`0x188e` at the end of the window -- while the scheduler loaded its OWN event at
+`+0x104 = 0x17ee`, a different time entirely. The register takes our value, keeps
+it, and the hardware pays it no attention. **`+0x0ec` is not a time compare that
+software arms.** It is a mirror the scheduler writes.
+
+### And a correction: the stopped-machine ring was never inert
+
+`measured-behaviour.md` records the bit-31 doorbell on a stopped machine as
+"acknowledged but inert." Run 1 of `fw/e14` fired it with **interrupts live** --
+earlier work had masked them -- and got `FSMERR:00000003` and the vendor's
+`rwble.c 513` assert on a stopped machine, the same failure previously attributed
+to the active link layer only. The inertness was an artefact of the mask.
+
+Masking used to be expensive because the vendor's assert was our only decoder for
+a refusal. It is not any more. The sequencer is, and it does not halt the run.
+
+### Two instrument bugs the guards caught, before they became findings
+
+Both were in the definition of "an event," and both were caught by a control that
+refused to report rather than a result that looked plausible:
+
+- Counting every idle -> burst transition gave **four** events per advertising
+  event, because the 532 us inter-channel gaps have a zero high byte and read as
+  idle. The 1-vs-2 guard saw 4, said the test could not discriminate, and voided
+  the boot.
+- Segmenting on the gap to the *previous row* gave **zero**, because there is an
+  idle-to-idle step 736 us before each burst (the idle counter stepping back by
+  3), so the row before the first burst row is only 736 us away. The
+  "no event in the control window" guard voided that boot too.
+
+The working definition measures the gap since the last **burst** sample: 532 us
+between channels, ~90 ms between events, two orders of magnitude apart.
+
+### Where this leaves L4
+
+Everything we know how to write has now been tested against an oracle that can
+see an event start. Nothing we write starts one. The next work is the register
+sweep (E14 rung B) and, if that comes up empty as well, the standing alternative
+gets much stronger: **the trigger is not a register write at all**, and what is
+missing is a structure in EM the core walks.

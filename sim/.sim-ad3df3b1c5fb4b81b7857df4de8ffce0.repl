@@ -1,0 +1,21 @@
+// ESP32-C3 with the RW-BLE core, for running esp32-open-ble firmware under sim.
+//
+// The point of this platform is to run the SAME firmware binary that runs on the
+// bench, so a claim of SIM == SILICON is a diff of two console logs rather than
+// an argument. Nothing here is open-ble-specific: it is the stock C3 model plus
+// the radio block at the address the core actually occupies.
+//
+// The radio's register window is gated on the BT power domain (RTC_CNTL DIG_PWC
+// bit 11 / DIG_ISO bit 22), which is why rtccntl must be present and carrying its
+// measured reset values -- see ESP32C3_RtcCntl's DigPwcReset/DigIsoReset.
+
+using "../../mcu-lib/models/ESP32C3/ESP32C3.replx"
+
+// RW-BLE v9 link-layer core. Interrupt lines map to the interrupt-matrix sources
+// named in soc/interrupts.h: RWBLE=8, RWBT=7, BT_MAC=4, BT_BB=5. The TRM lists
+// sources 0..14 as "reserved"; the vendor's own Apache-2.0 SDK names them.
+radio: Wireless.ESP32C3_Radio @ sysbus 0x60031000
+    0 -> intmatrix@8
+    1 -> intmatrix@7
+    2 -> intmatrix@4
+    3 -> intmatrix@5

@@ -111,6 +111,7 @@ static bool l3_timebase(void)
 }
 
 /* ---- L5 ---- */
+#ifndef OPENBLE_SKIP_PHY
 static bool l5_phy(void)
 {
     esp_err_t err = nvs_flash_init();
@@ -134,6 +135,7 @@ static bool l5_phy(void)
     ESP_LOGI(TAG, "  esp_phy_enable(PHY_MODEM_BT) returned in %" PRId64 " us", t1 - t0);
     return true;
 }
+#endif
 
 void app_main(void)
 {
@@ -147,7 +149,15 @@ void app_main(void)
     verdict("L0", "core out of reset, VERSION as expected", l0_core());
     verdict("L1", "Exchange Memory allocated and mapped",   l1_em());
     verdict("L3", "half-slot timebase within 2% of 312.5us", l3_timebase());
+#ifdef OPENBLE_SKIP_PHY
+    /* The PHY blob spins on analog radio registers that no simulator models, so
+     * arming it under sim wedges the run rather than failing it. This is the one
+     * layer that is bench-only, and skipping it is a statement about the
+     * simulator, not about the firmware. */
+    ESP_LOGW(TAG, "[L5] SKIPPED -- the vendor PHY is bench-only (no analog model)");
+#else
     verdict("L5", "vendor PHY armed under our own bring-up", l5_phy());
+#endif
 
     ESP_LOGI(TAG, "================================================");
     ESP_LOGI(TAG, " %u passed, %u failed", passed, failed);

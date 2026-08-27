@@ -1,0 +1,317 @@
+/* Can WE make the scheduler run an event, on a machine that already works?
+ *
+ * THE ARGUMENT FOR THIS EXPERIMENT. Six experiments have built the machine up
+ * from zero and asked "what is missing?", which is an open-ended search with no
+ * oracle: every answer has been "no EM traffic", and no answer distinguishes a
+ * wrong doorbell from a wrong entry from a wrong map from a missing enable.
+ *
+ * Invert it. The vendor controller on this same chip builds a machine that
+ * demonstrably works -- we have watched it advertise on a calibrated sniffer.
+ * Let it do all of that, then STOP it advertising, so every register, the
+ * mapping table, Exchange Memory, the CS and the PHY are all correct and live
+ * but nothing is scheduled. Then write OUR OWN exchange-table entry into a free
+ * slot, point it at the vendor's already-correct CS, and try to run it.
+ *
+ * The sniffer answers. A packet either leaves the antenna or it does not, and
+ * either way it is a signal:
+ *
+ *   PACKET  -> we can drive the scheduler. The handover at +0x100 is real and
+ *              our entry format is right, and the remaining work is a
+ *              bisection: strip the vendor's setup one piece at a time until
+ *              it breaks, and whatever breaks it is what our L0-L4 lacks.
+ *   SILENCE -> even a fully correct machine will not run an entry we wrote,
+ *              which means the handover is not what the inherited map says and
+ *              the mechanism has to be found some other way.
+ *
+ * WHAT MAKES THIS DIFFERENT FROM fw/sched. Nothing here is ours except the
+ * exchange-table entry and the write that starts it. Every other variable that
+ * has confounded the previous six experiments is held at a value known to work.
+ *
+ * THIS BINARY LINKS THE VENDOR BT CONTROLLER ON PURPOSE. Like fw/vendordelta,
+ * fw/vendorem and fw/phyup it is a measurement instrument, not part of the
+ * controller: it exists to find out what the silicon does. Do not run
+ * tools/verify_no_bt_link.sh against it; nothing here may be reused in
+ * components/blecore.
+ *
+ * SAFETY. Advertising is stopped before we touch anything, so we are not racing
+ * the vendor's own scheduler for a slot. We write one entry, in a slot the
+ * vendor's table shows as unused, and we never modify a CS.
+ */
+#include <inttypes.h>
+#include <string.h>
+#include <stdbool.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_log.h"
+#include "esp_bt.h"
+
+static const char *TAG = "hijack";
+
+#define CORE      0x60031000u
+#define O_CNTL    0x000u
+#define O_INTCNTL 0x00Cu
+#define O_INTRAW  0x014u
+#define O_INTACK  0x018u
+#define O_BASETIME 0x01Cu
+#define O_EVTNEXT 0x0ECu
+#define O_EVTPROG 0x100u
+#define O_EVTLOAD 0x104u
+#define GO        0x80000000u
+#define SAMP      0x80000000u
+#define HS_MASK   0x07ffffffu
+
+#define EM_B0_OFF 0x204u
+#define EM_B0_N   48u
+#define EM_B1_OFF 0x2e0u
+#define EM_B1_N   8u
+#define EM_N      (EM_B0_N + EM_B1_N)
+#define EM_RAMBASE 0x3fc00000u
+#define EM_RAMMASK 0x0003ffffu
+
+#define ET_STRIDE 16u
+
+static inline uint32_t rd(uint32_t o){ return *(volatile uint32_t *)(CORE + o); }
+static inline void     wr(uint32_t o, uint32_t v){ *(volatile uint32_t *)(CORE + o) = v; }
+
+/* ---- VHCI, the same four commands fw/vendorem uses ---- */
+static void hci_notify(void) {}
+static int  hci_rx(uint8_t *d, uint16_t n)
+{
+    printf("  HCI evt:");
+    for (unsigned i = 0; i < n && i < 12; i++) { printf(" %02x", d[i]); }
+    printf("\n");
+    return 0;
+}
+static const esp_vhci_host_callback_t vhci_cb = { hci_notify, hci_rx };
+
+static void hci_send(const char *what, const uint8_t *c, uint16_t n)
+{
+    for (unsigned s = 0; !esp_vhci_host_check_send_available(); s++) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+        if (s > 100) { ESP_LOGE(TAG, "VHCI unavailable"); return; }
+    }
+    ESP_LOGI(TAG, "  -> %s", what);
+    esp_vhci_host_send_packet((uint8_t *)c, n);
+    vTaskDelay(pdMS_TO_TICKS(120));
+}
+
+static const uint8_t CMD_RESET[]   = { 0x01, 0x03, 0x0c, 0x00 };
+static const uint8_t CMD_PARAMS[]  = {
+    0x01, 0x06, 0x20, 0x0f, 0xa0, 0x00, 0xa0, 0x00, 0x03,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x00,
+};
+static const uint8_t CMD_DATA[]    = {
+    0x01, 0x08, 0x20, 0x20, 0x0c, 0x02, 0x01, 0x06,
+    0x08, 0x09, 'H','I','J','A','C','K',
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+};
+static const uint8_t CMD_ADV_ON[]  = { 0x01, 0x0a, 0x20, 0x01, 0x01 };
+static const uint8_t CMD_ADV_OFF[] = { 0x01, 0x0a, 0x20, 0x01, 0x00 };
+
+/* ---- reach EM through the vendor's own mapping table ---- */
+
+static uint32_t ent_off(unsigned i)
+{
+    return (i < EM_B0_N) ? (EM_B0_OFF + i * 4u) : (EM_B1_OFF + (i - EM_B0_N) * 4u);
+}
+
+/* Resolve an EM offset to the DRAM behind it, using the entry that CLAIMS that
+ * offset -- the table is content-addressed, so we must search rather than
+ * index. Returns NULL if nothing maps it. */
+static uint8_t *em_ptr(uint32_t em_off)
+{
+    for (unsigned i = 0; i < EM_N; i++) {
+        uint32_t reg = rd(ent_off(i));
+        if (!reg) { continue; }
+        uint32_t base = (reg >> 18) << 2;
+        if (em_off >= base && em_off < base + 1024u) {
+            uint32_t ram = ((reg & EM_RAMMASK) << 2) | EM_RAMBASE;
+            return (uint8_t *)(uintptr_t)(ram + (em_off - base));
+        }
+    }
+    return NULL;
+}
+
+static uint32_t now_halfslot(void)
+{
+    wr(O_BASETIME, rd(O_BASETIME) | SAMP);
+    for (unsigned s = 0; (rd(O_BASETIME) & SAMP) && s < 100000u; s++) { }
+    return rd(O_BASETIME) & HS_MASK;
+}
+
+/* Pick a slot to borrow.
+ *
+ * MEASURED: after LE Set Adv Enable OFF, all sixteen slots still hold the
+ * entries advertising left behind -- the vendor does not clear them, it just
+ * stops programming. So "find an all-zero slot" finds nothing, and every slot
+ * is equally stale. Prefer a genuinely untouched one if it exists; otherwise
+ * take the slot furthest around the ring from the one the scheduler stopped on,
+ * which is the last one it would revisit if anything did restart. */
+static int pick_slot(void)
+{
+    uint8_t *et = em_ptr(0x0000);
+    if (!et) { return -1; }
+
+    for (unsigned s = 1; s < 16u; s++) {
+        const uint8_t *e = et + s * ET_STRIDE;
+        bool empty = true;
+        for (unsigned k = 0; k < ET_STRIDE; k++) { if (e[k]) { empty = false; break; } }
+        if (empty) {
+            ESP_LOGI(TAG, "    slot %u is untouched", s);
+            return (int)s;
+        }
+    }
+
+    unsigned cur = rd(O_EVTPROG) & 0x0fu;
+    unsigned pick = (cur + 8u) & 0x0fu;
+    ESP_LOGW(TAG, "    every slot holds a stale entry from advertising; taking "
+                  "slot %u, half a ring from the scheduler's last slot (%u)",
+             pick, cur);
+    return (int)pick;
+}
+
+static void dump_slot(const char *what, unsigned slot)
+{
+    const uint8_t *e = em_ptr(0x0000) + slot * ET_STRIDE;
+    printf("  %-10s slot %2u:", what, slot);
+    for (unsigned k = 0; k < ET_STRIDE; k++) { printf(" %02x", e[k]); }
+    printf("\n");
+}
+
+int app_slot;
+
+void app_main(void)
+{
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    ESP_LOGI(TAG, "=== can we drive the vendor's own working scheduler? ===");
+    ESP_LOGW(TAG, "this binary LINKS THE VENDOR BT CONTROLLER on purpose (instrument)");
+
+    esp_bt_controller_config_t cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
+    if (esp_bt_controller_init(&cfg) != ESP_OK) { ESP_LOGE(TAG, "init failed"); return; }
+    if (esp_bt_controller_enable(ESP_BT_MODE_BLE) != ESP_OK) { ESP_LOGE(TAG, "enable failed"); return; }
+    if (esp_vhci_host_register_callback(&vhci_cb) != ESP_OK) { ESP_LOGE(TAG, "vhci cb failed"); return; }
+
+    /* 1. Let it build a real, working machine, and confirm on the sniffer. */
+    ESP_LOGI(TAG, "--- 1: let the vendor advertise, so everything is correct ---");
+    hci_send("HCI Reset",             CMD_RESET,  sizeof CMD_RESET);
+    hci_send("LE Set Adv Parameters", CMD_PARAMS, sizeof CMD_PARAMS);
+    hci_send("LE Set Adv Data",       CMD_DATA,   sizeof CMD_DATA);
+    hci_send("LE Set Adv Enable ON",  CMD_ADV_ON, sizeof CMD_ADV_ON);
+    ESP_LOGI(TAG, "    advertising as \"HIJACK\" -- sniff now to confirm the baseline");
+    vTaskDelay(pdMS_TO_TICKS(3000));
+
+    /* 2. Stop it. Config, map, EM, CS and PHY stay live; nothing is scheduled. */
+    ESP_LOGI(TAG, "--- 2: stop advertising, keep the machine ---");
+    hci_send("LE Set Adv Enable OFF", CMD_ADV_OFF, sizeof CMD_ADV_OFF);
+    vTaskDelay(pdMS_TO_TICKS(500));
+    ESP_LOGI(TAG, "    RWBLECNTL=%08" PRIx32 "  +0x100=%08" PRIx32 "  +0x104=%08" PRIx32,
+             rd(O_CNTL), rd(O_EVTPROG), rd(O_EVTLOAD));
+
+    uint8_t *et = em_ptr(0x0000);
+    uint8_t *cs = em_ptr(0x0400);
+    if (!et || !cs) {
+        ESP_LOGE(TAG, "the vendor's map does not resolve EM 0x0000 / 0x0400 -- "
+                      "either it tore the mapping down with advertising, or our "
+                      "decode is wrong. Cannot continue.");
+        return;
+    }
+    ESP_LOGI(TAG, "    EM 0x0000 -> %p, EM 0x0400 -> %p", et, cs);
+
+    int slot = pick_slot();
+    if (slot < 0) {
+        ESP_LOGE(TAG, "no unused exchange-table slot to borrow");
+        return;
+    }
+    ESP_LOGI(TAG, "    borrowing slot %d", slot);
+    for (unsigned k = 0; k < 16u; k++) { dump_slot(k == (unsigned)slot ? "-> ours" : "vendor", k); }
+    app_slot = slot;
+
+    /* 3. Our entry, in their table, pointing at their CS.
+     *
+     * The format is the one measured from this very controller: status "init"
+     * in bits[5:3], a 32-bit start time in half-slots, 624 into the half-slot,
+     * and a CS pointer in HALFWORD units. CS[0] at EM 0x0400 is the advertising
+     * structure the vendor already built and that we have watched go on air. */
+    ESP_LOGI(TAG, "--- 3: write OUR entry into THEIR table ---");
+    uint32_t start = (now_halfslot() + 160u) & HS_MASK;   /* ~50 ms ahead */
+    uint8_t *e = et + (unsigned)slot * ET_STRIDE;
+
+    e[0x00] = 0x1a; e[0x01] = 0x28;                        /* status: init      */
+    e[0x02] = (uint8_t)(start & 0xff);
+    e[0x03] = (uint8_t)((start >> 8) & 0xff);
+    e[0x04] = (uint8_t)((start >> 16) & 0xff);
+    e[0x05] = (uint8_t)((start >> 24) & 0x0f);
+    e[0x06] = 0x70; e[0x07] = 0x02;                        /* 624               */
+    e[0x08] = 0x00; e[0x09] = 0x02;                        /* CS ptr -> EM 0x400 */
+    e[0x0a] = 0xbd; e[0x0b] = 0x08;                        /* duration          */
+    e[0x0c] = 0x00; e[0x0d] = 0x0c;                        /* priority          */
+    e[0x0e] = 0x00; e[0x0f] = 0x0f;
+
+    dump_slot("ours", (unsigned)slot);
+    dump_slot("vendor's", 0);
+    ESP_LOGI(TAG, "    armed for half-slot %" PRIu32 " (now %" PRIu32 ")",
+             start, now_halfslot());
+
+    /* 4. Ring it, and watch the mirror registers -- the read detector. */
+    ESP_LOGI(TAG, "--- 4: hand it over ---");
+
+    /* MEASURED, first run: ringing the doorbell made the VENDOR CONTROLLER
+     * ASSERT -- "FSMERR:00000003 / BLE assert rwble.c 513", with a baseband
+     * diagnostic showing the advertising access address 8e89bed6 loaded. That is
+     * the first hardware reaction this project has ever produced beyond a
+     * self-clearing bit, and it halted the board before anything could be read.
+     *
+     * The assert is the vendor's ISR reacting to an interrupt it did not expect,
+     * because it did not schedule this event. So mask the core's interrupt to the
+     * CPU first: the hardware still does whatever it does, but no ISR runs, and
+     * we get to read the result instead of being stopped by somebody else's
+     * error handler. INTCNTL is restored afterwards. */
+    uint32_t saved_intcntl = rd(O_INTCNTL);
+    wr(O_INTCNTL, 0);
+    wr(O_INTACK, 0xffffffffu);
+    uint32_t raw_before = rd(O_INTRAW);
+    ESP_LOGI(TAG, "    INTCNTL %08" PRIx32 " -> 0 (masked so their ISR cannot assert)",
+             saved_intcntl);
+
+    wr(O_EVTPROG, GO | ((uint32_t)slot & 0x0fu));
+
+    /* Sample immediately -- the mirror can be transient. */
+    uint32_t snap_load = rd(O_EVTLOAD);
+    uint32_t snap_next = rd(O_EVTNEXT);
+    uint32_t snap_prog = rd(O_EVTPROG);
+    uint32_t snap_raw  = rd(O_INTRAW);
+
+    uint32_t loaded = 0, next = 0, prog = 0;
+    for (unsigned i = 0; i < 200000u; i++) {
+        uint32_t l = rd(O_EVTLOAD);
+        if (l && l != loaded) { loaded = l; }
+        uint32_t n = rd(O_EVTNEXT);
+        if (n && n != next) { next = n; }
+        uint32_t p = rd(O_EVTPROG);
+        if (p) { prog = p; }
+        if (loaded == start || next == start) { break; }
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(300));
+    uint32_t raw_after = rd(O_INTRAW);
+
+    ESP_LOGI(TAG, "    immediately: +0x104=%08" PRIx32 " +0x0ec=%08" PRIx32
+                  " +0x100=%08" PRIx32 " raw=%08" PRIx32,
+             snap_load, snap_next, snap_prog, snap_raw);
+    ESP_LOGI(TAG, "    polled:      +0x104=%08" PRIx32 "  +0x0ec=%08" PRIx32
+                  "  +0x100=%08" PRIx32, loaded, next, prog);
+    wr(O_INTCNTL, saved_intcntl);
+    ESP_LOGI(TAG, "    INTRAWSTAT %08" PRIx32 " -> %08" PRIx32, raw_before, raw_after);
+    dump_slot("ours now", (unsigned)slot);
+
+    if (loaded == start || next == start) {
+        ESP_LOGW(TAG, "    OUR START TIME REACHED THE SCHEDULER. It fetched an "
+                      "entry we wrote. Check the sniffer for a packet.");
+    } else {
+        ESP_LOGW(TAG, "    the scheduler did not load our entry even on a machine "
+                      "that works. The handover is not what the inherited map says.");
+    }
+
+    ESP_LOGI(TAG, "=== done -- sniff now; the vendor is idle, so ANY packet is ours ===");
+    while (1) { vTaskDelay(pdMS_TO_TICKS(1000)); }
+}

@@ -1724,3 +1724,85 @@ verified writable, and the remaining doubt about L1 is narrowed to exactly one
 question -- does the core consult the table at all? -- which only a working fetch
 can answer. Route B, driving the vendor's own running machine and letting the
 sniffer answer, is now the only route that can settle it.
+
+---
+
+## CONFIRMED: +0x100 is the event-program doorbell
+
+**Method.** `fw/hijack` -- the fourth instrument that links the vendor controller
+on purpose. Instead of building the machine up from zero and asking what is
+missing, it lets the vendor build one that demonstrably works, stops it
+advertising so every register, the mapping table, EM, the CS and the PHY stay
+correct and live but nothing is scheduled, then writes **our own** exchange-table
+entry into a slot and rings the doorbell.
+
+- `MEASURED`: **stopping advertising does not tear the machine down.**
+  `RWBLECNTL` stays `0x0010070f`, and the mapping table still resolves EM
+  `0x0000` and `0x0400`. The controller stops programming; it does not clean up.
+- `MEASURED`: **all sixteen exchange-table slots keep their entries after
+  advertising stops.** There is no free slot to borrow -- every one holds a stale
+  event. `fw/hijack` takes the slot half a ring from the one the scheduler
+  stopped on.
+
+### the doorbell write takes, and the hardware reacts
+
+First run, with the vendor's interrupt unmasked, ringing `+0x100` with
+`slot | 0x80000000` **made the vendor controller assert and halt the board**:
+
+```
+DIAG0~1:0000007f,00000000
+BB DIAG0~5:000b5380,00002402,00000000,8e89bed6,00000000,00000000
+FSMERR:00000003
+BLE assert rwble.c 513, param 00400010 00000000
+```
+
+- `MEASURED`: **the write causes real hardware activity.** The baseband
+  diagnostic shows `8e89bed6`, the advertising access address, loaded. A
+  hardware FSM error is reported. The vendor's own interrupt handler then fires
+  on an event it never scheduled and asserts. This is the first reaction this
+  project has produced beyond a self-clearing bit.
+
+Second run masks `INTCNTL` before ringing, so the hardware still does whatever it
+does but no ISR runs and the result can be read instead of being stopped by
+somebody else's error handler:
+
+```
+armed for half-slot 13945 (now 13825), entry bytes ... 79 36 ...
+INTCNTL 00640166 -> 0
+immediately: +0x104=00002b5c +0x0ec=00002cb3 +0x100=00000005 raw=00000101
+```
+
+- `MEASURED`: **`+0x100` reads back OUR SLOT NUMBER, 5.** The doorbell write sets
+  the scheduler's slot field. **This settles the disagreement between the two
+  register maps: the inherited map is right and the public RivieraWaves map,
+  which calls this offset `COEXIFCNTL0`, is wrong for this core.**
+- `MEASURED`: **the doorbell raises interrupt bit `0x0100`.** `INTRAWSTAT` reads
+  `0x00000101` -- bit 0 is the known timer, and **bit 8 is not in the inherited
+  interrupt table at all**. It is what the vendor's handler asserted on.
+- `MEASURED`: **and it still does not load our entry.** `+0x104` reads `0x2b5c`
+  and `+0x0ec` reads `0x2cb3`; ours was `0x3679`. Both mirrors hold values in the
+  *past* relative to the clock (13825), i.e. stale leftovers from the vendor's
+  last real event.
+
+### what this changes
+
+The negative has finally been isolated from everything that could have confounded
+it. Configuration, mapping table, Exchange Memory, control structure and PHY were
+all the vendor's own, all verified working minutes earlier on air. The only
+things ours were the entry and the doorbell write. So:
+
+- the doorbell mechanism is **correct** -- it is accepted and it moves the slot;
+- the entry format is **plausible** -- it is byte-identical in shape to the
+  vendor's own, differing only in start time;
+- and the fetch still does not happen.
+
+**The new hypothesis, and it is a good one.** `FSMERR:00000003` arrived while the
+link layer was **idle** -- we had just stopped advertising. A scheduler that only
+fetches while the link layer is in an active state would explain every negative
+in this project at once, including all six on our own firmware, where the link
+layer has never been in any state at all.
+
+**Next.** Ring the doorbell **while the vendor is still advertising**, into a slot
+it is not about to use. If the entry loads then, the missing ingredient is link-
+layer state, not configuration -- and that is a very different problem from the
+one we have been solving.

@@ -147,9 +147,15 @@ deliberately narrow. **Model only what is listed here.**
 
 ## 8. The schedule is firmware-driven
 
-- `MEASURED` (`fw/vendorem`): with interrupts masked for 250 ms -- a window
-  spanning two advertising events -- **nothing moves**. The slot does not advance
-  and `+0x104` does not change.
+- `MEASURED` (`fw/hijack` stage 6): with **three valid future entries queued** in
+  the exchange table and the firmware masked for 375 ms, the ring pointer never
+  advanced (started slot 6, ended slot 6, bitmap `0x0040`) and `+0x104` never
+  changed. The queue matters: an earlier version of this test masked interrupts
+  without pre-filling, and since the firmware fills slots just-in-time there was
+  nothing to walk to, so it could not have distinguished the two hypotheses.
+- `MEASURED`: consequently **the vendor's firmware writes `+0x100` on every
+  event** -- the nibble advances once per interval on a running controller, and
+  does not advance at all without firmware.
 - So the model must **not** implement a scheduler that walks the exchange table
   on its own. The hardware does not.
 

@@ -1865,3 +1865,72 @@ sits unread.
 was real as far as it went -- the slot field does take our write -- but the
 headline generalised from one state (idle) to a mechanism, and the second state
 (active) did not agree. Claims here should name the state they were measured in.
+
+---
+
+## the hardware does not walk the exchange table -- now properly measured
+
+**Why this was re-done.** `fw/vendorem` arm B concluded "firmware-driven" by
+masking interrupts for 250 ms and watching nothing move. **That test was not
+sound**, and this program's own stage 5 trace shows why: the slot advances FIRST
+and the entry's start time appears in `+0x104` about 0.886 ms later, so the
+firmware fills each slot **just in time**, after the scheduler has already
+arrived at it. The exchange table never holds a queue. With interrupts masked
+there was therefore nothing to walk *to*, and "nothing moved" is what you would
+observe whether the hardware walks or not.
+
+The ordering even argued the other way: an index that advances before software
+writes anything looks like hardware maintaining a ring pointer.
+
+**The sound version.** `fw/hijack` stage 6: with the vendor advertising, pre-fill
+the next three slots with our own entries at plausible future times, fence, and
+*then* mask interrupts so the firmware can neither program nor overwrite. Watch
+for 375 ms -- long enough to cover all three.
+
+```
+queued slot 7 for half-slot 18931
+queued slot 8 for half-slot 19251
+queued slot 9 for half-slot 19571
+firmware masked for 1201 half-slots (~375 ms)
+ring pointer: started on slot 6, ended on slot 6  -- DID NOT ADVANCE
+slots touched bitmap 0040, last +0x104=00002b92
+```
+
+- `MEASURED`: **the ring pointer does not advance without firmware.** Only slot 6
+  was ever observed (bitmap `0x0040`) across the whole window, with three valid
+  future entries waiting.
+- `MEASURED`: **and nothing was fetched.** `+0x104` held the same stale
+  `0x2b92` throughout.
+- **The hardware does not walk the exchange table.** The original conclusion
+  stands, but it is now measured rather than inferred from a test that could not
+  have distinguished the alternatives.
+
+### and this sharpens the puzzle considerably
+
+Combine it with what stage 5 established. `+0x100`'s low nibble is writable, it
+does not advance on its own, and on a running controller it advances once per
+event. Therefore **the vendor's firmware writes `+0x100` on every event.**
+
+So the vendor does the same two things we do -- write an exchange-table entry,
+then write `+0x100` -- on the same machine, in the same memory, and its event
+runs while ours does not. There is a third thing, and it is neither the entry nor
+the slot write.
+
+**Next, and it does not need the missing ISR rung.** Snapshot the register block
+`0x000..0x1FC` in a tight loop into a ring of buffers while the vendor is
+advertising, and diff consecutive snapshots around the moment `+0x100`'s nibble
+changes. A self-clearing strobe would still be missed, but **anything that
+persists cannot hide from a fast enough sampler**, and a third register write is
+exactly the sort of thing that persists. That is a cheaper and more direct
+instrument than intercepting the interrupt line.
+
+### a note on this file's own reliability
+
+That is twice in one session that a conclusion here was drawn wider than its
+evidence -- first `+0x100` as an event-program doorbell from one link-layer
+state, now table-walking from a test that could not have seen the difference.
+Both were caught, and both were caught by asking "what else would produce this
+same observation?" rather than by a new measurement. The rule added earlier --
+**name the state a claim was measured in** -- should be joined by a second:
+**name the alternative the test rules out.** A negative that cannot distinguish
+two hypotheses is not evidence for either.

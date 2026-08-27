@@ -391,6 +391,101 @@ void app_main(void)
                       "Link-layer state is NOT the missing ingredient.");
     }
 
+    /* ---------------------------------------------------------------------
+     * 6. DOES THE HARDWARE WALK THE TABLE BY ITSELF?
+     *
+     * fw/vendorem answered "no" by masking interrupts for 250 ms and watching
+     * nothing move. THAT TEST WAS NOT SOUND, and stage 5's own trace shows why:
+     * the slot advances FIRST and the entry's start time appears in +0x104
+     * ~0.886 ms later, so the firmware fills each slot JUST IN TIME, after the
+     * scheduler has already arrived at it. The table never holds a queue. So
+     * with interrupts masked there was nothing to walk to, and "nothing moved"
+     * is what you would see whether the hardware walks or not.
+     *
+     * The ordering actually argues the other way: an index that advances before
+     * software writes anything looks like HARDWARE maintaining a ring pointer.
+     *
+     * So give it a queue and then take the firmware away. Pre-fill the next
+     * three slots with our own entries at plausible future times, THEN mask
+     * interrupts so the vendor cannot program or overwrite anything, and watch.
+     *
+     *   slot advances and +0x104 takes OUR times -> the hardware walks, and
+     *       every "the scheduler ignored us" result needs re-reading.
+     *   nothing moves                            -> it really is firmware-driven,
+     *       and now that is measured rather than assumed.
+     * ------------------------------------------------------------------- */
+    ESP_LOGI(TAG, "--- 6: pre-fill a QUEUE, then take the firmware away ---");
+
+    unsigned base_slot = (rd(O_EVTPROG) & 0x0fu);
+    uint32_t t0 = now_halfslot();
+    uint32_t want[3];
+
+    for (unsigned k = 0; k < 3u; k++) {
+        unsigned sl = (base_slot + 1u + k) & 0x0fu;
+        want[k] = (t0 + 160u + (uint32_t)k * 320u) & HS_MASK;   /* ~50ms, then 100ms apart */
+        uint8_t *q = et + sl * ET_STRIDE;
+        q[0x00] = 0x1a; q[0x01] = 0x28;
+        q[0x02] = (uint8_t)(want[k] & 0xff);
+        q[0x03] = (uint8_t)((want[k] >> 8) & 0xff);
+        q[0x04] = (uint8_t)((want[k] >> 16) & 0xff);
+        q[0x05] = (uint8_t)((want[k] >> 24) & 0x0f);
+        q[0x06] = 0x70; q[0x07] = 0x02;
+        q[0x08] = 0x00; q[0x09] = 0x02;
+        q[0x0a] = 0xbd; q[0x0b] = 0x08;
+        q[0x0c] = 0x00; q[0x0d] = 0x0c;
+        q[0x0e] = 0x00; q[0x0f] = 0x0f;
+        ESP_LOGI(TAG, "    queued slot %u for half-slot %" PRIu32, sl, want[k]);
+    }
+
+    /* Fence: the entries must be in DRAM before the core could possibly look. */
+    __sync_synchronize();
+
+    uint32_t keep = rd(O_INTCNTL);
+    portDISABLE_INTERRUPTS();
+    wr(O_INTCNTL, 0);
+
+    uint32_t slots_seen = 0, loads_seen = 0;
+    bool ran_ours = false;
+    uint32_t start_hs = now_halfslot();
+    for (unsigned i = 0; i < 3000000u; i++) {
+        uint32_t p = rd(O_EVTPROG) & 0x0fu;
+        uint32_t l = rd(O_EVTLOAD);
+        slots_seen |= (1u << p);
+        for (unsigned k = 0; k < 3u; k++) {
+            if (l == want[k]) { ran_ours = true; }
+        }
+        loads_seen = l;
+        if (ran_ours) { break; }
+        if (((now_halfslot() - start_hs) & HS_MASK) > 1200u) { break; }  /* ~375 ms */
+    }
+
+    uint32_t end_slot = rd(O_EVTPROG) & 0x0fu;
+    uint32_t end_hs   = now_halfslot();
+
+    wr(O_INTACK, 0xffffffffu);
+    wr(O_INTCNTL, keep);
+    portENABLE_INTERRUPTS();
+
+    /* Interrupts were off for ~375 ms, which is long enough to overrun the UART
+     * and silently drop a log line -- the first run of this stage lost exactly
+     * the line that mattered. Let the console drain before reporting. */
+    vTaskDelay(pdMS_TO_TICKS(300));
+
+    ESP_LOGI(TAG, "    firmware masked for %" PRIu32 " half-slots (~%" PRIu32 " ms)",
+             (end_hs - start_hs) & HS_MASK, (((end_hs - start_hs) & HS_MASK) * 5u) / 16u);
+    ESP_LOGI(TAG, "    ring pointer: started on slot %u, ended on slot %" PRIu32
+                  "  -- %s", base_slot, end_slot,
+             (end_slot == base_slot) ? "DID NOT ADVANCE" : "ADVANCED");
+    ESP_LOGI(TAG, "    slots touched bitmap %04" PRIx32 ", last +0x104=%08" PRIx32,
+             slots_seen, loads_seen);
+    if (ran_ours) {
+        ESP_LOGW(TAG, "    THE HARDWARE WALKS THE TABLE. It loaded an entry we "
+                      "queued, with no firmware running at all.");
+    } else {
+        ESP_LOGW(TAG, "    still nothing, even with a queue waiting. The schedule "
+                      "really is firmware-driven -- now measured, not assumed.");
+    }
+
     ESP_LOGI(TAG, "=== done ===");
     while (1) { vTaskDelay(pdMS_TO_TICKS(1000)); }
 }

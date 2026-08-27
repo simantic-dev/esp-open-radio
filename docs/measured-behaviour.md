@@ -2035,3 +2035,81 @@ time just after the current event, and ring immediately.
   for the inter-event gap and caught the vendor's own event in progress, with the
   same consequence. **Check the machine is in the state you think it is before
   performing a transition on it.**
+
+## fw/clone -- cloning an accepted entry, and the doorbell that starts an event
+
+**State it was measured in:** ESP-IDF v5.4.4, vendor BT controller linked and
+enabled, advertising started then stopped via HCI so that config, mapping table,
+EM, CS, PHY and RWBLE_EN are all live and correct while nothing is scheduled and
+no other writer touches `+0x100`.
+
+### E0: the entry the hardware accepts, captured from its own events
+
+Sampling the entry at the slot `+0x100` has just advanced to, on three
+consecutive advertising events:
+
+```
+slot 11: 0a 28 e8 13 00 00 70 02 00 02 bd 08 00 0c 00 0f
+slot 12: 0a 28 2c 15 00 00 70 02 00 02 bd 08 00 0c 00 0f
+slot 13: 0a 28 8c 16 00 00 70 02 00 02 bd 08 00 0c 00 0f
+varies across events: bytes 02 03 only
+```
+
+- `MEASURED`: only the start time varies between events. Every other byte is
+  structure, constant across events.
+- `MEASURED`: intervals of `0x14e` half-slots = 104.4 ms, matching the
+  programmed advertising interval -- an independent check that the capture is
+  sampling real accepted entries.
+- `MEASURED`: at the moment the nibble advances to slot N, `+0x104` still holds
+  the time of the PREVIOUS event, and slot N's entry holds the NEXT one. Same
+  one-event lead `fw/evtwatch` timed at 877 us, seen a different way.
+- `MEASURED`: `fw/hijack`'s authored entry was correct in 15 of 16 bytes. The
+  one error is byte 0: the vendor's accepted entries carry `0x0a`, hijack wrote
+  `0x1a`. Its guesses at duration `0x08bd`, priority `0x0c00` and the unnamed
+  `0x0f00` were all right.
+
+### `+0x2d8` bit 15 is read-only status
+
+- `MEASURED`: writing `rd(+0x2d8) | 0x8000` reads back `0x0000001e`. The bit does
+  not take. The hardware sets it for an event's span; software cannot.
+
+### The doorbell is bit 31, and an instrument that could not have said otherwise
+
+`fw/evtwatch` showed the vendor's `+0x100` going `0000000f -> 00000000` and this
+project briefly concluded the vendor writes the bare nibble. **That inference was
+unsound.** evtwatch diffs STATE between sweeps, and bit 31 is already measured to
+self-clear faster than a read-back loop can observe, so no diff-based instrument
+can ever show it. The absence was an artefact of the instrument, not of the
+hardware.
+
+- `MEASURED`: writing the bare slot index changes nothing. `+0x2cc`, `+0x104`,
+  `+0x0ec` and `+0x2d8` all unmoved; `INTRAW` raises only bit 0.
+- `MEASURED`: writing `slot | 0x80000000` with a byte-exact cloned entry
+  **starts an event**:
+  - `INTRAW` raises bit 8 (`0x0100`) as well as bit 0,
+  - `+0x2cc` changes and holds the new value (`001c001c -> 003c003c` in one run,
+    `00340034 -> 00140014` in another -- bit `0x20` of both halves toggling),
+  - `+0x2d8` bit 15 becomes SET **and never clears**.
+- `MEASURED`: with bit 15 stuck set, the vendor controller is wedged. A
+  subsequent `LE Set Adv Enable` returns `04 0e 04 04 0a 20 0c` -- status `0x0c`,
+  Command Disallowed.
+
+**This is the furthest the project has got.** The event does not merely get
+accepted or rejected: it STARTS, and then never ends.
+
+### What is NOT yet established
+
+The status-byte comparison (`0x0a` vs `0x1a` under an identical doorbell) is
+**not yet measured**, because the first ring wedges the machine and every arm
+after it runs against a different state. Cycling advertising does not restore it
+once bit 15 is stuck. Any future comparison needs one ring per boot.
+
+### Next
+
+The event starts and never ends. Two questions, in order:
+
+1. **Does anything go on air?** The sniffer answers directly, and this is the
+   only arm that has ever done anything. One ring, one boot, sniffer running.
+2. **Does the event ever end?** Watch `+0x2d8`, `+0x2cc`, `+0x104` and `INTRAW`
+   for seconds after the ring rather than 110 ms, including across the scheduled
+   start time, instead of assuming the 50 ms window covered it.

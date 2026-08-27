@@ -1806,3 +1806,62 @@ layer has never been in any state at all.
 it is not about to use. If the entry loads then, the missing ingredient is link-
 layer state, not configuration -- and that is a very different problem from the
 one we have been solving.
+
+### CORRECTION: the doorbell sets a slot; it does not program an event
+
+The section above is headed "CONFIRMED: `+0x100` is the event-program doorbell".
+**That claim was too strong and this run walks it back.**
+
+`fw/hijack` stage 5 puts the link layer back into an active state -- advertising
+again, confirmed on the sniffer -- and rings the doorbell into a slot the
+scheduler is not about to use:
+
+```
+advertising again; scheduler is on slot 14, taking slot 6
+armed slot 6 for half-slot 18183 (now 18136), entry bytes ... 07 47 ...
++0x104=00002b94  +0x0ec=00003ded  +0x100=00000006  raw(union)=00000001
+```
+
+- `MEASURED`: **`+0x100` again reads back our slot number**, 6 this time. Writing
+  the low nibble sticks. That part of the earlier claim survives.
+- `MEASURED`: **the entry is still not fetched.** `+0x104` holds `0x2b94`, a time
+  in the past; ours was `0x4707`. Neither mirror takes it.
+- `MEASURED`: **and this time no interrupt fires at all.** `INTRAWSTAT` unions to
+  `0x00000001` -- the known timer bit alone. Bit `0x0100`, which the idle-state
+  ring raised, does **not** appear when the link layer is active.
+
+**So the hypothesis is falsified.** Link-layer state is not the missing
+ingredient. A scheduler that only serves an active link layer would have fetched
+here, and it did not.
+
+**And the interpretation of `+0x100` has to change with it.** What is actually
+established is narrower than "doorbell":
+
+- the low nibble is a **writable slot index** -- write 5, read 5; write 6, read 6;
+- bit 31 latches only when `RWBLE_EN` is set, and self-clears;
+- writing it while the link layer is **idle** raises interrupt bit `0x0100` and a
+  hardware `FSMERR:00000003`, enough to make the vendor's own handler assert;
+- writing it while the link layer is **active** does nothing observable at all;
+- **in neither state does it cause the exchange table to be read.**
+
+That last line is the one that matters. A register you write a slot number into,
+which never makes the hardware go and read that slot, is not an event-program
+doorbell in the sense the inherited map means. The inherited map is still right
+that `+0x100` is *about* slots and that the ring holds 16 -- writing all-ones
+reads back `0x8000000f` -- but "hand the scheduler an event by writing
+`slot | 0x80000000`" is **not** confirmed, and six experiments' worth of negatives
+were all built on assuming it.
+
+**Where that leaves the fetch trigger.** Unknown, and now known to be unknown,
+which is better than the previous state. It is not: `RWBLE_EN`, any of 25 control
+bit pairings, any register in `0x080..0x1FC`, the vendor's control word, the
+vendor's full configuration, the RF clock, the exchange-table contents, the
+mapping table, link-layer state, or `+0x100`. On a machine that was advertising
+correctly seconds earlier, with the vendor's own EM, CS, map and PHY, our entry
+sits unread.
+
+**A methodological note worth keeping.** Two runs ago this file recorded a
+"CONFIRMED" that one further experiment reduced to a partial. The confirmation
+was real as far as it went -- the slot field does take our write -- but the
+headline generalised from one state (idle) to a mechanism, and the second state
+(active) did not agree. Claims here should name the state they were measured in.

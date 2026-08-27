@@ -300,7 +300,16 @@ void app_main(void)
              snap_load, snap_next, snap_prog, snap_raw);
     ESP_LOGI(TAG, "    polled:      +0x104=%08" PRIx32 "  +0x0ec=%08" PRIx32
                   "  +0x100=%08" PRIx32, loaded, next, prog);
+    /* ACK BEFORE UNMASKING. The doorbell latched bit 0x0100 in INTRAWSTAT while
+     * we were masked; restoring INTCNTL with it still pending delivers it
+     * straight into the vendor's ISR, which asserts on an event it never
+     * scheduled -- exactly the halt stage 4 was written to avoid. Clear it
+     * first, then hand the line back. */
+    wr(O_INTACK, 0xffffffffu);
+    ESP_LOGI(TAG, "    acked; raw now %08" PRIx32 ", restoring INTCNTL", rd(O_INTRAW));
     wr(O_INTCNTL, saved_intcntl);
+    vTaskDelay(pdMS_TO_TICKS(200));
+    ESP_LOGI(TAG, "    survived unmasking");
     ESP_LOGI(TAG, "    INTRAWSTAT %08" PRIx32 " -> %08" PRIx32, raw_before, raw_after);
     dump_slot("ours now", (unsigned)slot);
 
@@ -312,6 +321,76 @@ void app_main(void)
                       "that works. The handover is not what the inherited map says.");
     }
 
-    ESP_LOGI(TAG, "=== done -- sniff now; the vendor is idle, so ANY packet is ours ===");
+    /* ---------------------------------------------------------------------
+     * 5. THE HYPOTHESIS THIS RUN EXISTS TO TEST.
+     *
+     * Stage 4 rang the doorbell while the link layer was IDLE -- advertising had
+     * just been stopped -- and the hardware answered with FSMERR:00000003. If
+     * the scheduler only fetches while the link layer is in an ACTIVE state,
+     * that explains every negative in this project at once, including all six on
+     * our own firmware, where the link layer has never been in any state at all.
+     *
+     * So put it back into a state and ring again. The mirror registers give an
+     * unambiguous answer with no sniffer needed: our start time is a specific
+     * number, and either +0x104 takes it or it does not.
+     *
+     * We do NOT mask INTCNTL here: masking would break the vendor's own link
+     * layer, which is the very thing we are trying to keep alive. If it asserts
+     * again, that is data too.
+     * ------------------------------------------------------------------- */
+    ESP_LOGI(TAG, "--- 5: ring again, this time with the link layer ACTIVE ---");
+    hci_send("LE Set Adv Enable ON", CMD_ADV_ON, sizeof CMD_ADV_ON);
+    vTaskDelay(pdMS_TO_TICKS(600));
+
+    unsigned cur2 = rd(O_EVTPROG) & 0x0fu;
+    unsigned slot2 = (cur2 + 8u) & 0x0fu;
+    uint32_t start2 = (now_halfslot() + 48u) & HS_MASK;    /* ~15 ms ahead */
+    uint8_t *e2 = et + slot2 * ET_STRIDE;
+
+    ESP_LOGI(TAG, "    advertising again; scheduler is on slot %u, taking slot %u",
+             cur2, slot2);
+
+    e2[0x00] = 0x1a; e2[0x01] = 0x28;
+    e2[0x02] = (uint8_t)(start2 & 0xff);
+    e2[0x03] = (uint8_t)((start2 >> 8) & 0xff);
+    e2[0x04] = (uint8_t)((start2 >> 16) & 0xff);
+    e2[0x05] = (uint8_t)((start2 >> 24) & 0x0f);
+    e2[0x06] = 0x70; e2[0x07] = 0x02;
+    e2[0x08] = 0x00; e2[0x09] = 0x02;
+    e2[0x0a] = 0xbd; e2[0x0b] = 0x08;
+    e2[0x0c] = 0x00; e2[0x0d] = 0x0c;
+    e2[0x0e] = 0x00; e2[0x0f] = 0x0f;
+
+    ESP_LOGI(TAG, "    armed slot %u for half-slot %" PRIu32 " (now %" PRIu32 ")",
+             slot2, start2, now_halfslot());
+    dump_slot("ours", slot2);
+
+    wr(O_EVTPROG, GO | ((uint32_t)slot2 & 0x0fu));
+
+    uint32_t hit_load = 0, hit_next = 0, seen_prog = 0, raw_seen = 0;
+    bool ours = false;
+    for (unsigned i = 0; i < 400000u; i++) {
+        uint32_t l = rd(O_EVTLOAD);
+        uint32_t n = rd(O_EVTNEXT);
+        uint32_t p = rd(O_EVTPROG);
+        raw_seen |= rd(O_INTRAW);
+        if (l == start2 || n == start2) { hit_load = l; hit_next = n; seen_prog = p; ours = true; break; }
+        hit_load = l; hit_next = n; seen_prog = p;
+    }
+
+    ESP_LOGI(TAG, "    +0x104=%08" PRIx32 "  +0x0ec=%08" PRIx32 "  +0x100=%08" PRIx32
+                  "  raw(union)=%08" PRIx32, hit_load, hit_next, seen_prog, raw_seen);
+    dump_slot("ours now", slot2);
+
+    if (ours) {
+        ESP_LOGW(TAG, "    OUR ENTRY WAS FETCHED. The scheduler only serves an "
+                      "ACTIVE link layer -- that is the missing ingredient, and "
+                      "it explains every negative so far.");
+    } else {
+        ESP_LOGW(TAG, "    still not fetched, even with the link layer running. "
+                      "Link-layer state is NOT the missing ingredient.");
+    }
+
+    ESP_LOGI(TAG, "=== done ===");
     while (1) { vTaskDelay(pdMS_TO_TICKS(1000)); }
 }

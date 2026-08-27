@@ -48,6 +48,7 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_bt.h"
+#include "esp_timer.h"
 
 static const char *TAG = "clone";
 
@@ -57,6 +58,7 @@ static const char *TAG = "clone";
 #define O_INTRAW   0x014u
 #define O_INTACK   0x018u
 #define O_BASETIME 0x01Cu
+#define O_FINETIME 0x020u
 #define O_EVTNEXT  0x0ECu
 #define O_EVTPROG  0x100u
 #define O_EVTLOAD  0x104u
@@ -148,6 +150,46 @@ static void print_entry(const char *what, const uint8_t *e)
     printf("  %-22s", what);
     for (unsigned k = 0; k < ET_STRIDE; k++) { printf(" %02x", e[k]); }
     printf("\n");
+}
+
+
+/* ---- what does "link layer active" mean, in register terms? ----
+ *
+ * MEASURED (this binary, run 4): ringing the doorbell on a machine whose
+ * advertising is STOPPED raises INTRAW bit 8 and moves +0x2cc, but +0x104 never
+ * loads and no event runs. docs/measured-behaviour.md already had this: the
+ * doorbell behaves differently with the link layer idle versus active. So
+ * stopping advertising to remove the competing writer also removed the state in
+ * which the scheduler runs events at all.
+ *
+ * What we want is a machine that is ACTIVE but not SCHEDULING. Before we can
+ * ask for one we have to know which bits carry "active", so: photograph every
+ * register in three states and diff them. */
+#define NW 256
+static uint32_t snapA[NW], snapB[NW], snapC[NW];
+
+static void snapshot(uint32_t *d)
+{
+    for (unsigned i = 0; i < NW; i++) { d[i] = rd(i * 4u); }
+}
+
+static void diff3(void)
+{
+    ESP_LOGI(TAG, "  off    A:enabled   B:advertising  C:adv stopped");
+    for (unsigned i = 0; i < NW; i++) {
+        uint32_t off = i * 4u;
+        /* The mapping table and the free-running clocks are not state we are
+         * asking about, and they move constantly. */
+        if (off >= 0x204u && off <= 0x2fcu) { continue; }
+        if (off == O_BASETIME || off == O_FINETIME || off == O_EVTLOAD ||
+            off == O_EVTNEXT  || off == 0x0f0u     || off == 0x10cu) { continue; }
+        if (snapA[i] == snapB[i] && snapB[i] == snapC[i]) { continue; }
+        printf("  +0x%03lx  %08lx   %08lx      %08lx  %s\n",
+               (unsigned long)off, (unsigned long)snapA[i],
+               (unsigned long)snapB[i], (unsigned long)snapC[i],
+               (snapA[i] == snapC[i] && snapB[i] != snapC[i])
+                   ? "<== ADVERTISING ONLY" : "");
+    }
 }
 
 /* ------------------------------------------------------------------ *
@@ -249,15 +291,13 @@ static void arm(unsigned slot, const uint8_t *src, uint32_t lead_hs, bool masked
 
     __sync_synchronize();
 
-    print_entry("replaying", e);
-    ESP_LOGI(TAG, "    slot %u, start half-slot %" PRIu32 " (now %" PRIu32 ", lead %" PRIu32 ")"
-                  "  status0=%02x  doorbell=%s",
-             slot, start, now_halfslot(), lead_hs, status0, go ? "slot|bit31" : "bare slot");
-
     uint32_t saved = rd(O_INTCNTL);
     if (masked) {
+        /* Mask every line EXCEPT bit 11: the vendor's ISR must not run, but the
+         * scheduler's own enable is the state we are trying to reproduce.
+         * Zeroing INTCNTL wholesale, as earlier arms did, threw it away. */
         wr(O_INTACK, 0xffffffffu);   /* never restore INTCNTL with 0x0100 latched */
-        wr(O_INTCNTL, 0);
+        wr(O_INTCNTL, INT_B11);
     }
 
     uint32_t d8_0 = rd(O_2D8), cc_0 = rd(O_2CC);
@@ -273,8 +313,31 @@ static void arm(unsigned slot, const uint8_t *src, uint32_t lead_hs, bool masked
      * between sweeps, and bit 31 is already measured to self-clear faster than a
      * read-back loop can see it, so a diff can never show it. Absence of
      * evidence, from an instrument structurally blind to the thing. */
-    wr(O_INTCNTL, rd(O_INTCNTL) & ~INT_B11);
+    /* MEASURED (run 5): the ONLY register-state difference between advertising
+     * and stopped is INTCNTL bit 11 and the +0x100 slot pointer -- +0x108,
+     * +0x110, +0x32c and +0x370 all persist across the stop. And bit 11 is SET
+     * in the steady advertising state; fw/evtwatch saw the vendor CLEAR it at
+     * slot advance and restore it at event end, i.e. clear is the state DURING
+     * an event, not the state one starts from. Earlier arms here cleared it and
+     * so rang with the live link layer's one distinguishing bit switched off. */
+    /* NOTHING between here and the doorbell may touch the UART.
+     *
+     * MEASURED (run 6): arm() used to log the entry BEFORE ringing, and a
+     * print_entry plus an ESP_LOGI at 115200 baud costs about 6 ms. With the
+     * vendor's ~0.9 ms lead that put the start time 17 half-slots in the PAST
+     * before the doorbell was rung -- "start half-slot 16188 (now 16205)". Every
+     * short-lead arm before this one was arming an event in the past. Recompute
+     * the time here, ring, and log afterwards. */
+    start = (now_halfslot() + lead_hs) & HS_MASK;
+    e[0x02] = (uint8_t)(start & 0xff);
+    e[0x03] = (uint8_t)((start >> 8) & 0xff);
+    e[0x04] = (uint8_t)((start >> 16) & 0xff);
+    e[0x05] = (uint8_t)((e[0x05] & 0xf0) | ((start >> 24) & 0x0f));
+    __sync_synchronize();
+
+    wr(O_INTCNTL, rd(O_INTCNTL) | INT_B11);
     wr(O_EVTPROG, go ? (slot | 0x80000000u) : slot);
+    uint32_t rang_at = rd(O_BASETIME) & HS_MASK;
 
     /* watch for any reaction for ~40 ms; the lead is longer than that */
     uint32_t seen_ld = ld_0, seen_nx = nx_0, seen_rw = rw_0, seen_cc = cc_0;
@@ -286,6 +349,10 @@ static void arm(unsigned slot, const uint8_t *src, uint32_t lead_hs, bool masked
         if ((v = rd(O_2CC))     != seen_cc) { seen_cc = v; }
     }
 
+    print_entry("replayed", e);
+    ESP_LOGI(TAG, "    slot %u, start half-slot %" PRIu32 " (rang at ~%" PRIu32
+                  ", lead %" PRIu32 ")  status0=%02x  doorbell=%s",
+             slot, start, rang_at, lead_hs, status0, go ? "slot|bit31" : "bare slot");
     ESP_LOGI(TAG, "    +0x2d8 %08" PRIx32 " -> %08" PRIx32
                   "   +0x100 %08" PRIx32, d8_0, rd(O_2D8), rd(O_EVTPROG));
     ESP_LOGI(TAG, "    +0x104 %08" PRIx32 " -> %08" PRIx32
@@ -353,8 +420,11 @@ void app_main(void)
     hci_send("HCI Reset",             CMD_RESET,  sizeof CMD_RESET);
     hci_send("LE Set Adv Parameters", CMD_PARAMS, sizeof CMD_PARAMS);
     hci_send("LE Set Adv Data",       CMD_DATA,   sizeof CMD_DATA);
+    snapshot(snapA);
     hci_send("LE Set Adv Enable ON",  CMD_ADV_ON, sizeof CMD_ADV_ON);
     ESP_LOGI(TAG, "    advertising as \"CLONE1\"");
+    vTaskDelay(pdMS_TO_TICKS(300));
+    snapshot(snapB);
     vTaskDelay(pdMS_TO_TICKS(1000));
 
     ESP_LOGI(TAG, "--- 2 (E0): capture entries the hardware ACCEPTS ---");
@@ -364,6 +434,9 @@ void app_main(void)
     hci_send("LE Set Adv Enable OFF", CMD_ADV_OFF, sizeof CMD_ADV_OFF);
     vTaskDelay(pdMS_TO_TICKS(500));
 
+    snapshot(snapC);
+    ESP_LOGI(TAG, "--- 3b: which registers carry \"link layer active\"? ---");
+    diff3();
     quiet_check("advertising stopped");
     unsigned p0 = rd(O_EVTPROG) & 0x0fu;
 
@@ -379,32 +452,59 @@ void app_main(void)
      * accepted entries carry 0x0a. Everything else in the entry was already
      * identical. So run both, in the same machine state, back to back, masked --
      * and the only difference between them is bit 4 of byte 0. */
-    /* Every arm starts from a machine restored to the same state, so the arms
-     * are actually comparable. Lead 160 half-slots is 50 ms; lead 3 is ~0.9 ms,
-     * which is the shape the vendor itself uses on every event. */
-    static const struct { const char *what; bool go; uint8_t st; uint32_t lead; }
-    ARMS[] = {
-        { "bare slot, no bit 31 (negative control)", false, 0x0a, 160u },
-        { "doorbell + CLONED status 0x0a",           true,  0x0a, 160u },
-        { "doorbell + hijack's status 0x1a",         true,  0x1a, 160u },
-        { "doorbell + cloned status, vendor's lead", true,  0x0a,   3u },
-    };
+    /* ONE RING PER BOOT.
+     *
+     * MEASURED (run 3): the first bit-31 ring sets +0x2d8 bit 15 and it never
+     * clears, which wedges the vendor controller -- LE Set Adv Enable then
+     * returns status 0x0c, Command Disallowed. So a second arm in the same boot
+     * runs against a machine the first arm altered, and cannot be compared with
+     * it. Every comparison from here needs its own boot.
+     *
+     * THE SILENCE GAP. Advertising is stopped and we wait two seconds before
+     * ringing. Our cloned entry points at the vendor's own CS, so anything it
+     * transmits is byte-identical to the vendor's advertisement -- the ONLY
+     * thing that can tell the two apart is when it arrives. Without a gap wide
+     * enough to be unmistakable on the sniffer trace, a packet proves nothing.
+     */
+    ESP_LOGI(TAG, "--- 4: silence gap (sniffer must see advertising STOP) ---");
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    quiet_check("before the ring");
 
-    for (unsigned i = 0; i < sizeof ARMS / sizeof ARMS[0]; i++) {
-        ESP_LOGI(TAG, "--- arm %u: %s ---", i, ARMS[i].what);
-        reset_machine();
-        if (!quiet_check("restored")) { ESP_LOGE(TAG, "  not restored; arm is void"); }
-        slot = ((rd(O_EVTPROG) & 0x0fu) + 8u) & 0x0fu;
-        arm(slot, cap[0], ARMS[i].lead, true, ARMS[i].go, ARMS[i].st);
+    slot = ((rd(O_EVTPROG) & 0x0fu) + 8u) & 0x0fu;
+    ESP_LOGI(TAG, "--- 5: ONE ring, cloned entry, vendor's ~0.9 ms lead ---");
+    arm(slot, cap[0], 3u, true, true, 0x0a);
+
+    /* --- 6: does the event EVER end? ---
+     *
+     * Run 3 watched for 110 ms and concluded the event never ends. That is a
+     * claim about seconds measured over milliseconds. Watch properly: sample
+     * every ~1 ms for five seconds and print only what changes, with the time
+     * it changed at. */
+    ESP_LOGI(TAG, "--- 6: watching 5 s for the event to end ---");
+    {
+        uint32_t p_d8 = rd(O_2D8), p_cc = rd(O_2CC), p_ld = rd(O_EVTLOAD);
+        uint32_t p_nx = rd(O_EVTNEXT), p_rw = rd(O_INTRAW), p_pg = rd(O_EVTPROG);
+        int64_t  t0 = esp_timer_get_time();
+        unsigned changes = 0;
+
+        while (esp_timer_get_time() - t0 < 5000000 && changes < 60) {
+            uint32_t d8 = rd(O_2D8), cc = rd(O_2CC), ld = rd(O_EVTLOAD);
+            uint32_t nx = rd(O_EVTNEXT), rw = rd(O_INTRAW), pg = rd(O_EVTPROG);
+            if (d8 != p_d8 || cc != p_cc || ld != p_ld ||
+                nx != p_nx || rw != p_rw || pg != p_pg) {
+                printf("  %7lld us  2d8=%08lx 2cc=%08lx 104=%08lx 0ec=%08lx "
+                       "raw=%08lx 100=%08lx\n",
+                       (long long)(esp_timer_get_time() - t0),
+                       (unsigned long)d8, (unsigned long)cc, (unsigned long)ld,
+                       (unsigned long)nx, (unsigned long)rw, (unsigned long)pg);
+                p_d8 = d8; p_cc = cc; p_ld = ld; p_nx = nx; p_rw = rw; p_pg = pg;
+                changes++;
+            }
+        }
+        ESP_LOGI(TAG, "  %u changes in 5 s; +0x2d8 bit 15 is %s",
+                 changes, (rd(O_2D8) & BUSY15) ? "STILL SET -- the event never ended"
+                                               : "clear -- the event ENDED");
     }
 
-    ESP_LOGI(TAG, "--- final: winning shape with interrupts LIVE ---");
-    ESP_LOGW(TAG, "    if the FSM refuses, the vendor's rwble.c assert prints "
-                  "FSMERR and the BB DIAG dump, and halts. That dump is the point.");
-    reset_machine();
-    quiet_check("restored");
-    slot = ((rd(O_EVTPROG) & 0x0fu) + 8u) & 0x0fu;
-    arm(slot, cap[0], 3u, false, true, 0x0a);
-
-    ESP_LOGI(TAG, "=== survived the live arm without an assert ===");
+    ESP_LOGI(TAG, "=== done; sniffer trace decides whether anything went on air ===");
 }

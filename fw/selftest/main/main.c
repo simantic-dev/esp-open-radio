@@ -162,8 +162,10 @@ void app_main(void)
     ESP_LOGI(TAG, "================================================");
     ESP_LOGI(TAG, " %u passed, %u failed", passed, failed);
     ESP_LOGW(TAG, " L4 (scheduler) is NOT tested here: it does not work.");
-    ESP_LOGW(TAG, " The core accepts an event handover at +0x100 and then never");
-    ESP_LOGW(TAG, " fetches the entry. Everything it depends on is above.");
+    ESP_LOGW(TAG, " Ringing +0x100 with bit 31 is ACKNOWLEDGED -- INTRAW bits 0");
+    ESP_LOGW(TAG, " and 8, and +0x2cc bit 5 toggles and holds -- but +0x104 never");
+    ESP_LOGW(TAG, " loads, so the entry is never fetched. Everything it depends");
+    ESP_LOGW(TAG, " on is above and passing.");
     ESP_LOGI(TAG, "================================================");
 
     /* Leave the core up and the clock running, so the board is a live target

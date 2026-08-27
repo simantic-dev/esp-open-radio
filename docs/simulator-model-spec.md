@@ -114,9 +114,18 @@ deliberately narrow. **Model only what is listed here.**
 - `MEASURED` (`fw/hijack`): writing it while the link layer is **idle** raises
   `INTRAWSTAT` bit `0x0100` and a hardware FSM error. Writing it while the link
   layer is **active** produces no observable effect at all.
+- `MEASURED` (`fw/clone`): ringing `slot | 0x80000000` on a stopped-but-live
+  machine, with a byte-exact clone of an entry the hardware has accepted,
+  reproducibly raises `INTRAW` bits 0 and 8 and **toggles bit 5 of both halves of
+  `+0x2cc`**, which then holds. Measured across three boots:
+  `00340034 -> 00140014`, `001c001c -> 003c003c`, `00000000 -> 00200020`.
+- `MEASURED`: writing the BARE slot index does none of that. Nothing moves.
 - **NOT MEASURED, and must not be modelled:** that writing `slot | 0x80000000`
   causes the exchange table to be read. On silicon it does not, in either link-
   layer state. The inherited map says it should; the bench says otherwise.
+- **NOT TRUE, and previously claimed here in error:** that the ring starts an
+  event. It does not. `+0x2d8` bit 15 is never set by it and five seconds of
+  ~1 ms sampling afterwards shows no further change.
 
 ## 6. The loaded-event mirror registers
 
@@ -186,3 +195,47 @@ current beliefs, and running L4 against it would confirm what we already think
 rather than test it. Use it to catch regressions in our own code; never to
 discover anything about the hardware. Every claim in
 `docs/measured-behaviour.md` comes from a devkit and must continue to.
+
+
+## 9. The exchange-table entry format, from entries the hardware accepted
+
+- `MEASURED` (`fw/clone`, sampling the entry at the slot `+0x100` has just
+  advanced to, on three consecutive advertising events):
+
+  ```
+  slot 11: 0a 28 e8 13 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  slot 12: 0a 28 2c 15 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  slot 13: 0a 28 8c 16 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  ```
+
+  Byte 0-1 status `0x280a`; 2-5 start time in half-slots; 6-7 fine `0x0270`
+  (624); 8-9 CS pointer in halfword units; 10-11 `0x08bd`; 12-13 `0x0c00`;
+  14-15 `0x0f00`.
+- `MEASURED`: **only the start time varies between events.** Everything else is
+  structure.
+- `MEASURED`: intervals of `0x14e` half-slots = 104.4 ms, matching the
+  programmed advertising interval -- an independent check that these are real
+  accepted entries and not stale table contents.
+- `MEASURED`: at the moment the nibble advances to slot N, `+0x104` still holds
+  the PREVIOUS event's time and slot N's entry holds the NEXT one. Same
+  one-event lead `fw/evtwatch` timed at 877 us, measured a different way.
+
+## 10. `+0x2d8` bit 15 is read-only
+
+- `MEASURED` (`fw/clone`): writing `rd(+0x2d8) | 0x8000` reads back
+  `0x0000001e`. The hardware sets the bit for an event's span; software cannot.
+  A model that lets software set it would let firmware that fakes an event pass
+  in the simulator.
+
+## 11. Stopping advertising leaves the machine set up
+
+- `MEASURED` (`fw/clone`, all 256 registers photographed in three states and
+  diffed): the ONLY register-state difference between advertising and
+  advertising-stopped is **INTCNTL bit 11 and the `+0x100` slot pointer**.
+  `+0x108` (`0x270`), `+0x110` (`0x165`), `+0x32c` (`0x4000000d`) and `+0x370`
+  (`0x8e89bed6`) are set up by advertising and survive the stop.
+- `MEASURED`: `+0x370` holds the advertising access address and persists after
+  the stop, which is why a baseband diagnostic reading `8e89bed6` proves nothing
+  about whose event is loaded.
+- `MEASURED`: INTCNTL bit 11 is SET in the steady advertising state and cleared
+  by the vendor only for the span of an event.

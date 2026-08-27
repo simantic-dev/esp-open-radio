@@ -2090,12 +2090,33 @@ hardware.
   - `+0x2cc` changes and holds the new value (`001c001c -> 003c003c` in one run,
     `00340034 -> 00140014` in another -- bit `0x20` of both halves toggling),
   - `+0x2d8` bit 15 becomes SET **and never clears**.
-- `MEASURED`: with bit 15 stuck set, the vendor controller is wedged. A
-  subsequent `LE Set Adv Enable` returns `04 0e 04 04 0a 20 0c` -- status `0x0c`,
-  Command Disallowed.
+**CORRECTION, from a clean single-ring-per-boot run.** The two claims above --
+that `+0x2d8` bit 15 becomes set, and that the event "starts and never ends" --
+are WRONG, and were committed before being checked against a clean machine.
 
-**This is the furthest the project has got.** The event does not merely get
-accepted or rejected: it STARTS, and then never ends.
+- `MEASURED` (one ring per boot, nothing else in the run): `+0x2d8` goes
+  `0000001e -> 0000001e`. Bit 15 is NEVER set. Five seconds of sampling every
+  ~1 ms afterwards records ZERO further changes to `+0x2d8`, `+0x2cc`, `+0x104`,
+  `+0x0ec`, `INTRAW` or `+0x100`. No event starts.
+- `MEASURED`: the wedge was caused by the NEXT stage, not by the ring. In the
+  multi-arm run the controller was fine immediately after the ring; it went
+  ACTIVE and `LE Set Adv Enable` began returning status `0x0c` only after
+  `reset_machine()` re-enabled advertising on top of our stale slot. Reading a
+  later stage's damage as the earlier stage's effect is the same mistake as
+  fw/hijack stage 7, in the opposite direction.
+
+**What DOES reproduce, on every clean ring:**
+
+- `INTRAW` raises bits 0 and 8 (`0x0101`).
+- `+0x2cc` TOGGLES bit 5 of both halves and holds: `00340034 -> 00140014`,
+  `001c001c -> 003c003c`, `00000000 -> 00200020` -- set when clear, cleared when
+  set, across three separate boots.
+- `+0x104` never moves. The scheduler still does not load our entry.
+
+`INTRAW` bit 8 with the link layer idle is exactly what this document already
+recorded for `fw/hijack`. So the honest reading is unchanged from before: the
+doorbell is acknowledged and refused, and the refusal is the idle-link-layer
+one we already knew about.
 
 ### What is NOT yet established
 
@@ -2113,3 +2134,80 @@ The event starts and never ends. Two questions, in order:
 2. **Does the event ever end?** Watch `+0x2d8`, `+0x2cc`, `+0x104` and `INTRAW`
    for seconds after the ring rather than 110 ms, including across the scheduled
    start time, instead of assuming the 50 ms window covered it.
+
+
+## What "link layer active" is, in registers -- and three hypotheses it killed
+
+**State it was measured in:** `fw/clone`, vendor controller enabled, all 256
+registers `0x000..0x3FC` photographed in three states -- (A) controller enabled
+but never advertised, (B) advertising, (C) advertising stopped -- and diffed.
+The mapping table and the free-running counters are excluded as not-state.
+
+```
+        A:enabled   B:advertising  C:adv stopped
++0x00c  00640166    00640966       00640166   <== ADVERTISING ONLY
++0x014  00000001    00000011       00000811
++0x100  00000000    00000003       00000000   <== ADVERTISING ONLY
++0x108  00000000    00000270       00000270
++0x110  00000000    00000165       00000165
++0x178  000ab8f5    0016126c       0036b011
++0x17c  00178298    0037905b       003799cb
++0x32c  00000000    4000000d       4000000d
++0x370  00000000    8e89bed6       8e89bed6
+```
+
+- `MEASURED`: **the entire register-state difference between advertising and
+  stopped is INTCNTL bit 11 and the `+0x100` slot pointer.** `+0x108`, `+0x110`,
+  `+0x32c` and `+0x370` are all set up by advertising and SURVIVE the stop. This
+  confirms by measurement the premise `fw/hijack` was built on and had only
+  assumed: stopping advertising leaves a correct machine behind.
+- `MEASURED`: **`+0x370` holds `8e89bed6`, the advertising access address, and it
+  persists after advertising stops.** This settles an open caution in this
+  document. The `BB DIAG3` value in the old `FSMERR` dump was RESIDUE from the
+  vendor's own advertising, not evidence that the core had loaded our access
+  address from our control structure. No experiment to date has shown the core
+  fetching anything of ours.
+- `MEASURED`: `+0x178`/`+0x17c` move in all three states, including with
+  advertising stopped, so they are free-running rather than event-driven. Their
+  low halves shifting left by one per event (`fw/evtwatch`) still looks like an
+  LFSR; it is not gated on the link layer.
+
+### Hypothesis: INTCNTL bit 11 must be set to run an event. FALSIFIED.
+
+Bit 11 is the one bit that says "advertising" -- set in the steady advertising
+state, cleared by the vendor only for an event's span (`fw/evtwatch`). Earlier
+arms in `fw/clone` CLEARED it before ringing, faithfully reproducing the state
+DURING an event rather than the state one starts from, and additionally masked
+INTCNTL to zero, throwing the bit away entirely.
+
+- `MEASURED`: ringing with `INTCNTL |= 0x800`, and masking to `INT_B11` rather
+  than to zero, produces a byte-identical result. `+0x104` unmoved, `+0x2cc`
+  toggled, `INTRAW` `0x0101`. Bit 11 is not the gate.
+
+### Hypothesis: the short-lead arms were arming events in the past. TRUE, AND FIXED, AND NOT THE CAUSE.
+
+- `MEASURED`: `arm()` computed the start time, then logged the entry, then rang.
+  `print_entry` plus an `ESP_LOGI` at 115200 baud costs about 6 ms, so a
+  ~0.9 ms lead was 17 half-slots in the PAST by the time the doorbell rang:
+  `start half-slot 16188 (now 16205)`. **Every short-lead arm before this fix was
+  arming an event in the past**, and its negative meant nothing.
+- `MEASURED`: with the time recomputed immediately before the ring and all
+  logging moved after it -- `start half-slot 16156 (rang at ~16153, lead 3)`,
+  genuinely in the future -- the result is unchanged. Real bug, correctly fixed,
+  not the cause.
+
+### An instrument caveat worth keeping
+
+`fw/evtwatch` diffs STATE between sweeps. `+0x100` bit 31 is already measured to
+self-clear faster than a read-back loop can observe, so **no diff-based
+instrument can ever show the doorbell being rung.** This project briefly
+concluded from evtwatch's trace that the vendor writes the bare nibble and not
+bit 31. That was an artefact of the instrument being blind to the thing, not a
+fact about the hardware. When an instrument cannot in principle observe X, its
+silence about X is not evidence.
+
+### Also measured, in passing
+
+- `MEASURED`: `+0x2d8` bit 15 is READ-ONLY STATUS. Writing `rd | 0x8000` reads
+  back `0x0000001e`. The hardware sets it for an event's span; software cannot.
+  `fw/replay` wrote the resting value, so this bit was never set by us at all.

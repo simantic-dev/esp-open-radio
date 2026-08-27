@@ -124,9 +124,9 @@ def main():
             if want and want not in ad.lower() and want not in key.lower():
                 continue
             hits += 1
-            print('  ch%-2d %4d dBm  AA=%08x  %-15s %s  %s'
-                  % (p['chan'], p['rssi'], p['aa'], PDU_TYPE.get(p['ptype'], '?'),
-                     p['addr'], ad))
+            print('  %7.3fs ch%-2d %4d dBm  AA=%08x  %-15s %s  %s'
+                  % (time.time() - t0, p['chan'], p['rssi'], p['aa'],
+                     PDU_TYPE.get(p['ptype'], '?'), p['addr'], ad))
     sn.send(GO_IDLE)
     print('--- %d adv PDUs from %d distinct addresses; %d matched ---'
           % (total, len(seen), hits))

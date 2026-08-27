@@ -51,6 +51,10 @@
 /* 0 = fire on a quiet (advertising stopped) machine.
  * 1 = fire with the link layer ACTIVE, and count burst episodes. */
 #define ACTIVE 1
+/* 1 = skip the firing stages; instead take the WRITABILITY MASK of every
+ * candidate register in one boot. Cheap, reversible, and decisive about what
+ * these registers ARE. */
+#define MASKSWEEP 1
 
 static const char *TAG = "e14";
 
@@ -321,7 +325,72 @@ void app_main(void)
         ESP_LOGI(TAG, "  oracle CONFIRMED: it enters 0x01xx on a real event");
     }
 
-#if ACTIVE
+#if MASKSWEEP
+    /* --- 3'': WHAT ARE THESE REGISTERS? ------------------------------------
+     *
+     * docs/rw-ble-public-map.md publishes the RW-BLE map from a third-party
+     * datasheet. It has NO activity-scheduler register anywhere in 0x000-0x10C.
+     * What it does have at 0x100 is COEXIFCNTL0, a coexistence control -- and
+     * the "event-program doorbell" at 0x100 comes only from the INHERITED map,
+     * which is Tier 3, a search hint, never fact. The two disagree outright and
+     * the doc says so.
+     *
+     * The two readings predict DIFFERENT WRITABLE MASKS, and one boot separates
+     * them:
+     *     doorbell      bits [3:0] slot index + bit 31 start  -> 0x8000000f
+     *     COEXIFCNTL0   21:20, 17:16, 7:6, 5:4, 1, 0          -> 0x003300f3
+     *
+     * Same probe for the rest of the block while we are here. Advertising is
+     * stopped, each register is restored immediately, and the machine is
+     * re-checked after every one. */
+    ESP_LOGI(TAG, "--- 3'': writability masks (advertising stopped) ---");
+    hci_send("LE Set Adv Enable OFF", CMD_ADV_OFF, sizeof CMD_ADV_OFF);
+    vTaskDelay(pdMS_TO_TICKS(300));
+    wr(O_INTACK, 0xffffffffu);
+    if (!quiet_check("before the mask sweep")) {
+        ESP_LOGW(TAG, "  machine still ACTIVE; a probe would race a writer. VOID.");
+        return;
+    }
+    {
+        static const struct { uint32_t off; const char *name; } CAND[] = {
+            { 0x100u, "0x100 (doorbell? COEXIFCNTL0?)" },
+            { 0x104u, "0x104" },
+            { 0x108u, "0x108" },
+            { 0x10cu, "0x10c" },
+            { 0x110u, "0x110" },
+            { 0x0f0u, "0x0f0" },
+            { 0x0ecu, "0x0ec" },
+            { 0x32cu, "0x32c" },
+            { 0x370u, "0x370" },
+        };
+        /* Writing 0xffffffff to 0x100 raises the vendor ISR, which asserts and
+         * kills the run before a single mask is printed. Mask it, keeping bit
+         * 11 (the scheduler's own enable), exactly as the firing stages do. */
+        uint32_t saved_int = rd(O_INTCNTL);
+        wr(O_INTACK, 0xffffffffu);
+        wr(O_INTCNTL, INT_B11);
+        for (unsigned i = 0; i < sizeof CAND / sizeof CAND[0]; i++) {
+            uint32_t off = CAND[i].off;
+            uint32_t save = rd(off);
+            wr(off, 0xffffffffu);
+            uint32_t ones = rd(off);
+            wr(off, 0x00000000u);
+            uint32_t zeros = rd(off);
+            wr(off, save);
+            uint32_t back = rd(off);
+            ESP_LOGI(TAG, "  %-32s %08" PRIx32 " ones %08" PRIx32 " zeros %08" PRIx32
+                          " MASK %08" PRIx32 " %s",
+                     CAND[i].name, save, ones, zeros, ones ^ zeros,
+                     (back == save) ? "" : "<-- DID NOT RESTORE");
+        }
+        wr(O_INTACK, 0xffffffffu);
+        wr(O_INTCNTL, saved_int);
+        ESP_LOGI(TAG, "  doorbell would be 8000000f; COEXIFCNTL0 would be 003300f3");
+    }
+    quiet_check("after the mask sweep");
+    ESP_LOGI(TAG, "=== E14 mask sweep done ===");
+    return;
+#elif ACTIVE
     /* --- 3': FIRE WITH THE LINK LAYER ACTIVE -------------------------------
      *
      * WHY. Firing on a stopped machine and finding the sequencer still in idle

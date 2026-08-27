@@ -2516,3 +2516,96 @@ see an event start. Nothing we write starts one. The next work is the register
 sweep (E14 rung B) and, if that comes up empty as well, the standing alternative
 gets much stronger: **the trigger is not a register write at all**, and what is
 missing is a structure in EM the core walks.
+
+## E14 mask sweep, 2026-08-27: THERE IS NO BIT-31 DOORBELL
+
+Reasoning from `docs/rw-ble-public-map.md` rather than sweeping. The published
+RW-BLE map has **no activity-scheduler or event-start register anywhere in
+`0x000`-`0x10C`**. What it has at `0x100` is `COEXIFCNTL0`. The "event-program
+doorbell" at `0x100` comes only from the INHERITED map, which is Tier 3 -- a
+search hint, never fact -- and `rw-ble-public-map.md` already flags `0x100` as
+one of two outright conflicts between the two.
+
+The two readings predict different writable masks, and one boot separates them.
+Advertising stopped, vendor ISR masked (keeping bit 11), each register restored
+immediately:
+
+| register | value | writable mask | reading |
+|---|---|---|---|
+| `+0x100` | `0000000b` | **`0000000f`** | **neither.** Not `8000000f` (doorbell), not `003300f3` (COEXIFCNTL0) |
+| `+0x104` | `00001420` | `00000000` | read-only mirror |
+| `+0x108` | `00000270` | `00000000` | read-only |
+| `+0x10c` | `00001425` | `00000000` | read-only |
+| `+0x110` | `00000165` | `00000000` | read-only |
+| `+0x0f0` | `00000270` | `000003ff` | 10 bits. `0x270` = 624 = one half-slot in 0.5 us units |
+| `+0x0ec` | `0000155f` | `0fffffff` | 28 bits -- a half-slot time target |
+| `+0x32c` | `4000000d` | `ffffffff` | fully writable, pointer-shaped, flag in bit 30 |
+| `+0x370` | `8e89bed6` | `00000000` | read-only mirror of the access address |
+
+### `+0x100` bit 31 is not implemented. It never was.
+
+The writable mask is **four bits**. Every experiment in this project that "rang
+the doorbell with `slot | 0x80000000`" wrote a 4-bit index and nothing else. The
+bit-31 write was discarded by the hardware.
+
+This retires, at a stroke:
+
+- `fw/hijack`'s central premise;
+- `fw/clone`'s "ring with bit 31" and everything built on it;
+- E14 candidate 1, which is now the same write as candidate 2;
+- and the standing puzzle of why bit 31 "self-clears faster than a read-back
+  loop can see." It does not self-clear. **It is not stored.** The instrument
+  was not too slow; there was nothing there.
+
+It also means `docs/measured-behaviour.md`'s earlier `CORRECTION: +0x100 bit 31
+is implemented` was wrong, and wrong in the direction that cost the most: it
+licensed a year of experiments against a control that does not exist.
+
+### And `+0x100` is not `COEXIFCNTL0` either
+
+A mask of `0x0000000f` is a 4-bit index register and nothing else -- consistent
+with every measurement we have of it (its low nibble tracks the schedule; the
+vendor writes one slot per event). The public map's coexistence group does not
+apply at this offset on the C3. Both maps were wrong here, in different ways, and
+the board settled it.
+
+### What the architecture then implies
+
+If there is no start register, the core does not wait to be told. **It walks the
+exchange table itself**, and the firmware's job is only to leave a valid entry
+where the walk will find it, early enough to be prefetched. `+0x0f0`, whose
+writable width is 10 bits and whose value is exactly one half-slot in fine-time
+units, is where the public map puts `TIMGENCNTL` -- the timing generator, i.e.
+prefetch timing. `measured-behaviour.md` already records that `RWBLE_EN` enables
+the exchange table **pre-fetch**.
+
+`fw/hijack` stage 6 is on record as evidence against a hardware table walk. It is
+not: its first version masked interrupts without pre-filling slots, so it could
+not distinguish "the hardware does not walk" from "there was nothing to walk to."
+**The table walk has never been validly tested.**
+
+### The next experiment writes no register at all
+
+**E16.** Advertising active, so the sequencer is demonstrably running. Clone an
+accepted entry into the slot the scheduler's own pointer is about to reach --
+read the index from `+0x2cc >> 2`, see below -- give it a start time far enough
+ahead to be prefetched, and then **press nothing**. The oracle counts episodes:
+two in a one-event window means the hardware walked to our entry and ran it.
+
+### `+0x2cc`'s idle field is the exchange-table index, times four
+
+Every stopped-machine reading matches `4 x (+0x100 nibble)` exactly:
+
+| `+0x100` nibble | `+0x2cc` idle | 4 x nibble |
+|---|---|---|
+| 11 | `0x2c` | 44 |
+| 3 | `0x0c` | 12 |
+| 14 | `0x38` | 56 |
+| 9 | `0x24` | 36 |
+
+with one reading off by one entry (nibble 5, `0x1b` = 4 x 6 + 3), which is what a
+pointer that leads by one event looks like. Between events the value sits at
+`4k + 3` and steps to `4k` just before the burst. **This makes the oracle an
+index witness as well as an event witness** -- it reports which entry the
+scheduler is on, which is exactly what E16 needs to place an entry correctly
+instead of parking one eight slots away and hoping.

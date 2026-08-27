@@ -2211,3 +2211,81 @@ silence about X is not evidence.
 - `MEASURED`: `+0x2d8` bit 15 is READ-ONLY STATUS. Writing `rd | 0x8000` reads
   back `0x0000001e`. The hardware sets it for an event's span; software cannot.
   `fw/replay` wrote the resting value, so this bit was never set by us at all.
+
+## On air: the doorbell transmits nothing, in either link-layer state
+
+**State it was measured in:** `fw/clone`, vendor controller enabled, advertising
+as CLONE1, nRF sniffer filtered to `14:63:93` with elapsed timestamps.
+
+### Idle link layer: acknowledged, inert, silent
+
+```
+adv ON   -> CLONE1 bursts 4.917s .. 6.667s   (38 matched, ch37/38/39)
+adv OFF  -> 6.667s
+ring     -> ~9.37s
+                     ... silence to the end of the 24 s scan
+```
+
+- `MEASURED`: the vendor's own advertising is plainly visible, the silence gap is
+  unmistakable, and **no packet follows the ring**. Ringing `+0x100` with bit 31
+  on an idle link layer raises `INTRAW` bits 0 and 8 and toggles `+0x2cc` bit 5,
+  and transmits nothing.
+
+### Active link layer: FSMERR, and the status byte exonerated
+
+- `MEASURED`: the same ring, with advertising RUNNING and a byte-exact clone of
+  an accepted entry, in a slot half a ring away with a start time inside the
+  gap, produces `FSMERR:00000003` and `BLE assert rwble.c 513` immediately.
+  Sniffer cadence stays a clean ~101 ms with no extra burst, then stops at the
+  assert.
+- `MEASURED`: this is the same failure `fw/hijack` got with byte 0 = `0x1a`. So
+  **`0x0a` and `0x1a` both FSMERR**, and the status byte is not the difference.
+  That thread is closed.
+
+### `+0x0ec` is writable, and writing it does NOT arm an event
+
+`+0x0ec` is measured (`fw/vendorem`) to hold the next armed event's start time,
+leading it by about three half-slots -- the shape of a time compare. It had never
+been written, only watched.
+
+- `MEASURED`: it is writable. `0x00001234` written and read back.
+- `MEASURED`: writing it, with the link layer active, a cloned entry in a free
+  slot and the bare nibble in `+0x100`, arms nothing. **The air stays a uniform
+  100-105 ms with no off-cadence burst**, including with the event placed
+  mid-gap at ~52 ms where an extra burst could not hide inside a vendor one.
+
+**A near-miss worth recording, because it nearly became a false result.** In the
+first of these runs `+0x104` moved to exactly the value written to `+0x0ec`, and
+this looked like the scheduler taking our time. It was arithmetic coincidence:
+the entry was placed at `now+6` half-slots and `+0x0ec` armed at `start-3`, i.e.
+`rang+3` -- which is the hardware's own next-event lead anyway.
+
+```
+run 8   armed 0x1c0a (= rang+3)     rang 7175   +0x104 -> 0x1c0a
+run 9   armed 0x1cb2 (= rang+163)   rang 7183   +0x104 -> 0x1c12 (= rang+3)
+```
+
+Run 9 places the event mid-gap, which breaks the coincidence, and `+0x104` still
+lands on `rang+3`. **`+0x104` follows the hardware's own schedule and has never
+once responded to anything we wrote.** Two runs whose armed values differ were
+needed to see it; one run alone read as a breakthrough.
+
+- `MEASURED`: the `BLE assert sch_prog.c 560, param 00000009 00000009` names our
+  slot only because we wrote `+0x100 = 9`. It is the vendor's firmware finding
+  bookkeeping for a slot it never programmed -- not a hardware verdict on our
+  event.
+
+### An instrument note
+
+- `MEASURED`: `tools/sniff.py` reported `PING: False` on a run that then captured
+  3722 PDUs. **PING alone is not a liveness test.** The earlier "sniffer is dead"
+  call was sound only because it was `PING: False` AND zero packets, including
+  zero from ambient advertisers.
+
+### Where this leaves L4
+
+Nothing we write has ever caused the core to fetch an entry. The candidates that
+are now measured and dead: the entry's format (byte-exact clone), the status
+byte, INTCNTL bit 11, the start time being stale, the link-layer state (both
+tested), and `+0x0ec` as a time compare. The trigger is somewhere we have not
+looked.

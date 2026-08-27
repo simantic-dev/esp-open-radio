@@ -430,81 +430,114 @@ void app_main(void)
     ESP_LOGI(TAG, "--- 2 (E0): capture entries the hardware ACCEPTS ---");
     capture();
 
-    ESP_LOGI(TAG, "--- 3: stop advertising -- quiet machine, no competing writer ---");
-    hci_send("LE Set Adv Enable OFF", CMD_ADV_OFF, sizeof CMD_ADV_OFF);
-    vTaskDelay(pdMS_TO_TICKS(500));
-
-    snapshot(snapC);
-    ESP_LOGI(TAG, "--- 3b: which registers carry \"link layer active\"? ---");
-    diff3();
-    quiet_check("advertising stopped");
-    unsigned p0 = rd(O_EVTPROG) & 0x0fu;
-
-    if (ncap == 0) { ESP_LOGE(TAG, "nothing captured; stopping"); return; }
-
-    /* A slot far from where the scheduler stopped, so a restart would reach it
-     * last. Every slot holds a stale entry -- the vendor stops programming but
-     * does not clear. */
-    unsigned slot = (p0 + 8u) & 0x0fu;
-
-    /* THE ONE-VARIABLE TEST. fw/hijack rang the real doorbell (slot|bit31) with
-     * an entry whose byte 0 was 0x1a, and got FSMERR:00000003. The hardware's own
-     * accepted entries carry 0x0a. Everything else in the entry was already
-     * identical. So run both, in the same machine state, back to back, masked --
-     * and the only difference between them is bit 4 of byte 0. */
-    /* ONE RING PER BOOT.
+    /* ---- IS +0x0ec A TIME COMPARE WE ARE SUPPOSED TO WRITE? ----
      *
-     * MEASURED (run 3): the first bit-31 ring sets +0x2d8 bit 15 and it never
-     * clears, which wedges the vendor controller -- LE Set Adv Enable then
-     * returns status 0x0c, Command Disallowed. So a second arm in the same boot
-     * runs against a machine the first arm altered, and cannot be compared with
-     * it. Every comparison from here needs its own boot.
+     * MEASURED so far: ringing +0x100 with bit 31 fails in BOTH link-layer
+     * states, with a byte-exact clone of an entry the hardware accepted --
+     * acknowledged but inert when idle, FSMERR:00000003 and an assert when
+     * active. The status byte is exonerated: 0x0a and 0x1a both FSMERR.
      *
-     * THE SILENCE GAP. Advertising is stopped and we wait two seconds before
-     * ringing. Our cloned entry points at the vendor's own CS, so anything it
-     * transmits is byte-identical to the vendor's advertisement -- the ONLY
-     * thing that can tell the two apart is when it arrives. Without a gap wide
-     * enough to be unmistakable on the sniffer trace, a packet proves nothing.
-     */
-    ESP_LOGI(TAG, "--- 4: silence gap (sniffer must see advertising STOP) ---");
-    vTaskDelay(pdMS_TO_TICKS(2000));
-    quiet_check("before the ring");
-
-    slot = ((rd(O_EVTPROG) & 0x0fu) + 8u) & 0x0fu;
-    ESP_LOGI(TAG, "--- 5: ONE ring, cloned entry, vendor's ~0.9 ms lead ---");
-    arm(slot, cap[0], 3u, true, true, 0x0a);
-
-    /* --- 6: does the event EVER end? ---
+     * So question the doorbell itself. +0x0ec is already measured (fw/vendorem)
+     * to hold THE NEXT ARMED EVENT'S START TIME, leading it by about three
+     * half-slots, and +0x104 to hold the LOADED event's. That is the shape of a
+     * time-compare register plus its mirror -- and we have only ever WATCHED
+     * +0x0ec, never written it. If the scheduler fires on a compare against
+     * BASETIMECNT, then bit 31 is not a doorbell at all and every FSMERR is the
+     * hardware objecting to an illegal write.
      *
-     * Run 3 watched for 110 ms and concluded the event never ends. That is a
-     * claim about seconds measured over milliseconds. Watch properly: sample
-     * every ~1 ms for five seconds and print only what changes, with the time
-     * it changed at. */
-    ESP_LOGI(TAG, "--- 6: watching 5 s for the event to end ---");
+     * Cheap and decisive first step: is it even writable? */
+    ESP_LOGI(TAG, "--- 3a: is +0x0ec writable? ---");
     {
-        uint32_t p_d8 = rd(O_2D8), p_cc = rd(O_2CC), p_ld = rd(O_EVTLOAD);
-        uint32_t p_nx = rd(O_EVTNEXT), p_rw = rd(O_INTRAW), p_pg = rd(O_EVTPROG);
-        int64_t  t0 = esp_timer_get_time();
-        unsigned changes = 0;
-
-        while (esp_timer_get_time() - t0 < 5000000 && changes < 60) {
-            uint32_t d8 = rd(O_2D8), cc = rd(O_2CC), ld = rd(O_EVTLOAD);
-            uint32_t nx = rd(O_EVTNEXT), rw = rd(O_INTRAW), pg = rd(O_EVTPROG);
-            if (d8 != p_d8 || cc != p_cc || ld != p_ld ||
-                nx != p_nx || rw != p_rw || pg != p_pg) {
-                printf("  %7lld us  2d8=%08lx 2cc=%08lx 104=%08lx 0ec=%08lx "
-                       "raw=%08lx 100=%08lx\n",
-                       (long long)(esp_timer_get_time() - t0),
-                       (unsigned long)d8, (unsigned long)cc, (unsigned long)ld,
-                       (unsigned long)nx, (unsigned long)rw, (unsigned long)pg);
-                p_d8 = d8; p_cc = cc; p_ld = ld; p_nx = nx; p_rw = rw; p_pg = pg;
-                changes++;
-            }
-        }
-        ESP_LOGI(TAG, "  %u changes in 5 s; +0x2d8 bit 15 is %s",
-                 changes, (rd(O_2D8) & BUSY15) ? "STILL SET -- the event never ended"
-                                               : "clear -- the event ENDED");
+        uint32_t save = rd(O_EVTNEXT);
+        wr(O_EVTNEXT, 0x00001234u);
+        uint32_t got = rd(O_EVTNEXT);
+        wr(O_EVTNEXT, save);
+        ESP_LOGI(TAG, "    +0x0ec was %08" PRIx32 ", wrote 00001234, read %08" PRIx32
+                      " -- %s", save, got,
+                 (got == 0x00001234u) ? "WRITABLE" : "read-only / ignored");
     }
 
-    ESP_LOGI(TAG, "=== done; sniffer trace decides whether anything went on air ===");
+    /* ---- THE ACTIVE-LINK-LAYER RING ----
+     *
+     * MEASURED (this binary, runs 4-7, and the sniffer): with advertising
+     * STOPPED, the doorbell is acknowledged -- INTRAW bits 0 and 8, +0x2cc bit 5
+     * toggles -- but +0x104 never loads and NOTHING GOES ON AIR. The sniffer
+     * shows the vendor's own CLONE1 advertisements, then the silence gap, then
+     * silence through the end of the scan.
+     *
+     * docs/measured-behaviour.md has said all along that the doorbell behaves
+     * differently with the link layer idle versus active. Stopping advertising
+     * removed the competing writer AND the only state in which the scheduler
+     * runs events. So ring with it ACTIVE.
+     *
+     * COEXIST WITHOUT COLLIDING. The vendor writes one slot per event, ~104 ms
+     * apart. Wait for a slot advance -- so we are at the START of that 104 ms --
+     * then take the slot half a ring away, which the vendor will not reach for
+     * about 800 ms, and give it a start time ~2 ms out, long before the vendor's
+     * next event. One writer per slot, and the two events do not overlap in
+     * time.
+     *
+     * INTERRUPTS MUST STAY LIVE. Masking would stop the vendor's firmware
+     * programming further events, which would destroy the very "active" state
+     * this test exists to preserve. The cost is that its ISR may assert -- and
+     * if it does, that assert is our only decoder for why. */
+    ESP_LOGI(TAG, "--- 3: arm the TIME COMPARE while the link layer is ACTIVE ---");
+    {
+        uint8_t *et = em_ptr(0x0000);
+        unsigned prev = rd(O_EVTPROG) & 0x0fu, cur = prev;
+
+        /* Sit on the slot pointer and go the instant it advances. */
+        for (unsigned k = 0; k < 4000000u; k++) {
+            cur = rd(O_EVTPROG) & 0x0fu;
+            if (cur != prev) { break; }
+        }
+
+        unsigned slot = (cur + 8u) & 0x0fu;
+        uint8_t *e = et + slot * ET_STRIDE;
+        memcpy(e, cap[0], ET_STRIDE);
+        /* MID-GAP, so a transmission cannot hide inside a vendor burst.
+         * MEASURED: at +2 ms the trace showed no extra burst, but the vendor
+         * advertises every ~104 ms on three channels and the sniffer hops, so
+         * an event 2 ms after one is exactly where a packet is easiest to miss.
+         * 166 half-slots is ~52 ms -- halfway between two vendor events, where
+         * an extra burst is unmistakable and its absence means something. */
+        uint32_t start = (now_halfslot() + 166u) & HS_MASK;
+        e[0x02] = (uint8_t)(start & 0xff);
+        e[0x03] = (uint8_t)((start >> 8) & 0xff);
+        e[0x04] = (uint8_t)((start >> 16) & 0xff);
+        e[0x05] = (uint8_t)((e[0x05] & 0xf0) | ((start >> 24) & 0x0f));
+        __sync_synchronize();
+
+        uint32_t ld0 = rd(O_EVTLOAD), cc0 = rd(O_2CC), d80 = rd(O_2D8);
+        uint32_t nx0 = rd(O_EVTNEXT);
+
+        /* NO BIT 31. Name the slot with a bare nibble -- measured harmless, it
+         * simply holds -- and then arm the time compare. MEASURED (stage 3a):
+         * +0x0ec is writable, 00001234 written and read back. +0x0ec is already
+         * measured to lead the next event by about three half-slots, which is
+         * why the entry is placed 6 half-slots out and +0x0ec 3 short of it. */
+        wr(O_EVTPROG, slot);
+        wr(O_EVTNEXT, (start - 3u) & HS_MASK);
+        uint32_t rang = rd(O_BASETIME) & HS_MASK;
+
+        /* Nothing above may touch the UART; a log line costs ~6 ms and would put
+         * the 2 ms start time in the past before the doorbell rang. */
+        vTaskDelay(pdMS_TO_TICKS(50));
+        print_entry("active ring", e);
+        ESP_LOGI(TAG, "    vendor advanced to slot %u; we took slot %u", cur, slot);
+        ESP_LOGI(TAG, "    start %" PRIu32 " (rang at ~%" PRIu32 ")", start, rang);
+        ESP_LOGI(TAG, "    +0x104 %08" PRIx32 " -> %08" PRIx32 "   +0x2cc %08" PRIx32
+                      " -> %08" PRIx32 "   +0x2d8 %08" PRIx32 " -> %08" PRIx32,
+                 ld0, rd(O_EVTLOAD), cc0, rd(O_2CC), d80, rd(O_2D8));
+        ESP_LOGI(TAG, "    +0x0ec %08" PRIx32 " -> armed %08" PRIx32 " -> now %08" PRIx32,
+                 nx0, (start - 3u) & HS_MASK, rd(O_EVTNEXT));
+        ESP_LOGI(TAG, "    INTRAW %08" PRIx32, rd(O_INTRAW));
+
+        ESP_LOGI(TAG, "    advertising continues for 4 s -- sniffer looks for an "
+                      "extra burst off the ~104 ms cadence");
+        vTaskDelay(pdMS_TO_TICKS(4000));
+        ESP_LOGI(TAG, "    survived; +0x100 now %08" PRIx32, rd(O_EVTPROG));
+    }
+
+    ESP_LOGI(TAG, "=== done; sniffer cadence decides whether our event went out ===");
 }

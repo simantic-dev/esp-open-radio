@@ -196,6 +196,87 @@ deliberately-shifted transmissions from a peer and recording which are received.
 
 ---
 
+## E13 — Is `+0x2cc` the thing that actually starts an event?
+
+**Why this register, and not another.** Of the eleven registers that move during
+a vendor event (`fw/evtwatch`), `+0x2cc` moves 25 times — more than the other ten
+combined. Our doorbell toggles bit 5 of it and the new value HOLDS, which is the
+only persistent effect any write of ours has ever had on this block. And we have
+never written it. Everything else that moves per-event is either measured
+read-only (`+0x2d8` bit 15), already tested (`+0x100`, `+0x0ec`, INTCNTL bit 11),
+or free-running (`+0x178`/`+0x17c`, which move with advertising stopped).
+
+**What is already measured about it:**
+
+- Every value ever observed has its two 16-bit halves EQUAL: `00340034`,
+  `003c003c`, `001c001c`, `00070007`, `00040004`, `00200020`, `00100010`,
+  `00030003`. So treat it as one 16-bit field, not a current/next pair — an
+  earlier note in this project guessed a pair, and the data does not support it.
+- The doorbell toggles bit 5, in both directions, across three boots:
+  `34 -> 14` (clear), `1c -> 3c` (set), `00 -> 20` (set).
+- With advertising stopped it sits still; during advertising it is the busiest
+  register in the block.
+
+### The design, and its falsifier
+
+**Do not guess values.** The one approach that has produced ground truth in this
+project is E0's: read what the hardware itself uses and replay it. Apply that
+here rather than writing plausible-looking constants — a value fitted until
+something happened would be exactly the patched bench CLAUDE.md forbids.
+
+**Rung A — writability mask. One boot, advertising stopped, and cheap.**
+Read `+0x2cc`, write all-ones, read; write all-zeros, read; restore. This yields
+the writable bit mask.
+*Falsifier:* if it reads back unchanged, `+0x2cc` is status like `+0x2d8` bit 15,
+E13 is dead in one boot, and the next candidate gets the slot. **A cheap
+falsifier first is the point of the ordering.**
+
+**Rung B — capture the state trajectory of a real event.**
+Sample `+0x2cc` in a tight loop through three complete vendor events, recording
+each distinct value with a timestamp relative to the `+0x100` slot advance. This
+gives the actual sequence of states the hardware passes through, and — the part
+that matters — **the value it holds at the instant an event begins**, which is
+the value we would need to write. Read-only, so it cannot perturb anything.
+*Guard:* record how many samples fall between consecutive changes. If the
+trajectory has transitions faster than the sample interval, we are aliasing it,
+and Rule 3 says say so rather than trusting the sequence.
+
+**Rung C — drive it, on a quiet machine.**
+Advertising stopped, cloned entry in a free slot, `+0x100` bare nibble. Write the
+begin-event value from rung B into `+0x2cc`. Watch `+0x104`, `+0x2d8`, `INTRAW`
+and the air for 5 s.
+*Reads:* `+0x104` moving to OUR entry's start time — and not to `rang+3`, which
+is the hardware's own lead and the coincidence that fooled us once already — is
+the signal. The sniffer is the arbiter.
+
+**Rung D — drive it with the link layer active.**
+Only if C does something. Same as C but advertising running, event placed
+mid-gap at ~52 ms where a burst cannot hide inside a vendor one. Interrupts stay
+live; the vendor's assert is the only decoder we have for a refusal.
+
+### Controls this experiment needs
+
+- **One write per boot.** The first ring wedges the machine; a second arm in the
+  same boot runs against a state the first one altered. Already learned twice,
+  in `fw/hijack` stage 7 and `fw/clone` run 3.
+- **No UART between computing a time and writing.** ~6 ms at 115200.
+- **Two runs with different values before believing any positive.** A single run
+  cannot separate "it took our value" from "our value equalled what it would
+  have done anyway."
+- **State the machine's condition before each transition**, and void the arm if
+  it is not what was assumed.
+
+### If E13 dies
+
+The remaining register candidates are `+0x108`, `+0x110`, `+0x32c`, `+0x370`,
+`+0x0f0`, `+0x10c` and the unexamined bits of `RWBLECNTL`. But E13 dying without
+a successor would also raise the real alternative, which is that **the trigger is
+not a register write at all** — that an entry has to be linked into a structure
+in EM that the core walks, and that everything we have been doing at `+0x100` is
+downstream of a step we have not found. `fw/hijack` stage 6 is evidence against a
+hardware table walk, but it tested a walk of the EXCHANGE TABLE specifically; it
+says nothing about a list somewhere else in EM.
+
 # Known-unknowns carried forward
 
 Questions the prior effort did **not** answer. These are not re-verification;

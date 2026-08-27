@@ -2289,3 +2289,66 @@ are now measured and dead: the entry's format (byte-exact clone), the status
 byte, INTCNTL bit 11, the start time being stale, the link-layer state (both
 tested), and `+0x0ec` as a time compare. The trigger is somewhere we have not
 looked.
+
+## The L4 elimination ledger, and a third rule
+
+### This is progress, and it is worth saying how
+
+No packet has left the antenna under our control. But "we still cannot run an
+event" describes the end state of every day of this project and distinguishes
+none of them. What actually changed is the SIZE OF THE SEARCH SPACE, and that is
+the thing to track.
+
+**Eliminated by measurement, not by argument:**
+
+| Candidate | How it died |
+|---|---|
+| The entry's byte format | A byte-exact clone of an entry the hardware ACCEPTED fails identically |
+| The status byte (`0x0a` vs `0x1a`) | Both give `FSMERR:00000003` on an active link layer |
+| INTCNTL bit 11 | Ringing with it set, and masking to `INT_B11` rather than 0, is byte-identical |
+| A stale start time | Real bug, fixed and verified (`rang at ~16153`, start `16156`); changed nothing |
+| Link-layer state | Both tested. Idle: acknowledged, silent. Active: FSMERR |
+| `+0x0ec` as a time compare | Writable, but arms nothing; air stays uniform, including mid-gap |
+| The core fetching our CS | `+0x370` holds the access address and PERSISTS across a stop, so the old baseband diagnostic was residue |
+
+**Established as ground truth we can build on:**
+
+- The accepted entry format, captured from the hardware's own events.
+- The complete register-state difference between advertising and stopped:
+  INTCNTL bit 11 and `+0x100`, and nothing else.
+- `+0x2d8` bit 15 is read-only status.
+- The doorbell IS bit 31, and it is acknowledged: `INTRAW` bits 0 and 8, and
+  `+0x2cc` bit 5 toggling and holding.
+
+**Still unexplored, and therefore where the trigger must be:**
+
+`+0x2cc`, `+0x108`, `+0x110`, `+0x32c`, `+0x370`, `+0x0f0`, `+0x10c`, the
+unexamined bits of `RWBLECNTL`, and the possibility that the trigger is **not a
+register write at all** -- that something in EM, in the CS or in a structure we
+have not found, links an entry into a list the core walks.
+
+### Rule 3: name what the instrument cannot see
+
+This document already carries two rules -- **name the state a claim was measured
+in**, and **name the alternative the test rules out**. Today produced three
+errors and all three were the same species, so they earn a third:
+
+**Before believing a negative, state what the instrument is incapable of
+observing, and check the claim is not exactly that.**
+
+- `fw/evtwatch` diffs STATE between sweeps. A self-clearing bit is invisible to
+  it in principle. Its silence about `+0x100` bit 31 was read as evidence the
+  vendor does not set it.
+- `arm()` logged before ringing. At 115200 baud that is ~6 ms, so a 0.9 ms lead
+  was 17 half-slots in the past before the doorbell rang -- the instrument was
+  destroying the condition it was testing.
+- A single run showed `+0x104` taking exactly the value written to `+0x0ec`.
+  One run cannot distinguish "it took our value" from "our value happened to
+  equal what it would have loaded anyway"; two runs with different armed values
+  can, and did.
+
+The general form: **an instrument that cannot distinguish two hypotheses returns
+the same answer under both.** Its output then measures the instrument, not the
+hardware. This is the same failure as `fw/hijack` stage 6's first version, which
+masked interrupts without pre-filling slots and so could not tell "the hardware
+does not walk the table" from "there was nothing to walk to."

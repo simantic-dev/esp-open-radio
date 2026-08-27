@@ -56,6 +56,8 @@ static const char *TAG = "hijack";
 #define O_EVTNEXT 0x0ECu
 #define O_EVTPROG 0x100u
 #define O_EVTLOAD 0x104u
+#define O_2CC     0x2CCu   /* MEASURED (fw/evtwatch): busy event-state machine */
+#define O_2D8     0x2D8u   /* MEASURED (fw/evtwatch): bit 15 brackets an event */
 #define GO        0x80000000u
 #define SAMP      0x80000000u
 #define HS_MASK   0x07ffffffu
@@ -484,6 +486,90 @@ void app_main(void)
     } else {
         ESP_LOGW(TAG, "    still nothing, even with a queue waiting. The schedule "
                       "really is firmware-driven -- now measured, not assumed.");
+    }
+
+    /* ---------------------------------------------------------------------
+     * 7. THE THIRD THING.
+     *
+     * fw/evtwatch snapshotted the whole register window in a tight loop while
+     * the vendor advertised, and diffed consecutive sweeps. The per-event
+     * sequence it recovered is unambiguous, and two registers in it are ones we
+     * have never touched:
+     *
+     *   +0x00c  INTCNTL bit 11 (0x800) CLEARED as the event starts, restored at
+     *           the end. 0x00640966 -> 0x00640166 -> 0x00640966.
+     *   +0x2d8  bit 15 (0x8000) SET as the slot advances, CLEARED when the event
+     *           ends. 0x0000001e -> 0x0000801e -> 0x0000001e. It brackets the
+     *           event exactly.
+     *
+     * fw/replay wrote +0x2d8 = 0x0000001e -- the IDLE value. We have never set
+     * bit 15, in any experiment. So do the full sequence this time.
+     * ------------------------------------------------------------------- */
+    ESP_LOGI(TAG, "--- 7: the full sequence, including +0x2d8 bit 15 ---");
+    vTaskDelay(pdMS_TO_TICKS(400));
+
+    /* WAIT FOR THE GAP BETWEEN EVENTS FIRST.
+     *
+     * The first run of this stage sampled INTCNTL=0x00640166 and +0x2d8=0x0000801e
+     * -- both already in their mid-event state, because we happened to catch the
+     * vendor's own event in progress. Our two writes were then no-ops and the
+     * negative meant nothing. +0x2d8 bit 15 is the idle/busy flag, so wait for it
+     * to clear and do the sequence from a known resting state. */
+    unsigned waited = 0;
+    while ((rd(O_2D8) & 0x8000u) && waited < 200000u) { waited++; }
+    ESP_LOGI(TAG, "    waited %u polls for +0x2d8 bit 15 to clear (now %08" PRIx32 ")",
+             waited, rd(O_2D8));
+
+    unsigned cur3  = rd(O_EVTPROG) & 0x0fu;
+    unsigned slot3 = (cur3 + 8u) & 0x0fu;
+    uint32_t start3 = (now_halfslot() + 64u) & HS_MASK;     /* ~20 ms ahead */
+    uint8_t *e3 = et + slot3 * ET_STRIDE;
+
+    e3[0x00] = 0x1a; e3[0x01] = 0x28;
+    e3[0x02] = (uint8_t)(start3 & 0xff);
+    e3[0x03] = (uint8_t)((start3 >> 8) & 0xff);
+    e3[0x04] = (uint8_t)((start3 >> 16) & 0xff);
+    e3[0x05] = (uint8_t)((start3 >> 24) & 0x0f);
+    e3[0x06] = 0x70; e3[0x07] = 0x02;
+    e3[0x08] = 0x00; e3[0x09] = 0x02;
+    e3[0x0a] = 0xbd; e3[0x0b] = 0x08;
+    e3[0x0c] = 0x00; e3[0x0d] = 0x0c;
+    e3[0x0e] = 0x00; e3[0x0f] = 0x0f;
+    __sync_synchronize();
+
+    uint32_t ic_before  = rd(O_INTCNTL);
+    uint32_t d8_before  = rd(O_2D8);
+    ESP_LOGI(TAG, "    slot %u for half-slot %" PRIu32 "; INTCNTL=%08" PRIx32
+                  " +0x2d8=%08" PRIx32, slot3, start3, ic_before, d8_before);
+
+    /* The sequence, in the order fw/evtwatch recorded it. */
+    wr(O_INTCNTL, ic_before & ~0x800u);
+    wr(O_EVTPROG, GO | ((uint32_t)slot3 & 0x0fu));
+    wr(O_2D8, d8_before | 0x8000u);
+
+    uint32_t got_load = 0, got_next = 0;
+    bool fetched = false;
+    for (unsigned i = 0; i < 400000u; i++) {
+        uint32_t l = rd(O_EVTLOAD);
+        uint32_t n = rd(O_EVTNEXT);
+        if (l == start3 || n == start3) { got_load = l; got_next = n; fetched = true; break; }
+        got_load = l; got_next = n;
+    }
+
+    ESP_LOGI(TAG, "    +0x104=%08" PRIx32 " +0x0ec=%08" PRIx32 " +0x100=%08" PRIx32
+                  " +0x2d8=%08" PRIx32 " +0x2cc=%08" PRIx32,
+             got_load, got_next, rd(O_EVTPROG), rd(O_2D8), rd(O_2CC));
+
+    /* Put the machine back the way we found it. */
+    wr(O_2D8, d8_before);
+    wr(O_INTACK, 0xffffffffu);
+    wr(O_INTCNTL, ic_before);
+
+    if (fetched) {
+        ESP_LOGW(TAG, "    FETCHED. +0x2d8 bit 15 was the missing write.");
+    } else {
+        ESP_LOGW(TAG, "    still not fetched. +0x2d8 bit 15 alone is not it "
+                      "either -- but it IS something we had never written.");
     }
 
     ESP_LOGI(TAG, "=== done ===");

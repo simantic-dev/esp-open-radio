@@ -1934,3 +1934,104 @@ same observation?" rather than by a new measurement. The rule added earlier --
 **name the state a claim was measured in** -- should be joined by a second:
 **name the alternative the test rules out.** A negative that cannot distinguish
 two hypotheses is not evidence for either.
+
+---
+
+## the per-event register sequence, recovered
+
+**Method.** `fw/evtwatch` -- the fifth instrument that links the vendor
+controller. It **only reads**: no register written, no EM touched, no interrupt
+masked, because by its sixth stage `fw/hijack` had perturbed its own machine and
+this question needs an untouched one. It snapshots `0x000..0x3FC` in a tight loop
+while the vendor advertises and diffs consecutive sweeps.
+
+3704 sweeps of 256 registers in 250 ms -- **~10 800 cycles (67 µs) per sweep**, so
+about 13 samples inside the 0.886 ms window where the programming happens. An
+ISR-issued write still cannot be caught *as it happens*, but that does not matter:
+a self-clearing strobe would hide, and **anything that persists cannot**.
+
+Eleven registers move. Two full events were captured and the sequence repeats
+exactly.
+
+```
+ 9715785  +0x00c: 00640966 -> 00640166    INTCNTL bit 11 CLEARED
+ 9715785  +0x01c/+0x020                   timers
+ 9715785  +0x100: 0000000f -> 00000000    <== SLOT advances
+ 9715785  +0x2cc: 003c003c -> 00030003
+ 9715785  +0x2d8: 0000001e -> 0000801e    bit 15 SET
+ 9834477  +0x178: 003a0204 -> 00340408    (+742 us)
+ 9834477  +0x17c: 00152012 -> 002a4024
+ 9856087  +0x104: 0000192f -> 00001a87    (+877 us) loaded event time appears
+ 9877681  +0x2cc: ... 0900 / 0902 / 0043 / 0900 / 0902 / 0049 / 0900 / 0901 ...
+10131909  +0x00c: 00640166 -> 00640966    INTCNTL bit 11 restored
+10131909  +0x0ec: 00001a84 -> 00001be2    next event armed
+10131909  +0x10c: 00001934 -> 00001a8c    time snapshot
+10131909  +0x2cc: 09020902 -> 00000000
+10131909  +0x2d8: 0000801e -> 0000001e    bit 15 CLEARED
+```
+
+- `MEASURED`: **`+0x2d8` bit 15 brackets an event exactly.** `0x0000001e` at rest,
+  `0x0000801e` from the slot advance until the event ends. `fw/replay` wrote
+  `+0x2d8 = 0x0000001e` -- the resting value -- so **we had never once set this
+  bit** in any experiment.
+- `MEASURED`: **`+0x00c` INTCNTL bit 11 (`0x800`) is cleared for the duration of
+  an event** and restored afterwards. `0x00640966` -> `0x00640166` -> `0x00640966`.
+- `MEASURED`: **`+0x2cc` is a busy event-state machine**, 25 changes across two
+  events, cycling `0x0900`/`0x0902`/`0x0043`/`0x0049` with both halfwords
+  mirrored. It is the only register that moves faster than once per event.
+- `MEASURED`: **`+0x178`/`+0x17c` advance once per event, and they double.**
+  `0x003a0204 -> 0x00340408` and `0x00152012 -> 0x002a4024`: the low halves shift
+  left by one. That is the shape of an LFSR, which fits whitening or channel
+  selection, and it happens 742 µs after the slot advance.
+- `MEASURED`: the 0.886 ms figure is confirmed a third time -- `+0x104` takes the
+  new event's time 877 µs after the slot advances.
+
+## the full sequence, tried on a clean machine, still errors
+
+`fw/evtwatch` then waits for the real gap between events (`+0x2d8` bit 15 clear),
+writes an entry, and performs all three writes in the order recorded above:
+clear INTCNTL bit 11, write the slot, set `+0x2d8` bit 15.
+
+```
+in the gap after 0 polls; +0x2d8=0000001e +0x2cc=00100010
+slot 12 for half-slot 8250 (now 8186)
+DIAG0~1:0000007f,00000000
+BB DIAG0~5:000b5380,00002402,00000000,8e89bed6,00000000,00000000
+FSMERR:00000003
+BLE assert rwble.c 513, param 00400010 00000000
+```
+
+- `MEASURED`: **the hardware reacts, and its state machine errors.**
+  `FSMERR:00000003`, with the baseband diagnostic showing the advertising access
+  address loaded. This is now reproducible: the same error appeared in
+  `fw/hijack` stage 4, also from an idle link layer.
+- `MEASURED`: **so our event is not ignored -- it is REJECTED.** That is a
+  materially different failure from the silent nothing every earlier experiment
+  produced, and it is the first time the distinction has been visible.
+
+**What changed in the diagnosis.** "The scheduler never looks at our entry" is no
+longer the right description. The hardware acts on the handover, loads the access
+address into the baseband, and its FSM then refuses. Something about the event we
+describe is invalid rather than unseen.
+
+**The most likely candidate, and the next experiment.** We place our entry in a
+slot half a ring away (`cur + 8`) with a start time ~20 ms out, while the
+vendor's own entries occupy the other slots with their own times. If the ring is
+expected to be **ordered in time** -- slot N+1 later than slot N -- then injecting
+an entry out of order is exactly the kind of thing a scheduler FSM would reject.
+The vendor always writes the slot it has just advanced to, with the next time in
+sequence, roughly 0.9 ms of lead. Copy that shape: write slot `cur + 1` with a
+time just after the current event, and ring immediately.
+
+### two experiment bugs found along the way
+
+- `CORRECTION`: the first attempt at this test ran inside `fw/hijack`, where by
+  stage 7 the machine was **already wedged** -- `+0x2d8` read `0x0000801e` and
+  never cleared through 200 000 polls, because stages 4-6 had masked interrupts
+  for 375 ms and overwritten slots. The "before" state was already the busy state,
+  both writes were no-ops, and the negative meant nothing. The test had to move
+  to an instrument that had not touched anything.
+- `CORRECTION`: an earlier version sampled `INTCNTL` and `+0x2d8` without waiting
+  for the inter-event gap and caught the vendor's own event in progress, with the
+  same consequence. **Check the machine is in the state you think it is before
+  performing a transition on it.**

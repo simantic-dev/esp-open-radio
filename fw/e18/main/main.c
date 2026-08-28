@@ -45,6 +45,7 @@ static const char *TAG = "e18";
 #define O_EVTLOAD  0x104u
 #define O_2CC      0x2CCu
 #define O_2D8      0x2D8u
+#define O_02C      0x02Cu   /* public CURRENTRXDESCPTR; bits 31:16 ETPTR (E38) */
 
 #define SAMP       0x80000000u
 #define HS_MASK    0x07ffffffu
@@ -59,6 +60,15 @@ static const char *TAG = "e18";
 #define EM_RAMBASE 0x3fc00000u
 #define EM_RAMMASK 0x0003ffffu
 #define ET_STRIDE  16u
+
+/* E35: which property of the entry makes the fetch fail. 0 = off (plain E19/E33
+ * replication, unchanged). 1=a (START on vendor's previous slot, write nothing),
+ * 2=b (START on an untouched 0x18 slot, write nothing), 3=c (our entry, T in the
+ * past), 4=d (START before the entry write), 5=e (copy prev entry's word0 verbatim,
+ * patch only T). One boot per value. */
+#ifndef E35_VARIANT
+#define E35_VARIANT 0
+#endif
 
 /* MEASURED (fw/e13): idle states are 0x00xx; every state inside an event burst
  * has a non-zero high byte (0x01xx setup, 0x05xx setup, 0x09xx channel).
@@ -134,6 +144,19 @@ static uint32_t now_halfslot(void)
     wr(O_BASETIME, rd(O_BASETIME) | SAMP);
     for (unsigned s = 0; (rd(O_BASETIME) & SAMP) && s < 100000u; s++) { }
     return rd(O_BASETIME) & HS_MASK;
+}
+
+/* E35 helper: write our entry into slot `e`, templated from `src` (the vendor's
+ * previous entry), with our own T. copy_word0 selects variant (e): word0's
+ * status/byte1 come from src verbatim instead of our usual status 0x0a. */
+static void e35_write_entry(volatile uint8_t *e, const uint8_t *src, uint32_t T, bool copy_word0)
+{
+    for (unsigned k = 6; k < ET_STRIDE; k++) { e[k] = src[k]; }
+    e[4] = (uint8_t)((T >> 16) & 0xff);
+    e[5] = (uint8_t)((src[5] & 0xf0u) | ((T >> 24) & 0x0fu));
+    uint32_t b0 = copy_word0 ? src[0] : 0x0au;
+    *(volatile uint32_t *)e = b0 | ((uint32_t)src[1] << 8) | ((T & 0xffu) << 16) | (((T >> 8) & 0xffu) << 24);
+    __sync_synchronize();
 }
 
 static void print_entry(const char *what, const uint8_t *e)
@@ -256,6 +279,9 @@ void app_main(void)
     hci_send("LE Set Adv Enable ON",  CMD_ADV_ON, sizeof CMD_ADV_ON);
     ESP_LOGI(TAG, "    advertising as \"E18RUN\"");
     vTaskDelay(pdMS_TO_TICKS(500));
+    /* E38: +0x02c while the vendor is live and advertising, before anything
+     * quiets the machine. */
+    uint32_t e38_02c_live = rd(O_02C);
     calibrate();
 
     uint8_t *et = em_ptr(0x0000);
@@ -422,15 +448,36 @@ void app_main(void)
     if (!(due > 120u && due < 400u)) { ESP_LOGE(TAG, "  never found +0x0ec in a usable window; stage 3 void"); return; }
     unsigned prev_slot = rd(O_EVTPROG) & 0x0fu;
     unsigned slot = (prev_slot + 1u) & 0x0fu;
+    /* E35 (a)/(b): START targets a different slot than the one we would program.
+     * do_write_entry stays false for those two -- nothing else is touched. */
+    bool do_write_entry = true;
+    unsigned start_slot = slot;
+#if E35_VARIANT == 1   /* (a): vendor's previous slot, as-is */
+    start_slot = prev_slot;
+    do_write_entry = false;
+#elif E35_VARIANT == 2 /* (b): an untouched slot, status 0x18 */
+    do_write_entry = false;
+    {
+        bool found = false;
+        for (unsigned k = 0; k < 16u; k++) {
+            if ((et + k * ET_STRIDE)[0] == 0x18u) { start_slot = k; found = true; break; }
+        }
+        if (!found) { ESP_LOGE(TAG, "  E35(b): no slot with status 0x18 found; variant void"); return; }
+    }
+#endif
     volatile uint8_t *e = et + slot * ET_STRIDE;
     const uint8_t *src = et + prev_slot * ET_STRIDE;
     uint32_t T = (nx + 3u) & HS_MASK;
+#if E35_VARIANT == 3   /* (c): our entry, T in the past */
+    T = (nx - 10u) & HS_MASK;
+#endif
     uint8_t before[ET_STRIDE]; memcpy(before, (const void *)e, ET_STRIDE);
-    ESP_LOGI(TAG, "  +0x0ec %" PRIu32 " due in %" PRIu32 " half-slots; +0x100 nibble %u -> we take slot %u, T = %" PRIu32,
-             nx, due, prev_slot, slot, T);
+    ESP_LOGI(TAG, "  E35_VARIANT=%d  +0x0ec %" PRIu32 " due in %" PRIu32 " half-slots; +0x100 nibble %u -> we take slot %u (START targets %u), T = %" PRIu32,
+             E35_VARIANT, nx, due, prev_slot, slot, start_slot, T);
     print_entry("template (prev)", src);
     print_entry("slot before", (const uint8_t *)e);
-    if (e[0] == 0x0au || e[0] == 0x12u) { ESP_LOGE(TAG, "  slot already in use; stage 3 void"); return; }
+    print_entry("start_slot before", (const uint8_t *)(et + start_slot * ET_STRIDE));
+    if (do_write_entry && (e[0] == 0x0au || e[0] == 0x12u)) { ESP_LOGE(TAG, "  slot already in use; stage 3 void"); return; }
 
     /* E28: leave INTCNTL exactly as the vendor has it (0x966). The CPU-level
      * mask is what keeps the vendor's ISR out; INTCNTL = 0x800 (E16..E27) put
@@ -469,11 +516,10 @@ void app_main(void)
     wr(O_EVTNEXT, nx);
     uint32_t cc_after_nx = rd(O_2CC); uint32_t d8_after_nx = rd(O_2D8);
     uint32_t cc_w1 = 0, d8_w1 = 0, cc_w2 = 0, d8_w2 = 0;
-    for (unsigned k = 6; k < ET_STRIDE; k++) { e[k] = src[k]; }
-    e[4] = (uint8_t)((T >> 16) & 0xff);
-    e[5] = (uint8_t)((src[5] & 0xf0u) | ((T >> 24) & 0x0fu));
-    *(volatile uint32_t *)e = 0x0au | ((uint32_t)src[1] << 8) | ((T & 0xffu) << 16) | (((T >> 8) & 0xffu) << 24);
-    __sync_synchronize();
+#if E35_VARIANT != 1 && E35_VARIANT != 2 && E35_VARIANT != 4
+    /* default / (c) / (e): write the entry before START. */
+    if (do_write_entry) { e35_write_entry(e, src, T, E35_VARIANT == 5); }
+#endif
     uint32_t cc_after_entry = rd(O_2CC);
     uint32_t err_after_entry = rd(0x060u);  /* E33: +0x060 after the entry write */
     wr(O_INTCNTL, saved_int & ~INT_B11);
@@ -483,7 +529,11 @@ void app_main(void)
      * like an unimplemented one; the mask sweep could not tell them apart.
      * E14 candidate 1 is the only write that ever drew a response (FSMERR 3),
      * fired with the wrong T. Fire it with the vendor's T at the vendor's moment. */
-    wr(O_EVTPROG, slot | 0x80000000u);
+    wr(O_EVTPROG, start_slot | 0x80000000u);
+#if E35_VARIANT == 4
+    /* (d): our entry written immediately AFTER START. */
+    if (do_write_entry) { e35_write_entry(e, src, T, false); }
+#endif
     uint32_t cc_after_idx = rd(O_2CC); uint32_t d8_after_idx = rd(O_2D8); uint32_t pg_after_idx = rd(O_EVTPROG);
     uint32_t err_after_idx = rd(0x060u), raw_after_idx = rd(O_INTRAW);
     for (volatile int d = 0; d < 400; d++) { }
@@ -494,6 +544,7 @@ void app_main(void)
     uint32_t cc_after_reads = rd(O_2CC);
     t_now = now_halfslot();
     cc_1ms = rd(O_2CC); d8_1ms = rd(O_2D8);
+    uint32_t err_1ms = rd(0x060u), raw_1ms = rd(O_INTRAW);   /* E35: ~2ms readout */
     reg_record(40000u);        /* ~20 ms, registers only */
     uint8_t after[ET_STRIDE]; memcpy(after, (const void *)e, ET_STRIDE);
     bool ran = false;
@@ -512,21 +563,67 @@ void app_main(void)
            cc_pre, cc_at_fire, cc_20us, cc_1ms, d8_1ms);
     printf("  +0x2cc after INTACK b11: %08" PRIx32 "  after entry: %08" PRIx32
            "  after INTCNTL b11 clear: %08" PRIx32 "  after +0x100<-%u: %08" PRIx32 "\n",
-           cc_after_ack, cc_after_entry, cc_after_cntl, slot, cc_after_idx);
+           cc_after_ack, cc_after_entry, cc_after_cntl, start_slot, cc_after_idx);
     printf("  +0x2cc after reading all of 0x000..0x3ff: %08" PRIx32 "\n", cc_after_reads);
     printf("  INTCNTL kept %08" PRIx32 "; +0x2d8 before mask %08" PRIx32 "  after ack %08" PRIx32 "  after cntl %08" PRIx32 "\n",
            saved_int, d8_pre, d8_after_ack, d8_after_cntl);
     printf("  after +0x0ec<-%" PRIu32 " (same value): +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "\n", nx, cc_after_nx, d8_after_nx);
     printf("  after +0x2d8<-20000020: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "   after +0x2d8<-00008000: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "\n",
            cc_w1, d8_w1, cc_w2, d8_w2);
-    printf("  after +0x100<-%u|80000000: +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "  +0x100 reads %08" PRIx32 "\n", slot, cc_after_idx, d8_after_idx, pg_after_idx);
+    printf("  after +0x100<-%u|80000000: +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "  +0x100 reads %08" PRIx32 "\n", start_slot, cc_after_idx, d8_after_idx, pg_after_idx);
     printf("     ERRORTYPESTAT %08" PRIx32 " INTRAW %08" PRIx32 " | +20us: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 " ERR %08" PRIx32 " INTRAW %08" PRIx32 "\n",
            err_after_idx, raw_after_idx, cc_20, d8_20, err_20, raw_20);
+    printf("  E35 ~2ms: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 " ERR %08" PRIx32 " INTRAW %08" PRIx32 "\n", cc_1ms, d8_1ms, err_1ms, raw_1ms);
     printf("     end of window: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 " ERR %08" PRIx32 " INTRAW %08" PRIx32 "\n", cc_end, d8_end, err_end, raw_end);
+    printf("  E35 TABLE ROW: variant=%d slot=%u status_before=%02x T_rel=%s ERR_after_START=%08" PRIx32
+           " INTRAW_after_START=%08" PRIx32 " +0x2cc_after_START=%08" PRIx32 " ran=%s\n",
+           E35_VARIANT, start_slot, before[0],
+           (E35_VARIANT == 1 || E35_VARIANT == 3) ? "past" : "future/now",
+           err_after_idx, raw_after_idx, cc_after_idx, ran ? "yes" : "no");
     print_entry("we wrote", after);
     reg_dump();
     ESP_LOGI(TAG, "  status after window: %02x -- %s", after[0],
              ran ? "THE CORE RAN OUR ENTRY" : "not run (slot restored)");
     vTaskDelay(pdMS_TO_TICKS(300));
+
+    /* --- E38: writable masks of +0x2d8 and +0x02c, and what +0x02c decodes
+     * to. The vendor stack is dead after stage 3 (quiet machine) -- safe to
+     * hammer both registers with an all-ones/all-zeros sweep and restore. */
+    ESP_LOGI(TAG, "--- E38: writability masks of +0x2d8 and +0x02c ---");
+    {
+        uint32_t save_d8 = rd(O_2D8);
+        wr(O_2D8, 0xffffffffu); uint32_t ones_d8 = rd(O_2D8);
+        wr(O_2D8, 0x00000000u); uint32_t zeros_d8 = rd(O_2D8);
+        wr(O_2D8, save_d8);     uint32_t back_d8  = rd(O_2D8);
+
+        uint32_t save_2c = rd(O_02C);
+        wr(O_02C, 0xffffffffu); uint32_t ones_2c = rd(O_02C);
+        wr(O_02C, 0x00000000u); uint32_t zeros_2c = rd(O_02C);
+        wr(O_02C, save_2c);     uint32_t back_2c  = rd(O_02C);
+
+        printf("  +0x2d8: save %08" PRIx32 " ones %08" PRIx32 " zeros %08" PRIx32
+               " back %08" PRIx32 " mask %08" PRIx32 " restored=%s\n",
+               save_d8, ones_d8, zeros_d8, back_d8, ones_d8 ^ zeros_d8,
+               (back_d8 == save_d8) ? "yes" : "NO");
+        printf("  +0x02c: save %08" PRIx32 " ones %08" PRIx32 " zeros %08" PRIx32
+               " back %08" PRIx32 " mask %08" PRIx32 " restored=%s\n",
+               save_2c, ones_2c, zeros_2c, back_2c, ones_2c ^ zeros_2c,
+               (back_2c == save_2c) ? "yes" : "NO");
+        printf("  +0x02c while vendor was still advertising (live, before quiet): %08" PRIx32 "\n", e38_02c_live);
+
+        uint32_t etptr_raw   = (save_2c >> 16) & 0xffffu;
+        uint32_t rxdescptr   = save_2c & 0x7fffu;
+        uint8_t *p_raw  = em_ptr(etptr_raw);
+        uint8_t *p_shl2 = em_ptr(etptr_raw << 2);
+        uint8_t *table0 = em_ptr(0x0000);
+        printf("  +0x02c decode (quiet value %08" PRIx32 "): ETPTR(bits31:16)=0x%04" PRIx32
+               " CURRENTRXDESCPTR(bits14:0)=0x%04" PRIx32 "\n", save_2c, etptr_raw, rxdescptr);
+        printf("  em_ptr(ETPTR raw)=%p  em_ptr(ETPTR<<2)=%p  em_ptr(0x0000)=%p\n",
+               (void *)p_raw, (void *)p_shl2, (void *)table0);
+        printf("  ETPTR resolves to the table stage-3 writes: raw=%s  <<2=%s\n",
+               (p_raw  && table0 && p_raw  == table0) ? "MATCH" : "no",
+               (p_shl2 && table0 && p_shl2 == table0) ? "MATCH" : "no");
+    }
+
     ESP_LOGI(TAG, "=== done ===");
 }

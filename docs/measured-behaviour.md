@@ -2817,3 +2817,94 @@ of the START-triggered fetch itself. Neither bit is a leftover status from
 something upstream; both are the scheduler's response to the fetch. This rules
 out the "bit 22 present before START" branch of E33 and leaves E34/E37 as
 planned.
+
+### E38 -- writability masks of +0x2d8 and +0x02c (2026-08-28)
+
+`MEASURED` (fw/e18, quiet machine, one successful boot of two -- one voided on
+"never found +0x0ec in a usable window", RTS reset, no reflash):
+
+```
++0x2d8: save 0020005e ones 0000001e zeros 00000000 back 0000001e mask 0000001e restored=NO
++0x02c: save 00000000 ones 8000ffff zeros 00000000 back 00000000 mask 8000ffff restored=yes
++0x02c while vendor was still advertising (live, before quiet): 00000000
++0x02c decode (quiet value 00000000): ETPTR(bits31:16)=0x0000 CURRENTRXDESCPTR(bits14:0)=0x0000
+em_ptr(ETPTR raw)=0x3fca74a8  em_ptr(ETPTR<<2)=0x3fca74a8  em_ptr(0x0000)=0x3fca74a8
+ETPTR resolves to the table stage-3 writes: raw=MATCH  <<2=MATCH
+```
+
+`+0x2d8`: writable mask `0x0000001e` -- only 5 bits latch a written value, all
+in the low byte. The save/ones/zeros/restore cycle does not round-trip
+(`back != save`): writing "save" back only restores the writable low bits;
+the rest of the register moved in the interim because it is genuinely a
+mixed status/config register whose upper bits reflect live hardware state
+(sequencer phase, mask state) that our own writes and the elapsed time since
+the snapshot already changed. Confirms E30's warning that `+0x2d8` must never
+be blind-written -- only 5 bits are ours to set at all.
+
+`+0x02c`: writable mask `0x8000ffff` -- bit 31 plus the full low 16 bits
+(`CURRENTRXDESCPTR`, spec'd 14:0, but bit 15 also latches). Bits 30:16
+(`ETPTR`'s upper 15 bits) never latch a written value -- they read 0 under
+every write we tried, including all-ones. **`ETPTR` was 0 both live (while
+advertising) and quiet**, which is consistent with, but does not prove, it
+pointing at the same EM base (`0x0000`) that `em_ptr(0)` resolves to and that
+stage 3 writes into -- `em_ptr(0x0000)` and `em_ptr(0)` are the same address
+by construction (both are `em_ptr(0)`), so the "MATCH" lines are not an
+independent confirmation with `ETPTR = 0`; they would read MATCH regardless
+of whether the field even changes with the table's real base. The field
+never took a nonzero value under our sweep, so we could not distinguish "the
+table is fixed at EM 0" from "the field write is simply masked to 0" --
+**INFERRED, not settled**: the table is very likely fixed at EM offset 0 (a
+nonzero raw ETPTR would have shown up as a nonzero readback if the field were
+writable at all), but the mask sweep cannot separate "always 0 because that's
+where the table lives" from "always 0 because the bits are read-only/tied
+low."
+
+**Conclusion:** `+0x2d8` is not blind-writable outside its 5-bit mask (E30's
+caution stands). `+0x02c`/`CURRENTRXDESCPTR`+`ETPTR` is writable only in
+`CURRENTRXDESCPTR` and one high bit; the `ETPTR` field itself appears fixed
+at 0, consistent with a single fixed exchange table at EM offset 0 -- the
+same table stage 3 already writes into.
+
+### E35 -- which property of the entry makes the fetch fail? (2026-08-28)
+
+`MEASURED` (fw/e18, five boots, one per variant; `+0x0ec`-window void rate
+matched E33/E38 -- (a) 1 void/1 reflash, (b) 1 void/0, (c) 3 voids/0 reflash
+(RTS-reset retried past the usual 3, no reflash needed), (d) 0 voids, (e) 1
+void/0). Variant (b) could not be run as designed: no slot in the 16-entry
+ring ever carries status `0x18` (every slot cycles through pending/complete;
+none is left untouched) -- **skipped, as the design allowed**.
+
+| variant | slot (START target) | status before | T rel. to now | ERRORTYPESTAT after START | INTRAW | +0x2cc | ran? |
+|---|---|---|---|---|---|---|---|
+| (a) vendor's previous slot, untouched | 11 | 0x1a (complete) | past | `0x00400010` | `0x00000111` | `0x002c002c` (=11<<2\|... ) | no |
+| (b) untouched 0x18 slot | -- | -- | -- | **skipped: no 0x18 slot exists** | | | |
+| (c) our entry, T in the past | 13 | 0x1a (was) | past | `0x00400010` | `0x00000111` | `0x00340034` | no |
+| (d) START before entry write | 12 | 0x1a (was) | future/now | `0x00400010` | `0x00000111` | `0x00300030` | no |
+| (e) prev entry's word0 verbatim + patched T | 13 | 0x1a (was) | future/now | `0x00400010` | `0x00000111` | `0x00340034` | no |
+| reference (E31/E32, our normal entry) | -- | -- | future/now | `0x00400010` | `0x111` | slot<<2 | no |
+
+`+0x2cc` in every row equals `start_slot << 2` (with the low bits idling at
+`0x2c`/`0x30`/`0x34`/... the same pattern as the reference case) -- the
+sequencer's idle index moves to reflect whatever slot START names, exactly as
+in every prior run; it never advances into the `0x01xx` group. `+0x060` and
+`INTRAW` are identical across all four variants that ran, sampled
+immediately after START, at ~20 us, and at ~2 ms.
+
+**(a) is the load-bearing result.** START pointing at the vendor's own
+*completed* entry -- an entry the hardware itself wrote, ran, and marked
+`0x1a` moments earlier, with nothing of ours touched -- draws the identical
+`0x00400010` fault. This is not our entry, not our formatting, not our T:
+it is the vendor's own byte-identical-to-itself data, addressed by a bare
+`+0x100 <- slot | START` from us. The fault therefore cannot be a property
+of entry content, status byte, or T (variants (a), (c), (e) all vary these
+and get the same code) -- **it is a property of *us* issuing the START itself**
+(under the CPU mask, in our own context), independent of what is at the
+target slot.
+
+**Conclusion: the error code does not discriminate by entry content, status,
+T, or write order.** (a)/(c)/(d)/(e) all produce byte-identical
+`ERRORTYPESTAT`/`INTRAW`/`+0x2cc` outcomes to each other and to the
+established reference. Combined with E33 (the fault appears in the same
+instant as the START write, not before), this points squarely at E36's
+question -- CPU/interrupt state at the moment of the write -- as the next
+place to look, not at anything in the entry table itself.

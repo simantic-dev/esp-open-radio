@@ -1,0 +1,524 @@
+/* E18: what status byte does the vendor hand the hardware for a PENDING entry?
+ *
+ * WHY. E16/E17 (fw/e14, ALSO_INDEX 0/1) programmed a correctly formatted entry
+ * into the next ring slot with status 0x0a and the core did not run it, while
+ * running the vendor's own event beside it in the same window. Every value we
+ * have written as "pending" traces to ONE sample fw/clone took at a slot
+ * advance, at an instant we did not control. The table only ever shows
+ *   0x18 never used   0x12 current   0x1a complete
+ * because the vendor's lead is 1-3 half-slots and every scan catches the entry
+ * already loaded. We have never observed the value written for a pending entry.
+ *
+ * WHAT. Find the current event's slot, take the next slot in ring order, and
+ * poll that slot's 16 bytes, +0x104 and the sequencer (+0x2cc) in one tight
+ * loop across two advertising intervals. Record every change of any of them
+ * with its sample index. The record shows, in order and at 0.16-0.5 us:
+ *   - every byte the vendor writes into the entry, and in which order,
+ *   - what the status byte is BEFORE the core starts the event,
+ *   - how the core rewrites it (0x12 at start? 0x1a at end?), and
+ *   - where +0x104 moves relative to those writes.
+ *
+ * Nothing is written to the core. Read-only instrument; nothing can crash.
+ *
+ * THIS BINARY LINKS THE VENDOR BT CONTROLLER ON PURPOSE (instrument, like
+ * fw/e14). Nothing here may be reused in components/blecore.
+ */
+#include <stdio.h>
+#include <inttypes.h>
+#include <string.h>
+#include <stdbool.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_log.h"
+#include "esp_bt.h"
+#include "esp_timer.h"
+
+static const char *TAG = "e18";
+
+#define CORE       0x60031000u
+#define O_INTCNTL  0x00Cu
+#define O_INTRAW   0x014u
+#define O_INTACK   0x018u
+#define O_BASETIME 0x01Cu
+#define O_EVTNEXT  0x0ECu
+#define O_EVTPROG  0x100u
+#define O_EVTLOAD  0x104u
+#define O_2CC      0x2CCu
+#define O_2D8      0x2D8u
+
+#define SAMP       0x80000000u
+#define HS_MASK    0x07ffffffu
+#define BUSY15     0x00008000u
+#define INT_B11    0x00000800u   /* INTCNTL bit 11: the scheduler's own enable */
+
+#define EM_B0_OFF  0x204u
+#define EM_B0_N    48u
+#define EM_B1_OFF  0x2e0u
+#define EM_B1_N    8u
+#define EM_N       (EM_B0_N + EM_B1_N)
+#define EM_RAMBASE 0x3fc00000u
+#define EM_RAMMASK 0x0003ffffu
+#define ET_STRIDE  16u
+
+/* MEASURED (fw/e13): idle states are 0x00xx; every state inside an event burst
+ * has a non-zero high byte (0x01xx setup, 0x05xx setup, 0x09xx channel).
+ *
+ * Classify on the HIGH half. The two halves are separately latched and disagree
+ * for ~0.2 us across a transition, so a skewed read like 0x05000040 has a burst
+ * state in one half and an idle state in the other; classifying on the low half
+ * called that one "idle". */
+#define BURST(v)   ((((v) >> 24) & 0xffu) != 0u)
+#define SETUP(v)   ((((v) >> 24) & 0xffu) == 0x01u)
+
+static inline uint32_t rd(uint32_t o){ return *(volatile uint32_t *)(CORE + o); }
+static inline void     wr(uint32_t o, uint32_t v){ *(volatile uint32_t *)(CORE + o) = v; }
+
+/* ---- VHCI ---- */
+static void hci_notify(void) {}
+static int  hci_rx(uint8_t *d, uint16_t n)
+{
+    printf("  HCI evt:");
+    for (unsigned i = 0; i < n && i < 12; i++) { printf(" %02x", d[i]); }
+    printf("\n");
+    return 0;
+}
+static const esp_vhci_host_callback_t vhci_cb = { hci_notify, hci_rx };
+
+static void hci_send(const char *what, const uint8_t *c, uint16_t n)
+{
+    for (unsigned s = 0; !esp_vhci_host_check_send_available(); s++) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+        if (s > 100) { ESP_LOGE(TAG, "VHCI unavailable"); return; }
+    }
+    ESP_LOGI(TAG, "  -> %s", what);
+    esp_vhci_host_send_packet((uint8_t *)c, n);
+    vTaskDelay(pdMS_TO_TICKS(120));
+}
+
+static const uint8_t CMD_RESET[]  = { 0x01, 0x03, 0x0c, 0x00 };
+static const uint8_t CMD_PARAMS[] = {
+    0x01, 0x06, 0x20, 0x0f, 0xa0, 0x00, 0xa0, 0x00, 0x03,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x00,
+};
+static const uint8_t CMD_DATA[]   = {
+    0x01, 0x08, 0x20, 0x20, 0x0c, 0x02, 0x01, 0x06,
+    0x08, 0x09, 'E','1','8','R','U','N',
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+};
+static const uint8_t CMD_ADV_ON[]  = { 0x01, 0x0a, 0x20, 0x01, 0x01 };
+__attribute__((unused))
+static const uint8_t CMD_ADV_OFF[] = { 0x01, 0x0a, 0x20, 0x01, 0x00 };
+
+/* ---- EM through the vendor's own content-addressed mapping table ---- */
+static uint32_t ent_off(unsigned i)
+{
+    return (i < EM_B0_N) ? (EM_B0_OFF + i * 4u) : (EM_B1_OFF + (i - EM_B0_N) * 4u);
+}
+
+static uint8_t *em_ptr(uint32_t em_off)
+{
+    for (unsigned i = 0; i < EM_N; i++) {
+        uint32_t reg = rd(ent_off(i));
+        if (!reg) { continue; }
+        uint32_t base = (reg >> 18) << 2;
+        if (em_off >= base && em_off < base + 1024u) {
+            uint32_t ram = ((reg & EM_RAMMASK) << 2) | EM_RAMBASE;
+            return (uint8_t *)(uintptr_t)(ram + (em_off - base));
+        }
+    }
+    return NULL;
+}
+
+static uint32_t now_halfslot(void)
+{
+    wr(O_BASETIME, rd(O_BASETIME) | SAMP);
+    for (unsigned s = 0; (rd(O_BASETIME) & SAMP) && s < 100000u; s++) { }
+    return rd(O_BASETIME) & HS_MASK;
+}
+
+static void print_entry(const char *what, const uint8_t *e)
+{
+    printf("  %-18s", what);
+    for (unsigned k = 0; k < ET_STRIDE; k++) { printf(" %02x", e[k]); }
+    printf("\n");
+}
+
+/* ------------------------------------------------------------------ *
+ * The oracle. Sample +0x2cc alone and report every state it passed through.
+ * ------------------------------------------------------------------ */
+static double    us_per;
+
+static void calibrate(void)
+{
+    int64_t t0 = esp_timer_get_time();
+    volatile uint32_t sink = 0;
+    for (uint32_t s = 0; s < 1000000u; s++) { sink ^= rd(O_2CC); }
+    int64_t t1 = esp_timer_get_time();
+    (void)sink;
+    us_per = (double)(t1 - t0) / 1000000.0;
+    /* Calibrated on a tighter loop body than the one it times, so absolute
+     * figures are a systematic under-estimate (~14% against the known
+     * advertising interval). Relative structure is unaffected. */
+    ESP_LOGI(TAG, "  sample period %.4f us", us_per);
+}
+
+/* ------------------------------------------------------------------ *
+ * E18 recorder: the slot's four words, +0x104, +0x2cc, all in one loop.
+ * ------------------------------------------------------------------ */
+#define ENROW 512
+struct erow { uint32_t idx, w0, w1, w2, w3, ld, cc, pg, nx, ir; };
+static struct erow erow[ENROW];
+static unsigned  nerow;
+static double    e18_us;   /* period of THIS loop, timed around the run itself */
+
+static void e18_record(volatile uint32_t *w, uint32_t budget)
+{
+    struct erow c = { 0, w[0], w[1], w[2], w[3], rd(O_EVTLOAD), rd(O_2CC), rd(O_EVTPROG), rd(O_EVTNEXT), rd(O_INTRAW) };
+    nerow = 0;
+    erow[nerow++] = c;
+    int64_t t0 = esp_timer_get_time();
+    for (uint32_t s = 1; s < budget && nerow < ENROW; s++) {
+        struct erow n = { s, w[0], w[1], w[2], w[3], rd(O_EVTLOAD), rd(O_2CC), rd(O_EVTPROG), rd(O_EVTNEXT), rd(O_INTRAW) };
+        if (n.w0 != c.w0 || n.w1 != c.w1 || n.w2 != c.w2 || n.w3 != c.w3 ||
+            n.ld != c.ld || n.cc != c.cc || n.pg != c.pg || n.nx != c.nx || n.ir != c.ir) {
+            erow[nerow++] = n;
+            c = n;
+        }
+    }
+    e18_us = (double)(esp_timer_get_time() - t0) / (double)budget;
+}
+
+/* E32: watch registers only -- no SRAM data traffic while the scheduler fetches. */
+struct rrow { uint32_t idx, cc, err, raw, d8; };
+static struct rrow rrow[ENROW];
+static unsigned  nrrow;
+static double    r_us;
+static void reg_record(uint32_t budget)
+{
+    struct rrow c = { 0, rd(O_2CC), rd(0x060u), rd(O_INTRAW), rd(O_2D8) };
+    nrrow = 0; rrow[nrrow++] = c;
+    int64_t t0 = esp_timer_get_time();
+    for (uint32_t s = 1; s < budget && nrrow < ENROW; s++) {
+        struct rrow n = { s, rd(O_2CC), rd(0x060u), rd(O_INTRAW), rd(O_2D8) };
+        if (n.cc != c.cc || n.err != c.err || n.raw != c.raw || n.d8 != c.d8) { rrow[nrrow++] = n; c = n; }
+    }
+    r_us = (double)(esp_timer_get_time() - t0) / (double)budget;
+}
+static void reg_dump(void)
+{
+    ESP_LOGI(TAG, "  register-only trajectory: %u rows (period %.3f us/sample)", nrrow, r_us);
+    printf("       t_us      d_us  +0x2cc    ERRTYPE   INTRAW    +0x2d8\n");
+    for (unsigned i = 0; i < nrrow; i++) {
+        uint32_t gap = i ? (rrow[i].idx - rrow[i-1].idx) : 0;
+        printf("  %9.1f %9.1f  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "\n",
+               rrow[i].idx * r_us, gap * r_us, rrow[i].cc, rrow[i].err, rrow[i].raw, rrow[i].d8);
+    }
+    if (nrrow >= ENROW) { ESP_LOGW(TAG, "  ring FULL"); }
+}
+
+static void e18_dump(unsigned slot)
+{
+    ESP_LOGI(TAG, "  slot %u trajectory: %u rows (period %.3f us/sample, timed on this loop)", slot, nerow, e18_us);
+    printf("       t_us      d_us  st  entry (16 bytes)                                  +0x104    +0x2cc    +0x100    +0x0ec    INTRAW\n");
+    for (unsigned i = 0; i < nerow; i++) {
+        uint32_t gap = i ? (erow[i].idx - erow[i-1].idx) : 0;
+        const uint8_t *b = (const uint8_t *)&erow[i].w0;
+        const struct erow *p = i ? &erow[i-1] : NULL;
+        bool ent = !p || p->w0 != erow[i].w0 || p->w1 != erow[i].w1 ||
+                   p->w2 != erow[i].w2 || p->w3 != erow[i].w3;
+        printf("  %9.1f %9.1f  %02x ", erow[i].idx * e18_us, gap * e18_us, b[0]);
+        for (unsigned k = 0; k < 16; k++) { printf(" %02x", b[k]); }
+        printf("  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "%s%s%s%s\n",
+               erow[i].ld, erow[i].cc, erow[i].pg, erow[i].nx, erow[i].ir,
+               ent ? "  <- ENTRY" : "",
+               (p && p->ld != erow[i].ld) ? "  <- +0x104" : "",
+               (p && p->pg != erow[i].pg) ? "  <- +0x100" : "",
+               (p && p->nx != erow[i].nx) ? "  <- +0x0ec" : "");
+    }
+    if (nerow >= ENROW) { ESP_LOGW(TAG, "  ring FULL -- trajectory truncated"); }
+}
+
+void app_main(void)
+{
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    ESP_LOGI(TAG, "=== E18: the status byte of a PENDING entry, as the vendor writes it ===");
+    ESP_LOGW(TAG, "this binary LINKS THE VENDOR BT CONTROLLER on purpose (instrument)");
+
+    esp_bt_controller_config_t cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
+    if (esp_bt_controller_init(&cfg) != ESP_OK) { ESP_LOGE(TAG, "init failed"); return; }
+    if (esp_bt_controller_enable(ESP_BT_MODE_BLE) != ESP_OK) { ESP_LOGE(TAG, "enable failed"); return; }
+    if (esp_vhci_host_register_callback(&vhci_cb) != ESP_OK) { ESP_LOGE(TAG, "vhci cb failed"); return; }
+
+    ESP_LOGI(TAG, "--- 1: let the vendor build a working machine ---");
+    hci_send("HCI Reset",             CMD_RESET,  sizeof CMD_RESET);
+    hci_send("LE Set Adv Parameters", CMD_PARAMS, sizeof CMD_PARAMS);
+    hci_send("LE Set Adv Data",       CMD_DATA,   sizeof CMD_DATA);
+    hci_send("LE Set Adv Enable ON",  CMD_ADV_ON, sizeof CMD_ADV_ON);
+    ESP_LOGI(TAG, "    advertising as \"E18RUN\"");
+    vTaskDelay(pdMS_TO_TICKS(500));
+    calibrate();
+
+    uint8_t *et = em_ptr(0x0000);
+    if (!et) { ESP_LOGE(TAG, "EM 0x0000 does not resolve"); return; }
+
+    for (unsigned rep = 0; rep < 3u; rep++) {
+        ESP_LOGI(TAG, "--- 2.%u: find the current slot, poll the NEXT one ---", rep);
+        uint32_t now = now_halfslot();
+        /* MEASURED (run 1): a single scan for a PENDING entry found none --
+         * pending exists for ~1-3 half-slots out of every ~320. So take the
+         * entry nearest to now in either direction: pending if there is one,
+         * else the most recently completed. The ring slot after it is the one
+         * the vendor writes next. */
+        unsigned cur = 0xffu; uint32_t curdist = 0; bool pend = false;
+        for (unsigned k = 0; k < 16u; k++) {
+            const uint8_t *p = et + k * ET_STRIDE;
+            if (p[0] == 0x18u) { continue; }               /* never used */
+            uint32_t t = p[2] | (p[3]<<8) | (p[4]<<16) | ((p[5] & 0x0fu)<<24);
+            uint32_t ahead  = (t - now) & HS_MASK;
+            uint32_t behind = (now - t) & HS_MASK;
+            uint32_t dist = ahead < behind ? ahead : behind;
+            if (cur == 0xffu || dist < curdist) { cur = k; curdist = dist; pend = ahead < behind; }
+        }
+        if (cur == 0xffu) { ESP_LOGE(TAG, "  table empty; boot void"); return; }
+        unsigned slot = (cur + 1u) & 0x0fu;
+        ESP_LOGI(TAG, "  now %" PRIu32 "  nearest slot %u (%s by %" PRIu32 " half-slots, status %02x)  polling slot %u",
+                 now, cur, pend ? "pending" : "done", curdist, et[cur * ET_STRIDE], slot);
+        print_entry("slot before", et + slot * ET_STRIDE);
+
+        /* ~1.5 M samples at ~0.5 us each spans two 100 ms intervals: the vendor
+         * programs `slot` after the current event, and the core runs it ~100 ms
+         * later. No UART traffic during the loop. */
+        e18_record((volatile uint32_t *)(et + slot * ET_STRIDE), 1500000u);
+        e18_dump(slot);
+        print_entry("slot after", et + slot * ET_STRIDE);
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+#ifndef E20
+#define E20 0
+#endif
+#ifndef E22
+#define E22 0
+#endif
+#if E22
+    /* --- 5: E22. Every register in 0x000..0x3ff has been diffed across the
+     * programming instant (E20): only INTCNTL b11, +0x100, and the table
+     * change, and none of those moves the sequencer index (E21). What is
+     * left that the vendor can write is EXCHANGE MEMORY outside the table.
+     * Snapshot all mapped EM windows each iteration; when the next slot's
+     * status flips to 0x0a, diff live EM against the last snapshot at once
+     * (well inside the ~725 us before the event starts), then again after
+     * the event. */
+    ESP_LOGI(TAG, "--- 5: E22 -- exchange-memory diff across the programming instant ---");
+    {
+        struct win { uint32_t em; uint32_t *ram; };
+        static struct win win[EM_N]; unsigned nwin = 0;
+        for (unsigned i = 0; i < EM_N; i++) {
+            uint32_t reg = rd(ent_off(i));
+            if (!reg) { continue; }
+            win[nwin].em  = (reg >> 18) << 2;
+            win[nwin].ram = (uint32_t *)(uintptr_t)(((reg & EM_RAMMASK) << 2) | EM_RAMBASE);
+            nwin++;
+        }
+        ESP_LOGI(TAG, "  %u EM windows of 1 KB", nwin);
+        static uint32_t before[EM_N][256];
+        struct dif { uint32_t em, was, now; };
+        static struct dif dif[512]; unsigned ndif = 0;
+        unsigned ps = (rd(O_EVTPROG) + 1u) & 0x0fu;
+        volatile uint8_t *st = et + ps * ET_STRIDE;
+        while (st[0] == 0x0au || st[0] == 0x12u) { vTaskDelay(pdMS_TO_TICKS(30)); ps = (rd(O_EVTPROG) + 1u) & 0x0fu; st = et + ps * ET_STRIDE; }
+        bool hit = false;
+        int64_t t0 = esp_timer_get_time();
+        while (esp_timer_get_time() - t0 < 2000000) {
+            for (unsigned w = 0; w < nwin; w++) { memcpy(before[w], win[w].ram, 1024); }
+            if (st[0] == 0x0au) { hit = true; break; }
+        }
+        if (!hit) { ESP_LOGW(TAG, "  no programming seen"); }
+        else {
+            int64_t t1 = esp_timer_get_time();
+            for (unsigned w = 0; w < nwin && ndif < 512; w++) {
+                for (unsigned k = 0; k < 256 && ndif < 512; k++) {
+                    uint32_t v = win[w].ram[k];
+                    if (v != before[w][k]) { dif[ndif++] = (struct dif){ win[w].em + k * 4u, before[w][k], v }; }
+                }
+            }
+            int64_t t2 = esp_timer_get_time();
+            uint32_t cc = rd(O_2CC);
+            printf("  slot %u programmed; diff took %lld us (snapshot age <= one pass); +0x2cc %08" PRIx32 "; %u words differ\n",
+                   ps, (long long)(t2 - t1), cc, ndif);
+            for (unsigned i = 0; i < ndif; i++) {
+                printf("    EM 0x%04" PRIx32 "  %08" PRIx32 " -> %08" PRIx32 "\n", dif[i].em, dif[i].was, dif[i].now);
+            }
+            if (ndif >= 512) { ESP_LOGW(TAG, "  diff list FULL"); }
+        }
+    }
+    ESP_LOGI(TAG, "=== done ===");
+    return;
+#endif
+#if E20
+    /* --- 4: E20. WHICH register write moves the sequencer's index?
+     *
+     * MEASURED (stage 3, E19): +0x100 <- slot does NOT move +0x2cc's idle index
+     * to (slot<<2)|3, but in the vendor's sequence the index moved in the same
+     * 0.5 us sample as +0x100 and the first entry bytes. So the vendor writes
+     * something else in that microsecond. Snapshot a block of 32 registers
+     * every iteration; when the next slot's status byte flips to 0x0a, keep the
+     * two snapshots before and take snapshots after. Print every register that
+     * differs. Eight reps cover 0x000..0x3ff. */
+    ESP_LOGI(TAG, "--- 4: E20 -- register diff across the vendor's programming instant ---");
+    static const struct { uint32_t a, b; } RANGE[] = {
+        { 0x60000000u, 0x60050000u }, { 0x600c0000u, 0x600d0000u },
+    };
+    for (unsigned r = 0; r < sizeof RANGE / sizeof RANGE[0]; r++)
+    for (uint32_t base = RANGE[r].a; base < RANGE[r].b; base += 0x400u) {
+        if (base == 0x60043000u) { continue; }       /* USB Serial/JTAG: our own console */
+        static uint32_t snap[6][256];
+        unsigned ps = (rd(O_EVTPROG) + 1u) & 0x0fu;
+        volatile uint8_t *st = et + ps * ET_STRIDE;
+        if (st[0] == 0x0au || st[0] == 0x12u) { vTaskDelay(pdMS_TO_TICKS(30)); base -= 0x400u; continue; }
+        unsigned cur = 0;
+        bool hit = false;
+        for (uint32_t it = 0; it < 400000u; it++) {          /* ~2 s ceiling */
+            for (unsigned k = 0; k < 256u; k++) { snap[cur][k] = (*(volatile uint32_t *)(base + k * 4u)); }
+            if (st[0] == 0x0au) { hit = true; break; }
+            cur = (cur + 1u) % 3u;
+        }
+        if (!hit) { ESP_LOGW(TAG, "  block %04" PRIx32 ": no programming seen", base); continue; }
+        for (unsigned k = 0; k < 256u; k++) { snap[3][k] = (*(volatile uint32_t *)(base + k * 4u)); }
+        for (volatile int d = 0; d < 400; d++) { }
+        for (unsigned k = 0; k < 256u; k++) { snap[4][k] = (*(volatile uint32_t *)(base + k * 4u)); }
+        for (volatile int d = 0; d < 40000; d++) { }
+        for (unsigned k = 0; k < 256u; k++) { snap[5][k] = (*(volatile uint32_t *)(base + k * 4u)); }
+        unsigned b2 = (cur + 1u) % 3u, b1 = (cur + 2u) % 3u;   /* two before, one before */
+        if (base == 0x60000000u) { printf("    reg          -2 iter   -1 iter   at 0x0a   +~1us     +~100us   +~ms\n"); }
+        for (unsigned k = 0; k < 256u; k++) {
+            uint32_t v[6] = { snap[b2][k], snap[b1][k], snap[cur][k], snap[3][k], snap[4][k], snap[5][k] };
+            bool diff = false;
+            for (unsigned j = 1; j < 6; j++) { if (v[j] != v[0]) { diff = true; } }
+            if (!diff) { continue; }
+            printf("    %08" PRIx32, base + k * 4u);
+            for (unsigned j = 0; j < 6; j++) { printf("  %08" PRIx32, v[j]); }
+            printf("\n");
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+#endif
+    /* --- 3: E19. Do exactly what the vendor was just seen doing, in its
+     * order, with its lead, with its own T, while the vendor is blocked.
+     *
+     * MEASURED (stages 2.x): at the end of each event the vendor leaves
+     * +0x0ec = T_next - 3. When the base time reaches it, within ~1 us the
+     * vendor writes +0x100 <- slot (the sequencer's idle index jumps to
+     * (slot<<2)|3 in the same sample), then bytes 6..15 of the entry, then
+     * word 0 = status 0x0a + T last. The core starts at T, ~2.3 half-slots
+     * later, and rewrites the status to 0x12. */
+    ESP_LOGI(TAG, "--- 3: E19 -- replicate the vendor's programming sequence ourselves ---");
+    uint32_t nx = 0, due = 0;
+    for (unsigned tries = 0; tries < 60u; tries++) {
+        nx  = rd(O_EVTNEXT) & HS_MASK;
+        due = (nx - now_halfslot()) & HS_MASK;
+        if (due > 120u && due < 400u) { break; }
+        vTaskDelay(pdMS_TO_TICKS(7));
+    }
+    if (!(due > 120u && due < 400u)) { ESP_LOGE(TAG, "  never found +0x0ec in a usable window; stage 3 void"); return; }
+    unsigned prev_slot = rd(O_EVTPROG) & 0x0fu;
+    unsigned slot = (prev_slot + 1u) & 0x0fu;
+    volatile uint8_t *e = et + slot * ET_STRIDE;
+    const uint8_t *src = et + prev_slot * ET_STRIDE;
+    uint32_t T = (nx + 3u) & HS_MASK;
+    uint8_t before[ET_STRIDE]; memcpy(before, (const void *)e, ET_STRIDE);
+    ESP_LOGI(TAG, "  +0x0ec %" PRIu32 " due in %" PRIu32 " half-slots; +0x100 nibble %u -> we take slot %u, T = %" PRIu32,
+             nx, due, prev_slot, slot, T);
+    print_entry("template (prev)", src);
+    print_entry("slot before", (const uint8_t *)e);
+    if (e[0] == 0x0au || e[0] == 0x12u) { ESP_LOGE(TAG, "  slot already in use; stage 3 void"); return; }
+
+    /* E28: leave INTCNTL exactly as the vendor has it (0x966). The CPU-level
+     * mask is what keeps the vendor's ISR out; INTCNTL = 0x800 (E16..E27) put
+     * the machine in a state the vendor's never is in at this moment
+     * (+0x2d8 read 0x2000003e against the vendor's 0x0000001e). */
+    uint32_t saved_int = rd(O_INTCNTL);
+    uint32_t d8_pre = rd(O_2D8);
+    unsigned int lvl = portSET_INTERRUPT_MASK_FROM_ISR();
+    /* wait for the target the vendor set to pass */
+    /* Watch the sequencer and INTRAW across the timer expiry, tight. */
+    uint32_t t_now = 0, cc_pre = rd(O_2CC), ir = 0; uint32_t spins = 0;
+    for (;;) {
+        ir = rd(O_INTRAW);
+        if (ir & INT_B11) { break; }
+        spins++;
+        if (spins > 200000000u) { break; }
+    }
+    uint32_t cc_at_fire = rd(O_2CC);
+    /* E24: no detour. Everything the vendor does, within microseconds of the
+     * timer firing, in its order. (Runs 6/7 spent 1 ms here first, so T was
+     * already in the past when the entry went in.) */
+    uint32_t cc_20us = 0, cc_1ms = 0, d8_1ms = 0;
+    /* E27: the vendor's sequence in the ORDER the whole-chip diff (E26) fixed:
+     * the sequencer index and +0x2d8.15 move BEFORE INTCNTL b11 clears and
+     * before +0x100 is written. The only write-only register in the core is
+     * INTACK, and an ISR acks first. So: INTSTAT read, INTACK b11, entry,
+     * INTCNTL b11 clear, +0x100 <- slot. */
+    volatile uint32_t intstat = rd(0x010u);
+    wr(O_INTACK, INT_B11);
+    uint32_t cc_after_ack = rd(O_2CC); uint32_t d8_after_ack = rd(O_2D8);
+    /* E29: a same-value rewrite is invisible to a diff. Re-arm the timer target
+     * with the value it already holds and see whether +0x2d8.29/.5 clear. */
+    wr(O_EVTNEXT, nx);
+    uint32_t cc_after_nx = rd(O_2CC); uint32_t d8_after_nx = rd(O_2D8);
+    uint32_t cc_w1 = 0, d8_w1 = 0, cc_w2 = 0, d8_w2 = 0;
+    for (unsigned k = 6; k < ET_STRIDE; k++) { e[k] = src[k]; }
+    e[4] = (uint8_t)((T >> 16) & 0xff);
+    e[5] = (uint8_t)((src[5] & 0xf0u) | ((T >> 24) & 0x0fu));
+    *(volatile uint32_t *)e = 0x0au | ((uint32_t)src[1] << 8) | ((T & 0xffu) << 16) | (((T >> 8) & 0xffu) << 24);
+    __sync_synchronize();
+    uint32_t cc_after_entry = rd(O_2CC);
+    wr(O_INTCNTL, saved_int & ~INT_B11);
+    uint32_t cc_after_cntl = rd(O_2CC); uint32_t d8_after_cntl = rd(O_2D8);
+    /* E31: the start bit. A self-clearing command bit reads back 0 exactly
+     * like an unimplemented one; the mask sweep could not tell them apart.
+     * E14 candidate 1 is the only write that ever drew a response (FSMERR 3),
+     * fired with the wrong T. Fire it with the vendor's T at the vendor's moment. */
+    wr(O_EVTPROG, slot | 0x80000000u);
+    uint32_t cc_after_idx = rd(O_2CC); uint32_t d8_after_idx = rd(O_2D8); uint32_t pg_after_idx = rd(O_EVTPROG);
+    uint32_t err_after_idx = rd(0x060u), raw_after_idx = rd(O_INTRAW);
+    for (volatile int d = 0; d < 400; d++) { }
+    uint32_t cc_20 = rd(O_2CC), err_20 = rd(0x060u), raw_20 = rd(O_INTRAW), d8_20 = rd(O_2D8);
+    (void)intstat;
+    /* E25: a read with a side effect? Read every register of the core once. */
+    { volatile uint32_t sink = 0; for (uint32_t o = 0; o < 0x400u; o += 4u) { if (o != O_BASETIME) { sink ^= rd(o); } } (void)sink; }
+    uint32_t cc_after_reads = rd(O_2CC);
+    t_now = now_halfslot();
+    cc_1ms = rd(O_2CC); d8_1ms = rd(O_2D8);
+    reg_record(40000u);        /* ~20 ms, registers only */
+    uint8_t after[ET_STRIDE]; memcpy(after, (const void *)e, ET_STRIDE);
+    bool ran = false;
+    for (unsigned i = 0; i < nrrow; i++) { if (BURST(rrow[i].cc)) { ran = true; } }
+    if (!ran) { memcpy((void *)e, before, ET_STRIDE); __sync_synchronize(); }
+    uint32_t err_end = rd(0x060u), raw_end = rd(O_INTRAW), cc_end = rd(O_2CC), d8_end = rd(O_2D8);
+    wr(O_INTACK, 0xffffffffu); wr(O_INTCNTL, saved_int);
+    portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
+    vTaskDelay(pdMS_TO_TICKS(300));   /* console drops the first lines after a long masked window */
+
+    printf("  INTRAW b11 fired (INTRAW %08" PRIx32 "); base time then %" PRIu32 " (target %" PRIu32 ")\n", ir, t_now, nx);
+    printf("  +0x2cc before wait %08" PRIx32 "  at fire %08" PRIx32 "  +20us %08" PRIx32 "  +1ms %08" PRIx32 " (+0x2d8 %08" PRIx32 ")\n",
+           cc_pre, cc_at_fire, cc_20us, cc_1ms, d8_1ms);
+    printf("  +0x2cc after INTACK b11: %08" PRIx32 "  after entry: %08" PRIx32
+           "  after INTCNTL b11 clear: %08" PRIx32 "  after +0x100<-%u: %08" PRIx32 "\n",
+           cc_after_ack, cc_after_entry, cc_after_cntl, slot, cc_after_idx);
+    printf("  +0x2cc after reading all of 0x000..0x3ff: %08" PRIx32 "\n", cc_after_reads);
+    printf("  INTCNTL kept %08" PRIx32 "; +0x2d8 before mask %08" PRIx32 "  after ack %08" PRIx32 "  after cntl %08" PRIx32 "\n",
+           saved_int, d8_pre, d8_after_ack, d8_after_cntl);
+    printf("  after +0x0ec<-%" PRIu32 " (same value): +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "\n", nx, cc_after_nx, d8_after_nx);
+    printf("  after +0x2d8<-20000020: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "   after +0x2d8<-00008000: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "\n",
+           cc_w1, d8_w1, cc_w2, d8_w2);
+    printf("  after +0x100<-%u|80000000: +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "  +0x100 reads %08" PRIx32 "\n", slot, cc_after_idx, d8_after_idx, pg_after_idx);
+    printf("     ERRORTYPESTAT %08" PRIx32 " INTRAW %08" PRIx32 " | +20us: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 " ERR %08" PRIx32 " INTRAW %08" PRIx32 "\n",
+           err_after_idx, raw_after_idx, cc_20, d8_20, err_20, raw_20);
+    printf("     end of window: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 " ERR %08" PRIx32 " INTRAW %08" PRIx32 "\n", cc_end, d8_end, err_end, raw_end);
+    print_entry("we wrote", after);
+    reg_dump();
+    ESP_LOGI(TAG, "  status after window: %02x -- %s", after[0],
+             ran ? "THE CORE RAN OUR ENTRY" : "not run (slot restored)");
+    vTaskDelay(pdMS_TO_TICKS(300));
+    ESP_LOGI(TAG, "=== done ===");
+}

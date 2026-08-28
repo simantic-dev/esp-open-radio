@@ -2698,3 +2698,99 @@ vendor programs it, at the oracle's 0.16 us, and record every value it takes and
 when relative to the event. That yields the value the hardware is handed for a
 pending entry, measured, in the units the hardware uses -- instead of the one we
 inferred from a single sample at an instant we did not control.
+
+## E18-E32 (fw/e18): the vendor's programming protocol, measured; the start bit found; and an error code
+
+All on the C3 at `/dev/cu.usbmodem11101`, vendor controller advertising at
+100 ms, `+0x2cc` used as the oracle, ~23 boots. Raw captures under the job dir;
+the instrument is `fw/e18` (stages selected by `E20`/`E22` defines and edits to
+stage 3 -- it is a lab bench, not a product).
+
+### The pending status byte is 0x0a (E18)
+
+Polling the next ring slot's 16 bytes at 0.46 us while the vendor programs it:
+
+```
+ 38150.6   18  18 00 00 00 00 00 70 02 00 02 bd 08 00 0c 00 0f   <- bytes 6..15 first
+ 38151.1   0a  0a 28 05 10 00 00 70 02 00 02 bd 08 00 0c 00 0f   <- word 0 last: status 0x0a, T
+ 38875.5   12  12 28 05 10 ...   +0x2cc 0101  <- core starts, rewrites status 0x12 in the same sample
+ 39024.2   12  ... +0x104 <- 0x1005 = T                  (146 us in, at sequencer state 0x0503)
+ 40720.9   1a  1a 28 05 10 ...   +0x2cc 0020  <- core ends: status 0x1a; +0x0ec <- T_next-3 same sample
+```
+
+`MEASURED`, three slots on one boot, repeated on later boots: the value E16/E17
+wrote was right. T is bytes 2..5 in half-slots; `+0x104` is T of the running
+event; `+0x0ec` is written at the END of each event with the next T minus 3.
+
+### The vendor's sequence at the `+0x0ec` timer, and its lead
+
+`MEASURED` (0.84 us sampling with `+0x100`, `+0x0ec`, INTRAW alongside; then a
+whole-chip diff, E26): when BASETIMECNT reaches `+0x0ec`, INTRAW bit 11 rises
+and `+0x2d8` goes `0x1e -> 0x2000003e`. Within ~5 us the vendor: acks; writes
+entry bytes 6..15; writes word 0 (0x0a | T<<8); clears INTCNTL bit 11
+(`0x966 -> 0x166`); writes `+0x100`. `+0x2cc` idle goes to `(slot<<2)|3` and
+`+0x2d8` to `0x801e` in that window. The core starts at T = `+0x0ec` + 3
+half-slots, i.e. ~2.3 half-slots (725 us) after programming.
+
+### Nothing else moves -- anywhere
+
+`MEASURED`: across the programming instant, a diff of every readable word in
+`0x60000000-0x6004FFFF` and `0x600C0000-0x600CFFFF` (E26, 1 KB per interval)
+and of all 40 mapped EM windows (E22) shows only: the entry, INTCNTL, `+0x100`,
+`+0x2cc`, `+0x2d8`, plus free-running counters (`+0x2d4c`, `0x60035x00`,
+`0x600c406c`), RNG, UART FIFOs, and the assist-debug PC registers (which show
+the vendor's ISR PC `0x40387af6`). A diff is blind to same-value rewrites and
+write-only registers; that caveat applies to everything in this section.
+
+### Everything visible, replicated, does not arm it (E19, E21, E24, E25, E27-E29)
+
+`MEASURED`: at the vendor's moment (INTRAW b11 detected in a tight loop, CPU
+interrupts masked to hold the vendor off), with the vendor's INTCNTL intact,
+T = `+0x0ec`+3, entry byte-identical to the vendor's previous one, in the
+vendor's order -- INTSTAT read, INTACK b11, entry, INTCNTL b11 clear,
+`+0x100 <- slot` -- plus a same-value rewrite of `+0x0ec` and a read of every
+register in `0x000..0x3ff`: `+0x2cc` never leaves `(prev<<2)|0`, `+0x2d8`
+stays `0x2000003e`, the entry stays `0x0a`, nothing runs.
+
+### `+0x2d8` is writable (E30) -- and was disturbed
+
+`MEASURED`: `0x2000003e` written `0x20000020` reads `0x00200020`; written
+`0x00008000` still `0x00200020`. Low bits are a vendor-configured field
+(`0x1e`), high bits are state. **Its writable mask has not been taken; nothing
+should be written to it again until it has.**
+
+### The start bit exists, and the core answers (E31, E32)
+
+`MEASURED`: `+0x100 <- slot | 0x80000000`, at the vendor's moment with the
+vendor's T, on an active link layer:
+
+```
+after +0x100<-12|80000000: +0x2cc 00300030  +0x2d8 0020005e  +0x100 reads 0000000c
+   ERRORTYPESTAT 00400010  INTRAW 00000111        (~50 ns after the write)
+```
+
+- the sequencer's index moves to our slot (sub-state 0, where the vendor's
+  goes to 3);
+- `+0x2d8` gains bit 6;
+- INTRAW raises bit 8 (the error interrupt) and `ERRORTYPESTAT` (`+0x060`,
+  public) reads `0x00400010`: bit 4 = `EVT_SCHDL_EMACC_ERROR` -- *"Exchange
+  Memory accesses are not served in time, and blocks the Exchange Table entry
+  read"* (`SPEC`, DA14531 Table 87) -- plus bit 22, beyond the public table;
+- the vendor's assert reports the same value as its param (`rwble.c 513,
+  param 00400010`), so `FSMERR:00000003` is a different register;
+- E32: identical with no SRAM data traffic from the CPU after the write, so
+  CPU bus contention is not it. The error is present on the first read after
+  the write: it is a failure of the fetch itself, not a timeout hundreds of
+  microseconds later.
+
+**Correction to the mask-sweep verdict of this session** ("bit 31 not
+implemented"): a self-clearing command bit reads back 0 exactly like an
+unimplemented one; the sweep could not tell them apart, and the earlier
+notebook entry ("latches only when RWBLE_EN is set, and self-clears") was
+right. Rule 3, applied to my own instrument.
+
+**Where this leaves L4.** The trigger is `+0x100 <- slot | START`, issued after
+the entry, at T minus ~3 half-slots -- as the inherited map said. What is
+missing is why the scheduler's fetch of *our* entry fails where the vendor's,
+in the same table, does not. That is now a question with an error code
+attached, and the designs below are built to make the code discriminate.

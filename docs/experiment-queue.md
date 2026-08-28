@@ -338,3 +338,55 @@ window.
 This is a length-*sweep*, not a constant fitted until one number matched, and it
 yields an on-air timing model measured with no sniffer at all. It also gives the
 simulator its first real per-state duration model for an advertising event.
+
+## After E32: getting the error code to discriminate
+
+The scheduler fetch of our entry fails instantly with `ERRORTYPESTAT =
+0x00400010` (bit 4 `EVT_SCHDL_EMACC_ERROR`, bit 22 unknown). The vendor's fetch
+of a byte-identical entry in the same table succeeds. Every experiment below
+is chosen so that each possible outcome names a cause; none is a sweep.
+
+**E33 -- when does each error bit appear?** Read `+0x060` before the mask, at
+the timer, after each write in the sequence, and after START. Outcomes: bit 22
+present before START -> it is raised by something we do earlier (the ack, the
+INTCNTL write) and is a precondition of the failure, not a symptom; bit 22
+only with START -> both bits are the fetch's verdict. One boot.
+
+**E34 -- what does the vendor's own `+0x060` read across its programming?**
+Add `+0x060` to the 0.5 us poll of E18. Outcomes: `0x00400000` normal in the
+vendor's flow -> bit 22 is a status, not an error, and only bit 4 matters;
+zero throughout -> bit 22 is ours to explain.
+
+**E37 -- is START fine on the vendor's entry?** (the pivot; run before E35)
+Do not mask. Let the vendor program its entry, detect status 0x0a on the next
+slot at 0.5 us, and immediately write `+0x100 <- slot | START` ourselves for
+that same slot. Outcomes: no error and the event runs -> START is correct and
+the fault lies in our entry or its addressing (go to E35); the same error ->
+a second START on an armed scheduler faults, so the vendor's START was the
+arming and our E31 failure is upstream of the write (go to E36).
+
+**E35 -- which property of the entry makes the fetch fail?** One boot each,
+error code read ~50 ns after START; the code is the readout, nothing has to
+run. (a) START pointing at the vendor's *previous* slot (status 0x1a, T past).
+(b) START at an untouched slot (status 0x18, zeros). (c) our entry with T in
+the past. (d) our entry with T = `+0x0ec`+3 but written *after* START.
+(e) our entry copied from the vendor's previous one *including* word 0, then
+only T patched, written as one 16-byte block. A code that differs between
+(a)/(b) and our case names the field the scheduler validates; a code that is
+the same for all names an addressing or state cause independent of content.
+
+**E36 -- is it the CPU state?** The only remaining difference between us and
+the vendor's ISR is that we hold the CPU mask through the fetch. Fire START
+with the CPU mask released but INTCNTL = 0 (vendor cannot program, cannot
+assert). Outcomes: fetch succeeds -> the EM path needs something the masked
+CPU withholds (then find it: the assist-debug PC registers are a non-halting
+trace); same error -> CPU state is exonerated.
+
+**E38 -- writable masks of `+0x2d8` and `+0x02c`** (rung-A style, quiet
+machine). `+0x2d8` was written blind in E30 and must not be again until its
+mask is known; `+0x02c` is public `CURRENTRXDESCPTR` whose top half is
+`ETPTR`, the table base the scheduler fetches from -- read it, resolve it
+through the mapping table, and confirm it is the table we write.
+
+Order: E33, E34 (one boot each, cheap), then E37 (decides the branch), then
+E35 or E36 by its outcome, E38 alongside.

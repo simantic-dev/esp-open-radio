@@ -300,6 +300,61 @@ void app_main(void)
 #ifndef E22
 #define E22 0
 #endif
+#define E37 1
+#ifndef E37
+#define E37 0
+#endif
+#if E37
+    /* --- E37 (pivot): is START fine on the vendor's own entry?
+     *
+     * Do NOT mask interrupts. Let the vendor program the next ring slot as it
+     * normally does; the instant its status byte becomes 0x0a (just
+     * programmed, not yet started), immediately write +0x100 <- slot|START
+     * ourselves for that SAME slot -- a second START on an entry the vendor
+     * has already armed. Read +0x060/INTRAW/+0x2cc right after, then watch
+     * registers only (no SRAM traffic) for ~5 ms to see whether the event
+     * still runs or the error appears.
+     *
+     * Outcomes: no error and the sequencer enters a burst state (0x01xx) ->
+     * START is fine on a validly-fetched entry; the fault in our own attempts
+     * is in OUR entry or its addressing (E35). Same error 0x00400010 -> a
+     * second START on an already-armed scheduler faults by itself; the
+     * vendor's own START was the arming step and our failure is upstream of
+     * the write (E36).
+     */
+    ESP_LOGI(TAG, "--- E37 -- START our own write on the vendor's own entry, unmasked ---");
+    {
+        unsigned slot = (rd(O_EVTPROG) + 1u) & 0x0fu;
+        volatile uint8_t *st = et + slot * ET_STRIDE;
+        /* Skip a slot that is already pending/running from a previous look. */
+        while (st[0] == 0x0au || st[0] == 0x12u) {
+            vTaskDelay(pdMS_TO_TICKS(30));
+            slot = (rd(O_EVTPROG) + 1u) & 0x0fu;
+            st = et + slot * ET_STRIDE;
+        }
+        ESP_LOGI(TAG, "  watching slot %u (status %02x) for the vendor's 0x0a", slot, st[0]);
+        bool hit = false;
+        int64_t tstart = esp_timer_get_time();
+        while (esp_timer_get_time() - tstart < 500000) {   /* 500 ms ceiling: >100ms adv interval */
+            if (st[0] == 0x0au) { hit = true; break; }
+        }
+        if (!hit) {
+            ESP_LOGE(TAG, "  vendor never programmed slot %u; E37 void", slot);
+        } else {
+            wr(O_EVTPROG, slot | 0x80000000u);
+            uint32_t err0 = rd(0x060u), raw0 = rd(O_INTRAW), cc0 = rd(O_2CC);
+            printf("  slot %u went 0x0a; we wrote +0x100<-%u|80000000 -- immediately after:\n", slot, slot);
+            printf("    ERRORTYPESTAT %08" PRIx32 "  INTRAW %08" PRIx32 "  +0x2cc %08" PRIx32 "\n", err0, raw0, cc0);
+            reg_record(10000u);        /* ~5 ms, registers only */
+            reg_dump();
+            bool ran = false;
+            for (unsigned i = 0; i < nrrow; i++) { if (BURST(rrow[i].cc)) { ran = true; } }
+            ESP_LOGI(TAG, "  outcome: %s", ran ? "sequencer entered a burst state -- EVENT RAN" : "no burst state seen");
+        }
+    }
+    ESP_LOGI(TAG, "=== done ===");
+    return;
+#endif
 #if E22
     /* --- 5: E22. Every register in 0x000..0x3ff has been diffed across the
      * programming instant (E20): only INTCNTL b11, +0x100, and the table

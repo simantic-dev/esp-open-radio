@@ -2841,3 +2841,34 @@ and neither does any other nonzero value: the vendor's fetch of its own entry
 never sets `ERRORTYPESTAT` at all. This matches E33/E32: the error is specific
 to our START, not a status that also shows up (even momentarily) on a normal
 fetch. Bit 22 is ours to explain, same as bit 4.
+
+### E37 -- is START fine on the vendor's own entry? (2026-08-28, the pivot)
+
+`MEASURED` (fw/e18, new unmasked stage before stage 3, 500 ms time-based
+ceiling on the 0x0a poll -- a first attempt with a fixed 4M-iteration ceiling
+voided in ~250 ms, too short for the 100 ms advertising interval; switched to
+an `esp_timer_get_time()`-based 500 ms ceiling):
+
+```
+slot 14 went 0x0a; we wrote +0x100<-14|80000000 -- immediately after:
+  ERRORTYPESTAT 00000000  INTRAW 00000011  +0x2cc 003b003b
+DIAG0~1:1000c1ff,10000002
+BB DIAG0~5:000b5380,00002402,00000000,8e89bed6,00000000,00000000
+FSMERR:00000003
+BLE assert rwble.c 513, param 00400010 00000000
+```
+
+We polled the vendor's next ring slot, wrote `+0x100 <- slot | 0x80000000`
+ourselves the instant it went `0x0a` -- a second START on an entry the vendor
+had just armed, with no CPU interrupt mask held. The read taken immediately
+after our write was `0x00000000` (the fetch had not yet reported), but the
+vendor's own ISR subsequently read the same register and asserted with
+`param 00400010` -- the identical error code from E31/E32/E33, on the vendor's
+own byte-identical entry, at the vendor's own T, in the vendor's own table.
+
+**Conclusion:** a second `START` on an already-armed scheduler faults by
+itself, independent of entry content or addressing. The vendor's own earlier
+`+0x100 <- slot | START` write was the arming step for that slot; our L4
+failure is upstream of the write we issue, not a defect in what we write.
+**Branch: E36** (not E35 -- E35 is out of scope for this session; a second
+board/agent covers E35 and E38).

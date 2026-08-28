@@ -2996,3 +2996,82 @@ established reference. Combined with E33 (the fault appears in the same
 instant as the START write, not before), this points squarely at E36's
 question -- CPU/interrupt state at the moment of the write -- as the next
 place to look, not at anything in the entry table itself.
+
+### E41 -- time-position of the arming action (2026-08-28, second board)
+
+`MEASURED` (fw/e18, `E41_VARIANT`, second C3 board, ~11 boots incl. debugging).
+Unmasked, vendor advertising normally. Three sub-experiments, one boot per
+attempt: (iii) control -- replicate E37 by polling the next ring slot's status
+byte for `0x0a`, then START; (i) -- poll `INTRAW` bit 11 for a rising edge
+(the timer fire) and START the instant it's seen, before touching anything
+else; (ii) -- poll the slot's bytes 6..15 for a change from baseline (the
+entry body write, ~0.5 us before the status write per E18) and START then.
+
+**First pass was invalid and is not reported as data.** Reading three
+registers (`ERRORTYPESTAT`/`INTRAW`/`+0x2cc`) *before* the START write, to
+report "vendor already acted", added enough latency that even the (iii)
+control faulted every time -- E37's own recipe writes START with nothing in
+between detection and the write. Fixed by moving all diagnostic reads to
+*after* the write, matching E37 exactly.
+
+```
+(iii) control, after the fix:
+  status 0a seen -> wr(+0x100<-slot|START) immediately -> read:
+    post-write: ERRTYPESTAT 00000000  INTRAW 00000011  +0x2cc 00130013  status 0a
+  ... then, shortly after: "BLE assert rwble.c 513, param 00400010" (the VENDOR's own
+  subsequent START faulting on the slot we'd already claimed)
+```
+
+This reproduces E37 exactly: our START is **ACCEPTED** (`+0x060` reads 0
+immediately after the write), and it's the vendor's own follow-up START that
+then faults. Control valid.
+
+```
+(i) at fire (INTRAW b11 rising edge), 3 of 3 successful catches:
+  fired=true -> wr(+0x100<-slot|START) immediately -> "body already changed: no"
+  -> "BLE assert rwble.c 513, param 00400010" within microseconds, no further output
+```
+
+Every successful catch produced the vendor's `0x00400010` assert essentially
+synchronously with our own write -- unlike (iii), the post-write register
+readout never made it to the UART (lost in all 3 cases, not merely once),
+consistent with the fault (or the reset it triggers) landing before that
+`printf` could run. **INFERRED, not measured directly:** on this single-core
+part a task-level poll of `INTRAW` cannot precede the vendor's own ISR --
+hardware interrupts preempt tasks unconditionally, so by the time our task
+observes `fired=true` the vendor's ISR (ack, entry write, status write,
+INTCNTL clear, its own START) has very likely already run to completion,
+matching the earlier finding (three discarded debug boots, not reported as
+data) that this same detection consistently caught only stale, already-`0x1a`
+slots. "Body already changed: no" is not reliable evidence to the contrary:
+the payload bytes (6..15) are the fixed "E18RUN" advertising data and read
+identical whether or not the vendor rewrote them this cycle (confirmed
+directly by variant (ii) below). Net effect: (i) as implemented cannot be
+distinguished from a second START issued *after* the vendor's own START --
+the same condition (i) was meant to test.
+
+```
+(ii) at bytes 6..15 changing: 6 of 6 attempts, one boot --
+  "entry body (bytes 6..15) change not caught before status write" every time
+```
+
+Void by construction: bytes 6..15 hold the static AD payload, byte-identical
+across every re-programming of the same slot (same advertising data each
+interval), so the "did the body change" comparison never fires -- there is no
+byte-level signal of the entry write independent of the status byte.
+
+| variant | detection | START outcome | notes |
+|---|---|---|---|
+| (iii) at 0x0a (control) | slot status byte polled, task-level | ACCEPTED (`+0x060`=0), vendor's own START faults after | reproduces E37 |
+| (i) at fire (INTRAW b11) | INTRAW polled, task-level | fault, essentially synchronous with our write (UART lost the readout every time) | detection almost certainly lags the vendor's own START; not a clean test of "before the vendor acts" |
+| (ii) at bytes 6..15 | entry payload bytes polled | void, 6/6 | payload bytes don't change interval-to-interval; not a usable signal on this firmware's static AD data |
+
+**Conclusion.** The control reproduces E37 cleanly. Neither (i) nor (ii)
+placed the arming action: (ii) is void by construction (no observable
+byte-level write to key on), and (i)'s task-level `INTRAW` poll cannot be
+trusted to precede a real hardware interrupt on a single core, so its
+uniform-fault result is confounded with "our START landed after the vendor's
+own START" rather than evidence about anything *before* the vendor acts.
+Locating the arming action needs either a true ISR-level hook (not a task
+poll) at the timer interrupt, or a source of per-cycle entropy in bytes 6..15
+to make (ii)'s polling meaningful -- neither attempted here.

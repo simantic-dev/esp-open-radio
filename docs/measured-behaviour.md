@@ -2609,3 +2609,92 @@ pointer that leads by one event looks like. Between events the value sits at
 index witness as well as an event witness** -- it reports which entry the
 scheduler is on, which is exactly what E16 needs to place an entry correctly
 instead of parking one eight slots away and hoping.
+
+## E16/E17, run 2026-08-27: a correctly-programmed entry is not run, with the
+## sequencer demonstrably running one beside it
+
+Derived from `docs/rw-ble-public-map.md` (no start register exists in this IP)
+and from the mask sweep (no bit-31 doorbell exists on this die), not from a
+sweep of candidates.
+
+### What the exchange table actually is
+
+Reading all sixteen entries with their times, on a machine that is advertising:
+
+```
+    slot  0..11  status 1a   times ascending, ~330-350 half-slots apart
+    slot 12      status 12   due in 1 half-slot        <- the current event
+    slot 13..15  status 18   time 0                    <- never used
+```
+
+**The table is a ring of history**, one entry per event in ascending slot order,
+and the vendor programs the next event **only a few half-slots before it is
+due** -- not the 120+ half-slot window our first attempt assumed, which is why
+that run voided itself. The lead is the same ~3 half-slots `+0x0ec` was already
+measured to carry.
+
+Status bytes seen: `0x18` never used, `0x12` current, `0x1a` complete. `fw/clone`
+captured `0x0a` at the instant of a slot advance.
+
+### E16 -- program an entry and press nothing
+
+Next slot in ring order, every byte copied from an entry the hardware has itself
+run, status `0x0a`, start time 32 half-slots (10 ms) out -- well past the
+one-half-slot prefetch `+0x0f0` holds. No register written at all.
+
+**Nothing.** Status still `0x0a` at the end of the window, no burst, `+0x104`
+unmoved.
+
+### E17 -- the same, plus the slot index
+
+Identical, plus `+0x100 <- slot` (the only four bits that register has).
+
+**Nothing.** Same three ways.
+
+### The control that makes those negatives worth having
+
+The first three attempts had none, and the instrument said so each time:
+
+- Slot `nibble+1` held a time 5501 half-slots in the **past** -- the vendor does
+  not program the slot after the one it is on. Guard fired, boot void.
+- Nothing was due in the assumed 120-1000 half-slot window. Guard fired, void.
+- The vendor's own `sch_prog.c` asserted with param `0000000d` -- **our slot** --
+  as soon as its scheduler task ran and found a slot it had not programmed.
+  Masking `INTCNTL` does not stop a task on the CPU; taking the CPU interrupt
+  mask for the window does.
+- With the vendor blocked, no event ran at all -- so nothing proved the
+  sequencer *could* have run. The cause was our own instrument: the sixteen-line
+  table print costs ~83 ms at 115200, so the event due "in 1 half-slot" had
+  already run before the window opened. Buffer the print, and it lands inside.
+
+With that fixed, the window contains **the vendor's own event, start to finish**
+-- setup, three channel blocks 532 us apart, teardown, back to idle at 1.8 ms --
+and then 31 ms of silence where ours was due at 10 ms.
+
+```
+  1 event(s) in the window; the vendor's was due in 1 half-slots, ours in 32
+  +0x104 now 00001586 (ours would be 000015a5)
+  status still 0a -- the core did not touch our entry
+```
+
+**The sequencer was demonstrably running an event in the same window and did not
+run ours.** This is the strongest negative this project has recorded, and the
+first one with an in-window positive control.
+
+### What is left, and it is specific
+
+We have never seen the status byte the vendor writes for a **pending** event. The
+table only ever shows `0x18` (unused), `0x12` (current) and `0x1a` (done),
+because the programming lead is under a millisecond and every scan catches the
+entry already loaded. `fw/clone`'s `0x0a` was captured at a slot advance and may
+be a transient rather than the programmed value -- and `0x0a` is the one we have
+been writing.
+
+`0x18`/`0x0a`/`0x12`/`0x1a` differ only in bits 3 and 4, which is a small enough
+space to read directly rather than guess:
+
+**E18.** Poll the status byte of the next ring slot in a tight loop while the
+vendor programs it, at the oracle's 0.16 us, and record every value it takes and
+when relative to the event. That yields the value the hardware is handed for a
+pending entry, measured, in the units the hardware uses -- instead of the one we
+inferred from a single sample at an instant we did not control.

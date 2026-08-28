@@ -54,7 +54,12 @@
 /* 1 = skip the firing stages; instead take the WRITABILITY MASK of every
  * candidate register in one boot. Cheap, reversible, and decisive about what
  * these registers ARE. */
-#define MASKSWEEP 1
+#define MASKSWEEP 0
+/* 1 = E16. Move the START TIME of an entry the hardware has ALREADY accepted,
+ * and write no register at all. */
+#define WALK 1
+/* 1 = also write the slot index to +0x100 after programming the entry. */
+#define ALSO_INDEX 1
 
 static const char *TAG = "e14";
 
@@ -325,7 +330,220 @@ void app_main(void)
         ESP_LOGI(TAG, "  oracle CONFIRMED: it enters 0x01xx on a real event");
     }
 
-#if MASKSWEEP
+#if WALK
+    /* --- E16: DOES THE CORE READ THE ENTRY, OR WERE WE TOLD IT DOES? --------
+     *
+     * There is no start register (mask sweep, 2026-08-27: +0x100's writable
+     * mask is four bits, bit 31 is not implemented). If the core has no
+     * doorbell then it walks the exchange table itself, and the only thing that
+     * decides when an event runs is the TIMESTAMP IN THE ENTRY.
+     *
+     * That is directly testable, and the test writes NO REGISTER:
+     *
+     *   wait for a vendor event to END -- at that moment the vendor has already
+     *   programmed its next entry, and will not touch that slot again for 16
+     *   events (~1.5 s);
+     *   read that entry's start time T_v;
+     *   overwrite ONLY the four timestamp bytes with a time EARLIER than T_v;
+     *   press nothing;
+     *   watch when the next burst actually happens.
+     *
+     * The two hypotheses give different answers, in the same units:
+     *   burst at our time    -> the core read the entry. The walk is real, the
+     *                           entry is the interface, and there was never a
+     *                           button to press.
+     *   burst at T_v         -> the entry was already latched, or the core does
+     *                           not take its timing from the table at all.
+     *
+     * This is a SUBSTITUTION, not an addition, so the episode count stays 1
+     * either way and cannot be the discriminator. The discriminator is WHEN.
+     *
+     * Nothing is invented: the time we write is the hardware's own units on the
+     * hardware's own clock, and every other byte of the entry is left exactly
+     * as the vendor wrote it. */
+    ESP_LOGI(TAG, "--- E16: move an accepted entry's start time, press nothing ---");
+    {
+        uint8_t *et = em_ptr(0x0000);
+        if (!et) { ESP_LOGE(TAG, "EM 0x0000 does not resolve"); return; }
+
+        /* Wait for an event to run and finish. */
+        uint32_t cc = rd(O_2CC);
+        bool seen = false;
+        for (uint32_t k = 0; k < 30000000u; k++) {
+            cc = rd(O_2CC);
+            if (BURST(cc)) { seen = true; }
+            else if (seen) { break; }
+        }
+        if (!seen) { ESP_LOGE(TAG, "  no event seen; VOID"); return; }
+
+        unsigned nib  = rd(O_EVTPROG) & 0x0fu;
+        unsigned idx  = (rd(O_2CC) & 0xffffu) >> 2;      /* the index witness */
+
+        /* WHAT THE TABLE ACTUALLY LOOKS LIKE (measured, runs 1-2 of this stage):
+         *
+         *   slot  0..11  status 1a, times ascending ~330-350 half-slots apart
+         *   slot 12      status 1a, due in 1 half-slot   <- the current event
+         *   slot 13..15  status 18, time 0               <- never used yet
+         *
+         * So the exchange table is a RING OF HISTORY, one entry per event in
+         * ascending slot order, and the vendor programs the next event only a
+         * few half-slots before it is due -- not 120, which is why run 2's
+         * window found nothing and voided itself. There is no long programming
+         * window to slot into; the lead is ~3 half-slots, the same lead
+         * +0x0ec was already measured to carry.
+         *
+         * And the status byte moves: entries read 0x0a when freshly programmed
+         * (fw/clone captured that at the instant of a slot advance) and 0x1a
+         * once the event has run. Bit 4 looks like DONE, set by the hardware.
+         * That gives a SECOND, independent witness here: if the core reads our
+         * entry at all it should set that bit, whether or not anything reaches
+         * the antenna.
+         *
+         * So: write a fresh entry into the NEXT slot in ring order, status
+         * 0x0a, a time ~10 ms out -- well past the one-half-slot prefetch
+         * (+0x0f0 = 0x270) and well before the vendor's next event -- and press
+         * nothing. */
+        /* SCAN SILENTLY. The table print is sixteen lines, ~83 ms at 115200 --
+         * long enough that the event due "in 1 half-slot" had already run
+         * before the window opened, which is why runs 3-5 had no vendor burst
+         * to compare ours against. Buffer it and print after. */
+        uint32_t now = now_halfslot();
+        unsigned cur = 0xffu;
+        uint32_t curdue = 0;
+        static uint8_t  tbl_st[16];
+        static uint32_t tbl_t[16];
+        for (unsigned k = 0; k < 16u; k++) {
+            const uint8_t *p = et + k * ET_STRIDE;
+            uint32_t t = (uint32_t)p[2] | ((uint32_t)p[3] << 8) |
+                         ((uint32_t)p[4] << 16) | (((uint32_t)p[5] & 0x0fu) << 24);
+            uint32_t d = (t - now) & HS_MASK;
+            tbl_st[k] = p[0]; tbl_t[k] = t;
+            if (d < 0x04000000u && (cur == 0xffu || d < curdue)) { cur = k; curdue = d; }
+        }
+        if (cur == 0xffu) {
+            ESP_LOGW(TAG, "  no future entry in the table at all. VOID.");
+            return;
+        }
+        unsigned slot = (cur + 1u) & 0x0fu;
+        uint8_t *e = et + slot * ET_STRIDE;
+        uint8_t before[ET_STRIDE];
+        memcpy(before, e, ET_STRIDE);
+
+        /* Every byte but the status and the time comes from an entry the
+         * hardware has itself run -- the most recently completed one. */
+        const uint8_t *src = et + cur * ET_STRIDE;
+
+
+        /* BLOCK THE VENDOR FIRMWARE AT THE CPU, not just at INTCNTL.
+         *
+         * MEASURED (runs 3-4): masking INTCNTL is not enough. The vendor's
+         * sch_prog.c asserts with param 0000000d -- our slot -- as soon as its
+         * own scheduler task runs and finds a slot it did not program, and that
+         * kills the run before any result prints. Masking the core's interrupt
+         * lines does not stop a task on the CPU.
+         *
+         * So take the CPU's interrupt mask for the window. The hardware
+         * sequencer is unaffected by this; only the vendor's software is. The
+         * cost is that the vendor cannot program its own next event for 33 ms,
+         * which is stated rather than hidden: in this window the only entry
+         * anyone has programmed for the future is OURS. */
+        uint32_t saved_int = rd(O_INTCNTL);
+        wr(O_INTACK, 0xffffffffu);
+        wr(O_INTCNTL, INT_B11);
+        unsigned int lvl = portSET_INTERRUPT_MASK_FROM_ISR();
+
+        now = now_halfslot();
+        uint32_t ours = (now + 32u) & HS_MASK;      /* 10 ms */
+        memcpy(e, src, ET_STRIDE);
+        e[0x00] = 0x0a;                             /* freshly programmed */
+        e[0x02] = (uint8_t)(ours & 0xff);
+        e[0x03] = (uint8_t)((ours >> 8) & 0xff);
+        e[0x04] = (uint8_t)((ours >> 16) & 0xff);
+        e[0x05] = (uint8_t)((e[0x05] & 0xf0) | ((ours >> 24) & 0x0f));
+        __sync_synchronize();
+#if ALSO_INDEX
+        /* E17. E16 wrote a correct entry into the next ring slot and pressed
+         * nothing, and the core never read it -- the status byte stayed 0x0a.
+         * The vendor does two things per event, and we have now done each of
+         * them separately and neither worked: it programs the entry, AND it
+         * writes the slot index to +0x100 (mask 0x0000000f, the only four bits
+         * that exist there). Do both, in that order, with the ring slot and the
+         * short lead the table itself showed. */
+        wr(O_EVTPROG, slot);
+#endif
+
+        watch(200000u);                  /* ~33 ms: our time is 10 ms out */
+
+        uint8_t after[ET_STRIDE];
+        memcpy(after, e, ET_STRIDE);
+        uint32_t ld = rd(O_EVTLOAD);
+        uint32_t cc_now = rd(O_2CC);
+
+        /* PUT THE SLOT BACK BEFORE LETTING THE VENDOR RUN AGAIN.
+         *
+         * MEASURED (run 3): leaving our entry in slot 13 and restoring
+         * interrupts made the vendor's own sch_prog.c assert with param
+         * 0000000d -- slot 13, ours. Its bookkeeping does not expect a slot it
+         * did not program to be occupied. That is the vendor firmware noticing,
+         * not the hardware, and it kills the run before the result prints.
+         * Restore the slot, then release interrupts, then print. */
+        memcpy(e, before, ET_STRIDE);
+        __sync_synchronize();
+        portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
+        wr(O_INTACK, 0xffffffffu);
+        wr(O_INTCNTL, saved_int);
+
+        ESP_LOGI(TAG, "  exchange table as found, now = %" PRIu32 " half-slots:", now);
+        for (unsigned k = 0; k < 16u; k++) {
+            uint32_t d = (tbl_t[k] - now) & HS_MASK;
+            printf("    slot %2u  status %02x  t %8" PRIu32 "  %" PRId32 " half-slots%s\n",
+                   k, tbl_st[k], tbl_t[k],
+                   (d < 0x04000000u) ? (int32_t)d : (int32_t)(d - 0x08000000),
+                   (k == cur) ? "   <- current" : (k == slot ? "   <- OURS" : ""));
+        }
+        ESP_LOGI(TAG, "  current event slot %u (due in %" PRIu32 "); we took slot %u",
+                 cur, curdue, slot);
+        ESP_LOGI(TAG, "  slot %u (nibble %u, index witness %u)", slot, nib, idx);
+        print_entry("slot before", before);
+        print_entry("slot now",    e);   /* after our restore */
+        print_entry("slot after",  after);
+        ESP_LOGI(TAG, "  our start %" PRIu32 " = now + 32 half-slots (10 ms)", ours);
+        if (after[0] != 0x0a) {
+            ESP_LOGW(TAG, "  *** STATUS CHANGED %02x -> %02x. THE CORE READ OUR ENTRY.",
+                     0x0a, after[0]);
+        } else {
+            ESP_LOGI(TAG, "  status still 0a -- the core did not touch our entry");
+        }
+
+        /* When did the burst actually happen? One half-slot is 312.5 us. */
+        double hs_per_sample = us_per / 312.5;
+        unsigned nep = episodes();
+        ESP_LOGI(TAG, "  %u event(s) in the window; the vendor's was due in %" PRIu32
+                      " half-slots, ours in 32", nep, curdue);
+        for (unsigned i = 0; i < nrow; i++) {
+            if (!BURST(row[i].cc)) { continue; }
+            ESP_LOGI(TAG, "    burst at ~%.0f half-slots after the write",
+                     row[i].idx * hs_per_sample);
+            while (i < nrow && BURST(row[i].cc)) { i++; }
+        }
+        if (nep == 0) {
+            ESP_LOGE(TAG, "  NO EVENT AT ALL, not even the vendor's, which was due");
+            ESP_LOGE(TAG, "  inside this window. No proof the sequencer could have run.");
+            ESP_LOGE(TAG, "  THIS BOOT IS VOID.");
+        } else if (nep >= 2) {
+            ESP_LOGW(TAG, "  *** TWO EVENTS. One is the vendor's. The other is OURS.");
+        } else {
+            ESP_LOGI(TAG, "  one event, the vendor's, at its own time. The sequencer was");
+            ESP_LOGI(TAG, "  demonstrably running and did not run our entry.");
+        }
+        ESP_LOGI(TAG, "  +0x104 now %08" PRIx32 " (ours would be %08" PRIx32 ")", ld, ours);
+        ESP_LOGI(TAG, "  +0x2cc at end of window %08" PRIx32, cc_now);
+        dump("window");
+    }
+    quiet_check("after E16");
+    ESP_LOGI(TAG, "=== E16 done ===");
+    return;
+#elif MASKSWEEP
     /* --- 3'': WHAT ARE THESE REGISTERS? ------------------------------------
      *
      * docs/rw-ble-public-map.md publishes the RW-BLE map from a third-party

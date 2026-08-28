@@ -531,7 +531,6 @@ void app_main(void)
     __sync_synchronize();
     uint32_t cc_after_entry = rd(O_2CC);
     uint32_t err_after_entry = rd(0x060u);  /* E33: +0x060 after the entry write */
-#define E36 1
 #ifndef E36
 #define E36 0
 #endif

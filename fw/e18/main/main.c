@@ -566,6 +566,43 @@ void app_main(void)
     wr(O_INTACK, INT_B11);
     uint32_t cc_after_ack = rd(O_2CC); uint32_t d8_after_ack = rd(O_2D8);
     uint32_t err_after_ack = rd(0x060u);  /* E33: +0x060 after INTACK */
+#ifndef E39
+#define E39 0
+#endif
+#if E39
+    /* E39: same-value rewrite of all 56 EM mapping entries. If the vendor's
+     * ISR does something invisible to a register/EM diff before writing the
+     * entry, a same-value rewrite of the mapping table would still perform
+     * whatever internal action a real write triggers (e.g. re-latching into
+     * a shadow/cache), without changing any readable value. */
+    for (unsigned i = 0; i < EM_N; i++) { uint32_t v = rd(ent_off(i)); wr(ent_off(i), v); }
+#endif
+#ifndef E40
+#define E40 0
+#endif
+#ifndef E40_LO
+#define E40_LO 0x000u
+#endif
+#ifndef E40_HI
+#define E40_HI 0x400u
+#endif
+#if E40
+    /* E40: same-value rewrite of every core register in [E40_LO, E40_HI),
+     * excluding: INTACK (0x018, write-only), +0x100 (0x100, the START
+     * command), +0x2d8 (0x2d8, mixed status/config, never blind-write --
+     * E30/E38), BASETIME (0x01c, bit 31 is a sample handshake), INTSTAT
+     * (0x010), INTRAW (0x014), ERRORTYPESTAT (0x060), and the 56 EM mapping
+     * entries (covered separately by E39). Range is bisected across boots
+     * via E40_LO/E40_HI build defines. */
+    for (uint32_t o = E40_LO; o < E40_HI; o += 4u) {
+        if (o == 0x010u || o == 0x014u || o == 0x018u || o == 0x01cu ||
+            o == 0x060u || o == 0x100u || o == 0x2d8u) { continue; }
+        bool is_map = false;
+        for (unsigned i = 0; i < EM_N; i++) { if (ent_off(i) == o) { is_map = true; break; } }
+        if (is_map) { continue; }
+        uint32_t v = rd(o); wr(o, v);
+    }
+#endif
     /* E29: a same-value rewrite is invisible to a diff. Re-arm the timer target
      * with the value it already holds and see whether +0x2d8.29/.5 clear. */
     wr(O_EVTNEXT, nx);

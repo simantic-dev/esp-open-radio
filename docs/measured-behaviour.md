@@ -2996,3 +2996,71 @@ established reference. Combined with E33 (the fault appears in the same
 instant as the START write, not before), this points squarely at E36's
 question -- CPU/interrupt state at the moment of the write -- as the next
 place to look, not at anything in the entry table itself.
+
+### E39 -- same-value rewrite of the 56 EM mapping entries (2026-08-28)
+
+`MEASURED` (fw/e18, `-DE39=1`, stage 3, one boot, no void): after INTACK and
+before the entry write, every one of the 56 `ent_off(i)` mapping-table
+registers (`+0x204..+0x2c0`, `+0x2e0..+0x2fc`) was rewritten with the value it
+already held (`v = rd(o); wr(o, v);`), then the usual entry write, INTCNTL
+b11 clear, and `+0x100 <- slot | START` followed exactly as in every prior
+stage-3 run.
+
+```
+E35_VARIANT=0  +0x0ec 51060 due in 223 half-slots; ... T = 51063
+E33 +0x060: pre-mask 00000000 at-fire 00000000 after-ack 00000000
+            after-entry 00000000 after-cntl 00000000 after-START 00400010
+E35 TABLE ROW: variant=0 slot=4 status_before=1a T_rel=future/now
+   ERR_after_START=00400010 INTRAW_after_START=00000111
+   +0x2cc_after_START=00100010 ran=no
+status after window: 0a -- not run (slot restored)
+```
+
+Identical fault to every prior stage-3 run: `ERRORTYPESTAT 0x00400010`,
+sequencer stays idle, entry not run. **Prediction FALSIFIED: same-value
+rewrite of the mapping table does not arm the EM path.**
+
+**Conclusion:** whatever the vendor ISR does before writing the entry that
+E37 showed matters, it is not a re-latch of the 56 mapping-table entries
+themselves.
+
+### E40 -- same-value rewrite of every core register, 0x000..0x3fc (2026-08-28)
+
+`MEASURED` (fw/e18, `-DE40=1`, `E40_LO=0x000`, `E40_HI=0x400`, stage 3, one
+boot, no void): after INTACK and before the entry write, every register
+offset in `0x000..0x3fc` (step 4) was rewritten with its own value, excluding
+`0x010` (INTSTAT), `0x014` (INTRAW), `0x018` (INTACK, write-only), `0x01c`
+(BASETIME, bit 31 handshake), `0x060` (ERRORTYPESTAT), `0x100` (the START
+command register itself), `0x2d8` (mixed status/config, never blind-write --
+E30/E38), and the 56 EM mapping entries (already covered by E39). The rest of
+the stage-3 sequence (entry write, INTCNTL b11 clear, `+0x100 <- slot |
+START`) followed exactly as before.
+
+```
+E35_VARIANT=0  +0x0ec 50192 due in 123 half-slots; ... T = 50195
+E33 +0x060: pre-mask 00000000 at-fire 00000000 after-ack 00000000
+            after-entry 00000000 after-cntl 00000000 after-START 00400010
+E35 TABLE ROW: variant=0 slot=1 status_before=1a T_rel=future/now
+   ERR_after_START=00400010 INTRAW_after_START=00000111
+   +0x2cc_after_START=00040004 ran=no
+status after window: 0a -- not run (slot restored)
+```
+
+Identical fault again: `ERRORTYPESTAT 0x00400010`, `ran=no`. The full
+candidate set did not clear the fault, so per plan no bisection was run (only
+a fault-clearing full set would be worth bisecting).
+
+**Conclusion:** no same-value rewrite of any readable, non-excluded register
+in `0x000..0x3fc` arms the EM fetch path. Combined with E39, this rules out
+same-value rewrites of the entire visible core register file (all offsets
+except the seven excluded above, which are either write-only, self-clearing
+handshakes, or the status/command registers directly touched by the rest of
+the sequence) and the 56-entry mapping table as the vendor ISR's invisible
+priming step. What remains unexplored: registers outside `0x000..0x3fc`,
+write-only registers within that range that this same-value-rewrite
+technique cannot probe (a write-only register reads back a fixed/undefined
+value, so "same-value" rewrite is not meaningful for it -- INTACK is the only
+one identified so far and is excluded by construction, but there may be
+others we have not distinguished from ordinary registers), and anything the
+vendor ISR does in software (e.g. a specific *sequence* of writes, not a
+single same-value rewrite) rather than in this register block at all.

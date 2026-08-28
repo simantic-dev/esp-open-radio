@@ -2794,3 +2794,26 @@ the entry, at T minus ~3 half-slots -- as the inherited map said. What is
 missing is why the scheduler's fetch of *our* entry fails where the vendor's,
 in the same table, does not. That is now a question with an error code
 attached, and the designs below are built to make the code discriminate.
+
+### E33 -- when does each ERRORTYPESTAT bit appear? (2026-08-28)
+
+`MEASURED` (fw/e18, one successful boot of three -- two voided on "never found
++0x0ec in a usable window", the standard stage-3 control failure, no reflash
+needed):
+
+```
+E33 +0x060: pre-mask 00000000  at-fire 00000000  after-ack 00000000
+            after-entry 00000000  after-cntl 00000000  after-START 00400010
+```
+
+`ERRORTYPESTAT` reads zero at every point up to and including the INTCNTL b11
+clear -- before the CPU mask, at the timer fire, after INTACK, after the
+16-byte entry write, after INTCNTL. It is `0x00400010` only after
+`+0x100 <- slot | START`, matching the E31/E32 reading.
+
+**Conclusion:** bit 22 is not a precondition raised earlier by the ack or the
+INTCNTL write -- it appears in the same instant as bit 4, both as the verdict
+of the START-triggered fetch itself. Neither bit is a leftover status from
+something upstream; both are the scheduler's response to the fetch. This rules
+out the "bit 22 present before START" branch of E33 and leaves E34/E37 as
+planned.

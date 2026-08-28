@@ -438,6 +438,7 @@ void app_main(void)
      * (+0x2d8 read 0x2000003e against the vendor's 0x0000001e). */
     uint32_t saved_int = rd(O_INTCNTL);
     uint32_t d8_pre = rd(O_2D8);
+    uint32_t err_pre_mask = rd(0x060u);   /* E33: +0x060 before the CPU mask */
     unsigned int lvl = portSET_INTERRUPT_MASK_FROM_ISR();
     /* wait for the target the vendor set to pass */
     /* Watch the sequencer and INTRAW across the timer expiry, tight. */
@@ -449,6 +450,7 @@ void app_main(void)
         if (spins > 200000000u) { break; }
     }
     uint32_t cc_at_fire = rd(O_2CC);
+    uint32_t err_at_fire = rd(0x060u);    /* E33: +0x060 at the timer fire */
     /* E24: no detour. Everything the vendor does, within microseconds of the
      * timer firing, in its order. (Runs 6/7 spent 1 ms here first, so T was
      * already in the past when the entry went in.) */
@@ -461,6 +463,7 @@ void app_main(void)
     volatile uint32_t intstat = rd(0x010u);
     wr(O_INTACK, INT_B11);
     uint32_t cc_after_ack = rd(O_2CC); uint32_t d8_after_ack = rd(O_2D8);
+    uint32_t err_after_ack = rd(0x060u);  /* E33: +0x060 after INTACK */
     /* E29: a same-value rewrite is invisible to a diff. Re-arm the timer target
      * with the value it already holds and see whether +0x2d8.29/.5 clear. */
     wr(O_EVTNEXT, nx);
@@ -472,8 +475,10 @@ void app_main(void)
     *(volatile uint32_t *)e = 0x0au | ((uint32_t)src[1] << 8) | ((T & 0xffu) << 16) | (((T >> 8) & 0xffu) << 24);
     __sync_synchronize();
     uint32_t cc_after_entry = rd(O_2CC);
+    uint32_t err_after_entry = rd(0x060u);  /* E33: +0x060 after the entry write */
     wr(O_INTCNTL, saved_int & ~INT_B11);
     uint32_t cc_after_cntl = rd(O_2CC); uint32_t d8_after_cntl = rd(O_2D8);
+    uint32_t err_after_cntl = rd(0x060u);   /* E33: +0x060 after the INTCNTL write */
     /* E31: the start bit. A self-clearing command bit reads back 0 exactly
      * like an unimplemented one; the mask sweep could not tell them apart.
      * E14 candidate 1 is the only write that ever drew a response (FSMERR 3),
@@ -499,6 +504,9 @@ void app_main(void)
     portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
     vTaskDelay(pdMS_TO_TICKS(300));   /* console drops the first lines after a long masked window */
 
+    printf("  E33 +0x060: pre-mask %08" PRIx32 "  at-fire %08" PRIx32 "  after-ack %08" PRIx32
+           "  after-entry %08" PRIx32 "  after-cntl %08" PRIx32 "  after-START %08" PRIx32 "\n",
+           err_pre_mask, err_at_fire, err_after_ack, err_after_entry, err_after_cntl, err_after_idx);
     printf("  INTRAW b11 fired (INTRAW %08" PRIx32 "); base time then %" PRIu32 " (target %" PRIu32 ")\n", ir, t_now, nx);
     printf("  +0x2cc before wait %08" PRIx32 "  at fire %08" PRIx32 "  +20us %08" PRIx32 "  +1ms %08" PRIx32 " (+0x2d8 %08" PRIx32 ")\n",
            cc_pre, cc_at_fire, cc_20us, cc_1ms, d8_1ms);

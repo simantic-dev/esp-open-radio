@@ -166,21 +166,21 @@ static void calibrate(void)
  * E18 recorder: the slot's four words, +0x104, +0x2cc, all in one loop.
  * ------------------------------------------------------------------ */
 #define ENROW 512
-struct erow { uint32_t idx, w0, w1, w2, w3, ld, cc, pg, nx, ir; };
+struct erow { uint32_t idx, w0, w1, w2, w3, ld, cc, pg, nx, ir, err; };
 static struct erow erow[ENROW];
 static unsigned  nerow;
 static double    e18_us;   /* period of THIS loop, timed around the run itself */
 
 static void e18_record(volatile uint32_t *w, uint32_t budget)
 {
-    struct erow c = { 0, w[0], w[1], w[2], w[3], rd(O_EVTLOAD), rd(O_2CC), rd(O_EVTPROG), rd(O_EVTNEXT), rd(O_INTRAW) };
+    struct erow c = { 0, w[0], w[1], w[2], w[3], rd(O_EVTLOAD), rd(O_2CC), rd(O_EVTPROG), rd(O_EVTNEXT), rd(O_INTRAW), rd(0x060u) };
     nerow = 0;
     erow[nerow++] = c;
     int64_t t0 = esp_timer_get_time();
     for (uint32_t s = 1; s < budget && nerow < ENROW; s++) {
-        struct erow n = { s, w[0], w[1], w[2], w[3], rd(O_EVTLOAD), rd(O_2CC), rd(O_EVTPROG), rd(O_EVTNEXT), rd(O_INTRAW) };
+        struct erow n = { s, w[0], w[1], w[2], w[3], rd(O_EVTLOAD), rd(O_2CC), rd(O_EVTPROG), rd(O_EVTNEXT), rd(O_INTRAW), rd(0x060u) };
         if (n.w0 != c.w0 || n.w1 != c.w1 || n.w2 != c.w2 || n.w3 != c.w3 ||
-            n.ld != c.ld || n.cc != c.cc || n.pg != c.pg || n.nx != c.nx || n.ir != c.ir) {
+            n.ld != c.ld || n.cc != c.cc || n.pg != c.pg || n.nx != c.nx || n.ir != c.ir || n.err != c.err) {
             erow[nerow++] = n;
             c = n;
         }
@@ -219,7 +219,7 @@ static void reg_dump(void)
 static void e18_dump(unsigned slot)
 {
     ESP_LOGI(TAG, "  slot %u trajectory: %u rows (period %.3f us/sample, timed on this loop)", slot, nerow, e18_us);
-    printf("       t_us      d_us  st  entry (16 bytes)                                  +0x104    +0x2cc    +0x100    +0x0ec    INTRAW\n");
+    printf("       t_us      d_us  st  entry (16 bytes)                                  +0x104    +0x2cc    +0x100    +0x0ec    INTRAW    ERRTYPE\n");
     for (unsigned i = 0; i < nerow; i++) {
         uint32_t gap = i ? (erow[i].idx - erow[i-1].idx) : 0;
         const uint8_t *b = (const uint8_t *)&erow[i].w0;
@@ -228,12 +228,13 @@ static void e18_dump(unsigned slot)
                    p->w2 != erow[i].w2 || p->w3 != erow[i].w3;
         printf("  %9.1f %9.1f  %02x ", erow[i].idx * e18_us, gap * e18_us, b[0]);
         for (unsigned k = 0; k < 16; k++) { printf(" %02x", b[k]); }
-        printf("  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "%s%s%s%s\n",
-               erow[i].ld, erow[i].cc, erow[i].pg, erow[i].nx, erow[i].ir,
+        printf("  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "  %08" PRIx32 "%s%s%s%s%s\n",
+               erow[i].ld, erow[i].cc, erow[i].pg, erow[i].nx, erow[i].ir, erow[i].err,
                ent ? "  <- ENTRY" : "",
                (p && p->ld != erow[i].ld) ? "  <- +0x104" : "",
                (p && p->pg != erow[i].pg) ? "  <- +0x100" : "",
-               (p && p->nx != erow[i].nx) ? "  <- +0x0ec" : "");
+               (p && p->nx != erow[i].nx) ? "  <- +0x0ec" : "",
+               (p && p->err != erow[i].err) ? "  <- +0x060" : "");
     }
     if (nerow >= ENROW) { ESP_LOGW(TAG, "  ring FULL -- trajectory truncated"); }
 }

@@ -2817,3 +2817,27 @@ of the START-triggered fetch itself. Neither bit is a leftover status from
 something upstream; both are the scheduler's response to the fetch. This rules
 out the "bit 22 present before START" branch of E33 and leaves E34/E37 as
 planned.
+
+### E34 -- +0x060 across the vendor's own programming and event (2026-08-28)
+
+`MEASURED` (fw/e18, E18 poller extended with `+0x060` as a recorded column,
+three reps, one boot):
+
+```
+    0.0        0.0  18  18 00 ...  <- ENTRY   ERRTYPE 00000000
+49399.9    49399.9  18  18 ...     <- +0x100   ERRTYPE 00000000
+49400.9        1.0  0a  0a 28 29 10 ...  <- ENTRY  ERRTYPE 00000000
+50119.2      718.3  12  12 28 29 10 ...          ERRTYPE 00000000
+   ... (three full slots, entry write through core-run through completion)
+```
+
+Across all three polled slots -- entry write, status 0x0a pending, the core's
+0x12 start, the burst states, and the 0x1a completion -- `+0x060` is
+`00000000` at every one of the ~280-370 sampled rows per rep; the `<- +0x060`
+change marker never fires once in the capture.
+
+**Conclusion:** `0x00400000` (bit 22) never appears in the vendor's own flow,
+and neither does any other nonzero value: the vendor's fetch of its own entry
+never sets `ERRORTYPESTAT` at all. This matches E33/E32: the error is specific
+to our START, not a status that also shows up (even momentarily) on a normal
+fetch. Bit 22 is ours to explain, same as bit 4.

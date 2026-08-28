@@ -300,7 +300,6 @@ void app_main(void)
 #ifndef E22
 #define E22 0
 #endif
-#define E37 1
 #ifndef E37
 #define E37 0
 #endif
@@ -532,9 +531,24 @@ void app_main(void)
     __sync_synchronize();
     uint32_t cc_after_entry = rd(O_2CC);
     uint32_t err_after_entry = rd(0x060u);  /* E33: +0x060 after the entry write */
+#define E36 1
+#ifndef E36
+#define E36 0
+#endif
+#if E36
+    /* E36: is it the CPU state? The only remaining difference between us and
+     * the vendor's ISR is that we hold the CPU interrupt mask through the
+     * fetch. Kill INTCNTL entirely (vendor cannot program, cannot assert),
+     * release the CPU mask, THEN write START. */
+    wr(O_INTCNTL, 0u);
+    uint32_t cc_after_cntl = rd(O_2CC); uint32_t d8_after_cntl = rd(O_2D8);
+    uint32_t err_after_cntl = rd(0x060u);   /* E33/E36: +0x060 after INTCNTL = 0 */
+    portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
+#else
     wr(O_INTCNTL, saved_int & ~INT_B11);
     uint32_t cc_after_cntl = rd(O_2CC); uint32_t d8_after_cntl = rd(O_2D8);
     uint32_t err_after_cntl = rd(0x060u);   /* E33: +0x060 after the INTCNTL write */
+#endif
     /* E31: the start bit. A self-clearing command bit reads back 0 exactly
      * like an unimplemented one; the mask sweep could not tell them apart.
      * E14 candidate 1 is the only write that ever drew a response (FSMERR 3),
@@ -557,7 +571,11 @@ void app_main(void)
     if (!ran) { memcpy((void *)e, before, ET_STRIDE); __sync_synchronize(); }
     uint32_t err_end = rd(0x060u), raw_end = rd(O_INTRAW), cc_end = rd(O_2CC), d8_end = rd(O_2D8);
     wr(O_INTACK, 0xffffffffu); wr(O_INTCNTL, saved_int);
+#if !E36
     portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
+#else
+    (void)lvl;
+#endif
     vTaskDelay(pdMS_TO_TICKS(300));   /* console drops the first lines after a long masked window */
 
     printf("  E33 +0x060: pre-mask %08" PRIx32 "  at-fire %08" PRIx32 "  after-ack %08" PRIx32

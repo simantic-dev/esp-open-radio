@@ -2872,3 +2872,37 @@ itself, independent of entry content or addressing. The vendor's own earlier
 failure is upstream of the write we issue, not a defect in what we write.
 **Branch: E36** (not E35 -- E35 is out of scope for this session; a second
 board/agent covers E35 and E38).
+
+### E36 -- is it the CPU state? (2026-08-28)
+
+`MEASURED` (fw/e18, stage-3 variant: after the entry write, `INTCNTL <- 0`
+(fully, not just bit 11), the CPU interrupt mask released with
+`portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl)`, THEN `+0x100 <- slot | START`; one
+successful boot of two -- one voided on the standard "never found +0x0ec in a
+usable window", no reflash needed):
+
+```
+E33 +0x060: pre-mask 00000000  at-fire 00000000  after-ack 00000000
+            after-entry 00000000  after-cntl 00000000  after-START 00400010
+...
+after +0x100<-1|80000000: +0x2cc 00000000  +0x2d8 0020003e  +0x100 reads 00000001
+   ERRORTYPESTAT 00400010 INTRAW 00000111 | +20us: ... ERR 00400010 INTRAW 00000111
+   end of window: ... ERR 00400010 INTRAW 00000111
+status after window: 0a -- not run (slot restored)
+```
+
+With the CPU mask released and INTCNTL fully zeroed before our own START, the
+fetch fails identically: `ERRORTYPESTAT 0x00400010`, `+0x2cc` never leaves
+idle, the entry stays `0x0a`. Releasing the mask changed nothing.
+
+**Conclusion:** the CPU interrupt-mask state is exonerated -- it is not what
+the vendor's ISR has that our write lacks. Combined with E37 (a second START
+on an already-armed slot faults on its own, even in the vendor's own hands),
+the fault is intrinsic to issuing `+0x100 <- slot | START` a second time on a
+slot the scheduler considers already armed, regardless of CPU state, entry
+content, or addressing. What remains open is what un-arms a slot between the
+vendor's own successful START and a point where a second START would succeed
+(if any) -- e.g., whether the scheduler only accepts one START per
+`+0x0ec` timer firing and requires the timer to re-arm before another is
+valid. E35 and E38 are being run on a second board/session and are out of
+scope here.

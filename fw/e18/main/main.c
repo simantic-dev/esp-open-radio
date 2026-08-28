@@ -380,6 +380,140 @@ void app_main(void)
     ESP_LOGI(TAG, "=== done ===");
     return;
 #endif
+#ifndef E41_VARIANT
+#define E41_VARIANT 0   /* 0=off, 1=at fire, 2=at bytes 6..15, 3=at 0x0a (control) */
+#endif
+#if E41_VARIANT
+    /* --- E41: time-position of the arming action, unmasked.
+     *
+     * The vendor's timer fires (+0x0ec, INTRAW b11) ~1-5 us before it writes
+     * anything into the next entry, and only writes the status byte 0x0a
+     * after the rest of the entry (bytes 6..15) is already in place (E18).
+     * E37 showed that racing our own START in against the vendor's freshly-
+     * written 0x0a is ACCEPTED. This experiment slides the race earlier:
+     * variant 1 fires our START the instant the timer interrupt is seen
+     * (before the vendor ISR has touched the entry at all); variant 2 fires
+     * it the instant the entry body (bytes 6..15) changes but before the
+     * status byte is 0x0a; variant 3 (control) replicates E37 exactly.
+     * Whichever of these is first to be ACCEPTED (+0x060 stays 0, sequencer
+     * enters 0x01xx) brackets the arming action.
+     */
+    ESP_LOGI(TAG, "--- E41 variant %d -- START timed against the vendor's own programming ---", E41_VARIANT);
+    /* Our own task runs at default priority, well below the BT controller's
+     * internal tasks -- a first pass showed the polling loop below getting
+     * starved for 100s of ms at a time (caught status already 0x1a, a whole
+     * cycle stale, right after a claimed INTRAW edge). Raise our priority so
+     * only real ISRs (including the vendor's own) can preempt us. */
+    vTaskPrioritySet(NULL, configMAX_PRIORITIES - 1);
+    {
+        bool ok = false;
+        for (unsigned attempt = 0; attempt < 6u && !ok; attempt++) {
+            unsigned slot = (rd(O_EVTPROG) + 1u) & 0x0fu;
+            volatile uint8_t *st = et + slot * ET_STRIDE;
+            uint8_t base[ET_STRIDE];
+            for (unsigned k = 0; k < ET_STRIDE; k++) { base[k] = st[k]; }
+            /* Skip a slot that is already pending/running from a previous look. */
+            while (st[0] == 0x0au || st[0] == 0x12u) {
+                vTaskDelay(pdMS_TO_TICKS(30));
+                slot = (rd(O_EVTPROG) + 1u) & 0x0fu;
+                st = et + slot * ET_STRIDE;
+                for (unsigned k = 0; k < ET_STRIDE; k++) { base[k] = st[k]; }
+            }
+            ESP_LOGI(TAG, "  attempt %u: watching slot %u (status %02x)", attempt, slot, st[0]);
+            int64_t t_fire_us;
+
+#if E41_VARIANT == 1
+            /* (i) at fire: the earliest software-observable sign that
+             * anything is about to happen -- INTRAW bit 11. This is a race
+             * against the vendor's own ISR on a single core: a first pass
+             * (without recomputing `slot` -- that bug is fixed here) still
+             * caught nothing but stale, already-complete entries, so this is
+             * reported as a race we may simply always lose; the readings
+             * below say so either way, honestly. Fixed 500 ms window. */
+            uint32_t prev_raw = rd(O_INTRAW);
+            bool fired = false;
+            int64_t tfire0 = esp_timer_get_time();
+            while (esp_timer_get_time() - tfire0 < 500000) {
+                uint32_t cur_raw = rd(O_INTRAW);
+                if ((cur_raw & INT_B11) && !(prev_raw & INT_B11)) { fired = true; break; }
+                prev_raw = cur_raw;
+            }
+            if (!fired) {
+                ESP_LOGE(TAG, "  attempt %u: +0x0ec fire not seen within 500 ms; retrying", attempt);
+                continue;
+            }
+            t_fire_us = esp_timer_get_time();
+            /* Write START with NOTHING in between detection and the write --
+             * a first pass here (and in variants 2/3) read three registers
+             * before writing and consistently faulted even in the (iii)
+             * control, where E37 (write immediately, no pre-read) got
+             * ACCEPTED. That extra latency is enough to lose the race. */
+            wr(O_EVTPROG, slot | 0x80000000u);
+            uint32_t err_post = rd(0x060u), raw_post = rd(O_INTRAW), cc_post = rd(O_2CC);
+            uint8_t stat_post = st[0];
+            bool body_already = false;
+            for (unsigned k = 6; k < ET_STRIDE; k++) { if (st[k] != base[k]) { body_already = true; break; } }
+            printf("  variant 1 (at fire): slot %u  fire_us %" PRId64 "  body already changed: %s\n",
+                   slot, t_fire_us, body_already ? "yes" : "no");
+            printf("    post-write: ERRTYPE %08" PRIx32 "  INTRAW %08" PRIx32 "  +0x2cc %08" PRIx32 "  status %02x\n",
+                   err_post, raw_post, cc_post, stat_post);
+#elif E41_VARIANT == 2
+            /* (ii) at bytes 6..15: pure SRAM polling of the slot itself (no
+             * INTRAW race) -- catch the entry body changing from the
+             * pre-attempt baseline while byte0 is still not 0x0a. */
+            bool body_hit = false;
+            int64_t tbody0 = esp_timer_get_time();
+            while (esp_timer_get_time() - tbody0 < 500000) {   /* 500 ms: >100 ms adv interval */
+                bool changed = false;
+                for (unsigned k = 6; k < ET_STRIDE; k++) { if (st[k] != base[k]) { changed = true; break; } }
+                if (changed && st[0] != 0x0au) { body_hit = true; break; }
+                if (st[0] == 0x0au) { break; }   /* status already written; too late for this attempt */
+            }
+            if (!body_hit) {
+                ESP_LOGE(TAG, "  attempt %u: entry body (bytes 6..15) change not caught before status write; retrying", attempt);
+                continue;
+            }
+            t_fire_us = esp_timer_get_time();
+            wr(O_EVTPROG, slot | 0x80000000u);
+            uint32_t err_post = rd(0x060u), raw_post = rd(O_INTRAW), cc_post = rd(O_2CC);
+            uint8_t stat_post = st[0];
+            printf("  variant 2 (at bytes 6..15): slot %u  t_us %" PRId64 "\n", slot, t_fire_us);
+            printf("    post-write: ERRTYPE %08" PRIx32 "  INTRAW %08" PRIx32 "  +0x2cc %08" PRIx32 "  status %02x\n",
+                   err_post, raw_post, cc_post, stat_post);
+#else
+            /* (iii) at 0x0a: the E37 positive control, replicated exactly --
+             * pure SRAM polling of the fixed slot's status byte, no INTRAW. */
+            bool hit = false;
+            int64_t t0a0 = esp_timer_get_time();
+            while (esp_timer_get_time() - t0a0 < 500000) {   /* 500 ms: >100 ms adv interval */
+                if (st[0] == 0x0au) { hit = true; break; }
+            }
+            if (!hit) {
+                ESP_LOGE(TAG, "  attempt %u: status 0x0a not seen within 500 ms; retrying", attempt);
+                continue;
+            }
+            t_fire_us = esp_timer_get_time();
+            wr(O_EVTPROG, slot | 0x80000000u);
+            uint32_t err_post = rd(0x060u), raw_post = rd(O_INTRAW), cc_post = rd(O_2CC);
+            uint8_t stat_post = st[0];
+            printf("  variant 3 (at 0x0a, control): slot %u  t_us %" PRId64 "\n", slot, t_fire_us);
+            printf("    post-write: ERRTYPE %08" PRIx32 "  INTRAW %08" PRIx32 "  +0x2cc %08" PRIx32 "  status %02x\n",
+                   err_post, raw_post, cc_post, stat_post);
+#endif
+            reg_record(10000u);        /* ~5 ms, registers only */
+            reg_dump();
+            bool ran = false;
+            for (unsigned i = 0; i < nrrow; i++) { if (BURST(rrow[i].cc)) { ran = true; } }
+            ESP_LOGI(TAG, "  outcome: %s, %s",
+                     err_post == 0 ? "ACCEPTED (+0x060 stayed 0)" : "FAULTED (+0x060 nonzero)",
+                     ran ? "sequencer entered a burst state -- EVENT RAN" : "no burst state seen");
+            ok = true;
+        }
+        if (!ok) { ESP_LOGE(TAG, "  all attempts failed; E41 variant %d void", E41_VARIANT); }
+    }
+    ESP_LOGI(TAG, "=== done ===");
+    return;
+#endif
 #if E22
     /* --- 5: E22. Every register in 0x000..0x3ff has been diffed across the
      * programming instant (E20): only INTCNTL b11, +0x100, and the table

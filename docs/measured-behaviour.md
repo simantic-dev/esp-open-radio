@@ -3510,3 +3510,51 @@ the RW-BLE sequencer to this `START`, on this slot, in this configuration --
 not an artifact of anything this instrument does after issuing it. Locating
 what about *this* `START` (as opposed to one the vendor's own blob issues
 successfully during normal operation) differs is the next thing to try.
+
+### CORRECTION to E45: the ordering was never the cause
+
+E45 is headed "clearing INTCNTL bit 11 before START is what raised the error"
+and reports `ERRORTYPESTAT` reading `0x00000000` right after a START issued in
+the vendor's order. **E50 retires that reading as an instrument artefact, and
+the claim with it.**
+
+`MEASURED` (E50, five one-boot variants, 0 void, 0 crashes): with the START
+issued in the vendor's order and then **left completely alone** -- no capture,
+no `rd(0x020)`, no INTCNTL write, no `+0x38c`, no `+0x2d8` read, straight into
+the register-only watch -- `+0x060` reads `0x00000000` immediately after the
+write and `0x00400010` at the watch's very first sample, microseconds later.
+Each of the other four variants isolates one tail step and shows the error
+already present after that step. None of the steps is the cause.
+
+**What actually happened.** `err[0]` is read a few instructions after the store.
+That is faster than the error propagates, so it caught a value that had not been
+updated yet. The old orderings read `0x00400010` "immediately" because their read
+came later in the instruction stream, not because they were wrong to. Two
+readings that looked like a discriminator were a race against the same fixed
+latency.
+
+**Rule 3 applies to the positive as well as the negative.** The project rule was
+written as "before believing a negative, state what the instrument cannot
+observe." A clean `0x00000000` is a *positive* result, and it needed the same
+question asked of it: *can this read see an error this recent?* It could not.
+
+**What stands after E50:**
+
+- `MEASURED`: a START with the vendor's software held off raises
+  `EVT_SCHDL_EMACC_ERROR` within microseconds, in every configuration tried --
+  any slot (E49), any entry status byte (E49), no entry at all (E49), any tail
+  step or none (E50). No event has ever been observed to run this way.
+- `MEASURED` (E37, unchanged and still the only positive): a START issued
+  *inside the vendor's ISR window*, after the vendor wrote its entry and before
+  its own START, is accepted and the event runs.
+
+So the discriminator is not the order of our writes, not the entry, and not the
+slot. It is whatever state the vendor's ISR is in when it issues its own START --
+and every CPU-visible register and every EM word in that state has now been
+diffed (E26, E22), rewritten same-value (E39, E40), and replayed in the vendor's
+own order (E45-E50), without reproducing it.
+
+**What E45 did leave behind that is real:** the vendor's complete ordered access
+sequence, from the simulator log. That is unaffected -- it is a recording of what
+the blob does, and it is still the best description of the programming path we
+have. Only the hardware conclusion drawn from it was wrong.

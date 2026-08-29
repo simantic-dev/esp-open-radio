@@ -3197,3 +3197,86 @@ later in the same window. So "did it run" is unanswered, not answered no.
 
 **E48, the immediate next run:** a stage 3 stripped to the vendor's sequence and
 nothing else, then watch. Only that can say whether a clean START runs the event.
+
+### E48 -- a clean instrument: does a START in the vendor's order run the event?
+
+`MEASURED` (fw/e48, C3 board, 6 boots: 1 VOID + 3 non-VOID captures across (a)/(b)/(c),
+plus 5 extra RTS-reset retries that all landed VOID -- the due-window search was
+initially too short for the 1.5 s the vendor stack needs to settle after
+`LE Set Adv Enable ON`, fixed by widening it in this same firmware).
+
+**What E48 is.** A firmware stripped down to exactly the steps in E45/E18-stage-3
+and nothing else: no read-all, no same-value rewrites, no leftover E30/E42/E44
+probes. Save INTCNTL, mask the CPU, spin on the timer fire (`INTRAW` bit 11),
+ack it, write one entry (copy the previous slot, patch in `T`, status `0x0a`
+last), then the vendor's exact tail in the vendor's order --
+`+0x100 <- slot|START`, then a capture read, then `INTCNTL &= ~bit11`, then
+`+0x38c <- 0x800`, then a `+0x2d8` read -- then a register-only watch, then
+restore INTCNTL and unmask.
+
+**What happened, all three variants identically:**
+
+```
++0x0ec 6834 due in 203 half-slots; prev_slot 15 -> slot 0, T = 6837
+  template (prev)    1a 28 71 19 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  slot before        1a 28 ad 05 00 00 70 02 00 02 bd 08 00 0c 00 0f
+DIAG0~1:0000007f,00000000
+BB DIAG0~5:000b5380,00002402,00000000,8e89bed6,00000000,00000000
+FSMERR:00000003
+BLE assert rwble.c 513, param 00400010 00000000
+```
+
+No further output followed on any of the three captures -- no `err[0]`/`err[1]`,
+no register-only trajectory, no verdict line. Waiting an extra several seconds
+with the port open produced nothing more: the part is not rebooting, it is
+halted at the vendor's own assert. This is the same terminal pattern E37/E41
+documented (`fw/e18`): once the vendor blob's own assert fires, execution stops
+before our own next `printf` can run, so the diagnostic block after it is lost
+by construction, not by a bug in the capture script.
+
+| variant | change from (a) | outcome |
+|---|---|---|
+| (a) baseline | vendor's own order, `T = +0x0ec + 3`, INTACK sent | same crash, `BLE assert rwble.c 513, param 00400010` |
+| (b) longer lead | `T = +0x0ec + 6` (double lead) | identical crash, same param |
+| (c) no ack | step 5 (`wr(INTACK, INT_B11)`) skipped entirely | identical crash, same param |
+
+Doubling the lead and skipping the ack changed nothing: the same assert, at the
+same point in the log, with the same argument `0x00400010` (`EVT_SCHDL_EMACC_ERROR`),
+in all three boots.
+
+**MEASURED, from the vendor's own assert message, not from our instrumentation:**
+`ERRORTYPESTAT` (or whatever value `rwble.c:513` is checking) reaches
+`0x00400010` by the time the vendor's own code next runs on this core --
+because that is the literal argument the vendor's own assert prints.
+
+**INFERRED, not measured directly.** `slot = (prev_slot + 1) & 0xf` -- the slot
+this recipe (unchanged from `fw/e18` stage 3) computes -- is also the *next*
+slot the vendor's own scheduler would use for its own following advertising
+event; `prev_slot` is read from `+0x100`, the vendor's own last-programmed
+index. So this instrument's START always lands on the vendor's own next slot,
+not a spare one. The crash appears only after step 9 restores `INTCNTL` and
+releases the CPU mask -- i.e. only once the vendor's own ISR is allowed to run
+again -- consistent with that ISR resuming, finding the slot it expected to
+program next already claimed by us, and asserting. E45's the simulator trace showed
+`ERRORTYPESTAT` at `0x00000000` immediately after this same tail; nothing here
+contradicts that -- it says the error is not raised by our own START, only by
+the vendor's own subsequent step once it regains the core. Whether the
+sequencer ever entered a burst state (`(v>>24)&0xff` non-zero) or the status
+byte ever left `0x0a` in the ~20 ms register-only watch is **unknown**: the
+watch runs entirely inside the masked window, before the crash point, but its
+result was never printed because printing requires the CPU unmasked (E45/E46
+already established the console drops output written while masked), and by
+the time the CPU is unmasked the vendor's ISR wins the race to the UART.
+
+**Conclusion.** With a clean instrument -- the vendor's order and nothing else
+around it -- the immediate START is not what raises `0x00400010` (E45 already
+showed that), but this experiment did not manage to observe a clean outcome
+either: on real hardware, releasing the CPU mask afterward hands the core back
+to the vendor's own ISR, which crashes on the slot we had already claimed,
+before any of E48's own diagnostics can reach the UART. The honest result is a
+negative: **whether a clean START, held in isolation, ever runs the event is
+still not known** -- E48 could not get past the point where the vendor's own
+housekeeping resumes and faults on the slot collision, in three separate
+one-boot variants that agree perfectly with each other. Locating a slot the
+vendor will not also want next (rather than deducing it from `+0x100`) is the
+next thing to try.

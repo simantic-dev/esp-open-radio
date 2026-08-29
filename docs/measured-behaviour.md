@@ -3304,3 +3304,94 @@ entered this notebook:
 model is not the model": logging the blob's own accesses under emulation is
 allowed and is the preferred way to *choose* a hardware experiment; reading the
 model's source stays forbidden; and nothing from a simulator is ever a claim.
+
+### E49 -- a START in the vendor's order, at a slot the vendor does not want
+
+`MEASURED` (fw/e49, C3 board, 3 boots: (a)/(b)/(c), 0 VOID, 0 crashes).
+
+**What changed from E48.** Two instrument fixes, recipe otherwise byte for
+byte identical: (1) `slot = (prev_slot+8)&0xf` -- half a ring away from the
+slot E48 used (`prev_slot+1`, the slot the vendor's own scheduler wants
+next), verified by status scan (fall back to `+7`, `+9`, else VOID); (2)
+before releasing the CPU mask, restore the entry's original 16 bytes if it
+did not run, restore `INTCNTL`, and `wr(O_INTACK, 0xffffffffu)` -- `fw/e18`
+stage 3's exact tail. All three variants landed on `slot 7` from
+`prev_slot 15` and **all three printed their full report with no crash** --
+the E48 assert (`rwble.c 513, param 00400010`) did not recur in any boot.
+
+**(a) baseline** (`T = +0x0ec + 3`, entry status `0x0a`, INTACK sent):
+
+```
++0x0ec 6788 due in 188 half-slots; prev_slot 15 -> slot 7, T = 6791
+  template (prev)    1a 28 33 19 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  slot before        1a 28 9d 0e 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  entry before       1a 28 9d 0e 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  entry after         0a 28 87 1a 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  ERRORTYPESTAT: right after START 00000000  after tail 00400010
+  register-only trajectory: 1 rows (period 0.575 us/sample)
+       t_us      d_us  +0x2cc    ERRTYPE   INTRAW    +0x2d8
+        0.0       0.0  001c001c  00400010  00000111  0000005e
+  verdict: sequencer entered a burst state: no; status byte changed from 0x1a: YES
+```
+
+**(b) entry status `0x12` instead of `0x0a`**, otherwise identical: same
+slot, same `err[0]=00000000` / `err[1]=00400010`, same single-row trajectory
+(`+0x2cc 001c001c`, `ERRTYPE 00400010`, no burst), same "no crash, full
+print". Changing the status byte written into the entry changed nothing
+observable.
+
+**(c) no entry written at all** -- START alone at slot 7, which already held
+an old completed entry (`1a 28 c7 0e ...`, status `0x1a`, `T=0x0ec7=3783`,
+in the past relative to the current `+0x0ec` counter of `6810`): same
+`err[0]=00000000` / `err[1]=00400010`, same single-row trajectory, and
+(since nothing was written) `entry before == entry after`, so "status byte
+changed from 0x1a: **no**".
+
+| variant | change from (a) | `err[0]` (after START) | `err[1]` (after tail) | burst state | status byte changed |
+|---|---|---|---|---|---|
+| (a) baseline | entry status `0x0a`, INTACK sent | `00000000` | `00400010` | no | YES (our own write, 0x1a->0x0a) |
+| (b) status `0x12` | entry status `0x12` instead of `0x0a` | `00000000` | `00400010` | no | YES (our own write, 0x1a->0x12) |
+| (c) no entry | no entry written; START alone on an old `0x1a` entry | `00000000` | `00400010` | no | no (nothing written) |
+
+**MEASURED.** Moving the START off the slot the vendor's own scheduler wants
+next, plus restoring `INTCNTL`/`INTACK`/the entry before unmasking,
+eliminates the crash entirely: all three boots ran to completion and
+printed their full diagnostic block, something E48 never achieved in any of
+its three variants. `ERRORTYPESTAT` reads `0x00000000` immediately after
+`START` (confirming E45/E48 again: the immediate START is clean) but has
+already become `0x00400010` by the end of the vendor's own tail
+(`INTCNTL &= ~bit11` / `+0x38c <- 0x800` / `+0x2d8` read) -- **before the CPU
+mask is even released**, in a single register-only sample taken right after
+that tail. The register-only trajectory never advances past that one row in
+~20 ms: `ERRTYPESTAT` sits at `0x00400010` for the whole masked window, and
+`+0x2cc` never enters a burst state (`(v>>24)&0xff` stays `0x00`) in any of
+the three boots.
+
+**INFERRED.** `0x00400010` is not caused by a collision with the vendor's
+own ISR resuming and finding its wanted slot claimed (E48's hypothesis) --
+here the slot was deliberately not the one the vendor wants next, and the
+error appears anyway, at the same point in the sequence, with the vendor's
+own ISR never given the chance to run before it appears (the CPU is still
+masked). Variant (c) narrows this further: the error appears even when
+*nothing at all* was written into the entry -- only `START` was issued on a
+slot that already held old, harmless content. **The error is not caused by
+"our entry is accepted" or "our entry's status byte"; it is a property of
+issuing `START` on this scheduler at all, independent of slot choice and
+independent of what (if anything) is in the entry.** Whether the sequencer
+ever attempts to run *any* entry after a `START` on this hardware, in this
+window, is still unknown: `+0x2cc` never left `0x00xx` in any of the three
+20 ms watches, so no burst state was observed in this experiment either,
+consistent with the scheduler halting on `ERRORTYPESTAT` before ever
+reaching a burst.
+
+**Conclusion.** The two instrument fixes worked: E49 is the first clean
+START experiment in this project to survive to its own `printf` in every
+boot, with no VOID and no crash. But the result is still negative for "does
+the event run": `0x00400010` appears identically regardless of slot choice,
+entry status byte, or whether an entry was written at all, and no burst
+state was ever observed. This retires E48's slot-collision hypothesis for
+*why* the error appears, and narrows the question to whatever action
+between `START` and the end of the vendor's tail (`INTCNTL` clear, `+0x38c`,
+or the `+0x2d8` read) raises `ERRORTYPESTAT` on this scheduler -- none of
+which this experiment varied. Isolating which of those three tail steps is
+responsible is the next thing to try.

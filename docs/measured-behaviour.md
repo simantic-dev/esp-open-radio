@@ -3395,3 +3395,118 @@ between `START` and the end of the vendor's tail (`INTCNTL` clear, `+0x38c`,
 or the `+0x2d8` read) raises `ERRORTYPESTAT` on this scheduler -- none of
 which this experiment varied. Isolating which of those three tail steps is
 responsible is the next thing to try.
+
+### E50 -- which step after START raises the error
+
+`MEASURED` (fw/e50, C3 board, 5 boots: variants 1/2/3/4/5, 0 VOID, 0 crashes).
+
+**What changed from E49.** Everything up to and including `START`
+(`wr(O_EVTPROG, slot|0x80000000u)`) is byte for byte identical to E49 --
+same slot choice (`prev_slot+8`, fallback `+7`/`+9`), same `T = +0x0ec + 3`,
+same entry write, same restore-before-unmask tail. What changed is the tail
+*between* `START` and the register-only watch, which E49 ran as one
+unvaried block. `E50_VARIANT` isolated each piece:
+
+- **1 -- nothing.** `START`, straight into `reg_record`. No capture read, no
+  `INTCNTL` write, no `+0x38c`, no `+0x2d8` read.
+- **2 -- capture only.** `START`, then `(void)now_halfslot(); (void)rd(0x020u);`
+- **3 -- `INTCNTL` only.** `START`, then `wr(O_INTCNTL, saved_int & ~INT_B11);`
+- **4 -- `+0x38c` only.** `START`, then `wr(0x38cu, 0x800u);`
+- **5 -- `+0x2d8` only.** `START`, then `(void)rd(O_2D8);`
+
+All five landed on `slot 7` from `prev_slot 15`, all five printed their full
+report with no crash and no VOID. **Variant 1 excerpt** (the important one --
+first time a `START` has ever been left completely alone):
+
+```
++0x0ec 6824 due in 191 half-slots; prev_slot 15 -> slot 7, T = 6827
+  slot before        1a 28 19 0f 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  entry before       1a 28 19 0f 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  entry after        0a 28 ab 1a 00 00 70 02 00 02 bd 08 00 0c 00 0f
+  ERRORTYPESTAT: after START 00000000  after step 00000000  after watch 00400010
+  register-only trajectory: 1 rows (period 0.575 us/sample)
+       t_us      d_us  +0x2cc    ERRTYPE   INTRAW    +0x2d8
+        0.0       0.0  001c001c  00400010  00000111  0020005e
+  verdict: sequencer entered a burst state: no; status byte changed from 0x1a: YES
+```
+
+`err` after `START` is `00000000` (confirming E45/E48/E49 again). No step
+of any kind ran -- `err` "after step" is still `00000000` only because
+nothing separated it from the `START` read. But the very first sample taken
+inside `reg_record`, `t_us = 0.0`, already reads `ERRTYPE 00400010`. The
+trajectory never advances past that one row in ~20 ms: no second row was
+ever recorded, so the error was not seen to appear "partway through" the
+watch at some later sample index -- it is already present at the watch's
+first read. Per the experiment's own criterion, this does **not** implicate
+`reg_record`'s own reads (that would require the error appearing at a later
+sample index, not the first), so variant 1b was not run.
+
+**Variants 2-5**, for completeness (excerpts, `err[0]`/`err[step]`/`err[end]` only):
+
+```
+v2 (capture):  after START 00000000  after step 00400010  after watch 00400010
+v3 (INTCNTL):  after START 00000000  after step 00400010  after watch 00400010
+v4 (+0x38c):   after START 00000000  after step 00400010  after watch 00400010
+v5 (+0x2d8):   after START 00000000  after step 00400010  after watch 00400010
+```
+
+All four single-step variants show `ERRORTYPESTAT` already `00400010` by the
+very next read after `START`, whatever that read happens to be -- a
+half-slot capture, an `INTCNTL` write, a `+0x38c` write, or a `+0x2d8` read.
+None of them show it still `00000000` at that point. Combined with variant 1
+(no step at all, error present by the first watch sample, i.e. within
+microseconds of `START` with nothing but loop overhead in between), the
+result across all five variants is uniform.
+
+| variant | step between START and watch | err after START | err after step | err at end of watch | burst? | status byte changed |
+|---|---|---|---|---|---|---|
+| 1 -- nothing | (none) | `00000000` | `00000000` (no step ran) | `00400010` | no | YES |
+| 2 -- capture | `now_halfslot(); rd(0x020)` | `00000000` | `00400010` | `00400010` | no | YES |
+| 3 -- INTCNTL | `INTCNTL &= ~INT_B11` | `00000000` | `00400010` | `00400010` | no | YES |
+| 4 -- `+0x38c` | `wr(0x38c, 0x800)` | `00000000` | `00400010` | `00400010` | no | YES |
+| 5 -- `+0x2d8` | `rd(O_2D8)` | `00000000` | `00400010` | `00400010` | no | YES |
+
+**MEASURED.** In every variant `ERRORTYPESTAT` is `00000000` immediately
+after `START` and `00400010` by the very next reading, no matter what that
+reading is or whether it touches the scheduler's own registers at all.
+Variant 1 shows this happening with *no* instruction of ours between
+`START` and the watch -- the error is not a side effect of `INTCNTL`, of
+`+0x38c`, of the `+0x2d8` read, or of the capture sequence, because it
+appears just as fast when none of them run. `+0x2cc` never left `0x00xx`
+(never entered a burst state) in any of the five boots, and the trajectory
+never advanced past its first recorded row in ~20 ms in any of them -- the
+scheduler is not observed to progress at all after this point, in any
+variant.
+
+**INFERRED.** E49 narrowed the question to "whatever action between START
+and the end of the vendor's tail raises ERRORTYPESTAT" and listed three
+candidates: the `INTCNTL` clear, the `+0x38c` write, and the `+0x2d8` read.
+E50 retires all three as the cause: the error is not attributable to any
+single register access in that tail, because it is present just as
+immediately when none of them execute. What is left in common across all
+five variants is only `START` itself and the passage of a few microseconds
+of core time -- the same core clock that would let the RW-BLE sequencer's
+own internal state machine advance a step on its own, unprompted by any CPU
+access. That is consistent with `ERRORTYPESTAT` being set by the sequencer
+hardware itself, on its own clock, some fixed short interval after `START`,
+rather than by anything this instrument's tail does to it.
+
+**No event was ever observed to run.** In no variant did `+0x2cc` show a
+non-zero high byte, and the register-only trajectory is a single row in
+every one of the five boots -- the scheduler's own state, as observed
+through these two registers, does not move at all in the ~20 ms after
+`ERRORTYPESTAT` latches. Whatever this scheduler does with `START` on this
+hardware, in this configuration, it reaches its error state before doing
+anything this instrument can see as a burst.
+
+**Conclusion.** The tail is not the cause. Bisecting it -- down to running
+nothing at all between `START` and the watch -- did not find a clean
+outcome: `ERRORTYPESTAT` reaches `0x00400010` on its own, within
+microseconds of `START`, independent of `INTCNTL`, `+0x38c`, the `+0x2d8`
+read, or the capture sequence, and independent of whether any of them run.
+E49's question ("which of the three tail steps is responsible") had a false
+premise: none of them are. The error appears to be an intrinsic response of
+the RW-BLE sequencer to this `START`, on this slot, in this configuration --
+not an artifact of anything this instrument does after issuing it. Locating
+what about *this* `START` (as opposed to one the vendor's own blob issues
+successfully during normal operation) differs is the next thing to try.

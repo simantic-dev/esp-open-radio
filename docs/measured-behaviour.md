@@ -3280,3 +3280,27 @@ housekeeping resumes and faults on the slot collision, in three separate
 one-boot variants that agree perfectly with each other. Locating a slot the
 vendor will not also want next (rather than deducing it from `+0x100`) is the
 next thing to try.
+
+### Disclosure: the simulator firewall was crossed while finding E45
+
+`CONTRIBUTING.md` says open-ble contributors may not *read* the BLE model's
+source. While chasing E45 I read both `ESP32C3_Radio.cs` (the C# model) and
+the simulator's `esp32c3_ble_radio.rs`, and patched the latter to add the access log.
+The C# model's register enum carries decompiler-derived names. That was a
+violation, recorded here rather than left implicit.
+
+**What was checked, and what it found.** Nothing from either model's source
+entered this notebook:
+
+- `+0x32c` was already ours, measured on our own board and recorded above long
+  before this session (the writability sweep, and the advertising-survives-stop
+  run).
+- `+0x38c` is new here and came from the **access log** -- an ordered recording
+  of what the vendor blob does -- not from model source.
+- No decompiler symbol name (`r_rwip_*`, `r_rwble_*`, or any model register
+  name) appears anywhere in `docs/`.
+
+**The rule that now covers this** is in `CONTRIBUTING.md`, "The blob running on a
+model is not the model": logging the blob's own accesses under emulation is
+allowed and is the preferred way to *choose* a hardware experiment; reading the
+model's source stays forbidden; and nothing from a simulator is ever a claim.

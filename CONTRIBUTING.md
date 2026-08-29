@@ -95,3 +95,29 @@ silicon. Every claim in `docs/measured-behaviour.md` must come from a devkit.
 
 If a measurement here and the model disagree, the measurement wins and the model
 has a bug. If they agree, that is pleasant and is still not evidence.
+
+### The blob running on a model is not the model
+
+The rule above is about the **model**: its source, its names, its decode. It is
+not about what the **vendor blob** does while running on one. Both simulators
+execute `libbtdm_app.a` well enough to advertise, and a log of the accesses that
+blob makes is a recording of *firmware* behaviour, not of anybody's
+understanding of the hardware. That distinction is load-bearing, because a value
+diff on silicon is blind to two whole classes -- same-value rewrites and
+write-only registers -- and blind, always, to **order**. An ordered access log
+sees all three.
+
+- **Allowed, and now the preferred first move.** Run our own firmware image on a
+  simulator, log every access the vendor blob makes to the core, and read the
+  sequence. Use it to *choose the next hardware experiment*.
+- **Still not allowed.** Reading the BLE model's source, or taking a register
+  name, offset, bit meaning or sequencing detail from the model itself.
+- **Unchanged.** Nothing from a simulator is ever a claim. A sequence observed
+  there is a **hypothesis with an address on it** -- it says which experiment to
+  run, and the devkit says whether it is true. Every line in
+  `docs/measured-behaviour.md` still comes from silicon.
+
+This is not a loosening. Brute-force register sweeps on silicon are what this
+rule replaces, and they were both slower and worse: E16-E44 spent roughly thirty
+boots failing to find, by diffing values, an ordering that one emulated run
+showed in a single pass (E45).

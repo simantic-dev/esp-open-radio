@@ -3142,3 +3142,58 @@ own START" rather than evidence about anything *before* the vendor acts.
 Locating the arming action needs either a true ISR-level hook (not a task
 poll) at the timer interrupt, or a source of per-cycle entropy in bytes 6..15
 to make (ii)'s polling meaningful -- neither attempted here.
+
+## E45: the order, from the simulator -- clearing INTCNTL bit 11 before START is what raised the error
+
+**How.** `PYRITE_BLE_ACCESS=1` (added to `rn-engine`'s C3 BLE model, branch
+`agent/ble-write-trace-c7a2`) logs every read and write of the core window in
+order. Run with `fw/e18`'s own image on the simulator's C3 machine. This is the vendor
+blob's real access sequence -- firmware behaviour, not model behaviour -- and it
+is the one instrument a value diff cannot be blind to: it shows same-value
+rewrites, write-only registers, and above all the ORDER.
+
+**The vendor's programming path, identical for every advertising event:**
+
+```
+R 0x208 x7, R 0x214 x11          EM mapping reads
+R/W 0x32C x4                     same value (0x4000000D), four times
+R 0x208 x9, R 0x204 x21          EM mapping reads
+R 0x01C capture, R 0x020         base time, fine time
+W 0x100 = 0x8000000E             <-- START|slot, FIRST
+R 0x01C capture, R 0x020
+R/W 0x00C = 0x00640166           <-- INTCNTL bit 11 cleared AFTER the START
+W 0x38C = 0x00000800
+R 0x2D8
+```
+
+`MEASURED` (the simulator, three consecutive events, byte-identical): the vendor writes
+`slot | 0x80000000` for **every** event. Bit 31 is the normal mechanism, not an
+exotic path -- the mask-sweep verdict was withdrawn in E31 and this confirms it
+from the firmware side.
+
+**What we had been doing wrong.** E16 through E44 all cleared INTCNTL bit 11
+BEFORE the START, because the whole-chip diff (E26) showed the bit changing and
+a diff cannot show *when*. The vendor clears it after.
+
+**MEASURED (hardware, E45).** With the vendor's order -- entry, then
+`+0x100 <- slot | START`, then INTCNTL, then `+0x38C` -- and the CPU mask held:
+
+```
+E45: START before INTCNTL (simulator order). ERR right after START: 00000000
+E46 tail: after capture+0x020 00000000  after INTCNTL 00000000
+          after +0x38c 00000000  after rd 0x2d8 00000000  +20us 00000000
+```
+
+**`ERRORTYPESTAT` is zero.** First clean START in this project with the vendor
+held off. Every earlier attempt read `0x00400010` (`EVT_SCHDL_EMACC_ERROR`)
+within 50 ns. The error was ours: disarming the fine timer before the scheduler
+had taken the START.
+
+**What is NOT yet established.** The event still did not run (status stayed
+`0x0a`). `fw/e18`'s stage 3 has accumulated a dozen historical probes that still
+execute after the tail -- the `+0x2d8` writes of E30, the same-value `+0x0ec`
+rewrite of E29, the read-all of E25 -- and those are what raise `0x00400010`
+later in the same window. So "did it run" is unanswered, not answered no.
+
+**E48, the immediate next run:** a stage 3 stripped to the vendor's sequence and
+nothing else, then watch. Only that can say whether a clean START runs the event.

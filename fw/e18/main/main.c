@@ -367,10 +367,22 @@ void app_main(void)
             ESP_LOGE(TAG, "  vendor never programmed slot %u; E37 void", slot);
         } else {
             wr(O_EVTPROG, slot | 0x80000000u);
-            uint32_t err0 = rd(0x060u), raw0 = rd(O_INTRAW), cc0 = rd(O_2CC);
-            printf("  slot %u went 0x0a; we wrote +0x100<-%u|80000000 -- immediately after:\n", slot, slot);
-            printf("    ERRORTYPESTAT %08" PRIx32 "  INTRAW %08" PRIx32 "  +0x2cc %08" PRIx32 "\n", err0, raw0, cc0);
-            reg_record(10000u);        /* ~5 ms, registers only */
+    err_immediate = rd(0x060u);
+    (void)now_halfslot(); (void)rd(0x020u);
+    err_tail[0] = rd(0x060u);
+    wr(O_INTCNTL, base_cntl);
+    err_tail[1] = rd(0x060u);
+    wr(0x38cu, 0x800u);
+    err_tail[2] = rd(0x060u);
+    (void)rd(O_2D8);
+    err_tail[3] = rd(0x060u);
+    for (volatile int d = 0; d < 400; d++) { }
+    err_tail[4] = rd(0x060u); cc_tail = rd(O_2CC);
+    /* E47: nothing else. Every leftover probe (the +0x2d8 writes of E30,
+     * the same-value +0x0ec rewrite of E29, the read-all of E25) ran here and
+     * polluted the window: they are what raised 0x00400010 AFTER a START the
+     * vendor's order had left clean. */
+    reg_record(10000u);        /* ~5 ms, registers only */
             reg_dump();
             bool ran = false;
             for (unsigned i = 0; i < nrrow; i++) { if (BURST(rrow[i].cc)) { ran = true; } }
@@ -449,6 +461,17 @@ void app_main(void)
              * control, where E37 (write immediately, no pre-read) got
              * ACCEPTED. That extra latency is enough to lose the race. */
             wr(O_EVTPROG, slot | 0x80000000u);
+    err_immediate = rd(0x060u);
+    (void)now_halfslot(); (void)rd(0x020u);
+    err_tail[0] = rd(0x060u);
+    wr(O_INTCNTL, base_cntl);
+    err_tail[1] = rd(0x060u);
+    wr(0x38cu, 0x800u);
+    err_tail[2] = rd(0x060u);
+    (void)rd(O_2D8);
+    err_tail[3] = rd(0x060u);
+    for (volatile int d = 0; d < 400; d++) { }
+    err_tail[4] = rd(0x060u); cc_tail = rd(O_2CC);
             uint32_t err_post = rd(0x060u), raw_post = rd(O_INTRAW), cc_post = rd(O_2CC);
             uint8_t stat_post = st[0];
             bool body_already = false;
@@ -475,6 +498,17 @@ void app_main(void)
             }
             t_fire_us = esp_timer_get_time();
             wr(O_EVTPROG, slot | 0x80000000u);
+    err_immediate = rd(0x060u);
+    (void)now_halfslot(); (void)rd(0x020u);
+    err_tail[0] = rd(0x060u);
+    wr(O_INTCNTL, base_cntl);
+    err_tail[1] = rd(0x060u);
+    wr(0x38cu, 0x800u);
+    err_tail[2] = rd(0x060u);
+    (void)rd(O_2D8);
+    err_tail[3] = rd(0x060u);
+    for (volatile int d = 0; d < 400; d++) { }
+    err_tail[4] = rd(0x060u); cc_tail = rd(O_2CC);
             uint32_t err_post = rd(0x060u), raw_post = rd(O_INTRAW), cc_post = rd(O_2CC);
             uint8_t stat_post = st[0];
             printf("  variant 2 (at bytes 6..15): slot %u  t_us %" PRId64 "\n", slot, t_fire_us);
@@ -494,6 +528,17 @@ void app_main(void)
             }
             t_fire_us = esp_timer_get_time();
             wr(O_EVTPROG, slot | 0x80000000u);
+    err_immediate = rd(0x060u);
+    (void)now_halfslot(); (void)rd(0x020u);
+    err_tail[0] = rd(0x060u);
+    wr(O_INTCNTL, base_cntl);
+    err_tail[1] = rd(0x060u);
+    wr(0x38cu, 0x800u);
+    err_tail[2] = rd(0x060u);
+    (void)rd(O_2D8);
+    err_tail[3] = rd(0x060u);
+    for (volatile int d = 0; d < 400; d++) { }
+    err_tail[4] = rd(0x060u); cc_tail = rd(O_2CC);
             uint32_t err_post = rd(0x060u), raw_post = rd(O_INTRAW), cc_post = rd(O_2CC);
             uint8_t stat_post = st[0];
             printf("  variant 3 (at 0x0a, control): slot %u  t_us %" PRId64 "\n", slot, t_fire_us);
@@ -697,8 +742,26 @@ void app_main(void)
      * INTACK, and an ISR acks first. So: INTSTAT read, INTACK b11, entry,
      * INTCNTL b11 clear, +0x100 <- slot. */
     volatile uint32_t intstat = rd(0x010u);
-    wr(O_INTACK, INT_B11);
+    wr(O_INTACK, rd(O_INTRAW));   /* E43: ack everything pending, not just b11 */
     uint32_t cc_after_ack = rd(O_2CC); uint32_t d8_after_ack = rd(O_2D8);
+    /* E45: THE ORDER, from the simulator's complete access log of the vendor blob --
+     * every read and write of the core window, in order (PYRITE_BLE_ACCESS).
+     * The vendor's path, identical for every event:
+     *   R 0x208 x7, R 0x214 x11 ; R/W 0x32C x4 ; R 0x208 x9, R 0x204 x21 ;
+     *   R 0x01C capture, R 0x020 ; W 0x100 = START|slot  <-- START FIRST ;
+     *   R 0x01C capture, R 0x020 ; R/W 0x00C = 0x640166  <-- INTCNTL AFTER ;
+     *   W 0x38C = 0x800 ; R 0x2D8.
+     * E16..E44 all cleared INTCNTL bit 11 BEFORE the START, because a value
+     * diff shows a bit changing and cannot show WHEN. The vendor clears it
+     * after. Nothing else in the path differs. */
+    uint32_t err_immediate = 0; uint32_t err_tail[5] = {0,0,0,0,0}; uint32_t cc_tail = 0;
+    uint32_t base_cntl = saved_int & ~INT_B11;
+    uint32_t v32c = rd(0x32cu);
+    wr(0x32cu, v32c); wr(0x32cu, v32c); wr(0x32cu, v32c); wr(0x32cu, v32c);
+    uint32_t cc_after_38c = 0, d8_after_38c = 0;
+    uint32_t raw_after_sw = 0, ctl_after_sw = 0, cc_after_sw = 0, d8_after_sw = 0, ctl0 = 0;
+    uint32_t raw_after_swisr = 0, cc_after_swisr = 0, d8_after_swisr = 0;
+    uint32_t cc_after_32c = rd(O_2CC), d8_after_32c = rd(O_2D8);
     uint32_t err_after_ack = rd(0x060u);  /* E33: +0x060 after INTACK */
 #ifndef E39
 #define E39 0
@@ -761,7 +824,6 @@ void app_main(void)
     uint32_t err_after_cntl = rd(0x060u);   /* E33/E36: +0x060 after INTCNTL = 0 */
     portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
 #else
-    wr(O_INTCNTL, saved_int & ~INT_B11);
     uint32_t cc_after_cntl = rd(O_2CC); uint32_t d8_after_cntl = rd(O_2D8);
     uint32_t err_after_cntl = rd(0x060u);   /* E33: +0x060 after the INTCNTL write */
 #endif
@@ -805,6 +867,12 @@ void app_main(void)
     printf("  INTRAW b11 fired (INTRAW %08" PRIx32 "); base time then %" PRIu32 " (target %" PRIu32 ")\n", ir, t_now, nx);
     printf("  +0x2cc before wait %08" PRIx32 "  at fire %08" PRIx32 "  +20us %08" PRIx32 "  +1ms %08" PRIx32 " (+0x2d8 %08" PRIx32 ")\n",
            cc_pre, cc_at_fire, cc_20us, cc_1ms, d8_1ms);
+    printf("  E45: START before INTCNTL (simulator order). ERR right after START: %08" PRIx32 "\n", err_immediate);
+    printf("  E46 tail: after capture+0x020 %08" PRIx32 "  after INTCNTL %08" PRIx32 "  after +0x38c %08" PRIx32 "  after rd 0x2d8 %08" PRIx32 "  +20us %08" PRIx32 " (+0x2cc %08" PRIx32 ")\n",
+           err_tail[0], err_tail[1], err_tail[2], err_tail[3], err_tail[4], cc_tail);
+    printf("  E44: RWBLECNTL %08" PRIx32 " -> after |bit27 reads %08" PRIx32 "; INTRAW %08" PRIx32 " +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "\n", ctl0, ctl_after_sw, raw_after_sw, cc_after_sw, d8_after_sw);
+    printf("  E44: after swint-ISR replica: INTRAW %08" PRIx32 " +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "\n", raw_after_swisr, cc_after_swisr, d8_after_swisr);
+    printf("  E42: +0x32c read %08" PRIx32 "; after +0x38c<-800: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "; after +0x32c x4: +0x2cc %08" PRIx32 " +0x2d8 %08" PRIx32 "\n", v32c, cc_after_38c, d8_after_38c, cc_after_32c, d8_after_32c);
     printf("  +0x2cc after INTACK b11: %08" PRIx32 "  after entry: %08" PRIx32
            "  after INTCNTL b11 clear: %08" PRIx32 "  after +0x100<-%u: %08" PRIx32 "\n",
            cc_after_ack, cc_after_entry, cc_after_cntl, start_slot, cc_after_idx);

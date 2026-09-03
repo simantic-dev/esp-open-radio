@@ -4016,3 +4016,96 @@ sequence is the next step, and it is a simulator task, not a silicon one.
 Instrument note, carried forward: a null arm (the same instrument with the
 manipulated step removed) is part of the design, not an afterthought. E52 had
 every other control and was still wrong for lack of this one.
+
+### E54 -- the firmware writes status 0x02; the core writes 0x0a. L4 closed (2026-09-03)
+
+**Where the hypothesis came from.** The simulator's ordered log, with the
+exchange-table window added to the same stream as the core's registers
+(`PYRITE_ET_WATCH`, now a bus detour so the CPU's plain-RAM fast path cannot
+skip it; branch `agent/ble-write-trace-c7a2`). The vendor's ISR, every event:
+
+```
+R 0x010 ; R/W 0x2D8 same value ; W 0x018=0x800 ; R/W 0x00C 0x966->0x166 ;
+W 0x38C=0x800 ; capture ; R/W 0x32C x4 ;
+W entry+2 (T lo16) ; +4 (T hi) ; +6 0x0270 ; +10 0x08BD ; +12 0x0C00 ;
+W +14 0x0F00 ; +8 0x0200 ; W entry+0 = 0x2802      <-- 16-bit stores, word 0 LAST
+capture ; W 0x100 = START|slot ; capture ; R/W 0x00C same ; W 0x38C ; R 0x2D8
+```
+
+Byte 0 of the entry, as the **firmware** stores it, is `0x02`. E18 sampled
+`0x0a` -- at 0.46 us, with the vendor's START ~1 us behind the word-0 store,
+E18 recorded the value the *core* had already written back. Every entry this
+project ever STARTed carried `0x0a` (E31/E32, E35 (c)/(d)/(e)), `0x1a`
+(E35 (a)) or a stale slot (E48/E49): always a mark the core itself puts on an
+entry it has already fetched, never the firmware's `0x02`. E35's "the status
+byte does not discriminate" was true of the values it tried and never tried
+this one. (The log also corrects E45 on a detail that E50 had already shown
+not to matter: the vendor clears INTCNTL b11 at the fire, before the entry;
+the write after START is a same-value rewrite.)
+
+**Design.** E33's configuration (CPU mask before the timer fires; vendor never
+programs; scheduler idle at `0x1a`), the sequence above replayed verbatim, one
+variable per arm, E52's no-init readout plus the 16 entry bytes before/after.
+`E54_ARM` has no default; flags verified in `compile_commands.json` (1162
+objects each, four distinct binaries); each block reports its compiled arm
+and a run-time `started` flag. Four run/recover cycles per arm, one C3.
+
+| arm | status written | START | `+0x060` after / +20 us / end | status after | burst | `+0x2cc` rows | vendor afterwards |
+|---|---|---|---|---|---|---|---|
+| 2 (E33 control) | `0x0a` | yes | `00400010` ×3 | `0x0a` | no | 1 | none (runs out the watch) |
+| 3 (2 + same-value R/W `+0x2d8`) | `0x0a` | yes | `00400010` ×3 | `0x0a` | no | 1 | none |
+| 0 (null) | `0x02` | **no** | `0` ×3 | `0x02` | no | 1 | none |
+| **1 (hypothesis)** | **`0x02`** | **yes** | **`0` ×3** | **`0x12`** | **YES** | **20** | `BLE assert sch_prog.c 198` |
+
+All four cycles of every arm agree. Arm 1's itinerary, cycle 0:
+
+```
+[ 0] 00030003            idle, slot 0 (our slot) x4
+[ 1] 00000000
+[ 2..11] 0101 0102 0103 0104 0105 0106/0107 0108 0109 010a 010b
+[12] 010b0500  [13..15] 0501 0502 0503
+[16] 09000900  [17] 09010901  [18] 09020902      <- E15: the PDU on air, x3 = ch 37/38/39
+[19] 00430043            idle, slot 0, event complete
+```
+
+That is a complete advertising event -- the same `01xx -> 05xx -> 0900/0901/
+0902` shape E13/E15 measured for the vendor's own events -- run from an entry
+we wrote, at a T we chose, started by a `+0x100` write we issued, with the
+vendor's software held off the whole time. The status byte went `0x02 ->
+0x12` (E18's "current"), `ERRORTYPESTAT` stayed clean at three points, and
+after the mask was released the vendor's scheduler asserted in `sch_prog.c`
+-- a different assert from the `rwble.c 513 / 00400010` of every earlier
+experiment, and the one you would expect from a scheduler that finds an
+event in its table it did not program.
+
+**Conclusions (`MEASURED`).**
+
+1. The entry status field as the *firmware* writes it is `0x02`. `0x0a` is
+   the core's own mark on a fetched entry; `0x12` current; `0x1a` complete.
+   E18's heading "the pending status byte is 0x0a" is corrected: `0x0a` is
+   *fetched*, `0x02` is *pending*. Consistent with bit 3 being set by the
+   core on fetch and bit 4 on start.
+2. `EVT_SCHDL_EMACC_ERROR` (`0x00400010`) is the scheduler's verdict on a
+   START whose entry already carries the fetched mark. Nothing else in E16-
+   E53 -- slot, T, ordering, CPU state, same-value rewrites, `+0x2d8`,
+   the ISR window -- was ever the cause. Arm 3 exonerates the last untested
+   access in the vendor's sequence.
+3. **L4 is closed.** A START of an entry with status `0x02`, the vendor's
+   bytes 6..15, T = `+0x0ec`+3, and the sequence above, runs a full
+   advertising event.
+
+**What this instrument cannot show.** Nothing was on air that a sniffer
+confirmed; "on air" rests on E15's identification of `09xx` with the PDU. The
+vendor's assert after the event says the vendor's *software* rejected the
+result, not the hardware. Whether the `0x32C` rewrites, the `0x38C` write and
+the captures are necessary is untested -- each was replayed, none was
+removed; that is the next bisection, in `components/blecore`, without the
+blob.
+
+**On method.** Thirty-odd silicon experiments diffed values around this write
+and could not see it, because the thing that mattered was a value the core
+overwrites within a microsecond of it being stored. One ordered log of the
+blob's stores, from a simulator whose model we never read, named it in a
+single run; silicon then confirmed it in four boots. That is the rule in
+`CONTRIBUTING.md` ("The blob running on a model is not the model") doing
+exactly what it was written for.

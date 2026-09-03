@@ -432,3 +432,17 @@ scaled" is a valid result and must be reported as one.
 
 Both are blocked only on hardware: all three Espressif USB-JTAG units left the
 bus mid-session.
+
+## L4 closed (2026-09-03)
+
+E53 removed the last false positive (E52's burst was the vendor's own
+event). E54 then closed the question: the firmware's status byte is `0x02`,
+not the `0x0a` E18 sampled (that is the core's post-fetch mark), and a START
+on a `0x02` entry runs a full advertising event with `ERRORTYPESTAT` clean.
+See `measured-behaviour.md` E53/E54. The E51 bisection is moot and will not
+be re-run.
+
+**Next.** Reproduce E54 arm 1 in `components/blecore` with the blob unlinked,
+then bisect the vendor's sequence downward: which of `R/W 0x32C x4`,
+`W 0x38C = 0x800`, the two base-time captures and the INTCNTL rewrite are
+load-bearing. One removal per arm, null arm included, self-certified.

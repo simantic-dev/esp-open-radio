@@ -1,0 +1,3 @@
+build-*/
+*.log
+e54-arm*.txt

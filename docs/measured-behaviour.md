@@ -3956,3 +3956,52 @@ This is the third correction in this sequence and they share one shape: E45
 believed a reading the instrument could not make; E51 believed a comparison the
 build never performed. **Ask what the instrument is incapable of showing, and
 make the instrument certify itself where it can.**
+
+### E53 -- the null arm E52 was missing (2026-09-03)
+
+`MEASURED` (fw/e53, one C3 at VID:PID `303a:1001`; the other "C3" on the bus
+was an ESP32-P4 and refused the image -- resolve boards by chip, not by port).
+Two arms, both built from E52 variant 2 (trigger on the vendor's `0x0a`, take
+the CPU mask): **arm 0 omits the START write**; arm 1 issues it. Three
+run/recover cycles each, E52's no-init readout. Self-certification: `E53_ARM`
+has no default (a flagless build fails with `#error`), `compile_commands.json`
+carries `-DE53_ARM=0` / `=1` (1162 objects each, binaries differ), and the
+block records both the compiled arm and a `started` flag written only by the
+code path that executes the START.
+
+```
+arm 0 (built)  started 0 (ran)   x3      arm 1 (built)  started 1 (ran)   x3
+  ERRORTYPESTAT 0 / 0 / 00000000             ERRORTYPESTAT 0 / 0 / 00400010
+  status 1a -> 12   burst YES                status 1a -> 12   burst YES
+  15-16 rows, no vendor fault                15-17 rows, vendor asserts
+```
+
+**Without our START, everything E52 attributed to our START still happens**:
+the burst, the `0x1a -> 0x12` status transition, the 15-row itinerary. The only
+things our write adds are `EVT_SCHDL_EMACC_ERROR` and the crash.
+
+E18 already had the order: the vendor's ISR writes bytes 6..15, then word 0
+(`0x0a`), then clears INTCNTL b11, then writes `+0x100` -- all inside one ISR.
+On this single-core part a task-level poll cannot see `0x0a` until that ISR
+has returned (E41's inference), so by the time E37/E41/E52/E53 detect `0x0a`
+the vendor's START is already in. The mask taken afterwards holds off nothing
+that matters. **The event that ran was the vendor's, started by the vendor's
+write; ours was a second START on an armed slot** -- which is exactly what E37
+concluded and what E52 then talked itself out of.
+
+Withdrawn: E52's "the core consuming our entry" reading of `1a -> 12`. E37
+stays as its own conclusion (second START faults by itself) and stops being a
+"positive": **no START issued by this project has ever started an event.**
+
+What that does to the map. Every START we have issued since E31 went into a
+scheduler the vendor had already armed -- either its ISR had just STARTed the
+slot, or its earlier pending event still stood (E48-E50 ran with the vendor
+advertising; holding its *software* off with INTCNTL = 0 does not disarm the
+event it had already programmed). The only clean tests are E19-E29, where the
+mask was taken *before* the timer fired and the vendor never programmed --
+and those predate `ERRORTYPESTAT` (E31), so whether a clean START faults is
+unmeasured. That is the next experiment.
+
+Instrument note, carried forward: a null arm (the same instrument with the
+manipulated step removed) is part of the design, not an afterthought. E52 had
+every other control and was still wrong for lack of this one.

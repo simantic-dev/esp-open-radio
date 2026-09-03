@@ -121,3 +121,28 @@ This is not a loosening. Brute-force register sweeps on silicon are what this
 rule replaces, and they were both slower and worse: E16-E44 spent roughly thirty
 boots failing to find, by diffing values, an ordering that one emulated run
 showed in a single pass (E45).
+
+### An instrument certifies itself, and every comparison ships its null
+
+Three results in a row were withdrawn for the same reason, and none of them
+looked wrong at the time. E45 read a register faster than the hardware could
+update it and reported a clean zero. E51 built one binary five times because
+`idf.py -D EXTRA_CFLAGS=...` never reaches the compiler (it is an environment
+variable: `EXTRA_CFLAGS=-DFOO=1 idf.py build`) and reported a difference
+between two identical runs. E52 compared masked against unmasked, never START
+against no START, and attributed to its own write an event that happens
+without it (E53). In each case the instrument produced a plausible,
+differentiated-looking number for a comparison it had not actually made.
+
+So, for any experiment that feeds `docs/measured-behaviour.md`:
+
+- **The firmware reports its own build conditions in its output** -- the
+  compiled variant, and a run-time flag set by the code path that actually did
+  the thing. A build variant has no default; a build that did not receive its
+  flag fails to compile rather than silently running one arm. Check
+  `compile_commands.json` for the flag before flashing.
+- **Every manipulation ships with the arm that removes it.** Same instrument,
+  same trigger, same readout, the manipulated step omitted. Without that arm a
+  positive is not attributable, however many other controls it has.
+- **A clean zero gets the same scepticism as a negative.** Read it again after
+  the hardware has had time to disagree.

@@ -212,7 +212,8 @@ discover anything about the hardware. Every claim in
   slot 13: 0a 28 8c 16 00 00 70 02 00 02 bd 08 00 0c 00 0f
   ```
 
-  Byte 0-1 status `0x280a`; 2-5 start time in half-slots; 6-7 fine `0x0270`
+  Byte 0-1 `0x280a` -- byte 0 is the status the CORE has already rewritten,
+  see item 15; 2-5 start time in half-slots; 6-7 fine `0x0270`
   (624); 8-9 CS pointer in halfword units; 10-11 `0x08bd`; 12-13 `0x0c00`;
   14-15 `0x0f00`.
 - `MEASURED`: **only the start time varies between events.** Everything else is
@@ -334,3 +335,16 @@ low end of the same line. It is a real, repeatable, structurally different
 path through the sequencer at zero payload, left **unexplained** here. Do not
 extrapolate the linear `entry`/`mid`/`exit` model below 8 bytes of AD data;
 a length-0 duration model needs its own measurement.
+
+## 15. Entry status byte lifecycle (E54)
+
+- `MEASURED` (fw/e54, four arms x four cycles): the **firmware** writes byte 0
+  of an entry as `0x02` (word 0 stored last, 16-bit, value `0x2802`). On
+  START of that slot the core rewrites it `0x0a` (fetched), then `0x12` at
+  event start and `0x1a` at completion. A START naming an entry whose byte 0
+  is already `0x0a`/`0x1a` (or an unused slot) is refused with
+  `ERRORTYPESTAT = 0x00400010` (`EVT_SCHDL_EMACC_ERROR` + bit 22) and nothing
+  runs. The model must implement exactly this: accept `0x02` only, mark
+  `0x0a` on fetch, and raise `0x00400010` otherwise.
+- Every earlier item that quotes an entry with byte 0 = `0x0a` (item 9,
+  `measured-behaviour.md` E18) is quoting the post-fetch value.

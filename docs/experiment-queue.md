@@ -456,3 +456,14 @@ structure at EM `0x0400`, the TX descriptor at `0x1400`, the payload at
 `0x2400`, the channel map and PDU type bytes, the per-event duration field.
 Silicon has confirmed none of it yet; E57 (replay in blecore, blob unlinked)
 is the next silicon experiment and the sniffer is needed only from E59.
+
+## E57/E58 (2026-09-03): replay accepted, not launched; model gap found
+
+E57: bringup replay without the vendor controller -> START accepted (`02 ->
+0a`, error clean), event never launches. E58: four-way whole-chip diff and a
+phase-resolved poll show the blob takes a different init path on silicon
+than on the simulator because the model returns `RWBLECONF = 0` (silicon
+`0x0f22d0b0`) and zero defaults in the `0x60011000` baseband block. Filed
+against the simulator with the measured values. **Next:** once the model answers
+those from silicon, re-run `tools/trace/e55_run.py`, regenerate
+`fw/e57/main/e57_table.h`, and repeat E57. The sniffer is still not needed.

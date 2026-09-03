@@ -4155,3 +4155,59 @@ none of which is in the log, and all of which a launch that gets as far as
 the sequencer's `0101` state might depend on. E58 is a whole-chip register
 diff between the vendor's idle advertising machine and this replayed one,
 on silicon, one boot each.
+
+### E58 -- whole-chip diff, vendor machine vs replayed machine; the emulator's blob took a different path (2026-09-03)
+
+`MEASURED` (fw/e58v: the E55 advertiser plus phase-resolved dumps of the core
+window, `0x60011000` and `0x60035000`, and a two-pass whole-chip dump;
+fw/e58o: E57's bringup + replay, then the same dump. Each firmware run on
+BOTH C3s so chip-to-chip calibration could be subtracted).
+
+**Four-way diff.** 1684 words differ vendor-vs-ours on both boards; 1843
+differ between boards with the same firmware (calibration, counters, DMA
+pointers); 311 are firmware-caused and identical across chips. Excluding
+peripherals that differ only because the firmwares differ (timers, SPI,
+cache tags), the radio-side residue is:
+
+| where | what |
+|---|---|
+| `0x60011000` (13 words) | the block the vendor's crash dump prints as `BB DIAG` -- carries `8e89bed6` at `+0x78` and `000b5380` at `+0x6c` |
+| `0x60035084/98/9c` | three config words the vendor sets at enable |
+| core `+0x048` | vendor `0x0003fff7`, replay `0x000001f0` |
+| core `+0x0f8` | vendor `0x1221`, replay `0x0331` (the strobe/index of a 64-entry table loaded at enable) |
+| core `+0x30c/+0x370/+0x374/+0x108/+0x110` | vendor-only; the blob never writes them (simulator log); `+0x370` = the adv access address -- hardware-latched during an event |
+
+**Phase-resolved, on silicon.** `+0x048 = 0x3fff7` and `+0x0f8 = 0x211`
+are already there after `esp_bt_controller_init`; `+0x0f8 = 0x1221` after
+enable. Under emulation the same binary writes `+0x048 = 0x100, 0x1f0` and
+walks `+0x0f8` to `0x331`. Our own firmware reads back exactly what it
+writes to both registers, so this is not read semantics: **the blob runs a
+different init path on silicon than on the simulator.** The phase dump of the same
+binary under the simulator shows why: **`+0x008` (`RWBLECONF`) reads `0` on the
+model and `0x0f22d0b0` on silicon** (both boards, both firmwares). The blob
+reads its core's configuration word at init and sizes what it loads by it.
+One level down, the `0x60011000` block has non-zero reset defaults on
+silicon (`docs/reference/e58-silicon-bb-defaults.txt`) that the blob
+read-modify-writes; the model has zeros there, so its logged values are
+wrong too (e.g. `+0x0c`: silicon `0199aea8 -> 0199a1a8`, model `0 -> 100`).
+
+**Directed arms on silicon (E57 arms 2 and 3, four cycles each):**
+- arm 2, the 13 `0x60011000` words + 3 `0x60035000` words copied from the
+  vendor's idle machine: `+0x6c` and `+0x78` do not take the write
+  (readback `0x4000`, `0`) -- **those two are hardware status**, latched
+  when an event runs, effects not causes. No launch.
+- arm 3, `+0x048 = 0x3fff7` + the three `0x60035000` words, all four
+  readback as written: no launch. START still accepted (`02 -> 0a`, error
+  clean), `+0x2cc` at the slot's idle index.
+
+**Conclusion.** The E55 recording is the blob's *degraded* path, taken
+because the model answers `RWBLECONF = 0`; the `+0x0f8` table it loads is
+shorter than silicon's, and that table cannot be copied from a value dump
+(it is written through a strobe). The replay's fetch-but-no-launch is
+consistent with a core whose per-index table is incomplete. The loop is:
+fix the model gap (filed against the simulator with the measured values), re-record
+E55, replay again. Nothing here changes E54.
+
+What the instruments cannot see: the contents behind `+0x0f8`; any register
+the blob touches that reads back differently from what was written (the
+diff is value-based); anything in `libphy.a`'s own init.

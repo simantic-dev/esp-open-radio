@@ -36,7 +36,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0|1> idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..3> idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -87,6 +87,34 @@ void app_main(void)
     printf("  after replay: +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "  INTRAW %08" PRIx32 "  ERR %08" PRIx32 "  base %" PRIu32 "\n",
            rd(O_2CC), rd(O_2D8), rd(O_INTRAW), rd(0x060u), now_hs());
 
+#if E57_ARM == 3
+    /* E58 arm 3: the single core-window word the blob leaves different on
+     * silicon than under emulation right after init (0x048 = 0x3fff7 vs the
+     * replayed 0x1f0), plus the three 0x60035000 config words the vendor
+     * sets at enable. Copied values, one boot, with readback. */
+    wr(0x048u, 0x0003fff7u);
+    *(volatile uint32_t *)0x60035084u = 0x0c003c03u;
+    *(volatile uint32_t *)0x60035098u = 0x06400000u;
+    *(volatile uint32_t *)0x6003509cu = 0x00140064u;
+    printf("  arm 3: readback +0x048 %08" PRIx32 "  60035084 %08lx  60035098 %08lx  6003509c %08lx\n", rd(0x048u),
+           (unsigned long)*(volatile uint32_t *)0x60035084u, (unsigned long)*(volatile uint32_t *)0x60035098u, (unsigned long)*(volatile uint32_t *)0x6003509cu);
+#endif
+#if E57_ARM == 2
+    /* E58 arm 2: the 13 baseband words (0x60011000, the block the vendor's
+     * crash dump calls BB DIAG) and 3 words at 0x60035000 that the four-way
+     * whole-chip diff (E58) found differing vendor-vs-ours identically on
+     * both chips, copied from the vendor's idle advertising machine. */
+    static const struct { uint32_t a, v; } BB[] = {
+        {0x60011008u,0x02000000u},{0x6001100cu,0x0199a1a8u},{0x60011018u,0x20102801u},{0x60011020u,0x21c19946u},
+        {0x60011024u,0xb4460a30u},{0x60011028u,0xfffff0a8u},{0x60011038u,0x01862b44u},{0x6001104cu,0xc3390214u},
+        {0x60011050u,0x711e02d0u},{0x60011064u,0x10208904u},{0x60011068u,0x10da1860u},{0x6001106cu,0x000b5380u},
+        {0x60011078u,0x8e89bed6u},
+        {0x60035084u,0x0c003c03u},{0x60035098u,0x06400000u},{0x6003509cu,0x00140064u},
+    };
+    for (unsigned i = 0; i < sizeof BB / sizeof BB[0]; i++) { *(volatile uint32_t *)BB[i].a = BB[i].v; }
+    printf("  arm 2: wrote %u baseband words; readback 0x6001106c %08lx 0x60011078 %08lx\n",
+           (unsigned)(sizeof BB / sizeof BB[0]), (unsigned long)*(volatile uint32_t *)0x6001106cu, (unsigned long)*(volatile uint32_t *)0x60011078u);
+#endif
     volatile uint8_t *et = blecore_em_ptr(0x0000);
     uint8_t rec[16]; memcpy(rec, (const void *)et, 16);   /* the recorded entry 0 */
     printf("  recorded entry 0:"); for (int k = 0; k < 16; k++) { printf(" %02x", rec[k]); } printf("\n");
@@ -125,7 +153,7 @@ void app_main(void)
     }
     (void)now_hs(); (void)rd(0x020u);
     uint32_t started = 0;
-#if E57_ARM == 1
+#if E57_ARM != 0
     wr(O_EVTPROG, slot | 0x80000000u);
     started = 1;
 #endif

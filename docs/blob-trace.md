@@ -17,6 +17,17 @@ diff`). The simulator branch `agent/ble-write-trace-c7a2` provides
 
 ## E55 -- the enable-time sequence (2026-09-03)
 
+> **CAVEAT (E58, same day):** this recording was taken on a model that
+> returns `RWBLECONF (+0x008) = 0` where silicon returns `0x0f22d0b0`, and
+> with zero reset defaults in the `0x60011000` baseband block. The blob's
+> init phase on the model is therefore a degraded path (`+0x048 = 0x1f0`,
+> `+0x0f8` table to `0x331`) that differs from silicon (`0x3fff7`, `0x1221`).
+> E57 replayed it: the START is accepted but the event never launches. The
+> per-event sequence and the E56 structure map are unaffected (silicon
+> confirmed both); the enable sequence must be re-recorded once the simulator
+> answers `RWBLECONF` and the BB defaults from silicon
+> (`docs/reference/e58-silicon-bb-defaults.txt`).
+
 `fw/e55` variant 0, phases cut at the firmware's own UART markers. Register
 writes and EM stores before the first `+0x100` START:
 

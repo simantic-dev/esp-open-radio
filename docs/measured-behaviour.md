@@ -3916,3 +3916,43 @@ observation window. Neither variant's status byte nor `ERRORTYPESTAT`
 pattern was previously measured for E51 at all -- this closes E51's stated
 gap ("this instrument could not capture whether the event actually ran")
 directly and answers it: it did, in both configurations tested here.
+
+### VOID: E51 never ran more than one variant
+
+**E51 is withdrawn in full.** Its five "variants" were selected by
+`idf.py -D EXTRA_CFLAGS=-DE51_VARIANT=n`, and ESP-IDF reads `EXTRA_CFLAGS` as an
+**environment variable, not a CMake `-D`** -- so the flag never reached the
+compiler. Verified here directly:
+
+```
+$ grep -o "\-DE51_VARIANT=[0-9]*" fw/e51/build/compile_commands.json
+(no matches)
+```
+
+Every E51 boot compiled `#define E51_VARIANT 1` and ran the control. The
+reported crash-signature difference for "variant 2" was therefore a difference
+between two runs of the **same binary**, i.e. run-to-run variation, and the
+conclusion drawn from it -- that taking the CPU interrupt mask is the
+discriminator -- **is not supported by any measurement.** Nothing about masking,
+entry identity, START timing or trigger point was actually tested.
+
+For contrast, a correctly parameterised build shows the flag:
+
+```
+$ grep -o "\-DE52_VARIANT=[0-9]*" fw/e52/build/compile_commands.json | uniq -c
+1162 -DE52_VARIANT=1
+```
+
+**The instrument rule this earns.** A firmware whose behaviour is selected at
+compile time must **report its own variant from the compiled constant**, and
+that report must be part of the result. `fw/e52` does this (`res.variant =
+E52_VARIANT`, printed on recovery), which is why E52 could be believed and E51
+could not: its eight recovered blocks self-report four `variant 1` and four
+`variant 2`, and the outcomes split cleanly along that line. A build-system
+mistake is invisible to every other check -- the firmware builds, boots, runs,
+and produces plausible different-looking numbers.
+
+This is the third correction in this sequence and they share one shape: E45
+believed a reading the instrument could not make; E51 believed a comparison the
+build never performed. **Ask what the instrument is incapable of showing, and
+make the instrument certify itself where it can.**

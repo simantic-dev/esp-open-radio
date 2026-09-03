@@ -390,3 +390,45 @@ through the mapping table, and confirm it is the table we write.
 
 Order: E33, E34 (one boot each, cheap), then E37 (decides the branch), then
 E35 or E36 by its outcome, E38 alongside.
+
+## State of the L4 question after E50 (2026-09-02)
+
+**Retired.** The whole "getting the error code to discriminate" block above is
+answered and closed: E33/E34 (the bits are the fetch's verdict, and never appear
+in the vendor's own flow), E35 (no property of the entry discriminates -- not
+content, status byte, T, or write order), E36 (CPU/interrupt state exonerated),
+E38 (`+0x2d8` mask `0x1e`, `+0x02c` mask `0x8000ffff`, ETPTR = 0 so one fixed
+table at EM 0), E39/E40 (no same-value rewrite anywhere in the core arms it),
+E48/E49 (slot collision retired; the entry is irrelevant to the error), E50 (no
+tail step causes it), and the CORRECTION in `measured-behaviour.md` withdrawing
+E45's ordering claim.
+
+**What that leaves, stated exactly.** A START issued with the vendor's software
+held off raises `EVT_SCHDL_EMACC_ERROR` within microseconds, for any slot, any
+entry or none, any tail or none. Exactly one configuration has ever been
+accepted with an event running: E37 -- a START issued *inside the vendor's ISR
+window*, after it wrote its entry and before its own START. Every CPU-visible
+register and every EM word in that window has been diffed, same-value
+rewritten, and replayed in the vendor's own order without reproducing it.
+
+**E51 (built, `fw/e51`, not yet run).** Bisect from the positive to the
+negative rather than hypothesising about the gap. Five variants, one boot each:
+(1) E37 reproduction as the control -- if it does not reproduce the boot is
+VOID and nothing else may be reported against it; (2) take the CPU mask the
+instant `0x0a` is seen, before the START; (3) START our own entry in a distant
+slot at the same instant; (4) START 200 us late; (5) trigger on the entry bytes
+rather than the status byte. Each outcome names one cause.
+
+Instrument rule carried forward from the E45 correction: **a clean
+`0x00000000` is a positive and needs the same scepticism as a negative.** Read
+`+0x060` twice -- immediately and again ~20 us later -- and believe only a value
+that is clean at both.
+
+**E15 (built, `fw/e15`, not yet run).** Independent of the above: sweep the
+advertising payload across five lengths and find which of `0x0900`/`0x0901`/
+`0x0902` scales at ~8 us/byte. That names the PDU on air with no sniffer and
+gives the simulator its first measured per-state duration model. "No state
+scaled" is a valid result and must be reported as one.
+
+Both are blocked only on hardware: all three Espressif USB-JTAG units left the
+bus mid-session.

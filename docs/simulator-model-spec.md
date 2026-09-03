@@ -268,9 +268,14 @@ discover anything about the hardware. Every claim in
 
   Absolute figures carry a ~14% systematic under-estimate (the timebase is
   calibrated on a tighter loop than the one it times); relative structure does
-  not. Which of the three channel-block states is the PDU on air is **not yet
-  measured** -- that is E15, a length sweep, and until it runs the durations
-  above must not be attributed to specific radio activity.
+  not.
+
+  **Superseded by item 14 (E15):** the three literal state numbers
+  `0x0900`/`0x0901`/`0x0902` above were measured at one specific payload and
+  are not fixed FSM state IDs -- E15's length sweep found the channel block
+  visits a *different number* of differently-numbered sub-states depending on
+  AD-data length (two sub-states at 8 bytes, four at 16, etc.). Item 14 gives
+  the payload-length-independent model (entry/mid/exit) that generalizes.
 - **Model note:** entry into the `0x01xx` group is the signature that an event
   has actually started. It is the correct read-only witness for a simulator to
   expose, and the correct thing for a bench to assert on.
@@ -283,3 +288,49 @@ discover anything about the hardware. Every claim in
   set for a **single sample, at the end of a burst**, and not at all in the other
   three. It is not the event bracket. Item 10 (it is read-only) stands; only the
   bracketing claim is withdrawn.
+
+## 14. Channel-block duration model, by AD-data length (E15)
+
+`MEASURED` (`fw/e15`, one boot, LE Set Adv Data lengths {0, 8, 16, 24, 31}
+bytes, `+0x2cc` polled alone and self-timed around the same capture loop it
+measures). A channel block is not three fixed states -- it is a
+payload-length-dependent run of sub-states, all with `(state >> 8) >= 0x09`
+(idle/setup/teardown states never reach that range). Split every such run
+into its first sub-state (`entry`), its last (`exit`), and everything between
+(`mid`):
+
+| AD length (B) | entry (us) | mid (us) | exit (us) | total (us) |
+|---|---|---|---|---|
+| 8  | 89.17 (n=12) | 0.00 (n=12)   | 75.96 (n=12) | 165.13 (n=12) |
+| 16 | 88.30 (n=12) | 63.98 (n=12)  | 76.82 (n=12) | 229.09 (n=12) |
+| 24 | 89.12 (n=9)  | 127.89 (n=9)  | 77.06 (n=9)  | 294.07 (n=9)  |
+| 31 | 88.59 (n=12) | 191.63 (n=12) | 69.02 (n=12) | 349.24 (n=12) |
+
+Least-squares slope over these four lengths: **entry -0.012 us/byte** (flat),
+**mid +8.288 us/byte**, **exit -0.258 us/byte** (flat, dominated by one point
+-- see below), **total +8.018 us/byte**.
+
+**The model to build:**
+- `entry` is a fixed ~89 us setup cost, independent of PDU length.
+- `mid` is the on-air transmission of the AD-data-dependent part of the PDU:
+  zero when there is no room for a `mid` sub-state (8-byte AD data) and
+  growing linearly at ~8.3 us/byte, matching the BLE 1M PHY bit rate
+  (1 bit/us => 8 us/byte) to within a few percent. **This is the
+  transmission.**
+- `exit` is ~76-77 us at AD lengths 8/16/24 and drops to ~69 us at the
+  31-byte cap (tight spread at every length, so the drop is real, not
+  noise) -- consistent with an RX window or inter-frame gap that gets
+  truncated near the maximum PDU size. The mechanism for the truncation is
+  **not measured**; treat it as an open question, not a second linear term.
+- `total = entry + mid + exit`; its slope tracks `mid`'s because `entry` and
+  `exit` are both close to flat.
+
+**Anomaly, not modeled:** at AD length 0, no state with `(state >> 8) >= 0x09`
+appeared in three consecutive advertising events. The FSM instead spent
+287.5 us in `0x0043` and 730.1 us in `0x0049` (one occurrence each per event)
+before teardown -- durations far larger than the fitted trend predicts at
+x=0 (~102 us extrapolated from the four-point fit), so this is not simply the
+low end of the same line. It is a real, repeatable, structurally different
+path through the sequencer at zero payload, left **unexplained** here. Do not
+extrapolate the linear `entry`/`mid`/`exit` model below 8 bytes of AD data;
+a length-0 duration model needs its own measurement.

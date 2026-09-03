@@ -144,7 +144,7 @@ static void capture(void)
     if (nrows >= ROWCAP) { ESP_LOGW(TAG, "  ring FULL -- trace truncated"); }
 }
 
-/* Per-state stats for this length: n, mean, min, max (us). */
+/* Per-metric stats for this length: n, mean, min, max (us). */
 struct stat { unsigned n; double sum, min, max; };
 
 static void stat_add(struct stat *s, double v)
@@ -155,16 +155,53 @@ static void stat_add(struct stat *s, double v)
     if (v > s->max) { s->max = v; }
 }
 
-static void analyze(struct stat out[3])
+/* DIAGNOSTIC FINDING (this run, len=8 vs len=16): the literal state numbers
+ * of a channel block are NOT fixed 0x0900/0x0901/0x0902 -- at len=8 the block
+ * is two sub-states (0900, 0901); at len=16 it is FOUR (0b00, 0b01, 0b02,
+ * 0b03). The high BYTE of the state number is not a fixed channel-block
+ * marker, it shifts with payload length. Matching literal values from
+ * E13/E14 (measured at one specific payload) therefore misses almost every
+ * block at other lengths.
+ *
+ * What is stable across both traces: every sub-state of a channel block has
+ * (state >> 8) >= 0x09, while idle/setup/teardown states (0x00xx, 0x01xx,
+ * 0x05xx and the inter-channel gap markers 0x0043/0x0049/0x010x) do not. So
+ * a block is identified STRUCTURALLY -- a maximal run of consecutive states
+ * with high byte >= 0x09 -- and split into:
+ *   ENTRY = duration of the first sub-state of the run
+ *   EXIT  = duration of the last sub-state of the run
+ *   MID   = everything between entry and exit (0 for a 2-state block)
+ *   TOTAL = entry + mid + exit (the whole channel-active span)
+ * ENTRY and EXIT looked payload-independent in the diagnostic trace (~89 us
+ * and ~77 us at both lengths); MID was 0 at len=8 and ~64 us at len=16. This
+ * sweep tests that structurally, across all five lengths, rather than
+ * assuming it from two points. */
+#define BLOCK(s) (((s) >> 8) >= 0x09u)
+
+enum { M_ENTRY = 0, M_MID, M_EXIT, M_TOTAL, N_METRIC };
+static const char *METRIC_NAME[N_METRIC] = { "entry", "mid", "exit", "total" };
+
+static void analyze(struct stat out[N_METRIC])
 {
-    memset(out, 0, sizeof(struct stat) * 3);
-    for (unsigned i = 0; i + 1 < nrows; i++) {
-        int which = (rows[i].state == 0x0900) ? 0
-                  : (rows[i].state == 0x0901) ? 1
-                  : (rows[i].state == 0x0902) ? 2 : -1;
-        if (which < 0) { continue; }
-        double dur = (rows[i + 1].idx - rows[i].idx) * period_us;
-        stat_add(&out[which], dur);
+    memset(out, 0, sizeof(struct stat) * N_METRIC);
+    unsigned i = 0;
+    while (i < nrows) {
+        if (!BLOCK(rows[i].state)) { i++; continue; }
+        unsigned start = i;
+        while (i < nrows && BLOCK(rows[i].state)) { i++; }
+        unsigned end = i;   /* [start, end) is one block run; need end < nrows to close it */
+        if (end >= nrows) { break; }   /* run not closed within the capture window */
+
+        double entry = (rows[start + 1].idx - rows[start].idx) * period_us;
+        double exit  = (rows[end].idx - rows[end - 1].idx) * period_us;
+        double total = (rows[end].idx - rows[start].idx) * period_us;
+        double mid   = total - entry - exit;   /* 0 when the block is only 2 sub-states */
+        if (end - start < 2) { continue; }     /* degenerate single-sample "block": skip */
+
+        stat_add(&out[M_ENTRY], entry);
+        stat_add(&out[M_EXIT],  exit);
+        stat_add(&out[M_MID],   mid);
+        stat_add(&out[M_TOTAL], total);
     }
 }
 
@@ -172,7 +209,7 @@ static void analyze(struct stat out[3])
 static const uint8_t LENGTHS[] = { 0, 8, 16, 24, 31 };
 #define NLEN (sizeof(LENGTHS) / sizeof(LENGTHS[0]))
 
-static struct stat sweep[NLEN][3];   /* [length][0900,0901,0902] */
+static struct stat sweep[NLEN][N_METRIC];
 
 static double lsq_slope(const double *x, const double *y, unsigned n)
 {
@@ -212,60 +249,61 @@ void app_main(void)
         capture();
         analyze(sweep[li]);
 
-        for (unsigned w = 0; w < 3; w++) {
-            uint16_t st = (w == 0) ? 0x0900 : (w == 1) ? 0x0901 : 0x0902;
+        for (unsigned w = 0; w < N_METRIC; w++) {
             struct stat *s = &sweep[li][w];
             if (s->n == 0) {
-                ESP_LOGW(TAG, "  len=%2u state 0x%04x: NOT SEEN", target, st);
+                ESP_LOGW(TAG, "  len=%2u %-5s: NOT SEEN", target, METRIC_NAME[w]);
             } else {
-                ESP_LOGI(TAG, "  len=%2u state 0x%04x: n=%u mean=%.2f us min=%.2f max=%.2f",
-                         target, st, s->n, s->sum / s->n, s->min, s->max);
+                ESP_LOGI(TAG, "  len=%2u %-5s: n=%u mean=%.2f us min=%.2f max=%.2f",
+                         target, METRIC_NAME[w], s->n, s->sum / s->n, s->min, s->max);
             }
         }
     }
 
     hci_send("LE Set Adv Enable OFF", CMD_ADV_OFF, sizeof CMD_ADV_OFF);
 
-    printf("\n  === SUMMARY: length -> duration (us) of each state ===\n");
-    printf("  %6s  %18s  %18s  %18s\n", "len_B", "0x0900 mean(n)", "0x0901 mean(n)", "0x0902 mean(n)");
+    printf("\n  === SUMMARY: length -> duration (us) of entry/mid/exit/total ===\n");
+    printf("  %6s  %18s  %18s  %18s  %18s\n", "len_B", "entry mean(n)", "mid mean(n)", "exit mean(n)", "total mean(n)");
     for (unsigned li = 0; li < NLEN; li++) {
-        char c0[32], c1[32], c2[32];
-        for (unsigned w = 0; w < 3; w++) {
+        char c[N_METRIC][32];
+        for (unsigned w = 0; w < N_METRIC; w++) {
             struct stat *s = &sweep[li][w];
-            char *dst = (w == 0) ? c0 : (w == 1) ? c1 : c2;
-            if (s->n) { snprintf(dst, 32, "%8.2f(%u)", s->sum / s->n, s->n); }
-            else      { snprintf(dst, 32, "%8s", "none"); }
+            if (s->n) { snprintf(c[w], 32, "%8.2f(%u)", s->sum / s->n, s->n); }
+            else      { snprintf(c[w], 32, "%8s", "none"); }
         }
-        printf("  %6u  %18s  %18s  %18s\n", LENGTHS[li], c0, c1, c2);
+        printf("  %6u  %18s  %18s  %18s  %18s\n", LENGTHS[li], c[0], c[1], c[2], c[3]);
     }
 
     printf("\n  === SUMMARY: spread (min..max, us) ===\n");
     for (unsigned li = 0; li < NLEN; li++) {
-        printf("  len=%2u  0x0900 [%6.2f..%6.2f]  0x0901 [%6.2f..%6.2f]  0x0902 [%6.2f..%6.2f]\n",
+        printf("  len=%2u  entry [%6.2f..%6.2f]  mid [%6.2f..%6.2f]  exit [%6.2f..%6.2f]  total [%6.2f..%6.2f]\n",
                LENGTHS[li],
-               sweep[li][0].n ? sweep[li][0].min : 0.0/0.0, sweep[li][0].n ? sweep[li][0].max : 0.0/0.0,
-               sweep[li][1].n ? sweep[li][1].min : 0.0/0.0, sweep[li][1].n ? sweep[li][1].max : 0.0/0.0,
-               sweep[li][2].n ? sweep[li][2].min : 0.0/0.0, sweep[li][2].n ? sweep[li][2].max : 0.0/0.0);
+               sweep[li][M_ENTRY].n ? sweep[li][M_ENTRY].min : 0.0/0.0, sweep[li][M_ENTRY].n ? sweep[li][M_ENTRY].max : 0.0/0.0,
+               sweep[li][M_MID].n   ? sweep[li][M_MID].min   : 0.0/0.0, sweep[li][M_MID].n   ? sweep[li][M_MID].max   : 0.0/0.0,
+               sweep[li][M_EXIT].n  ? sweep[li][M_EXIT].min  : 0.0/0.0, sweep[li][M_EXIT].n  ? sweep[li][M_EXIT].max  : 0.0/0.0,
+               sweep[li][M_TOTAL].n ? sweep[li][M_TOTAL].min : 0.0/0.0, sweep[li][M_TOTAL].n ? sweep[li][M_TOTAL].max : 0.0/0.0);
     }
 
-    double x[NLEN];
-    for (unsigned li = 0; li < NLEN; li++) { x[li] = LENGTHS[li]; }
+    /* A length with no detected block (n==0) is excluded from that metric's
+     * fit rather than forcing INCOMPLETE for the whole sweep -- report which
+     * lengths the slope is actually over, honestly, rather than either
+     * fabricating a point or discarding four good ones for a missing fifth. */
     printf("\n  === LEAST-SQUARES SLOPE (us/byte) ===\n");
-    for (unsigned w = 0; w < 3; w++) {
-        uint16_t st = (w == 0) ? 0x0900 : (w == 1) ? 0x0901 : 0x0902;
-        double y[NLEN];
-        bool complete = true;
+    for (unsigned w = 0; w < N_METRIC; w++) {
+        double xs[NLEN], ys[NLEN];
+        unsigned np = 0;
         for (unsigned li = 0; li < NLEN; li++) {
-            if (sweep[li][w].n == 0) { complete = false; y[li] = 0; }
-            else { y[li] = sweep[li][w].sum / sweep[li][w].n; }
+            if (sweep[li][w].n == 0) { continue; }
+            xs[np] = LENGTHS[li]; ys[np] = sweep[li][w].sum / sweep[li][w].n; np++;
         }
-        if (!complete) {
-            printf("  state 0x%04x: INCOMPLETE (missing at some length) -- slope not computed\n", st);
+        if (np < 2) {
+            printf("  %-5s: fewer than 2 lengths with data -- slope not computed\n", METRIC_NAME[w]);
             continue;
         }
-        double slope = lsq_slope(x, y, NLEN);
-        printf("  state 0x%04x: slope = %.3f us/byte  (y at len0=%.2f, len31=%.2f)\n",
-               st, slope, y[0], y[NLEN - 1]);
+        double slope = lsq_slope(xs, ys, np);
+        printf("  %-5s: slope = %.3f us/byte over %u/%u lengths%s  (y_min=%.2f, y_max=%.2f)\n",
+               METRIC_NAME[w], slope, np, (unsigned)NLEN, (np < NLEN) ? " (one or more lengths had no detected block)" : "",
+               ys[0], ys[np - 1]);
     }
 
     ESP_LOGI(TAG, "=== done ===");

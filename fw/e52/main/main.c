@@ -199,30 +199,28 @@ void app_main(void)
      * bring-up at all. */
     print_prev_result();
 
-#ifdef E52_SENTINEL_TEST
-    if (res.magic != 0xdeadbeefu) {
-        printf("=== E52 sentinel test: writing sentinel, then faulting ===\n");
-        memset(&res, 0, sizeof res);
-        res.magic = 0xdeadbeefu;
-        res.variant = 0x12345678u;
-        res.slot = 0xcafef00du;
-        vTaskDelay(pdMS_TO_TICKS(200));
-        *(volatile uint32_t *)0 = 1;   /* deliberate fault */
-    } else {
-        printf("=== E52 sentinel test: sentinel SURVIVED reset: magic=%08" PRIx32 " variant=%08" PRIx32 " slot=%08" PRIx32 " ===\n",
-               res.magic, res.variant, res.slot);
-        ESP_LOGI(TAG, "=== done ===");
-        return;
-    }
-#endif
-
     vTaskDelay(pdMS_TO_TICKS(2000));
     ESP_LOGI(TAG, "=== E52: E51 bisection with a crash-surviving readout (variant %d) ===", E52_VARIANT);
     ESP_LOGW(TAG, "this binary LINKS THE VENDOR BT CONTROLLER on purpose (instrument)");
 
-    /* Step 2: zero the block and set variant for THIS boot's run. */
+    /* Step 2: zero the block and set variant for THIS boot's run.
+     *
+     * CORRECTION found on hardware (first two boots of variant 1): the
+     * vendor's own fault handler does not return -- it wins the CPU
+     * permanently, synchronously, within microseconds of START, and this
+     * boot never reaches any code after it. Setting magic "last, after the
+     * watch" as originally planned means magic is NEVER set on a boot that
+     * crashes -- which is every boot that reproduces the fault. So magic is
+     * armed HERE, before the run, not at the end: every field below it is
+     * still written the moment it is taken (never into a local copied
+     * later), so a crash still leaves whatever prefix of fields got written
+     * before the vendor's handler took over -- res.nrow says how far the
+     * +0x2cc trace got, and a field left at its zeroed default (e.g.
+     * err_end, if the crash preempted before that read) is honestly a
+     * "not reached this boot", not a measured zero. */
     memset(&res, 0, sizeof res);
     res.variant = E52_VARIANT;
+    res.magic = RES_MAGIC;
 
     esp_bt_controller_config_t cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     if (esp_bt_controller_init(&cfg) != ESP_OK) { ESP_LOGE(TAG, "init failed"); return; }
@@ -303,12 +301,9 @@ void app_main(void)
     portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
 #endif
 
-    /* Mark the block valid last: a crash anywhere from the START write
-     * through here still leaves whatever fields were written (res.nrow
-     * says how far the trace got); this just marks "this boot's run
-     * finished" for the next boot's printer. */
-    res.magic = RES_MAGIC;
-
+    /* magic was already armed in step 2, before the run -- reaching here
+     * just means this boot did NOT crash (the vendor accepted the START
+     * and we ran the whole watch out to its budget or 64-row cap). */
     vTaskDelay(pdMS_TO_TICKS(300));   /* console drops output right after any masked window */
 
     printf("  E52: variant %d  watch_slot %u  reached end of watch without a vendor fault\n",

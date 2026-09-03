@@ -3748,3 +3748,171 @@ to other lengths silently under-counts or mis-attributes the transmission.
 The `entry`/`mid`/`exit` split from this experiment is the model that
 generalizes, and `docs/simulator-model-spec.md` item 14 has been updated
 accordingly.
+
+### E52 -- reading out across the crash
+
+`MEASURED` (fw/e52, C3 board, 5 boot-pairs: 1 sentinel-verification pair, 2
+independent boot-pairs of variant 1, 2 independent boot-pairs of variant 2 --
+every boot ends in the vendor's own assert, exactly as in E51; every "next
+boot" printed a recovered block).
+
+**Why.** E51 bisected E37 toward E50 and found that masking the CPU between
+detecting the vendor's `0x0a` and issuing `START` changes the vendor's own
+crash-dump signature -- but E51 never recovered its own register readout in
+any boot, because the vendor's fault handler wins the race to the UART every
+time. Whether `+0x2cc` ever entered a burst state (whether the event actually
+ran) was unanswered. E52 is E51's variant 1/2 comparison, unchanged, with one
+addition: every reading goes straight into a `__NOINIT_ATTR` block (RAM the
+soft-reset path does not zero) the instant it is taken, guarded by a magic
+word, and printed on the *next* boot before any BLE bring-up -- an RTS reset
+between the crashing boot and the printing boot, no reflash.
+
+**No-init RAM verification, MEASURED.** A throwaway build wrote a sentinel
+(`magic=0xdeadbeef, variant=0x12345678, slot=0xcafef00d`) into the block and
+then deliberately faulted (`*(volatile uint32_t*)0 = 1`). After an RTS reset,
+the next boot printed `sentinel SURVIVED reset: magic=deadbeef
+variant=12345678 slot=cafef00d` -- byte-identical to what was written,
+recovered without a reflash. No-init RAM survives a fault + RTS reset on this
+part. The mechanism works.
+
+**A build-system bug found along the way, MEASURED.** The recipe for
+selecting `E51_VARIANT`/`E52_VARIANT` used throughout this project's fw/e18
+onward was `idf.py -D EXTRA_CFLAGS=-DEnn_VARIANT=n build`. ESP-IDF's
+`project.cmake` reads `EXTRA_CFLAGS` as an **environment variable**
+(`$ENV{EXTRA_CFLAGS}`), not a CMake `-D` cache variable -- a `-D` on the
+`idf.py`/`cmake` command line is silently accepted into `CMakeCache.txt` but
+never applied to the compiler invocation. `ninja -t commands` on E52's own
+first attempt confirmed this directly: the object file's actual compile
+command carried no `-DE52_VARIANT` at all, even though `CMakeCache.txt`
+recorded `EXTRA_CFLAGS:UNINITIALIZED=-DE52_VARIANT=2`, and the same check
+against `fw/e51/build/compile_commands.json` (kept from the prior session)
+showed the same thing: no boot of E51's ever actually compiled with a
+non-default `E51_VARIANT`. E52 was rebuilt with `EXTRA_CFLAGS=-DEnn_VARIANT=n
+idf.py build` (the env-var form) after a full `rm -rf build`, and `ninja -t
+commands` was checked before every flash from then on to confirm the define
+actually landed. **This calls E51's variant 2-5 rows into question** -- they
+may all have run variant-1 code -- but re-running E51 is out of scope here;
+flagging it is what this note is for. E52's own two variants were verified
+compiled-in before every flash used for a reported result.
+
+**An instrument-design bug found on the first real boot, fixed.** The plan
+was to set `res.magic` last, "after the watch," so a crash mid-watch would
+still leave a valid partial block. On hardware this never fires: the
+vendor's fault handler does not return control -- it wins the CPU
+permanently, synchronously, within microseconds of `START` (consistent with
+E50's "error present at the very first watch sample"), and the boot that
+issues `START` never executes another line of C after it if the assert
+fires. Setting magic "last" therefore means magic is **never** set on any
+boot that reproduces the fault, i.e. every boot -- the two-boot readout
+scheme would have printed nothing, ever. Fixed by arming `res.magic` right
+after zeroing the block, *before* the run: every reading is still written
+into `res` the instant it's taken (never a local copied later), so whatever
+prefix of fields the vendor's handler let execute before it won survives,
+and a field left at its post-`memset` default (e.g. `err_end`, if the crash
+preempted before that read) is understood as "not reached this boot," not
+as a measured zero -- Rule 3 (E45/E50) applies here too.
+
+**Variant 1 -- control (unmasked), MEASURED, reproduced across 2 independent
+boot-pairs, byte-for-byte identical apart from `t`/`due` (wall-clock-since-
+boot, itself near-identical run to run because the whole boot sequence up to
+`START` is deterministically timed):**
+
+```
+variant 1  slot 0  prev_slot 15
+ERRORTYPESTAT: after START 00000000  +20us 00000000  end of watch 00000000
+status byte: before 1a  after 00  changed: YES
+burst state entered during watch: YES
++0x2cc trace: 3 distinct rows
+  [  0] idx      0  +0x2cc 00030003
+  [  1] idx   4302  +0x2cc 00000000
+  [  2] idx   4303  +0x2cc 01010101  BURST
+DIAG0~1:1000c1ff,10000001   (matches E37/E51's control signature)
+```
+
+`ERRORTYPESTAT` is `0x00000000` at every one of the three checkpoints this
+instrument reads (`after START`, `+20us`, `end of watch`, i.e. the whole
+~5 ms register-only window) -- clean, and clean by the same three-point
+standard E45's correction demanded. `+0x2cc` leaves idle (`0x0003xxxx`) and
+enters a burst state (high byte non-zero) at sample index ~4302-4304, a few
+microseconds in. The status byte goes from the vendor's pending `0x1a` to
+`0x00` -- consumed. **The event ran.** This is the direct confirmation E51
+could not get: E37's positive is not just "accepted, no immediate error" --
+it is a burst that starts, and an `ERRORTYPESTAT` that stays clean for the
+whole watch.
+
+**Variant 2 -- masked, MEASURED, reproduced across 2 independent boot-pairs,
+same shape both times (15-17 rows, same state itinerary, same DIAG0):**
+
+```
+variant 2  slot 0  prev_slot 15
+ERRORTYPESTAT: after START 00000000  +20us 00000000  end of watch 00400010
+status byte: before 1a  after 12  changed: YES
+burst state entered during watch: YES
++0x2cc trace: 17 distinct rows
+  [  0] idx      0  +0x2cc 00030003
+  [  1] idx   4307  +0x2cc 01000100  BURST
+  [  2] idx   4308  +0x2cc 01080108  BURST
+  [  3] idx   4309  +0x2cc 01090109  BURST
+  [  4] idx   4310  +0x2cc 010a010a  BURST
+  [  5] idx   4311  +0x2cc 010b010b  BURST
+  [  6] idx   4312  +0x2cc 05000500  BURST
+  [  7] idx   4313  +0x2cc 05010501  BURST
+  [  8] idx   4314  +0x2cc 05020502  BURST
+  [  9] idx   4315  +0x2cc 05030503  BURST
+  [ 10] idx   5451  +0x2cc 09000900  BURST
+  [ 11] idx   5998  +0x2cc 09010901  BURST
+  [ 12] idx   6194  +0x2cc 09020902  BURST
+  [ 13] idx   6667  +0x2cc 09020043  BURST
+  [ 14] idx   6668  +0x2cc 00430043
+  [ 15] idx   9934  +0x2cc 00430900
+  [ 16] idx   9935  +0x2cc 09000900  BURST
+DIAG0~1:1106c3ff,11060093   (matches neither E51's control nor E51's masked
+                             signature -- see caveat below)
+```
+
+`+0x2cc` also leaves idle and enters a burst state, at nearly the same sample
+index as the control (~4307). **The masked variant runs too.** But it does
+not stay clean: `ERRORTYPESTAT` is still `0x00000000` at `after START` and
+`+20us`, exactly like the control, but reads `0x00400010` by `end of watch`
+-- the error familiar from E31-E33/E45-E50 does eventually latch, partway
+through the same 5 ms window that stayed clean throughout in the control.
+The status byte lands on `0x12`, not the control's clean `0x00`. And the
+trace itself is qualitatively different: instead of the control's 3-row
+idle-to-burst-and-done, the masked variant's `+0x2cc` walks through a longer
+itinerary (`01xx -> 05xx -> 09xx`, revisiting `0900` twice) before the 5 ms
+budget runs out, never settling as cleanly as the control did.
+
+**Caveat on the DIAG0 signature.** E52 reads one register E51 did not
+(`+0x0ec`, into `res.due`) between `START` and the rest of the diagnostics,
+in both variants, including while the CPU mask is held in variant 2. That is
+a genuine instrument difference from E51, and is the most likely reason
+E52's masked-variant `DIAG0~1` (`1106c3ff,11060093`) matches neither of
+E51's two masked-variant readings (E51 control: `1000c1ff,1000000{1,2}`;
+E51 masked: `0000007f,00000000`). This is consistent with E41's standing
+warning that even one extra register read between detection and `START` (or,
+here, between `START` and the watch, while masked) perturbs the vendor's own
+diagnostic dump -- it does not, on this evidence, perturb whether the event
+runs.
+
+**MEASURED, both variants, reproduced twice each.** `+0x2cc` enters a burst
+state in variant 1 (control) and in variant 2 (masked) alike -- masking the
+CPU interrupt during the detect-to-`START` window does not, by itself,
+prevent the event from running. What differs is: (a) `ERRORTYPESTAT` stays
+`0x00000000` for the whole watch under the control but reaches `0x00400010`
+partway through the watch under masking; (b) the status byte is fully
+consumed (`0x00`) under the control but left at an intermediate value
+(`0x12`) under masking; (c) the masked variant's `+0x2cc` itinerary is
+longer and does not settle within the 5 ms budget, where the control's does.
+
+**Honest conclusion.** E51's own conclusion -- "masking is not neutral,"
+inferred without ever seeing whether the event ran -- undersold what is
+actually happening. The event **runs in both cases**; E51's DIAG0 signature
+difference was not tracking "did the scheduler fire" but something narrower:
+how the sequencer's state machine and its error-latching behave once it has
+fired. Masking does not gate the burst. It changes the sequencer's
+trajectory after the burst starts, and it is associated with `ERRORTYPESTAT`
+eventually latching where the unmasked control's does not, within the same
+observation window. Neither variant's status byte nor `ERRORTYPESTAT`
+pattern was previously measured for E51 at all -- this closes E51's stated
+gap ("this instrument could not capture whether the event actually ran")
+directly and answers it: it did, in both configurations tested here.

@@ -4109,3 +4109,49 @@ blob's stores, from a simulator whose model we never read, named it in a
 single run; silicon then confirmed it in four boots. That is the rule in
 `CONTRIBUTING.md` ("The blob running on a model is not the model") doing
 exactly what it was written for.
+
+### E57 -- the recorded bringup, replayed without the vendor controller (2026-09-03)
+
+`MEASURED` (fw/e57, two C3s, four cycles per arm; `E57_ARM` has no default,
+`-DE57_ARM=n` verified in `compile_commands.json`, the result line prints
+the compiled arm and a run-time `started` flag). `blecore` brings the core
+up, `esp_phy_enable(PHY_MODEM_BT)` arms the vendor PHY, then the 246 core
+register writes and 3635 exchange-memory stores recorded from the blob under
+emulation (E55, `docs/blob-trace.md`) are replayed in order -- minus the
+mapping table (ours), captures, `+0x0ec/+0x0f0` and START -- and E54's
+per-event sequence is issued on an entry of status `0x02` at T = `+0x0ec`+3.
+**No vendor controller code is linked** (`libbtdm_app.a` absent from the
+map; `libbtbb.a(bt_bb_v2.o)` IS linked, pulled by `esp_phy_enable` exactly
+as in `fw/selftest` L5 -- `tools/verify_no_bt_link.sh` flags it, and whether
+the baseband helper counts as PHY (in scope) or controller is a policy
+question recorded here, not decided here).
+
+```
+after replay:  +0x2cc 00000000  +0x2d8 0000001e  INTRAW 00000001  ERR 00000000
+arm 1 (START):  ERR 0 / 0 / 0   entry 02 -> 0a   +0x2cc -> 00040004   burst: no  (x4)
+arm 0 (null):   ERR 0 / 0 / 0   entry 02 -> 02   +0x2cc -> 00000000   burst: no  (x4)
+```
+
+Three things, in order of weight:
+
+1. **The START was accepted.** `ERRORTYPESTAT` clean at three points and
+   the core rewrote our entry's status `0x02 -> 0x0a` -- the fetch mark
+   E54 identified -- on a machine the vendor controller has never run on.
+   This is the first accepted START in the project's history that owes
+   nothing to the blob's state. The replayed bringup is *sufficient for the
+   scheduler to fetch*.
+2. **The event did not launch.** `+0x2cc` moved to the idle index of the
+   slot we named (`1<<2`) and stayed there through T and 4 ms beyond;
+   E54 arm 1, on the vendor's machine, reached `0101` at ~T and ran the
+   whole `01xx -> 05xx -> 09xx` itinerary. The replayed bringup is *not
+   sufficient for the event to run*.
+3. **The null arm is clean**, so (1) is attributable to the START.
+
+What the instrument cannot see: the recording covers the core window
+`0x60031000..0x600313ff` and exchange memory only. The vendor controller
+also configures the baseband/RF through `libbtbb.a` (`bt_bb_v2_tx_set`,
+`bt_set_chn`, ...) and through whatever it touches in the modem domain --
+none of which is in the log, and all of which a launch that gets as far as
+the sequencer's `0101` state might depend on. E58 is a whole-chip register
+diff between the vendor's idle advertising machine and this replayed one,
+on silicon, one boot each.

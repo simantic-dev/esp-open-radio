@@ -446,3 +446,13 @@ be re-run.
 then bisect the vendor's sequence downward: which of `R/W 0x32C x4`,
 `W 0x38C = 0x800`, the two base-time captures and the INTCNTL rewrite are
 load-bearing. One removal per arm, null arm included, self-certified.
+
+## E55/E56 recorded under emulation (2026-09-03)
+
+`docs/blob-trace.md`: the vendor's enable-time register sequence (271 writes,
+`docs/reference/e55-enable-sequence.txt`) and, by one-parameter-per-build
+differentials, where each advertising parameter lands -- the control
+structure at EM `0x0400`, the TX descriptor at `0x1400`, the payload at
+`0x2400`, the channel map and PDU type bytes, the per-event duration field.
+Silicon has confirmed none of it yet; E57 (replay in blecore, blob unlinked)
+is the next silicon experiment and the sniffer is needed only from E59.

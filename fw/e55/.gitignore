@@ -1,0 +1,5 @@
+build-*/
+*.log
+*.txt
+!CMakeLists.txt
+merged-*.bin

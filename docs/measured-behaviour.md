@@ -3558,3 +3558,108 @@ own order (E45-E50), without reproducing it.
 sequence, from the simulator log. That is unaffected -- it is a recording of what
 the blob does, and it is still the best description of the programming path we
 have. Only the hardware conclusion drawn from it was wrong.
+
+### E51 -- bisecting from the only positive (E37) toward the negative (E50)
+
+`MEASURED` (fw/e51, C3 board, 6 boots: variant 1 x2 + variants 2/3/4/5 x1 each,
+0 VOID, 0 crashes of our own instrument -- every boot ends in the vendor's own
+assert, not ours).
+
+**What changed from E37/E50.** Four things differ between the only positive
+(E37: unmasked, START on the vendor's own entry, triggered on the status byte
+going `0x0a`) and the only negative (E50: CPU masked at the timer fire, our
+own entry, START in the vendor's order): CPU mask state, whose entry is
+started, the trigger point, and timing. `E51_VARIANT` walks E37 toward E50
+one change at a time, keeping the E37 trigger (poll the vendor's next slot's
+status byte at a tight loop, ~0.5 us) and the "write START immediately on
+detection, diagnostics into statics, print after" discipline E41 established
+is required to avoid voiding the race.
+
+**Instrument limitation, found the hard way.** In every one of the 6 boots,
+no reading of ours (`ERRORTYPESTAT`, `+0x2cc`, `INTRAW`, the register-only
+trajectory) ever reached the UART -- the vendor's own fault handler wins the
+race and halts execution before our first `printf`, the same terminal
+pattern E48 documented. What DID reach the UART in every boot, printed
+directly by the vendor's own crash-dump routine (not by our instrument), is
+its `DIAG0~1` / `BB DIAG0~5` / `FSMERR` / assert block. That block differs
+observably between variants, and is the only signal this experiment
+produced.
+
+**Variant 1 (control) -- excerpt, run 1:**
+
+```
+  watching slot 0 (status 1a) for the vendor's 0x0a
+DIAG0~1:1000c1ff,10000001
+BB DIAG0~5:020b4024,00002402,00000000,8e89bed6,10000000,00000000
+FSMERR:00000003
+BLE assert rwble.c 513, param 00400010 00000000
+```
+
+Run 2, RTS-reset retry, byte-identical except `DIAG0~1`'s second word
+(`10000002` instead of `10000001`) -- otherwise the same `BB DIAG0~5`,
+`FSMERR`, and assert. **Reproduced**, per the task's own criterion: the
+poll saw the vendor's `0x0a` (no "vendor never programmed slot N; VOID"
+line), the write was issued, and the assert appears only afterward, with
+`FSMERR:00000003` and `param 00400010 00000000` -- the identical values
+E37's original excerpt recorded. This is the E37 signature (assert AFTER,
+not before), even though neither run recovered our own register readout.
+
+**Variants 2-5, same excerpt fields:**
+
+```
+v2 (mask before START):   DIAG0~1:0000007f,00000000
+                           BB DIAG0~5:000b5380,00002402,00000000,8e89bed6,00000000,00000000
+v3 (our entry, spare slot 7): DIAG0~1:1000c1ff,10000002
+                           BB DIAG0~5:020b4024,00002402,00000000,8e89bed6,10000000,00000000
+v4 (late START, +200us):  DIAG0~1:1000c1ff,10000002
+                           BB DIAG0~5:020b4024,00002402,00000000,8e89bed6,10000000,00000000
+v5 (trigger on any byte):  DIAG0~1:1000c1ff,10000002
+                           BB DIAG0~5:020b4024,00002402,00000000,8e89bed6,10000000,00000000
+```
+
+`FSMERR:00000003` and `BLE assert rwble.c 513, param 00400010 00000000` are
+identical across all 6 boots -- the final assert code never varies.
+
+| variant | change from control | slot | err after START | err +20us | burst? | status changed? | vendor assert | diag signature |
+|---|---|---|---|---|---|---|---|---|
+| 1 (control) | -- | 0 (x2) | not observed (lost to race) | not observed | not observed | not observed | YES, after START | `1000c1ff,1000000{1,2}` / `020b4024,...,10000000,00000000` |
+| 2 (mask before START) | CPU masked at 0x0a, before START | 0 | not observed | not observed | not observed | not observed | YES, after START | `0000007f,00000000` / `000b5380,...,00000000,00000000` -- **DIFFERS** |
+| 3 (our entry, vendor's moment) | START our own entry at spare slot 7, not the vendor's slot | watch 0 / write 7 | not observed | not observed | not observed | not observed | YES, after START | matches control exactly |
+| 4 (late START) | ~200us busy-wait before START | 0 | not observed | not observed | not observed | not observed | YES, after START | matches control exactly |
+| 5 (earlier trigger) | trigger on any of 16 bytes changing, not just status | 0 | not observed | not observed | not observed | not observed | YES, after START | matches control exactly |
+
+**MEASURED.** The control reproduces the E37 signature (assert after START,
+not before) twice, byte-identical apart from one diagnostic word. Of the
+four bisection steps, three -- which entry is started (3), how long after
+detection the START is issued (4), and what triggers the detection (5) --
+leave the vendor's own crash-dump signature (`DIAG0~1`, `BB DIAG0~5`)
+unchanged from the control. Only variant 2 -- taking the CPU interrupt mask
+in the instant between detecting the vendor's `0x0a` and issuing the START
+-- changes it, to values (`0000007f`, `000b5380`) that do not appear in any
+other E51 boot.
+
+**INFERRED.** This instrument could not capture whether the event actually
+ran (no burst state, no `ERRORTYPESTAT` trajectory, no status-byte diff --
+all lost to the same fault-handler race in every boot, control included), so
+the burst/status columns of the table are honestly empty in every row, not
+just the masked one. What the bisection did find is narrower than "does the
+event run": among the four candidates, CPU-mask state is the only one that
+changes the *shape of the crash* as seen through the vendor's own diagnostic
+dump. That is consistent with -- but does not prove -- masking altering the
+scheduler's own internal state machine at the moment of fault, independent
+of whether the event itself ran. Entry identity, START timing, and trigger
+point are, by this measure, exonerated the same way E49 exonerated slot
+choice and entry status: changing them changes nothing observable.
+
+**Conclusion.** Taking the CPU interrupt mask between detecting the vendor's
+armed entry and issuing our own START is the one change, among the four
+tested, that alters the observable outcome. It does not by itself explain
+*why* E37 is accepted and E50 is not -- this experiment never recovered a
+clean `ERRORTYPESTAT`/burst reading in any variant, control included, so
+"the event ran" was not re-confirmed here, only inferred from the previously
+established E37 record. What is newly measured is narrower and still real:
+masking is not neutral. The next thing to try is an instrument that gets a
+register reading out from between the START and the vendor's own fault
+handler winning the race -- e.g. printing from a higher-priority ISR context
+that is not blocked by `portSET_INTERRUPT_MASK_FROM_ISR`, if the vendor's own
+fault path is not either.

@@ -3997,10 +3997,21 @@ What that does to the map. Every START we have issued since E31 went into a
 scheduler the vendor had already armed -- either its ISR had just STARTed the
 slot, or its earlier pending event still stood (E48-E50 ran with the vendor
 advertising; holding its *software* off with INTCNTL = 0 does not disarm the
-event it had already programmed). The only clean tests are E19-E29, where the
-mask was taken *before* the timer fired and the vendor never programmed --
-and those predate `ERRORTYPESTAT` (E31), so whether a clean START faults is
-unmeasured. That is the next experiment.
+event it had already programmed). The clean test is E33: mask taken *before*
+the timer fired, vendor never programmed, scheduler idle after its `0x1a` --
+and that START read `0x00400010` too. So the fault is not a second-START
+collision and E37 was never a special case. **Every START this project has
+issued has faulted, in every scheduler state, armed or idle; the vendor's
+never does** (E34: `+0x060` stays zero across its whole cycle).
+
+What a silicon instrument cannot see is the one thing left. The vendor's
+ISR writes the entry into exchange memory and STARTs; a value diff of the 40
+EM windows (E22) shows only the entry moving, but a diff is blind to
+same-value writes, and `EVT_SCHDL_EMACC_ERROR` names an exchange-*memory*
+access. The vendor's ordered EM write sequence has never been recorded: the
+the simulator access log covers the core's register window only (the DRAM watch
+produced no lines -- the CPU takes a fast path for RAM). Getting that
+sequence is the next step, and it is a simulator task, not a silicon one.
 
 Instrument note, carried forward: a null arm (the same instrument with the
 manipulated step removed) is part of the design, not an afterthought. E52 had

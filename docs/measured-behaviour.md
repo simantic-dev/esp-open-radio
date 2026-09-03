@@ -3663,3 +3663,88 @@ register reading out from between the START and the vendor's own fault
 handler winning the race -- e.g. printing from a higher-priority ISR context
 that is not blocked by `portSET_INTERRUPT_MASK_FROM_ISR`, if the vendor's own
 fault path is not either.
+### E15 -- which sequencer state is the transmission
+
+`fw/e15` swept `LE Set Adv Data` length in {0, 8, 16, 24, 31} bytes (a 3-byte
+flags AD element plus a Complete Local Name element padded to hit each exact
+target; 0 bytes sends no AD elements at all), and for each length polled
+`+0x2cc` alone in a tight loop, self-timed by wrapping `esp_timer_get_time()`
+around that same capture loop (not a separate, tighter calibration loop --
+the earlier instrument that did that under-estimated absolute time by ~14%).
+One boot, ~350-400 ms of capture per length, spanning 3-4 advertising events.
+
+**The literal state numbers `0x0900`/`0x0901`/`0x0902` (from E13/E14) do not
+generalize across payload lengths, and matching them literally is the wrong
+instrument.** A raw-trajectory check at length 8 showed the channel block as
+exactly two sub-states, `0900` then `0901` -- `0902` never appeared. At
+length 16 the same block was **four** sub-states, `0b00 -> 0b01 -> 0b02 ->
+0b03`. The high byte of the state number is not a fixed channel-block marker;
+it shifts with the payload. What is stable is structural: every sub-state of
+a channel block has `(state >> 8) >= 0x09`, while every idle/setup/teardown
+state (`0x00xx`, `0x01xx`, `0x05xx`, and the inter-channel gap markers
+`0x0043`/`0x0049`/`0x010x`) does not. `fw/e15` therefore identifies a block as
+a maximal run of consecutive states with high byte `>= 0x09`, and splits it
+into `entry` (first sub-state), `exit` (last sub-state), and `mid` (everything
+between -- zero-length when the block has only two sub-states).
+
+**Table: length -> duration (us) of entry / mid / exit / total, mean(n) across
+all captured blocks:**
+
+| AD length (B) | entry | mid | exit | total |
+|---|---|---|---|---|
+| 0  | *no block detected* | *no block detected* | *no block detected* | *no block detected* |
+| 8  | 89.17 (n=12) | 0.00 (n=12)   | 75.96 (n=12) | 165.13 (n=12) |
+| 16 | 88.30 (n=12) | 63.98 (n=12)  | 76.82 (n=12) | 229.09 (n=12) |
+| 24 | 89.12 (n=9)  | 127.89 (n=9)  | 77.06 (n=9)  | 294.07 (n=9)  |
+| 31 | 88.59 (n=12) | 191.63 (n=12) | 69.02 (n=12) | 349.24 (n=12) |
+
+Spread was tight at every length (e.g. `mid` at 24 bytes: 127.89-127.89 us
+across 9 blocks; `entry` at every length within about 1 us of its mean).
+
+**Least-squares slope, computed over the four lengths where a block was
+detected (8/16/24/31 -- length 0 excluded, see below), MEASURED:**
+
+- `entry`: **-0.012 us/byte** -- flat.
+- `mid`: **+8.288 us/byte**.
+- `exit`: **-0.258 us/byte** -- flat overall, but see the length-31 note below.
+- `total`: **+8.018 us/byte**.
+
+**Interpretation, per this experiment's own rule (slope ~8 us/byte = 1 Mbit/s
+BLE 1M PHY = the transmission; slope ~0 = setup or RX window):**
+
+- `entry` (~89 us, every length) is **setup** -- flat, independent of PDU
+  length.
+- `mid` (0 us at 8 bytes, growing to 191.6 us at 31 bytes, slope 8.288 us/byte)
+  is **the transmission**. Zero at the shortest length tested is consistent
+  with there being no room for a `mid` sub-state until the PDU crosses some
+  threshold, not with the transmission itself vanishing.
+- `exit` (~76-77 us at lengths 8/16/24) is most likely the **RX window /
+  inter-frame gap** -- flat within noise for three of the four lengths. At
+  31 bytes it drops to ~69 us with a tight spread (68.96-69.14 us across 12
+  blocks) -- a real, repeatable shift, not noise, and not yet explained. It
+  looks like truncation of the RX window as the PDU approaches BLE's 31-byte
+  AD-data cap, but that is `INFERRED`, not measured directly; flagged as an
+  open question rather than folded into the slope.
+- `total = entry + mid + exit` tracks `mid`'s slope because `entry` and `exit`
+  are both close to flat.
+
+**Anomaly at AD length 0, MEASURED, not fitted:** across three consecutive
+advertising events, no state with high byte `>= 0x09` appeared at all. Between
+setup (`0500`-`0503`) and teardown the trace showed only `0x0043` (287.5 us)
+and `0x0049` (730.1 us), one occurrence of each per event, both far longer
+than the four-point trend would predict extrapolated to x=0 (~102 us). This is
+a real, repeatable, structurally different path through the sequencer at zero
+payload -- **not** the low end of the same line, and left unexplained here. Do
+not extrapolate the `entry`/`mid`/`exit` model below 8 bytes without a
+dedicated follow-up measurement.
+
+**Honest conclusion:** `mid` is the state (more precisely, the state *group*
+between the block's first and last sub-state) that scales at the BLE 1M PHY
+bit rate and is the PDU actually on air. The block is not the fixed 3-state
+FSM `0x0900 -> 0x0901 -> 0x0902` this project previously recorded (item 12 of
+`docs/simulator-model-spec.md`) -- that specific numbering was an artifact of
+whatever payload length was in use when it was measured, and generalizing it
+to other lengths silently under-counts or mis-attributes the transmission.
+The `entry`/`mid`/`exit` split from this experiment is the model that
+generalizes, and `docs/simulator-model-spec.md` item 14 has been updated
+accordingly.

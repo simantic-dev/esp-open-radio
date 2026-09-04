@@ -98,7 +98,7 @@ elif mode == 'dump':
     dump(0x0400, 0x0440, "control structure (entry bytes 8-9 = 0x0200 halfwords)")
     dump(0x1400, 0x1418, "tx descriptor")
     dump(0x2400, 0x2420, "adv data buffer (descriptor data pointer 0x2400)")
-else:
+elif mode == 'diff':
     for v in sorted(NAMES):
         ev = parse(v); em, r = config(ev)
         d = [(a, em0.get(a), em.get(a)) for a in sorted(set(em0) | set(em)) if em0.get(a) != em.get(a)]

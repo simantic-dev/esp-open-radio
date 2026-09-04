@@ -32,7 +32,7 @@
 #include "chipdump.h"
 static void phase_dump(const char *tag)
 {
-    static const struct { uint32_t a, n; } R[] = { {0x60031000u,256u}, {0x60011000u,64u}, {0x60035000u,64u} };
+    static const struct { uint32_t a, n; } R[] = { {0x60031000u,1024u}, {0x60011000u,64u}, {0x60035000u,64u} };
     printf("=== PHASE %s ===\n", tag);
     for (unsigned r = 0; r < 3u; r++) for (unsigned k = 0; k < R[r].n; k++) {
         uint32_t v = *(volatile uint32_t *)(R[r].a + k * 4u);

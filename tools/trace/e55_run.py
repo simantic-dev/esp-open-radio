@@ -25,6 +25,7 @@ def one(v):
     run(v, {"PYRITE_ET_WATCH": f"{lo:x}:{n:x}"}, 800_000_000, "p2")
     log=open(f"{T}/e55_v{v}_p2_log.txt").read()
     return v, lo, n, log.count("[acc]"), log.count("[etw]"), log.count("[ble-tap]")
-vs=[int(a) for a in sys.argv[1:]] or [0,1,2,3,4,5,6]
-with ThreadPoolExecutor(4) as ex:
-    for r in ex.map(one, vs): print("v%d window 0x%08x:0x%x  acc %d  etw %d  taps %d" % r, flush=True)
+if __name__ == "__main__":
+    vs=[int(a) for a in sys.argv[1:]] or [0,1,2,3,4,5,6]
+    with ThreadPoolExecutor(4) as ex:
+        for r in ex.map(one, vs): print("v%d window 0x%08x:0x%x  acc %d  etw %d  taps %d" % r, flush=True)

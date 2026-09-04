@@ -4211,3 +4211,57 @@ E55, replay again. Nothing here changes E54.
 What the instruments cannot see: the contents behind `+0x0f8`; any register
 the blob touches that reads back differently from what was written (the
 diff is value-based); anything in `libphy.a`'s own init.
+
+### E59 -- what the blob writes outside the core window, and why the model diverged (2026-09-03)
+
+`MEASURED` on silicon unless marked emulated.
+
+**Corrections to E58.** (i) `+0x048 = 0x3fff7` and `+0x0f8 = 0x211` are
+the registers' **reset values** (read on a bare clocked core before any
+write). (ii) `RWBLECONF` is not the branch point: the blob never reads
+`+0x008` (emulated log, zero accesses). (iii) Chip revision is not it
+either: with the model reporting v0.4 the blob's init writes are
+byte-identical (the simulator branch `agent/ble-conf-217`, commit `e37e330`).
+
+**What is.** The blob READ-MODIFY-WRITES core registers that have non-zero
+reset values on silicon and zero on the model: it reads `+0x048`, `+0x0f4`,
+`+0x0f8`, `+0x0fc`, `+0x150` at init and reads `+0x0f8` back on every
+strobe of its table walk (emulated log). Every silicon/model difference is
+then arithmetic: INTCNTL reset `0x0060003f | 0x1180 = 0x006011bf` (silicon
+after init), `+0x150` reset `0x10 | 3 = 0x13`, and the `+0x0f8` walk that
+ends at `0x331` on a zero-reset model ends at `0x1221` on silicon because
+its loop is driven by what it reads back. The full bare-machine reset list
+is `docs/reference/e59-core-reset-values.txt` (mapping-table entries and
+random seeds are ours/volatile and excluded from any seeding).
+
+**The blob's MMIO outside the core, before its first START** (emulated,
+`PYRITE_ET_WATCH=60000000:d0000`, diffed by address against our own
+firmware's recording): 39 addresses the blob writes that we never do --
+28 in the baseband block `0x60011000` (incl. a second region at `+0x800`),
+7 RF registers at `0x6001c000`, the `+0x530` strobe, `0x60035084/98` --
+and 37 written by both with different final values, of which the
+radio-relevant ones are `0x6003509c`, `0x6001104c` and three RF words.
+
+**Arms (fw/e57, two C3s, 3-4 cycles each, null arm alongside):**
+- arm 1 + the unmapped `+0x530`/`0x60010010` writes at their recorded
+  positions, with full EM: accepted, no launch.
+- arm 4/5: + all baseband/0x60033/0x60035 writes, and (5) the RF deltas at
+  their recorded positions (140 MMIO writes total): accepted, no launch.
+- `+0x6c`/`+0x78` of the baseband block are read-only status (E58 arm 2).
+- The vendor's own machine on the same chip still differs from our arm-5
+  machine only in: `+0x048`/`+0x0f8` (the RMW products above), the five
+  baseband status words the event itself latches, eleven RF calibration
+  words, `0x60035084` bit 1, and event-time state. Nothing else.
+
+**Where this leaves L5.** Everything the blob writes has been replayed
+except the *products of its read-modify-writes on registers the model
+resets wrong* -- chiefly the `+0x0f8` table walk, which on silicon is ~4x
+longer than the recording. That is a model fix with measured inputs (filed
+on simulator issue 217; the reset list above), after which E55 re-records and E57
+re-runs. The loop is `tools/trace/e57_loop.py`, now three-pass (core, EM,
+MMIO) with the RF allow-list computed from our own firmware's recording.
+
+Instrument caveats: a value diff cannot see write-only or self-clearing
+registers (`+0x530`, the `+0x0f8` strobe data); the RF block values in the
+replay are the model's RMW products and are wrong the same way until the
+RF block is seeded; nothing in `libphy.a`'s own init is recorded.

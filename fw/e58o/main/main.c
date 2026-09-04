@@ -36,7 +36,7 @@
 #include "e57_table.h"
 #include "chipdump.h"
 
-#define E57_ARM 0   /* E58o: replay, then a whole-chip dump; no event */
+#define E57_ARM 5   /* E58o: full replay incl. non-core MMIO (E59), then a whole-chip dump; no event */
 
 static const char *TAG = "e57";
 #define O_INTCNTL 0x00Cu
@@ -79,6 +79,7 @@ void app_main(void)
     unsigned nreg = 0, nem = 0;
     for (unsigned i = 0; i < sizeof E57_SEQ / sizeof E57_SEQ[0]; i++) {
         if (E57_SEQ[i].kind == 0) { blecore_em_publish(); wr(E57_SEQ[i].addr, E57_SEQ[i].val); nreg++; }
+        else if (E57_SEQ[i].kind == 2) { blecore_em_publish(); *(volatile uint32_t *)(0x60000000u + ((uint32_t)E57_SEQ[i].addr << 2)) = E57_SEQ[i].val; nreg++; }
         else { em_store(E57_SEQ[i].addr, E57_SEQ[i].w, E57_SEQ[i].val); nem++; }
     }
     blecore_em_publish();

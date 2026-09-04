@@ -9,7 +9,9 @@
  * its own clock. Then E54's per-event sequence, verified on silicon, with an
  * entry of status 0x02 at T = +0x0ec + 3.
  *
- *   E57_ARM 0  everything except the START      (the null)
+ *   E57_ARM 0  everything (as arm 5) except the START   (the null)
+ *   E57_ARM 4  arm 1 + the blob's baseband/0x60033/0x60035/+0x530 writes (E59)
+ *   E57_ARM 5  arm 4 + the blob's RF-block (0x6001c000) writes
  *   E57_ARM 1  the START                        (the experiment)
  *
  * Oracle: +0x2cc idle at slot<<2 after the replay; a burst reaching E15's
@@ -36,7 +38,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..3> idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..5> idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -75,15 +77,35 @@ void app_main(void)
     if (nvs_flash_init() != ESP_OK) { ESP_LOGE(TAG, "nvs init failed"); return; }
     esp_phy_enable(PHY_MODEM_BT);
     printf("  PHY armed; VERSION 0x%08" PRIx32 "\n", blecore_version());
+    printf("=== CORE RESET VALUES (bare machine, after blecore_bringup + esp_phy_enable, before any replay) ===\n");
+    for (unsigned k = 0; k < 256u; k++) { uint32_t v = rd(k * 4u); if (v) { printf("%08lx %08lx\n", (unsigned long)(CORE + k * 4u), (unsigned long)v); } }
+    for (unsigned k = 0; k < 64u; k++) { uint32_t v = *(volatile uint32_t *)(0x60035000u + k * 4u); if (v) { printf("%08lx %08lx\n", (unsigned long)(0x60035000u + k * 4u), (unsigned long)v); } }
+    printf("=== END CORE RESET VALUES ===\n");
+    printf("  reset values before any replay: +0x048 %08" PRIx32 "  +0x0f8 %08" PRIx32 "  +0x530 %08" PRIx32 "  60010010 %08lx  60010000 %08lx\n",
+           rd(0x048u), rd(0x0f8u), rd(0x530u), (unsigned long)*(volatile uint32_t *)0x60010010u, (unsigned long)*(volatile uint32_t *)0x60010000u);
 
     /* --- the replay --- */
-    unsigned nreg = 0, nem = 0;
+    unsigned nreg = 0, nem = 0, nabs = 0, nskip = 0;
     for (unsigned i = 0; i < sizeof E57_SEQ / sizeof E57_SEQ[0]; i++) {
         if (E57_SEQ[i].kind == 0) { blecore_em_publish(); wr(E57_SEQ[i].addr, E57_SEQ[i].val); nreg++; }
+        else if (E57_SEQ[i].kind == 2) {   /* the blob's MMIO writes outside the core window (E59 diff) */
+            uint32_t abs = 0x60000000u + ((uint32_t)E57_SEQ[i].addr << 2);
+            bool rf = (abs >= 0x6001c000u && abs < 0x6001d000u);
+            bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
+#if E57_ARM == 4
+            if (!bb) { nskip++; continue; }
+#elif E57_ARM == 5 || E57_ARM == 0
+            if (!bb && !rf) { nskip++; continue; }
+#else
+            if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
+#endif
+            blecore_em_publish();
+            *(volatile uint32_t *)abs = E57_SEQ[i].val; nabs++;
+        }
         else { em_store(E57_SEQ[i].addr, E57_SEQ[i].w, E57_SEQ[i].val); nem++; }
     }
     blecore_em_publish();
-    printf("  replayed %u register writes, %u EM stores\n", nreg, nem);
+    printf("  replayed %u register writes, %u EM stores, %u MMIO writes outside the core (%u skipped by arm)\n", nreg, nem, nabs, nskip);
     printf("  after replay: +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "  INTRAW %08" PRIx32 "  ERR %08" PRIx32 "  base %" PRIu32 "\n",
            rd(O_2CC), rd(O_2D8), rd(O_INTRAW), rd(0x060u), now_hs());
 

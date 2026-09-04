@@ -38,7 +38,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..9> idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..11>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -133,7 +133,7 @@ void app_main(void)
             bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
 #if E57_ARM == 4
             if (!bb) { nskip++; continue; }
-#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9
+#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11
             if (!bb && !rf) { nskip++; continue; }
 #else
             if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
@@ -214,7 +214,7 @@ void app_main(void)
     }
     (void)now_hs(); (void)rd(0x020u);
     uint32_t started = 0;
-#if E57_ARM != 0 && E57_ARM != 9
+#if E57_ARM != 0 && E57_ARM != 9 && E57_ARM != 11
     wr(O_EVTPROG, slot | 0x80000000u);
     started = 1;
 #endif

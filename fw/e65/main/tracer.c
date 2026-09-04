@@ -1,0 +1,121 @@
+/* E65 store tracer. See tracer.h. */
+#include "tracer.h"
+#include <string.h>
+#include "esp_attr.h"
+#include "riscv/csr.h"
+#include "riscv/rv_utils.h"
+
+#define CAP 4096u
+static DRAM_ATTR trace_rec_t ring[CAP];
+static DRAM_ATTR volatile uint32_t n_rec, n_drop;
+volatile uint32_t trace_mode_after, trace_last_mtval, trace_last_mepc, trace_other_cause;
+static DRAM_ATTR uint32_t orig_base;             /* IDF's _vector_table */
+static IRAM_ATTR __attribute__((aligned(256))) uint32_t my_table[32];
+
+/* register file image saved by the entry stub: x1..x31 at frame[1..31], frame[0] = mepc */
+struct frame { uint32_t x[32]; };
+
+static inline uint32_t jal_x0(uint32_t from, uint32_t to)
+{
+    int32_t off = (int32_t)(to - from);
+    uint32_t imm20 = (off >> 20) & 1, imm10_1 = (off >> 1) & 0x3ff, imm11 = (off >> 11) & 1, imm19_12 = (off >> 12) & 0xff;
+    return (imm20 << 31) | (imm10_1 << 21) | (imm11 << 20) | (imm19_12 << 12) | 0x6f;
+}
+
+/* Decode the store at pc using the saved registers; returns length (2/4) or 0. */
+static IRAM_ATTR uint32_t decode_store(const struct frame *f, uint32_t pc, uint32_t *addr, uint32_t *val, uint32_t *width)
+{
+    uint16_t lo = *(const uint16_t *)pc;
+    if ((lo & 3u) == 3u) {                                   /* 32-bit */
+        uint32_t ins = lo | ((uint32_t)*(const uint16_t *)(pc + 2) << 16);
+        if ((ins & 0x7fu) != 0x23u) { return 0; }
+        uint32_t f3 = (ins >> 12) & 7u, rs1 = (ins >> 15) & 31u, rs2 = (ins >> 20) & 31u;
+        int32_t imm = (int32_t)(((ins >> 25) << 5) | ((ins >> 7) & 0x1fu)); if (imm & 0x800) { imm -= 0x1000; }
+        if (f3 > 2u) { return 0; }
+        *addr = (rs1 ? f->x[rs1] : 0u) + (uint32_t)imm; *val = rs2 ? f->x[rs2] : 0u; *width = 1u << f3; return 4u;   /* x0 reads as 0; frame[0] holds mepc */
+    }
+    if ((lo & 3u) == 0u && ((lo >> 13) & 7u) == 6u) {        /* c.sw */
+        uint32_t rs1 = ((lo >> 7) & 7u) + 8u, rs2 = ((lo >> 2) & 7u) + 8u;
+        uint32_t uimm = (((lo >> 10) & 7u) << 3) | (((lo >> 6) & 1u) << 2) | (((lo >> 5) & 1u) << 6);
+        *addr = f->x[rs1] + uimm; *val = f->x[rs2]; *width = 4u; return 2u;
+    }
+    if ((lo & 3u) == 2u && ((lo >> 13) & 7u) == 6u) {        /* c.swsp */
+        uint32_t rs2 = (lo >> 2) & 31u;
+        uint32_t uimm = (((lo >> 9) & 15u) << 2) | (((lo >> 7) & 3u) << 6);
+        *addr = f->x[2] + uimm; *val = rs2 ? f->x[rs2] : 0u; *width = 4u; return 2u;
+    }
+    return 0;
+}
+
+/* Called from the entry stub with the frame; returns the new mepc. */
+IRAM_ATTR uint32_t trace_trap(struct frame *f)
+{
+    uint32_t pc = f->x[0];
+    uint32_t addr = 0, val = 0, w = 0;
+    trace_last_mtval = RV_READ_CSR(mtval); trace_last_mepc = pc;
+    uint32_t len = decode_store(f, pc, &addr, &val, &w);
+    if (!len) { trace_other_cause++; return pc + 4u; }       /* not a store we understand: skip 4 and hope */
+    uint32_t i = n_rec;
+    if (i < CAP) { ring[i].cyc = RV_READ_CSR(CSR_PCCR_MACHINE); ring[i].addr = addr; ring[i].val = val; ring[i].pc = pc; ring[i].ins = *(const uint16_t *)pc | ((uint32_t)*(const uint16_t *)(pc + 2) << 16); n_rec = i + 1u; }
+    else { n_drop++; }
+    if (!trace_mode_after) {                                  /* the store has not happened yet: do it */
+        if (w == 4u) { *(volatile uint32_t *)addr = val; }
+        else if (w == 2u) { *(volatile uint16_t *)addr = (uint16_t)val; }
+        else { *(volatile uint8_t *)addr = (uint8_t)val; }
+    }
+    return pc + len;
+}
+
+/* Entry stub: save x1..x31 and mepc into a 128-byte frame, call trace_trap,
+ * write back mepc, restore, mret. Non-breakpoint causes go to IDF's entry 0. */
+__attribute__((naked, section(".iram1"))) static void trace_entry(void)
+{
+    __asm__ volatile (
+        "addi sp, sp, -128\n"
+        "sw t0, 20(sp)\n"          /* x5 */
+        "csrr t0, mcause\n"
+        "addi t0, t0, -3\n"
+        "bnez t0, 1f\n"
+        "sw x1, 4(sp)\n  sw x3, 12(sp)\n sw x4, 16(sp)\n sw x6, 24(sp)\n sw x7, 28(sp)\n"
+        "sw x8, 32(sp)\n sw x9, 36(sp)\n sw x10, 40(sp)\n sw x11, 44(sp)\n sw x12, 48(sp)\n sw x13, 52(sp)\n"
+        "sw x14, 56(sp)\n sw x15, 60(sp)\n sw x16, 64(sp)\n sw x17, 68(sp)\n sw x18, 72(sp)\n sw x19, 76(sp)\n"
+        "sw x20, 80(sp)\n sw x21, 84(sp)\n sw x22, 88(sp)\n sw x23, 92(sp)\n sw x24, 96(sp)\n sw x25, 100(sp)\n"
+        "sw x26, 104(sp)\n sw x27, 108(sp)\n sw x28, 112(sp)\n sw x29, 116(sp)\n sw x30, 120(sp)\n sw x31, 124(sp)\n"
+        "addi t0, sp, 128\n sw t0, 8(sp)\n"       /* x2 = sp before the trap */
+        "csrr t0, mepc\n sw t0, 0(sp)\n"
+        "mv a0, sp\n"
+        "call trace_trap\n"
+        "csrw mepc, a0\n"
+        "lw x1, 4(sp)\n  lw x3, 12(sp)\n lw x4, 16(sp)\n lw x5, 20(sp)\n lw x6, 24(sp)\n lw x7, 28(sp)\n"
+        "lw x8, 32(sp)\n lw x9, 36(sp)\n lw x10, 40(sp)\n lw x11, 44(sp)\n lw x12, 48(sp)\n lw x13, 52(sp)\n"
+        "lw x14, 56(sp)\n lw x15, 60(sp)\n lw x16, 64(sp)\n lw x17, 68(sp)\n lw x18, 72(sp)\n lw x19, 76(sp)\n"
+        "lw x20, 80(sp)\n lw x21, 84(sp)\n lw x22, 88(sp)\n lw x23, 92(sp)\n lw x24, 96(sp)\n lw x25, 100(sp)\n"
+        "lw x26, 104(sp)\n lw x27, 108(sp)\n lw x28, 112(sp)\n lw x29, 116(sp)\n lw x30, 120(sp)\n lw x31, 124(sp)\n"
+        "addi sp, sp, 128\n"
+        "mret\n"
+        "1:\n"
+        "lw t0, 20(sp)\n addi sp, sp, 128\n"
+        "la t0, orig_base\n lw t0, 0(t0)\n jr t0\n"      /* IDF's exception entry (t0 clobbered: only its panic dump sees it) */
+    );
+}
+
+void trace_install(void)
+{
+    orig_base = RV_READ_CSR(mtvec) & ~0xffu;
+    my_table[0] = jal_x0((uint32_t)&my_table[0], (uint32_t)&trace_entry);
+    for (unsigned i = 1; i < 32u; i++) { my_table[i] = jal_x0((uint32_t)&my_table[i], orig_base + 4u * i); }
+    __asm__ volatile ("fence.i");
+    RV_WRITE_CSR(mtvec, (uint32_t)my_table | 1u);
+}
+
+void trace_arm(uint32_t base, uint32_t size)
+{
+    n_rec = 0; n_drop = 0;
+    rv_utils_set_watchpoint(0, base, size, false, true);
+}
+void trace_arm_n(int n, uint32_t base, uint32_t size) { rv_utils_set_watchpoint(n, base, size, false, true); }
+void trace_disarm(void) { for (int i = 0; i < 4; i++) { rv_utils_clear_watchpoint(i); } }
+uint32_t trace_count(void) { return n_rec; }
+uint32_t trace_dropped(void) { return n_drop; }
+const trace_rec_t *trace_ring(void) { return ring; }
+uint32_t trace_cap(void) { return CAP; }

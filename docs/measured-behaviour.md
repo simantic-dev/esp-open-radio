@@ -4309,3 +4309,52 @@ trigger module -- is the next build (E65).
 Corrections carried: E58's "degraded path" stands, but its cause is the
 model's zero reset values plus failed PHY calibration, not `RWBLECONF`
 (never read) nor chip revision (v0.4 changes nothing).
+
+### E65 -- the vendor's stores, recorded on silicon (2026-09-03)
+
+`MEASURED` (fw/e65). The instrument this project lacked: a **non-halting
+store trace on the chip itself**. A RISC-V trigger (NAPOT, stores only)
+covers each block of interest; a private vector table routes the resulting
+breakpoint exception to a handler that decodes the store at `mepc`
+(`sw/sh/sb`, `c.sw`, `c.swsp`) from the saved register file, logs
+`(cycle, address, value, pc, instruction)`, performs the store and resumes
+past it; every other cause forwards to IDF's own entry. It runs inside the
+vendor's ISRs. Self-test on a DRAM word: 1 hit, `mtval` = the address,
+`mepc` = the store (before-semantics), value and read-back correct. IDF's
+memory protection must be off for the runtime-built vector table
+(instrument only). One decoder bug found and fixed on the way: `x0` as the
+source register must read as zero (frame slot 0 carries `mepc`).
+
+**The vendor blob, init through `LE Set Adv Enable`, four blocks at once
+(core `0x60031000/0x400`, baseband `0x60011000/0x1000`, coex
+`0x60035000/0x100`, RF `0x6001c000/0x1000`): 1352 stores, none dropped**
+(`docs/reference/e65-silicon-store-trace.txt`; 266 core, 93 baseband, 7
+coex, 986 RF incl. the PHY's own calibration).
+
+**The real `+0x0f8` walk** (46 stores):
+
+```
+210 10 0 1 0 0 | 10 11 10 10 | 20 21 20 20 | 30 31 30 | 130 100 101 100 100 |
+110 111 110 110 | 120 121 120 120 | 130 131 130 | 230 200 201 200 200 |
+210 211 210 210 | 220 221 | 1221 1221
+```
+
+Outer `a = 0..2`, inner `b = 0..3` except the last row stops after `(2,2)`,
+then the blob writes `0x1221` twice -- **bit 12 is a software commit**, not
+hardware status as E63 read it; it takes only when written after that walk
+(E63 arms 10/11 are consistent with this). The model's walk is `a = 0..3`
+x `b = 0..3` and never commits, because the blob sizes it after PHY
+calibration, which fails on the model.
+
+Silicon vs model, core writes up to the first START, per register: apart
+from the walk, only `+0x018` (2 vs 3 writes), `+0x08c`/`+0x09c`/`+0x2d8`
+(read-modify-write products: silicon reads bit 31 of `+0x2d8` and the
+upper half of `+0x08c` back differently), `+0x0ec` (timer value) and
+`+0x32c` (1 write on silicon vs 5 on the model) differ. Everything else,
+including the reset-value-driven values from E59, matches.
+
+`tools/trace/e57_table_silicon.py` builds the E57 replay table from this
+trace (core, baseband, coex, RF-allow-list from silicon; EM stores from
+the model's recording, which is firmware data). Arms 10/11 (silicon table,
+START / null) were flashed when both boards left the USB bus; result
+pending.

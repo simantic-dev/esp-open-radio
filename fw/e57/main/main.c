@@ -38,7 +38,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..5> idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..9> idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -63,6 +63,18 @@ static uint32_t now_hs(void)
     return blecore_time_now(&t) ? t.halfslot : 0xffffffffu;
 }
 
+static void f8_walk(unsigned A, unsigned B)
+{
+    uint32_t cur = 0;
+    wr(0x0f8u, cur);
+    for (unsigned a = 0; a < A; a++) {
+        cur = (cur & ~0x1f00u) | (a << 8); wr(0x0f8u, cur);
+        for (unsigned b = 0; b < B; b++) {
+            cur = (cur & ~0xf0u) | (b << 4); wr(0x0f8u, cur);
+            wr(0x0f8u, cur | 1u); wr(0x0f8u, cur); wr(0x0f8u, cur);
+        }
+    }
+}
 static void em_store(uint32_t off, unsigned w, uint32_t v)
 {
     uint8_t *p = blecore_em_ptr(off);
@@ -81,12 +93,39 @@ void app_main(void)
     for (unsigned k = 0; k < 256u; k++) { uint32_t v = rd(k * 4u); if (v) { printf("%08lx %08lx\n", (unsigned long)(CORE + k * 4u), (unsigned long)v); } }
     for (unsigned k = 0; k < 64u; k++) { uint32_t v = *(volatile uint32_t *)(0x60035000u + k * 4u); if (v) { printf("%08lx %08lx\n", (unsigned long)(0x60035000u + k * 4u), (unsigned long)v); } }
     printf("=== END CORE RESET VALUES ===\n");
+#if E57_ARM == 6
+    /* E60: the blob's +0x0f8 strobe walk (66 writes, from the emulated log)
+     * replayed on a bare machine with a readback after every write, plus
+     * the neighbours 0x0f4/0x0fc. What silicon returns is what the model
+     * must return; the blob's loop bound comes from these reads. */
+    {
+#include "f8_writes.h"
+        printf("=== E60 +0x0f8 WALK: write -> readback (0f4,0f8,0fc) ===\n");
+        printf("  before: %08" PRIx32 " %08" PRIx32 " %08" PRIx32 "\n", rd(0x0f4u), rd(0x0f8u), rd(0x0fcu));
+        for (unsigned i = 0; i < sizeof F8_SEQ / sizeof F8_SEQ[0]; i++) {
+            wr(0x0f8u, F8_SEQ[i]);
+            printf("  [%2u] W %08" PRIx32 " -> %08" PRIx32 " %08" PRIx32 " %08" PRIx32 "\n", i, F8_SEQ[i], rd(0x0f4u), rd(0x0f8u), rd(0x0fcu));
+        }
+        printf("=== E60 END ===\n");
+        return;
+    }
+#endif
     printf("  reset values before any replay: +0x048 %08" PRIx32 "  +0x0f8 %08" PRIx32 "  +0x530 %08" PRIx32 "  60010010 %08lx  60010000 %08lx\n",
            rd(0x048u), rd(0x0f8u), rd(0x530u), (unsigned long)*(volatile uint32_t *)0x60010010u, (unsigned long)*(volatile uint32_t *)0x60010000u);
 
     /* --- the replay --- */
-    unsigned nreg = 0, nem = 0, nabs = 0, nskip = 0;
+    unsigned nreg = 0, nem = 0, nabs = 0, nskip = 0; bool walked = false; (void)walked;
     for (unsigned i = 0; i < sizeof E57_SEQ / sizeof E57_SEQ[0]; i++) {
+#if E57_ARM == 8 || E57_ARM == 9
+        /* E64: the +0x0f8 table is 3x3 on silicon (E61-E63: hardware sets bit 12
+         * only after a 3x3 walk; the model's 4x4 walk clears it). Replace the
+         * recorded 4x4 walk with a 3x3 one at the same position. */
+        if (E57_SEQ[i].kind == 0 && E57_SEQ[i].addr == 0x0f8u) {
+            if (!walked) { walked = true; blecore_em_publish(); f8_walk(3, 3); nreg++;
+                printf("  3x3 walk done at row %u: +0x0f8 reads %08" PRIx32 " then %08" PRIx32 "\n", i, rd(0x0f8u), rd(0x0f8u)); }
+            continue;
+        }
+#endif
         if (E57_SEQ[i].kind == 0) { blecore_em_publish(); wr(E57_SEQ[i].addr, E57_SEQ[i].val); nreg++; }
         else if (E57_SEQ[i].kind == 2) {   /* the blob's MMIO writes outside the core window (E59 diff) */
             uint32_t abs = 0x60000000u + ((uint32_t)E57_SEQ[i].addr << 2);
@@ -94,7 +133,7 @@ void app_main(void)
             bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
 #if E57_ARM == 4
             if (!bb) { nskip++; continue; }
-#elif E57_ARM == 5 || E57_ARM == 0
+#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9
             if (!bb && !rf) { nskip++; continue; }
 #else
             if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
@@ -175,7 +214,7 @@ void app_main(void)
     }
     (void)now_hs(); (void)rd(0x020u);
     uint32_t started = 0;
-#if E57_ARM != 0
+#if E57_ARM != 0 && E57_ARM != 9
     wr(O_EVTPROG, slot | 0x80000000u);
     started = 1;
 #endif

@@ -4265,3 +4265,47 @@ Instrument caveats: a value diff cannot see write-only or self-clearing
 registers (`+0x530`, the `+0x0f8` strobe data); the RF block values in the
 replay are the model's RMW products and are wrong the same way until the
 RF block is seeded; nothing in `libphy.a`'s own init is recorded.
+
+### E60-E64 -- +0x0f8 is load-bearing; the model's walk kills a live machine (2026-09-03)
+
+`MEASURED` (fw/e57 arm 6 for E60; fw/e61 arms 0-11 for E61-E63, vendor
+firmware with a +0x2cc burst counter, 600 ms windows, four boots per arm on
+two C3s; fw/e57 arms 8/9 for E64).
+
+- **E60.** The blob's 66-write `+0x0f8` walk (recorded on the seeded model:
+  `R 0x211`, then `W 0x210, 0x010, 0x000`, then per entry `(a,b)`: `W
+  (a<<8|b<<4)`, `|1`, twice back, over `a,b in 0..3`) replayed on a bare
+  machine with a readback after every write: **plain read-back, every
+  time**. Neighbours `+0x0f4/+0x0fc` stay 0. The register's reset value is
+  `0x211`.
+- **E61.** On the vendor's live advertising machine (18 bursts / 600 ms =
+  6 events x 3 channels): re-running that walk stops advertising
+  completely (`18 -> 0 -> 0`, x4). Writing `+0x048 = 0x1f0` (what our
+  replay leaves) changes nothing (`18 -> 15..19`, within the null's
+  spread). Null: `18 -> 15..23`.
+- **E62.** After the kill, generated walks of 19x3, 19x4, 32x4 and 4x4 do
+  not revive it (`0 -> 0`). The generated walks that wrote bit 12 read
+  back without it.
+- **E63.** Bit 12 of `+0x0f8` is hardware-set status: writing `0x0221`
+  over the vendor's `0x1221` reads back `0x1221` (and advertising
+  continues); writing `0x1221` after a kill reads back `0x0221`. It came
+  back only after a 3x3 walk following the kill (`0x0221` at once,
+  `0x1221` on the next read) -- but advertising did not resume, which may
+  be the vendor's software having given up rather than the hardware.
+- **E64.** Our replayed machine (arm 5, everything) with a 3x3 walk in
+  place of the recorded 4x4: bit 12 does not come up (`0x220`), and the
+  START is now **not even fetched** (entry stays `0x02`, `+0x2cc` stays 0,
+  no error), on both boards. Null arm identical.
+
+**Conclusions.** `+0x0f8` indexes a structure the launch depends on; its
+walk on silicon ends at `(2,2)` with hardware marking it valid, and the
+model's `(3,3)` walk invalidates a live machine. The walk's shape is
+decided after PHY calibration, which fails on the model (`pll_cal exceeds
+2ms`), so the recording cannot supply it; and E64 says the shape is not
+recoverable from its endpoint. **The vendor's walk must be recorded on
+silicon.** That instrument -- a non-halting store trace via the RISC-V
+trigger module -- is the next build (E65).
+
+Corrections carried: E58's "degraded path" stands, but its cause is the
+model's zero reset values plus failed PHY calibration, not `RWBLECONF`
+(never read) nor chip revision (v0.4 changes nothing).

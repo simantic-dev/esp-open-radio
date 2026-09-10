@@ -267,6 +267,7 @@ void app_main(void)
     (void)rd(O_2D8);
 
     uint32_t err0 = rd(0x060u), cc0 = rd(O_2CC);
+    uint32_t p024 = rd(0x024u), rf88 = *(volatile uint32_t *)0x6001cc88u, rf5c = *(volatile uint32_t *)0x6001cc5cu, rfc4 = *(volatile uint32_t *)0x6001ccc4u, bb70 = *(volatile uint32_t *)0x60011070u;
     { int64_t t0 = esp_timer_get_time(); while (esp_timer_get_time() - t0 < 20) { } }
     uint32_t err20 = rd(0x060u);
     /* +0x2cc trace, registers only, ~100 ms (arm 10 stalled at 0x0900 inside the
@@ -286,10 +287,21 @@ void app_main(void)
     uint8_t after[16]; memcpy(after, (const void *)e, 16);
     portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
     vTaskDelay(pdMS_TO_TICKS(300));
+    /* E67 probe (after the experiment, harmless): +0x160 reads 0x300000dc on our
+     * machine after the replay although the table wrote 0 to it three times; the
+     * vendor's reads 0 from AFTER_INIT on. Does the write take at all, and does
+     * it take right after +0x15c as the blob's ROM helper does it? */
+    {
+        uint32_t a = rd(0x160u); wr(0x160u, 0u); uint32_t b1 = rd(0x160u);
+        wr(0x15cu, 0x8888888fu); wr(0x160u, 0u); uint32_t c = rd(0x160u);
+        printf("  +0x160 probe: after window %08" PRIx32 "  after <-0 %08" PRIx32 "  after +0x15c<-0x8888888f,+0x160<-0 %08" PRIx32 "  +0x15c %08" PRIx32 "\n", a, b1, c, rd(0x15cu));
+    }
 
     printf("  E57 RESULT arm %d (built)  started %" PRIu32 " (ran)  fired INTRAW %08" PRIx32 " after %" PRIu32 " spins\n", E57_ARM, started, fired, spins);
     printf("  BB+0x0e0: before %08" PRIx32 "  after %08" PRIx32 "  (arm 13/14 sets bit 29 after START; others 0)\n", bb_e0_before, bb_e0_after);
     printf("  +0x2d8 at fire: before %08" PRIx32 "  after the arm-17/18 write %08" PRIx32 " (0 when not written)\n", d8_fire0, d8_fire1);
+    printf("  right after START: +0x024 %08" PRIx32 "  RF+0xc88 %08" PRIx32 "  RF+0xc5c %08" PRIx32 "  RF+0xcc4 %08" PRIx32 "  BB+0x70 %08" PRIx32 "\n", p024, rf88, rf5c, rfc4, bb70);
+    printf("  end of window:     +0x024 %08" PRIx32 "  RF+0xc88 %08" PRIx32 "  RF+0xc5c %08" PRIx32 "  RF+0xcc4 %08" PRIx32 "  BB+0x70 %08" PRIx32 "\n", rd(0x024u), *(volatile uint32_t *)0x6001cc88u, *(volatile uint32_t *)0x6001cc5cu, *(volatile uint32_t *)0x6001ccc4u, *(volatile uint32_t *)0x60011070u);
     printf("  ERRORTYPESTAT: after START %08" PRIx32 "  +20us %08" PRIx32 "  end %08" PRIx32 "   +0x2cc after START %08" PRIx32 "\n", err0, err20, err_end, cc0);
     printf("  entry after: "); for (int k = 0; k < 16; k++) { printf(" %02x", after[k]); } printf("\n");
     printf("  burst: %s   +0x2cc trace: %u rows\n", burst ? "YES" : "no", nrow);

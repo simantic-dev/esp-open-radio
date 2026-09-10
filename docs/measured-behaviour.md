@@ -4459,3 +4459,29 @@ trigger-4 self-tests, EM triggers from the mapping table, 8 triggers,
 +350 ms of events), `tools/trace/e57_table_silicon.py` (`silicon` EM
 mode, E66 trace as the "ours" RF log). Raw captures: `fw/e57/e57-arm1*.txt`,
 `fw/e65/e67*-trace.txt` (gitignored).
+
+**Arm 19 (arm 15's replay, then E58's whole-chip dump, no START) vs the
+vendor's at-rest dump, same board (`fw/e57/e57-arm19-dump.txt` vs
+`fw/e58v/dump-vendor-11301.txt`; eFuse MAC words equal):** baseband
+differences drop from 148 to 44 words = 5 registers (`+0x6c +0x70 +0x78
++0x88 +0xb0`) across the block's 8 aliases, all of which the vendor's own
+phase dumps show at our values (`0x4000 / 0x2 / - / 0x1520 / 0x80`) until
+its first event runs -- event-produced status, not preconditions. RF: 7
+words, none written by either firmware (E66/E67), and `+0xc88/+0xc5c/
++0xcc4` read the vendor's values (`0x00200000 / 0 / 0`) on ours right after
+START -- transient. Core: `+0x160` reads 0 after the window (the dump's
+`0x300000dc` was transient too), `+0x024` `0x1000` on both until an event
+runs. SYSTEM: `0x600c0024` (`BT_LPCK_DIV_FRAC`) vendor `0x04001000` vs ours
+`0x04001001`; RTC power/iso words equal. Nothing at rest is left to replay.
+
+**Timing of the `+0x0f8` walk (silicon cycle stamps):** the 44 steps are
+back-to-back (1.5-2.8 us apart, trap overhead included), the `0x1221`
+commit 44 us after the last one; no waits in it. The long pauses before the
+first START are all RF calibration (`RF+0x02c` toggling at 200-900 us,
+the PHY's, ours too) and heap/EM init.
+
+`MEASURED`: everything the blob stores, in every block we can name, is
+replayed from silicon and the machine is at the vendor's resting state
+before START; the event still dies entering the on-air state. The next
+instrument is the blob's *loads* (the trigger matches reads too): what it
+reads, and what its machine answers, at the moments ours does not.

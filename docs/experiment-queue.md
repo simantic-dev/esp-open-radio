@@ -467,3 +467,15 @@ than on the simulator because the model returns `RWBLECONF = 0` (silicon
 against the simulator with the measured values. **Next:** once the model answers
 those from silicon, re-run `tools/trace/e55_run.py`, regenerate
 `fw/e57/main/e57_table.h`, and repeat E57. The sniffer is still not needed.
+
+## E66/E67 (2026-09-10): the replay launches; the event dies going on air
+
+Arm 10 (silicon table) launched: `02 -> 0a -> 12`, `+0x2cc` through `01xx`,
+`05xx` to `0900` (on air, channel 37), then `ERRORTYPESTAT` bit 21 at that
+instant, bit 9 ~1 ms later, stuck. Null clean. The tracer was ISR-blind
+(`tcontrol.MTE`); fixed and certified, the vendor's per-event sequence and
+its exchange memory are on silicon (`docs/reference/e67-silicon-store-trace.txt`).
+Replaying everything from silicon (arm 15), the per-event BB `+0x0e0` bit
+(13) and the fire-time `+0x2d8` write (17) change nothing. Next: arm 19's
+at-rest whole-chip diff after the silicon replay; then the blob's *loads*
+(trigger on reads) if the stores are exhausted. Sniffer still not needed.

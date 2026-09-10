@@ -13,6 +13,9 @@
  *   E57_ARM 4  arm 1 + the blob's baseband/0x60033/0x60035/+0x530 writes (E59)
  *   E57_ARM 5  arm 4 + the blob's RF-block (0x6001c000) writes
  *   E57_ARM 1  the START                        (the experiment)
+ *   E57_ARM 15 E67: the whole table from silicon (core/BB/coex/RF/EM), START; 16 = null
+ *   E57_ARM 17 arm 15 + the vendor's +0x2d8 <- 0x0020003f at timer fire; 18 = null
+ *   E57_ARM 19 arm 15's replay, then E58's whole-chip dump, no START (for the at-rest diff)
  *
  * Oracle: +0x2cc idle at slot<<2 after the replay; a burst reaching E15's
  * 09xx on-air states after START; ERRORTYPESTAT clean; entry status 0x02 ->
@@ -38,7 +41,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..11>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..19>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -75,19 +78,42 @@ static void f8_walk(unsigned A, unsigned B)
         }
     }
 }
+static uint32_t em_skipped;
 static void em_store(uint32_t off, unsigned w, uint32_t v)
 {
     uint8_t *p = blecore_em_ptr(off);
+    if (!p) { em_skipped++; return; }               /* beyond our 56 KB EM: reported, never stored */
     for (unsigned i = 0; i < w; i++) { p[i] = (uint8_t)(v >> (8 * i)); }
 }
 
+#if E57_ARM == 12
+#include "tracer.h"
+#endif
+#if E57_ARM == 19
+#include "chipdump.h"   /* E58's whole-chip dump, after the arm-15 replay, before any START (null) */
+#endif
 void app_main(void)
 {
     printf("=== E57: replay the vendor's bringup without the vendor controller (arm %d) ===\n", E57_ARM);
+#if E57_ARM == 12
+    /* E66: our own firmware's stores to the baseband/coex/RF blocks during
+     * bringup + esp_phy_enable, on silicon, so the RF allow-list can be
+     * silicon-vs-silicon (fw/e65 traces the vendor the same way). */
+    trace_install();
+    trace_arm(0x60011000u, 0x1000u); trace_arm_n(1, 0x60035000u, 0x100u); trace_arm_n(2, 0x6001c000u, 0x1000u);
+#endif
     if (blecore_bringup() != ESP_OK) { ESP_LOGE(TAG, "bringup failed"); return; }
     if (blecore_em_init() != ESP_OK) { ESP_LOGE(TAG, "EM init failed"); return; }
     if (nvs_flash_init() != ESP_OK) { ESP_LOGE(TAG, "nvs init failed"); return; }
     esp_phy_enable(PHY_MODEM_BT);
+#if E57_ARM == 12
+    trace_disarm();
+    printf("=== E66 TRACE BEGIN (cyc addr val pc ins) ===\n");
+    const trace_rec_t *tr = trace_ring();
+    for (uint32_t i = 0; i < trace_count(); i++) { printf("%08lx %08lx %08lx %08lx %08lx\n", (unsigned long)tr[i].cyc, (unsigned long)tr[i].addr, (unsigned long)tr[i].val, (unsigned long)tr[i].pc, (unsigned long)tr[i].ins); }
+    printf("=== E66 TRACE END: %lu records, dropped %lu ===\n", (unsigned long)trace_count(), (unsigned long)trace_dropped());
+    return;
+#endif
     printf("  PHY armed; VERSION 0x%08" PRIx32 "\n", blecore_version());
     printf("=== CORE RESET VALUES (bare machine, after blecore_bringup + esp_phy_enable, before any replay) ===\n");
     for (unsigned k = 0; k < 256u; k++) { uint32_t v = rd(k * 4u); if (v) { printf("%08lx %08lx\n", (unsigned long)(CORE + k * 4u), (unsigned long)v); } }
@@ -133,7 +159,7 @@ void app_main(void)
             bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
 #if E57_ARM == 4
             if (!bb) { nskip++; continue; }
-#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11
+#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19
             if (!bb && !rf) { nskip++; continue; }
 #else
             if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
@@ -144,7 +170,10 @@ void app_main(void)
         else { em_store(E57_SEQ[i].addr, E57_SEQ[i].w, E57_SEQ[i].val); nem++; }
     }
     blecore_em_publish();
-    printf("  replayed %u register writes, %u EM stores, %u MMIO writes outside the core (%u skipped by arm)\n", nreg, nem, nabs, nskip);
+    printf("  replayed %u register writes, %u EM stores (%" PRIu32 " beyond our EM, skipped), %u MMIO writes outside the core (%u skipped by arm)\n", nreg, nem, em_skipped, nabs, nskip);
+#if E57_ARM == 19
+    chip_dump("ours after the arm-15 replay, before START");
+#endif
     printf("  after replay: +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "  INTRAW %08" PRIx32 "  ERR %08" PRIx32 "  base %" PRIu32 "\n",
            rd(O_2CC), rd(O_2D8), rd(O_INTRAW), rd(0x060u), now_hs());
 
@@ -197,6 +226,14 @@ void app_main(void)
 
     /* --- E54's sequence, verified on silicon --- */
     (void)rd(0x010u);
+    uint32_t d8_fire0 = rd(O_2D8), d8_fire1 = 0;
+#if E57_ARM == 17 || E57_ARM == 18
+    /* E67: the first store of the vendor's timer-fire handler, every event
+     * (silicon): +0x2d8 <- 0x0020003f, before the INTACK. The replay table
+     * carries the same store ~100 ms earlier and the register reads 0x1e again
+     * by the time our event fires. Arm 17 = arm 15 + this; 18 = its null. */
+    wr(O_2D8, 0x0020003fu); d8_fire1 = rd(O_2D8);
+#endif
     wr(O_INTACK, INT_B11);
     uint32_t cntl = rd(O_INTCNTL) & ~INT_B11;
     wr(O_INTCNTL, cntl);
@@ -213,10 +250,16 @@ void app_main(void)
         blecore_em_publish();
     }
     (void)now_hs(); (void)rd(0x020u);
-    uint32_t started = 0;
-#if E57_ARM != 0 && E57_ARM != 9 && E57_ARM != 11
+    uint32_t started = 0, bb_e0_before = 0, bb_e0_after = 0;
+#if E57_ARM != 0 && E57_ARM != 9 && E57_ARM != 11 && E57_ARM != 14 && E57_ARM != 16 && E57_ARM != 18 && E57_ARM != 19
     wr(O_EVTPROG, slot | 0x80000000u);
     started = 1;
+#endif
+#if E57_ARM == 13 || E57_ARM == 14
+    /* E67: the blob sets bit 29 of baseband +0x0e0 right after every START
+     * (0x02006080 -> 0x22006080) and clears it at event end. Arm 13 = arm 10 +
+     * this write; arm 14 = the same without the START (null). */
+    { volatile uint32_t *bbe0 = (volatile uint32_t *)0x600110e0u; bb_e0_before = *bbe0; *bbe0 = bb_e0_before | 0x20000000u; bb_e0_after = *bbe0; }
 #endif
     (void)now_hs(); (void)rd(0x020u);
     wr(O_INTCNTL, cntl);
@@ -226,22 +269,34 @@ void app_main(void)
     uint32_t err0 = rd(0x060u), cc0 = rd(O_2CC);
     { int64_t t0 = esp_timer_get_time(); while (esp_timer_get_time() - t0 < 20) { } }
     uint32_t err20 = rd(0x060u);
-    /* +0x2cc trace, registers only, ~5 ms */
+    /* +0x2cc trace, registers only, ~100 ms (arm 10 stalled at 0x0900 inside the
+     * old 5 ms window); ERRORTYPESTAT changes are logged as rows with idx bit 31 set */
     uint32_t cc_tr[64], idx_tr[64]; unsigned nrow = 0; bool burst = false;
     uint32_t c = rd(O_2CC); cc_tr[0] = c; idx_tr[0] = 0; nrow = 1; if (BURST(c)) { burst = true; }
-    for (uint32_t s = 1; s < 10000u && nrow < 64u; s++) {
+    uint32_t er = rd(0x060u);
+    for (uint32_t s = 1; s < 200000u && nrow < 64u; s++) {
         uint32_t n = rd(O_2CC);
         if (n != c) { cc_tr[nrow] = n; idx_tr[nrow] = s; nrow++; if (BURST(n)) { burst = true; } c = n; }
+        uint32_t ne = rd(0x060u);
+        if (ne != er && nrow < 64u) { cc_tr[nrow] = ne; idx_tr[nrow] = s | 0x80000000u; nrow++; er = ne; }
     }
     uint32_t err_end = rd(0x060u);
+    uint32_t bb6c = *(volatile uint32_t *)0x6001106cu, bb78 = *(volatile uint32_t *)0x60011078u;
+    uint32_t intraw_end = rd(O_INTRAW), d8_end = rd(O_2D8);
     uint8_t after[16]; memcpy(after, (const void *)e, 16);
     portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
     vTaskDelay(pdMS_TO_TICKS(300));
 
     printf("  E57 RESULT arm %d (built)  started %" PRIu32 " (ran)  fired INTRAW %08" PRIx32 " after %" PRIu32 " spins\n", E57_ARM, started, fired, spins);
+    printf("  BB+0x0e0: before %08" PRIx32 "  after %08" PRIx32 "  (arm 13/14 sets bit 29 after START; others 0)\n", bb_e0_before, bb_e0_after);
+    printf("  +0x2d8 at fire: before %08" PRIx32 "  after the arm-17/18 write %08" PRIx32 " (0 when not written)\n", d8_fire0, d8_fire1);
     printf("  ERRORTYPESTAT: after START %08" PRIx32 "  +20us %08" PRIx32 "  end %08" PRIx32 "   +0x2cc after START %08" PRIx32 "\n", err0, err20, err_end, cc0);
     printf("  entry after: "); for (int k = 0; k < 16; k++) { printf(" %02x", after[k]); } printf("\n");
     printf("  burst: %s   +0x2cc trace: %u rows\n", burst ? "YES" : "no", nrow);
-    for (unsigned i = 0; i < nrow; i++) { printf("    [%2u] idx %5" PRIu32 "  %08" PRIx32 "%s\n", i, idx_tr[i], cc_tr[i], BURST(cc_tr[i]) ? "  BURST" : ""); }
+    for (unsigned i = 0; i < nrow; i++) {
+        if (idx_tr[i] & 0x80000000u) { printf("    [%2u] idx %6" PRIu32 "  ERR %08" PRIx32 "\n", i, idx_tr[i] & 0x7fffffffu, cc_tr[i]); }
+        else { printf("    [%2u] idx %6" PRIu32 "  %08" PRIx32 "%s\n", i, idx_tr[i], cc_tr[i], BURST(cc_tr[i]) ? "  BURST" : ""); }
+    }
+    printf("  end of window: INTRAW %08" PRIx32 "  +0x2d8 %08" PRIx32 "  BB+0x6c %08" PRIx32 "  BB+0x78 %08" PRIx32 "\n", intraw_end, d8_end, bb6c, bb78);
     printf("=== done ===\n");
 }

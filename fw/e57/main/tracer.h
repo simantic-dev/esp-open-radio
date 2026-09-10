@@ -1,0 +1,17 @@
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+typedef struct { uint32_t cyc, addr, val, pc, ins; } trace_rec_t;
+/* Non-halting store trace via RISC-V trigger 0: every store into
+ * [base, base+size) (size a power of two) traps, is decoded and logged,
+ * then performed and skipped. Machine mode, works inside ISRs. */
+void trace_install(void);                    /* private vector table */
+void trace_arm(uint32_t base, uint32_t size);
+void trace_arm_n(int n, uint32_t base, uint32_t size);
+void trace_disarm(void);
+uint32_t trace_count(void);
+uint32_t trace_dropped(void);
+const trace_rec_t *trace_ring(void);
+uint32_t trace_cap(void);
+extern volatile uint32_t trace_mode_after;   /* set by the self-test: 1 if the trap lands after the store */
+extern volatile uint32_t trace_last_mtval, trace_last_mepc, trace_other_cause;

@@ -4358,3 +4358,104 @@ trace (core, baseband, coex, RF-allow-list from silicon; EM stores from
 the model's recording, which is firmware data). Arms 10/11 (silicon table,
 START / null) were flashed when both boards left the USB bus; result
 pending.
+
+### E66/E67 -- the tracer made ISR-aware; the vendor's per-event work and its exchange memory, on silicon; the replay launches an event that dies going on air (2026-09-10)
+
+**Arms 10/11 (E57, silicon core/BB/coex/RF table, model EM), one C3
+(`14:63:93:c8:90:00`), 4 boots each.** `MEASURED`:
+
+```
+arm 10 (START): fired INTRAW 00000801; ERRORTYPESTAT after START 00000000, +20us 00000000, end 00200200
+                entry after: 12 28 xx 04 00 00 70 02 00 02 f7 0a 00 0c 00 0f   (0x12 = current)
+                +0x2cc: 0007 -> 0100 -> 0101..010b -> 0500..0503 -> 0900 (channel 37) and stays there
+arm 11 (null):  no burst, ERRORTYPESTAT 00000000 throughout, entry stays 0x02          (4/4 boots each)
+```
+
+**First event ever launched on a non-vendor machine.** The sequencer runs
+the whole pre-air path (`01xx`, `05xx`) at the same pace as the vendor's
+(E54: `0900` at ~640 reads after `0503` vs the vendor's ~1136) and enters
+the on-air state on channel 37. The vendor's machine spends ~550 reads
+there and moves to `0901`/`0902`/idle with the entry at `0x1a`; ours never
+leaves `0900`. With the watch window extended to ~100 ms and the error
+register sampled alongside (`fw/e57` now logs `ERR` rows): **bit 21 of
+`ERRORTYPESTAT` rises at the very read index the sequencer enters `0900`;
+bit 9 follows ~2000 reads (~1 ms) later; nothing changes for the rest of
+the window** (`INTRAW` ends `0x111`, `+0x2d8` `0x0004003e`, entry `0x12`).
+The scheduler side is done; whatever fails is the radio/baseband side of
+the on-air step, and it fails at once.
+
+**E66 (`fw/e57` arm 12): our own bringup's stores, same tracer, same
+board**: 1710 RF, 3 baseband, 1 coex; 28 distinct RF addresses. The vendor
+writes 35; the 7 vendor-only RF addresses (`+0x058 +0x07c +0x084 +0x090
++0x144 +0x1a0 +0x1a4`) are the same set the model recordings gave, so the
+E57 allow-list was not the model's artefact. With final values compared
+silicon-vs-silicon the allow-list is 9-10 addresses (was 29).
+
+**E67: the tracer was blind inside interrupt handlers.** The C3 has
+`tcontrol` (`riscv/csr.h`: `TCONTROL_MTE`/`MPTE`): every trap entry
+clears MTE and `mret` restores it, so no store made in an ISR ever fired
+a trigger. That is why E65's trace stopped at Adv Enable with no START
+in it. Fix (`fw/e65/main/tracer.c`): interrupt vectors 1..31 of the
+private table go through a stub that does `csrsi tcontrol, 8` before
+jumping to IDF's entry. Certified by a new self-test: a store made in a
+software-interrupt handler (`ETS_FROM_CPU_INTR2`) is traced (1 hit, right
+address/value, pc in the ISR); trigger 4 is exercised on a DRAM word too.
+
+With that, the same run gives **4110-4170 stores, none dropped**
+(`docs/reference/e67-silicon-store-trace.txt`; core `0x60031000/0x1000`,
+BB, coex, RF, `0x60033000`, `0x60010000`, and exchange memory), of which:
+
+- The ~1000 stores E65 missed are all RF-block writes from one PHY code
+  page (`0x42028xxx`; ours makes the same calibration from `0x42016xxx`),
+  not controller work.
+- **Exchange memory lives where the mapping table says**, in the heap:
+  `RAM = ((entry & 0x3ffff) << 2) | 0x3fc00000` (E56 holds on silicon;
+  block 0 at `0x3fcbe034` this run, `+0x380` = `0x3fc88000` is not it).
+  Blocks are separate allocations; a trigger window over them also
+  catches heap neighbours (a 64 KB window took the task stacks with it
+  and the firmware stalled). `e57_table_silicon.py` now translates through
+  the blob's own mapping and bounds each block by the next one in RAM.
+- **The vendor's per-event work, silicon, one event** (timer fire to next
+  arm), core: `+0x2d8 <- 0x0020003f`, `INTACK 0x800`, `INTCNTL 0x00640166`,
+  `+0x38c <- 0x800`, capture, `+0x32c` x4, EM: `0x0418 <- 0x000b`,
+  `0x140a`/`0x1418 <- 0x0d00`, `0x0400 <- 0x0404` (all refreshes of values
+  already there), the entry (`+2` T lo, `+4`, `+6 = 0x0270`, `+0xa =
+  0x0af7`, `+0xc = 0x0c00`, `+0xe = 0x0f00`, `+8 = 0x0200`, `+0 = 0x2802`
+  last), capture, `START slot`, **BB `+0x0e0 <- 0x22006080`** (bit 29
+  set; `0x02006080` again at event end), capture, `INTCNTL` same, `+0x38c`.
+  Event end: `+0x2d8 <- 0x0000803f`, `INTACK 0x20`, capture, `+0x0ec <-
+  next`, `+0x0f0 <- 0x270`, `INTACK 0x800`, `+0x38c`, `INTCNTL
+  0x00640966`. **T = `+0x0ec` + 3 in every event** (E54's reading holds).
+  Each event uses the next slot (`0x80000000`, `..01`, `..02`, ...).
+- EM, silicon vs the model's recording, where both wrote: identical except
+  the own address (the model's efuse MAC is zero -> `00:00:00:00:00:02`
+  in the control structure), the name string, and host heap pointers the
+  model recording swept in as EM. The model also planted ~1 KB of PHY
+  tables above the payload (`0x2418..`) that silicon never writes -- the
+  model's EM window had heap neighbours too.
+
+**Arms 13-17 (all 4/4 boots, all identical to arm 10):**
+
+| arm | what it adds to arm 10 | result |
+|---|---|---|
+| 13 | BB `+0x0e0` bit 29 set right after START, as the blob does | same: `0900`, bit 21 at once, bit 9 ~1 ms later |
+| 15 | the whole table from silicon (core 4 KB, BB, coex, RF-allow 10, `0x60033000`, `0x60010000`, EM 347 stores through the blob's mapping) | same |
+| 17 | arm 15 + `+0x2d8 <- 0x0020003f` at timer fire, first thing, as the blob does | same; **the write does not take: `+0x2d8` reads `0x1e` before and after** |
+
+`+0x2d8` reads `0x1e` at rest on the vendor's machine too (E58 dump), so
+bits 21/5/0 of what the blob writes at fire are hardware-owned there and
+present at fire time on its machine, absent on ours. Everything the blob
+*stores* into the seven traced blocks before its first START is now
+replayed from silicon; the launch is unchanged. What is left: state set by
+reads, by untraced blocks, or by hardware the blob's stores enable
+elsewhere. Same-board E58 diff (vendor at rest vs ours arm 5) still shows
+148 baseband words, 15 in `0x60033000`, `0x60035084` bit 1 (now in the
+table), and `SYSTEM_BT_LPCK_DIV_FRAC` (`0x600c0024`: vendor `0x04001000`,
+ours `0x04001001`) differing; arm 19 (arm 15's replay then the dump, no
+START) is the fresh at-rest comparison.
+
+Instruments: `fw/e57` arms 12-19, `fw/e65` (E67 tracer: MTE stubs, ISR and
+trigger-4 self-tests, EM triggers from the mapping table, 8 triggers,
++350 ms of events), `tools/trace/e57_table_silicon.py` (`silicon` EM
+mode, E66 trace as the "ours" RF log). Raw captures: `fw/e57/e57-arm1*.txt`,
+`fw/e65/e67*-trace.txt` (gitignored).

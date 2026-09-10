@@ -8,7 +8,13 @@ the model's EM recording (firmware data, not hardware read-modify-write).
   kind 1  EM stores from the model's EM-window recording, inserted as a block
           at the first silicon store of the SET_ADV_PARAMS phase (the entry,
           control structure, descriptor and payload are built by then)
-Usage: e57_table_silicon.py <e65 trace> <e55 p2 log (EM)> <ours mmio log (RF allow-list)> <out.h>
+  E67: with "silicon" as the EM argument, EM stores come from the same trace
+          (fw/e65 with the EM triggers armed), translated through the mapping
+          table the blob wrote in that run, kept in sequence order (the blob's
+          slot-0 entry included: fw/e57 copies it into its own slot with its
+          own start time). The "ours" log may be an fw/e57 arm-12 (E66)
+          silicon trace instead of a model log.
+Usage: e57_table_silicon.py <e65 trace> <e55 p2 log (EM) | silicon> <ours mmio log or E66 trace (RF allow-list)> <out.h>
 """
 import re, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,8 +23,24 @@ spec = importlib.util.spec_from_file_location("d", os.path.join(os.path.dirname(
 d = importlib.util.module_from_spec(spec); sa = sys.argv; sys.argv = ["e56_diff.py", "none"]; spec.loader.exec_module(d); sys.argv = sa
 trace, emlog, ourslog, out = sys.argv[1:5]
 txt = open(trace, 'rb').read().decode('utf-8', 'replace').replace('\r', '')
-recs = [(int(a, 16), int(v, 16)) for c, a, v, pc, ins in re.findall(r'^([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8})$', txt, re.M)]
+full = [(int(a, 16), int(v, 16), int(ins, 16)) for c, a, v, pc, ins in re.findall(r'^([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8})$', txt, re.M)]
+recs = [(a, v) for a, v, ins in full]
 m = re.search(r'params \.\.(\d+)', txt); params_idx = int(m.group(1)) if m else len(recs)
+m = re.search(r'data \.\.(\d+)', txt); data_idx = int(m.group(1)) if m else len(recs)
+def width(ins):
+    return (1 << ((ins >> 12) & 7)) if (ins & 3) == 3 else 4
+# silicon EM: the blob's own mapping table (last value per entry), greatest base wins (E56)
+sil_map = {}
+for a, v, ins in full:
+    if 0x60031204 <= a < 0x60031204 + 56 * 4 and v & 0x3ffff: sil_map[a] = v
+sil_blocks = sorted(((((v & 0x3ffff) << 2) | 0x3fc00000), ((v >> 18) << 2)) for v in sil_map.values())
+# a block spans up to the next block in RAM order (they are heap allocations, so
+# the 8 KB trigger windows also caught the neighbours); the last one is capped
+def sil_em(addr):
+    for i, (ram, off) in enumerate(sil_blocks):
+        span = min((sil_blocks[i + 1][0] - ram) if i + 1 < len(sil_blocks) else 0x400, 0x400)
+        if ram <= addr < ram + span: return off + (addr - ram)
+    return None
 # RF allow-list: addresses the vendor writes that our own firmware does not, or leaves different (model recordings, address-level)
 def final(pth, pat):
     f = {}
@@ -28,10 +50,12 @@ def final(pth, pat):
     return f
 vend_rf = {a: v for a, v in recs if 0x6001c000 <= a < 0x6001d000}
 ours_rf = final(ourslog, r'\[etw\] \d+ W 0x(6001[Cc][0-9A-Fa-f]{3}) w4 = 0x([0-9A-Fa-f]+)')
+if not ours_rf: ours_rf = final(ourslog, r'[0-9a-f]{8} (6001c[0-9a-f]{3}) ([0-9a-f]{8}) ')   # E66 silicon trace
 RF_ALLOW = {a for a in vend_rf if a not in ours_rf or ours_rf[a] != vend_rf[a]}
 # EM stores from the model
-mp = d.mapping(emlog); em_rows = []
-for l in open(emlog):
+em_rows = []
+mp = d.mapping(emlog) if emlog != 'silicon' else None
+for l in (open(emlog) if emlog != 'silicon' else []):
     r = re.match(r'\[acc\] (\d+) W 0x100 = 0x8', l)
     if r: break
     r = re.match(r'\[etw\] (\d+) W 0x([0-9A-F]+) w(\d) = 0x([0-9A-F]+)', l)
@@ -44,10 +68,16 @@ rows = []; started = False
 for i, (a, v) in enumerate(recs):
     if i == params_idx: rows.extend(em_rows)
     if a == 0x60031100 and v & 0x80000000: started = True; break
-    if 0x60031000 <= a < 0x60031400:
+    if emlog == 'silicon' and 0x3fc00000 <= a < 0x3fd00000:
+        em = sil_em(a)
+        if em is None: continue
+        # the blob's slot-0 entry is kept: fw/e57 reads it back as the template for its own (slot 1, its own T)
+        rows.append((1, width(full[i][2]), em, v & ((1 << (8 * width(full[i][2]))) - 1)))
+        continue
+    if 0x60031000 <= a < 0x60032000:
         if a in maps or a in skip: continue
         rows.append((0, 4, a - 0x60031000, v))
-    elif (0x60011000 <= a < 0x60012000) or (0x60035000 <= a < 0x60036000) or a == 0x60031530 or a == 0x60010010 or (a in RF_ALLOW):
+    elif (0x60011000 <= a < 0x60012000) or (0x60035000 <= a < 0x60036000) or (0x60033000 <= a < 0x60034000) or (0x60010000 <= a < 0x60011000) or (a in RF_ALLOW):
         rows.append((2, 4, (a - 0x60000000) >> 2, v))
 if not started and params_idx >= len(recs): rows.extend(em_rows)
 with open(out, 'w') as f:

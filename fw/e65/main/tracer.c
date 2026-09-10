@@ -5,12 +5,18 @@
 #include "riscv/csr.h"
 #include "riscv/rv_utils.h"
 
-#define CAP 4096u
+#define CAP 6144u
 static DRAM_ATTR trace_rec_t ring[CAP];
 static DRAM_ATTR volatile uint32_t n_rec, n_drop;
 volatile uint32_t trace_mode_after, trace_last_mtval, trace_last_mepc, trace_other_cause;
 static DRAM_ATTR uint32_t orig_base;             /* IDF's _vector_table */
 static IRAM_ATTR __attribute__((aligned(256))) uint32_t my_table[32];
+/* E67: interrupt entries 1..31 go through a stub that re-enables triggers
+ * (tcontrol.MTE) before IDF's handler. The C3 clears MTE on every trap entry
+ * and restores it on mret, so without this no store made inside an ISR is
+ * ever seen -- E65's trace stopped at Adv Enable for exactly that reason. */
+static IRAM_ATTR __attribute__((aligned(4))) uint32_t my_stubs[31 * 2];
+#define CSRSI_TCONTROL_MTE 0x7a546073u   /* csrrsi x0, tcontrol(0x7a5), 8 */
 
 /* register file image saved by the entry stub: x1..x31 at frame[1..31], frame[0] = mepc */
 struct frame { uint32_t x[32]; };
@@ -103,7 +109,12 @@ void trace_install(void)
 {
     orig_base = RV_READ_CSR(mtvec) & ~0xffu;
     my_table[0] = jal_x0((uint32_t)&my_table[0], (uint32_t)&trace_entry);
-    for (unsigned i = 1; i < 32u; i++) { my_table[i] = jal_x0((uint32_t)&my_table[i], orig_base + 4u * i); }
+    for (unsigned i = 1; i < 32u; i++) {
+        uint32_t *st = &my_stubs[(i - 1u) * 2u];
+        st[0] = CSRSI_TCONTROL_MTE;
+        st[1] = jal_x0((uint32_t)&st[1], orig_base + 4u * i);
+        my_table[i] = jal_x0((uint32_t)&my_table[i], (uint32_t)st);
+    }
     __asm__ volatile ("fence.i");
     RV_WRITE_CSR(mtvec, (uint32_t)my_table | 1u);
 }
@@ -114,7 +125,7 @@ void trace_arm(uint32_t base, uint32_t size)
     rv_utils_set_watchpoint(0, base, size, false, true);
 }
 void trace_arm_n(int n, uint32_t base, uint32_t size) { rv_utils_set_watchpoint(n, base, size, false, true); }
-void trace_disarm(void) { for (int i = 0; i < 4; i++) { rv_utils_clear_watchpoint(i); } }
+void trace_disarm(void) { for (int i = 0; i < 8; i++) { rv_utils_clear_watchpoint(i); } }
 uint32_t trace_count(void) { return n_rec; }
 uint32_t trace_dropped(void) { return n_drop; }
 const trace_rec_t *trace_ring(void) { return ring; }

@@ -4485,3 +4485,73 @@ replayed from silicon and the machine is at the vendor's resting state
 before START; the event still dies entering the on-air state. The next
 instrument is the blob's *loads* (the trigger matches reads too): what it
 reads, and what its machine answers, at the moments ours does not.
+
+### E68 -- the blob's loads on silicon; the mapping-valid mask; the first complete advertising event on the open controller (2026-09-10)
+
+**The tracer now logs loads too** (`fw/e65`: the trigger matches reads,
+the handler decodes `lw/lh/lb/lhu/lbu/c.lw/c.lwsp`, performs the load into
+the saved register and logs the value read; self-test: 1 hit, register
+and log carry the value). Two instrument facts on the way: **the ESP32-C3
+does not chain triggers** (a `>=`/`<` pair fires as two independent
+triggers -- self-test 3 hits for 1), so an exact address range is not
+available and NAPOT windows over heap blocks always take neighbours; and
+a **task stack next to the EM block turns the window into a storm**
+(86 M traps in 100 s, the blob's task spinning). The load trace therefore
+runs with the EM triggers off (`E65_EM=0`; the EM stores are on record
+from E67). RF loads are off too (the PHY polls it in calibration).
+`docs/reference/e68-silicon-load-store-trace.txt`: 3697 records, 1339
+loads, none dropped.
+
+**What the blob reads from the core (before its first START), `MEASURED`:**
+
+- `+0x204..+0x2a0` (the mapping entries): hundreds of reads from ROM
+  (`0x400069f6/0x40006a68`) -- the ROM EM accessors translate every EM
+  access through the core's own mapping registers.
+- `+0x2c4` / `+0x2c8`: read-modify-write **as the mapping entries are
+  programmed** -- `0 -> 1 -> 3 -> 7 -> ... -> 0x07fe007f`, bit i set right
+  after entry i is written (entries 0-6, 17-26), then `0x07fe00ff` from the
+  ROM allocator at SET_ADV_DATA when it maps its `0x2400` block (entry 7).
+  **`+0x2c4` and `+0x2c8` are the mapping-valid masks, one bit per entry,
+  `+0x2c8` from entry 32.** They are not status; E57 had been replaying
+  the vendor's masks over our own contiguous mapping, so on our machine
+  only EM `0x0000-0x1fff` and `0x4400-0x6bff` were valid and **EM `0x2400`
+  -- where the TX descriptor points for the payload -- was not.**
+- `+0x2d8` at the timer fire reads `0x0020003e` (bits 21 and 5 set by
+  hardware with INTRAW b11), the blob writes `0x0020003f`; at event end
+  it reads `0x0000803e` and writes `0x0000803f`; `0x1e` between. On our
+  machine it read `0x1e` at fire (arm 17): the machine was not in the
+  state the vendor's is in when its timer fires -- consistent with the
+  mask, not a cause of its own.
+- The rest are read-modify-writes whose products the store trace already
+  had (`+0x000`, `+0x00c`, `+0x0f8` -- read before every step of the walk
+  --, `+0x150`, `+0x0e0`, `+0x074..+0x09c`, `+0x32c`), the captures
+  (`+0x01c`/`+0x020`), and `INTSTAT`, `+0x060` after the event.
+
+**Arm 20 (arm 15 + `+0x2c4 <- 0xffffffff`, `+0x2c8 <- 0x00ffffff` after
+the replay), 3/3 boots; arm 21 (the same, no START), 2/2:**
+
+```
+arm 20: ERRORTYPESTAT after START 00000000  +20us 00000000  end 00000000
+        entry after: 1a 28 xx 05 00 00 70 02 00 02 f7 0a 00 0c 00 0f    (0x1a = complete)
+        +0x2cc: 0007 -> 0100..010b -> 0500..0503 -> 0900 -> 0901 -> 0902 -> 0400/0404 -> 0043 idle,
+                then 0900/0901/0902 again twice more inside the 100 ms window
+arm 21: no burst, ERRORTYPESTAT 00000000, entry stays 0x02
+```
+
+**The first complete advertising event on a machine without the vendor
+controller: three channels, no error, entry completed, and the core goes
+on to the next events on its own.** The vendor's sequence per E54 spends
+~550 reads on channel 37, ours ~310 (`0900 -> 0901`); the on-air states
+and the completion match.
+
+The fix lives where it belongs: `blecore_em_map()` now sets the valid
+masks for its 56 pages (`BLECORE_O_EMVALID0/1`), and
+`e57_table_silicon.py` skips `+0x2c4/+0x2c8` like the mapping table
+(they are ours). Arm 15 rebuilt on that (no arm-20 write) is the check
+that the fix holds without the instrument's hand.
+
+What the silicon replay still carries that is not ours: the vendor's
+core/BB/coex/RF/EM stores. The next step is L4/L5 proper -- the per-event
+sequence and the bringup moved into `components/blecore` and the table
+bisected (E58-style) down to what the core actually needs -- and the
+sniffer at the M1 gate to confirm the packets on air.

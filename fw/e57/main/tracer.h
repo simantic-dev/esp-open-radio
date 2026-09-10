@@ -8,6 +8,7 @@ typedef struct { uint32_t cyc, addr, val, pc, ins; } trace_rec_t;
 void trace_install(void);                    /* private vector table */
 void trace_arm(uint32_t base, uint32_t size);
 void trace_arm_n(int n, uint32_t base, uint32_t size);
+void trace_arm_rw(int n, uint32_t base, uint32_t size);   /* E68: stores and loads (loads logged with the value read; decode by opcode) */
 void trace_disarm(void);
 uint32_t trace_count(void);
 uint32_t trace_dropped(void);

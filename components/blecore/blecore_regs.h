@@ -21,6 +21,8 @@
 #define BLECORE_O_INTCNTL       0x00Cu
 #define BLECORE_O_INTSTAT       0x010u
 #define BLECORE_O_INTRAWSTAT    0x014u
+#define BLECORE_O_EMVALID0      0x2C4u   /* MEASURED E68: mapping entries 0..31 valid, bit per entry */
+#define BLECORE_O_EMVALID1      0x2C8u   /* MEASURED E68: entries 32..63 */
 #define BLECORE_O_INTACK        0x018u
 #define BLECORE_O_BASETIMECNT   0x01Cu
 #define BLECORE_O_FINETIMECNT   0x020u

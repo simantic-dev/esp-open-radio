@@ -97,6 +97,16 @@ void blecore_em_map(bool on)
                      | (((ram - RAM_BASE) >> 2) & RAM_MASK);
         blecore_wr(entry_reg(i), on ? reg : 0u);
     }
+    /* MEASURED (E68, 2026-09-10): an entry is only used once its bit in the
+     * valid mask is set -- +0x2c4 for entries 0..31, +0x2c8 for 32..63. The
+     * vendor sets bit i as it programs entry i. With the mask short of the
+     * page that holds the TX payload, an advertising event starts, goes on
+     * air and dies there with ERRORTYPESTAT bit 21 (E57 arms 10-17); with
+     * the mask covering every page it completes (arm 20). */
+    uint32_t lo = 0, hi = 0;
+    for (unsigned i = 0; i < BLECORE_EM_PAGES; i++) { if (i < 32u) { lo |= 1u << i; } else { hi |= 1u << (i - 32u); } }
+    blecore_wr(BLECORE_O_EMVALID0, on ? lo : 0u);
+    blecore_wr(BLECORE_O_EMVALID1, on ? hi : 0u);
 }
 
 uint8_t *blecore_em_ptr(uint32_t off)

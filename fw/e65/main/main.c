@@ -15,6 +15,9 @@
 #include "esp_log.h"
 #include "esp_bt.h"
 #include "tracer.h"
+#ifndef E65_EM
+#define E65_EM 0
+#endif
 #include "esp_intr_alloc.h"
 #include "soc/interrupts.h"
 #include "soc/system_reg.h"
@@ -80,6 +83,13 @@ void app_main(void)
         }
         printf("  isr self-test OK: stores made in interrupt context are traced\n");
     }
+    /* --- E68 self-test: a load is traced with the value read, and the register gets it --- */
+    probe[0] = 0xc0ffee11u; trace_arm((uint32_t)&probe[1], 4); trace_disarm();   /* resets the count */
+    trace_arm_rw(0, (uint32_t)&probe[0], 4);
+    volatile uint32_t got = probe[0];
+    trace_disarm();
+    printf("  load self-test: hits %lu  got %08lx  logged addr %08lx val %08lx pc %08lx\n", (unsigned long)trace_count(), (unsigned long)got, (unsigned long)r[0].addr, (unsigned long)r[0].val, (unsigned long)r[0].pc);
+    if (trace_count() != 1u || got != 0xc0ffee11u || r[0].addr != (uint32_t)&probe[0] || r[0].val != 0xc0ffee11u) { printf("  LOAD SELF-TEST FAILED; not tracing the blob\n"); return; }
     /* --- E67 self-test: trigger 4 (the EM trigger) fires at all --- */
     probe[0] = 0; trace_arm((uint32_t)&probe[1], 4); trace_disarm();   /* resets the count */
     trace_arm_n(4, (uint32_t)&probe[0], 4); probe[0] = 0x0badf00du; trace_disarm();
@@ -87,12 +97,15 @@ void app_main(void)
     if (trace_count() != 1u || r[0].addr != (uint32_t)&probe[0] || r[0].val != 0x0badf00du) { printf("  TRIGGER-4 SELF-TEST FAILED; not tracing the blob\n"); return; }
 
     /* --- the blob --- */
-    trace_arm(0x60031000u, 0x1000u);         /* the whole core block (E67: +0x530 is above the 1 KB window E65 used) */
+    /* E68: loads as well as stores on the register blocks (E67 exhausted the stores);
+     * exchange memory stays store-only (the blob reads it constantly). */
+    trace_arm(0x60031000u, 0x1000u); trace_arm_rw(0, 0x60031000u, 0x1000u);   /* the whole core block, loads too (E68) */
     trace_arm_n(1, 0x60011000u, 0x1000u);    /* baseband block (E59) */
     trace_arm_n(2, 0x60035000u, 0x100u);     /* coex/LL block (E59) */
     trace_arm_n(3, 0x6001c000u, 0x1000u);    /* RF block: the PHY's own writes too; the diff tool filters */
-    trace_arm_n(6, 0x60033000u, 0x1000u);    /* E67: the 0x60033000 block the model showed the blob touching */
+    trace_arm_n(6, 0x60033000u, 0x1000u);    /* E67: the 0x60033000 block */
     trace_arm_n(7, 0x60010000u, 0x1000u);    /* E67: 0x60010010 = 1 (E58) and neighbours */
+    /* E68: loads on every block at once never finished enable (no panic, no output); core only for now */
     esp_bt_controller_config_t cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     uint32_t m_init0 = trace_count();
     if (esp_bt_controller_init(&cfg) != ESP_OK) { trace_disarm(); ESP_LOGE(TAG, "init failed"); return; }
@@ -105,8 +118,17 @@ void app_main(void)
     uint32_t map0 = *(volatile uint32_t *)0x60031204u;
     uint32_t em_ram = ((map0 & 0x3ffffu) << 2) | 0x3fc00000u;
     uint32_t em_lo = em_ram & ~0x1fffu;
+#if E65_EM
     trace_arm_n(4, em_lo, 0x2000u); trace_arm_n(5, em_lo + 0x2000u, 0x2000u);
-    printf("  E67: mapping entry 0 %08lx -> EM block 0 at %08lx; triggers 4/5 on %08lx..+0x4000\n", (unsigned long)map0, (unsigned long)em_ram, (unsigned long)em_lo);
+    trace_dram_lo = em_ram; trace_dram_hi = em_ram + 0x2800u;   /* E68: neighbours in the windows are performed, not logged (the C3 cannot chain triggers into an exact range) */
+#else
+    /* E68: EM off in this build. A task stack sat just below block 0 and every
+     * context switch trapped (86 M unlogged neighbour traps in 100 s); the EM
+     * stores are already on record from E67. Build with EXTRA_CFLAGS=-DE65_EM=1
+     * to arm it (and check the unlogged count). */
+    (void)em_lo;
+#endif
+    printf("  E67: mapping entry 0 %08lx -> EM block 0 at %08lx; triggers 4/5 on %08lx..+0x4000, logging [%08lx, +0x2800)\n", (unsigned long)map0, (unsigned long)em_ram, (unsigned long)em_lo, (unsigned long)em_ram);
     if (esp_bt_controller_enable(ESP_BT_MODE_BLE) != ESP_OK) { trace_disarm(); ESP_LOGE(TAG, "enable failed"); return; }
     uint32_t m_en = trace_count();
     esp_vhci_host_register_callback(&vhci_cb);
@@ -118,9 +140,9 @@ void app_main(void)
     vTaskDelay(pdMS_TO_TICKS(350));          /* E67: a few advertising events (interval 100 ms) */
     uint32_t m_evt = trace_count();
     trace_disarm();
-    printf("  phase boundaries (record index): init %lu..%lu enable ..%lu reset ..%lu params ..%lu data ..%lu adv_enable+150ms ..%lu events+350ms ..%lu ; em_base %08lx dropped %lu other-cause %lu\n",
+    printf("  phase boundaries (record index): init %lu..%lu enable ..%lu reset ..%lu params ..%lu data ..%lu adv_enable+150ms ..%lu events+350ms ..%lu ; em_base %08lx dropped %lu other-cause %lu unlogged-neighbours %lu\n",
            (unsigned long)m_init0, (unsigned long)m_init1, (unsigned long)m_en, (unsigned long)m_rst, (unsigned long)m_par, (unsigned long)m_dat, (unsigned long)m_adv, (unsigned long)m_evt,
-           (unsigned long)em_base, (unsigned long)trace_dropped(), (unsigned long)trace_other_cause);
+           (unsigned long)em_base, (unsigned long)trace_dropped(), (unsigned long)trace_other_cause, (unsigned long)trace_unlogged());
     printf("=== E65 TRACE BEGIN (cyc addr val pc ins) ===\n");
     for (uint32_t i = 0; i < trace_count(); i++) {
         printf("%08lx %08lx %08lx %08lx %08lx\n", (unsigned long)r[i].cyc, (unsigned long)r[i].addr, (unsigned long)r[i].val, (unsigned long)r[i].pc, (unsigned long)r[i].ins);

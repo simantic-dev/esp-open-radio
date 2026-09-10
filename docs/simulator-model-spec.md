@@ -348,3 +348,16 @@ a length-0 duration model needs its own measurement.
   `0x0a` on fetch, and raise `0x00400010` otherwise.
 - Every earlier item that quotes an entry with byte 0 = `0x0a` (item 9,
   `measured-behaviour.md` E18) is quoting the post-fetch value.
+
+16. **Mapping-valid masks `+0x2c4` / `+0x2c8`** (`MEASURED` E68, silicon,
+    2026-09-10): one bit per mapping entry (`+0x2c8` from entry 32). An EM
+    access through an entry whose bit is clear is refused. The observable
+    on the core we measured: an advertising event whose TX descriptor's
+    payload lies in a block with the bit clear starts normally (`02 -> 0a
+    -> 12`, `+0x2cc` through `01xx`, `05xx`) and fails the instant the
+    sequencer enters the on-air state `0x0900` with `ERRORTYPESTAT` bit 21,
+    bit 9 about 1 ms later, the entry left at `0x12`. With the bits set the
+    event completes (`0x1a`) and the core runs the following events. The
+    blob sets bit i by read-modify-write right after programming entry i;
+    the ROM EM allocator sets bit 7 at SET_ADV_DATA. The model must gate
+    every EM access on the mask and raise exactly this failure.

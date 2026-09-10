@@ -63,7 +63,7 @@ for l in (open(emlog) if emlog != 'silicon' else []):
         em = d.to_em(mp, int(r.group(2), 16))
         if em is not None: em_rows.append((1, int(r.group(3)), em, int(r.group(4), 16)))
 maps = set(range(0x60031204, 0x600312c4, 4)) | set(range(0x600312e0, 0x60031300, 4))
-skip = {0x6003101c, 0x600310ec, 0x600310f0, 0x60031100}
+skip = {0x6003101c, 0x600310ec, 0x600310f0, 0x60031100, 0x600312c4, 0x600312c8}   # +0x2c4/+0x2c8: the mapping-valid masks are ours, like the mapping table (E68)
 rows = []; started = False
 for i, (a, v) in enumerate(recs):
     if i == params_idx: rows.extend(em_rows)

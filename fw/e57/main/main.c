@@ -16,6 +16,7 @@
  *   E57_ARM 15 E67: the whole table from silicon (core/BB/coex/RF/EM), START; 16 = null
  *   E57_ARM 17 arm 15 + the vendor's +0x2d8 <- 0x0020003f at timer fire; 18 = null
  *   E57_ARM 19 arm 15's replay, then E58's whole-chip dump, no START (for the at-rest diff)
+ *   E57_ARM 20 arm 15 + the mapping-valid masks +0x2c4/+0x2c8 for all 56 of our pages (E68); 21 = null
  *
  * Oracle: +0x2cc idle at slot<<2 after the replay; a burst reaching E15's
  * 09xx on-air states after START; ERRORTYPESTAT clean; entry status 0x02 ->
@@ -41,7 +42,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..19>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..21>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -159,7 +160,7 @@ void app_main(void)
             bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
 #if E57_ARM == 4
             if (!bb) { nskip++; continue; }
-#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19
+#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19 || E57_ARM == 20 || E57_ARM == 21
             if (!bb && !rf) { nskip++; continue; }
 #else
             if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
@@ -173,6 +174,17 @@ void app_main(void)
     printf("  replayed %u register writes, %u EM stores (%" PRIu32 " beyond our EM, skipped), %u MMIO writes outside the core (%u skipped by arm)\n", nreg, nem, em_skipped, nabs, nskip);
 #if E57_ARM == 19
     chip_dump("ours after the arm-15 replay, before START");
+#endif
+    printf("  after replay: +0x2c4 %08" PRIx32 "  +0x2c8 %08" PRIx32 "  (vendor after init: +0x2c4 climbs 0,1,3,7.. to 07fe007f)\n", rd(0x2c4u), rd(0x2c8u));
+#if E57_ARM == 20 || E57_ARM == 21
+    /* E68: +0x2c4/+0x2c8 are the mapping-valid masks (bit i = entry i, +0x2c8 from
+     * entry 32): the blob sets bit i as it programs entry i (RMW, silicon), and
+     * bit 7 last, at SET_ADV_DATA, when the ROM allocator maps its 0x2400 block.
+     * The replay installs the vendor's mask (07fe00ff) over OUR contiguous
+     * mapping, where EM 0x2400 -- the TX payload -- is page 9, bit clear. Arm 20 =
+     * arm 15 + masks for all 56 of our pages; 21 = the same without the START. */
+    wr(0x2c4u, 0xffffffffu); wr(0x2c8u, 0x00ffffffu);
+    printf("  arm 20/21: +0x2c4 <- ffffffff, +0x2c8 <- 00ffffff; read back %08" PRIx32 " %08" PRIx32 "\n", rd(0x2c4u), rd(0x2c8u));
 #endif
     printf("  after replay: +0x2cc %08" PRIx32 "  +0x2d8 %08" PRIx32 "  INTRAW %08" PRIx32 "  ERR %08" PRIx32 "  base %" PRIu32 "\n",
            rd(O_2CC), rd(O_2D8), rd(O_INTRAW), rd(0x060u), now_hs());
@@ -226,7 +238,7 @@ void app_main(void)
 
     /* --- E54's sequence, verified on silicon --- */
     (void)rd(0x010u);
-    uint32_t d8_fire0 = rd(O_2D8), d8_fire1 = 0;
+    uint32_t d8_fire0 = rd(O_2D8), d8_fire1 = 0, c4_fire = rd(0x2c4u), c8_fire = rd(0x2c8u);
 #if E57_ARM == 17 || E57_ARM == 18
     /* E67: the first store of the vendor's timer-fire handler, every event
      * (silicon): +0x2d8 <- 0x0020003f, before the INTACK. The replay table
@@ -251,7 +263,7 @@ void app_main(void)
     }
     (void)now_hs(); (void)rd(0x020u);
     uint32_t started = 0, bb_e0_before = 0, bb_e0_after = 0;
-#if E57_ARM != 0 && E57_ARM != 9 && E57_ARM != 11 && E57_ARM != 14 && E57_ARM != 16 && E57_ARM != 18 && E57_ARM != 19
+#if E57_ARM != 0 && E57_ARM != 9 && E57_ARM != 11 && E57_ARM != 14 && E57_ARM != 16 && E57_ARM != 18 && E57_ARM != 19 && E57_ARM != 21
     wr(O_EVTPROG, slot | 0x80000000u);
     started = 1;
 #endif
@@ -299,7 +311,7 @@ void app_main(void)
 
     printf("  E57 RESULT arm %d (built)  started %" PRIu32 " (ran)  fired INTRAW %08" PRIx32 " after %" PRIu32 " spins\n", E57_ARM, started, fired, spins);
     printf("  BB+0x0e0: before %08" PRIx32 "  after %08" PRIx32 "  (arm 13/14 sets bit 29 after START; others 0)\n", bb_e0_before, bb_e0_after);
-    printf("  +0x2d8 at fire: before %08" PRIx32 "  after the arm-17/18 write %08" PRIx32 " (0 when not written)\n", d8_fire0, d8_fire1);
+    printf("  +0x2d8 at fire: before %08" PRIx32 "  after the arm-17/18 write %08" PRIx32 " (0 when not written)   +0x2c4 %08" PRIx32 "  +0x2c8 %08" PRIx32 "  (vendor at fire: +0x2d8 0020003e)\n", d8_fire0, d8_fire1, c4_fire, c8_fire);
     printf("  right after START: +0x024 %08" PRIx32 "  RF+0xc88 %08" PRIx32 "  RF+0xc5c %08" PRIx32 "  RF+0xcc4 %08" PRIx32 "  BB+0x70 %08" PRIx32 "\n", p024, rf88, rf5c, rfc4, bb70);
     printf("  end of window:     +0x024 %08" PRIx32 "  RF+0xc88 %08" PRIx32 "  RF+0xc5c %08" PRIx32 "  RF+0xcc4 %08" PRIx32 "  BB+0x70 %08" PRIx32 "\n", rd(0x024u), *(volatile uint32_t *)0x6001cc88u, *(volatile uint32_t *)0x6001cc5cu, *(volatile uint32_t *)0x6001ccc4u, *(volatile uint32_t *)0x60011070u);
     printf("  ERRORTYPESTAT: after START %08" PRIx32 "  +20us %08" PRIx32 "  end %08" PRIx32 "   +0x2cc after START %08" PRIx32 "\n", err0, err20, err_end, cc0);

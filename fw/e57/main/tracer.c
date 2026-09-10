@@ -5,7 +5,7 @@
 #include "riscv/csr.h"
 #include "riscv/rv_utils.h"
 
-#define CAP 6144u
+#define CAP 8192u
 static DRAM_ATTR trace_rec_t ring[CAP];
 static DRAM_ATTR volatile uint32_t n_rec, n_drop;
 volatile uint32_t trace_mode_after, trace_last_mtval, trace_last_mepc, trace_other_cause;
@@ -26,6 +26,30 @@ static inline uint32_t jal_x0(uint32_t from, uint32_t to)
     int32_t off = (int32_t)(to - from);
     uint32_t imm20 = (off >> 20) & 1, imm10_1 = (off >> 1) & 0x3ff, imm11 = (off >> 11) & 1, imm19_12 = (off >> 12) & 0xff;
     return (imm20 << 31) | (imm10_1 << 21) | (imm11 << 20) | (imm19_12 << 12) | 0x6f;
+}
+
+/* E68: decode a load at pc; returns length or 0. *rd, *addr, *width, *sext set. */
+static IRAM_ATTR uint32_t decode_load(const struct frame *f, uint32_t pc, uint32_t *rd, uint32_t *addr, uint32_t *width, uint32_t *sext)
+{
+    uint16_t lo = *(const uint16_t *)pc;
+    if ((lo & 3u) == 3u) {                                   /* 32-bit: opcode 0x03 */
+        uint32_t ins = lo | ((uint32_t)*(const uint16_t *)(pc + 2) << 16);
+        if ((ins & 0x7fu) != 0x03u) { return 0; }
+        uint32_t f3 = (ins >> 12) & 7u, rs1 = (ins >> 15) & 31u;
+        int32_t imm = (int32_t)ins >> 20;
+        if ((f3 & 3u) == 3u || f3 > 5u) { return 0; }
+        *rd = (ins >> 7) & 31u; *addr = (rs1 ? f->x[rs1] : 0u) + (uint32_t)imm; *width = 1u << (f3 & 3u); *sext = (f3 < 4u); return 4u;
+    }
+    if ((lo & 3u) == 0u && ((lo >> 13) & 7u) == 2u) {        /* c.lw */
+        uint32_t rs1 = ((lo >> 7) & 7u) + 8u;
+        uint32_t uimm = (((lo >> 10) & 7u) << 3) | (((lo >> 6) & 1u) << 2) | (((lo >> 5) & 1u) << 6);
+        *rd = ((lo >> 2) & 7u) + 8u; *addr = f->x[rs1] + uimm; *width = 4u; *sext = 0; return 2u;
+    }
+    if ((lo & 3u) == 2u && ((lo >> 13) & 7u) == 2u) {        /* c.lwsp */
+        uint32_t uimm = (((lo >> 4) & 7u) << 2) | (((lo >> 12) & 1u) << 5) | (((lo >> 2) & 3u) << 6);
+        *rd = (lo >> 7) & 31u; *addr = f->x[2] + uimm; *width = 4u; *sext = 0; return 2u;
+    }
+    return 0;
 }
 
 /* Decode the store at pc using the saved registers; returns length (2/4) or 0. */
@@ -60,7 +84,19 @@ IRAM_ATTR uint32_t trace_trap(struct frame *f)
     uint32_t addr = 0, val = 0, w = 0;
     trace_last_mtval = RV_READ_CSR(mtval); trace_last_mepc = pc;
     uint32_t len = decode_store(f, pc, &addr, &val, &w);
-    if (!len) { trace_other_cause++; return pc + 4u; }       /* not a store we understand: skip 4 and hope */
+    if (!len) {                                               /* E68: a load? perform it into the frame, log the value read */
+        uint32_t rd, sext;
+        len = decode_load(f, pc, &rd, &addr, &w, &sext);
+        if (!len) { trace_other_cause++; return pc + 4u; }   /* neither: skip 4 and hope */
+        if (w == 4u) { val = *(volatile uint32_t *)addr; }
+        else if (w == 2u) { uint32_t t = *(volatile uint16_t *)addr; val = sext ? (uint32_t)(int32_t)(int16_t)t : t; }
+        else { uint32_t t = *(volatile uint8_t *)addr; val = sext ? (uint32_t)(int32_t)(int8_t)t : t; }
+        if (rd) { f->x[rd] = val; }
+        uint32_t i = n_rec;
+        if (i < CAP) { ring[i].cyc = RV_READ_CSR(CSR_PCCR_MACHINE); ring[i].addr = addr; ring[i].val = val; ring[i].pc = pc; ring[i].ins = *(const uint16_t *)pc | ((uint32_t)*(const uint16_t *)(pc + 2) << 16); n_rec = i + 1u; }
+        else { n_drop++; }
+        return pc + len;
+    }
     uint32_t i = n_rec;
     if (i < CAP) { ring[i].cyc = RV_READ_CSR(CSR_PCCR_MACHINE); ring[i].addr = addr; ring[i].val = val; ring[i].pc = pc; ring[i].ins = *(const uint16_t *)pc | ((uint32_t)*(const uint16_t *)(pc + 2) << 16); n_rec = i + 1u; }
     else { n_drop++; }
@@ -125,6 +161,7 @@ void trace_arm(uint32_t base, uint32_t size)
     rv_utils_set_watchpoint(0, base, size, false, true);
 }
 void trace_arm_n(int n, uint32_t base, uint32_t size) { rv_utils_set_watchpoint(n, base, size, false, true); }
+void trace_arm_rw(int n, uint32_t base, uint32_t size) { rv_utils_set_watchpoint(n, base, size, true, true); }   /* E68: loads too */
 void trace_disarm(void) { for (int i = 0; i < 8; i++) { rv_utils_clear_watchpoint(i); } }
 uint32_t trace_count(void) { return n_rec; }
 uint32_t trace_dropped(void) { return n_drop; }

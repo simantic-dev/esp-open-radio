@@ -8,9 +8,13 @@ typedef struct { uint32_t cyc, addr, val, pc, ins; } trace_rec_t;
 void trace_install(void);                    /* private vector table */
 void trace_arm(uint32_t base, uint32_t size);
 void trace_arm_n(int n, uint32_t base, uint32_t size);
+void trace_arm_rw(int n, uint32_t base, uint32_t size);
+void trace_arm_range(int n, uint32_t lo, uint32_t hi);   /* E68: exact [lo,hi) on triggers n,n+1 (chained >= / <), stores only */   /* E68: stores and loads (loads logged with the value read; decode by opcode) */
 void trace_disarm(void);
 uint32_t trace_count(void);
 uint32_t trace_dropped(void);
+uint32_t trace_unlogged(void);                /* E68: DRAM stores performed but not logged (outside trace_dram_lo..hi) */
+extern volatile uint32_t trace_dram_lo, trace_dram_hi;
 const trace_rec_t *trace_ring(void);
 uint32_t trace_cap(void);
 extern volatile uint32_t trace_mode_after;   /* set by the self-test: 1 if the trap lands after the store */

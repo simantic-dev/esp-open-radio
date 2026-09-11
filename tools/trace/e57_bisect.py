@@ -1,0 +1,90 @@
+"""E70: bisect the E57 replay table on silicon with the on-chip 5-event oracle.
+
+Usage: e57_bisect.py <port> <e57_table.h> <state.json> [--probe idx,idx,...]
+
+fw/e57 arm 23 must be flashed. Each probe writes a skip bitmap to flash at
+0x1F0000 with esptool, resets the board over RTS, and reads the
+"E57 ORACLE" line. ddmin over row indices: rows that can be skipped together
+without the oracle failing are dropped; the survivors are what the core needs
+(in this table's order). State is saved after every probe so a run can resume.
+"""
+import sys, os, re, json, time, struct, zlib, subprocess, serial
+PY = os.path.expanduser('~/.espressif/python_env/idf5.4_py3.14_env/bin/python')
+port, table, state_path = sys.argv[1:4]
+rows = re.findall(r'\{(\d),(\d),0x([0-9a-f]{4,5}),0x([0-9a-f]{8})\}', open(table).read())
+N = len(rows)
+tmp = os.environ.get('CLAUDE_JOB_DIR', '/tmp') + '/tmp'
+os.makedirs(tmp, exist_ok=True)
+
+def probe(skip):
+    """skip: set of row indices to skip. Returns (pass, line)."""
+    bm = bytearray((N + 7) // 8)
+    for i in skip: bm[i >> 3] |= 1 << (i & 7)
+    tag = zlib.crc32(bytes(bm)) & 0xffffffff
+    blob = b'E57SKIP1' + struct.pack('<II', N, tag) + bytes(bm)
+    f = os.path.join(tmp, 'skip.bin'); open(f, 'wb').write(blob)
+    m = None; buf = b''
+    for attempt in range(3):
+        # esptool's watchdog reset boots the app reliably over USB-Serial-JTAG on macOS;
+        # an RTS/DTR reset from pyserial lands in ROM download mode now and then.
+        r = subprocess.run([PY, '-m', 'esptool', '--chip', 'esp32c3', '--port', port, '--baud', '921600', '--after', 'watchdog_reset', 'write_flash', '0x1F0000', f], capture_output=True, text=True)
+        if r.returncode != 0: time.sleep(1); continue
+        time.sleep(0.5)
+        s = serial.Serial(); s.port = port; s.baudrate = 115200; s.timeout = 0.2; s.dtr = False; s.rts = False; s.open()
+        t = time.time(); buf = b''
+        while time.time() - t < 25:
+            buf += s.read(65536)
+            m = re.search(rb'E57 ORACLE arm 23 tag ([0-9a-f]{8}) .*pass (\d)', buf)
+            if m: break
+        s.close()
+        open(os.path.join(tmp, 'probe_last.txt'), 'wb').write(buf)
+        if m: break
+        if b'waiting for download' in buf and b'app_main' not in buf: continue     # reset went to ROM download mode: try again
+        app_boots = buf.count(b'SPI_FAST_FLASH_BOOT')
+        if b'Guru Meditation' in buf or app_boots > 1: return False, 'crashed (%d app boots, %d bytes): rows needed' % (app_boots, len(buf))
+        return None, 'no oracle line (%d bytes)' % len(buf)
+    if not m: return None, 'no oracle line after retries (%d bytes)' % len(buf)
+    if int(m.group(1), 16) != tag: return None, 'tag mismatch %s vs %08x' % (m.group(1).decode(), tag)
+    return m.group(2) == b'1', m.group(0).decode()
+
+def log(*a):
+    print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+if len(sys.argv) > 4 and sys.argv[4] == '--probe':
+    skip = set(int(x) for x in sys.argv[5].split(',') if x != '')
+    ok, line = probe(skip); log('probe skip=%d ->' % len(skip), ok, line); sys.exit(0)
+
+state = json.load(open(state_path)) if os.path.exists(state_path) else {'keep': list(range(N)), 'n': 2, 'probes': []}
+keep = state['keep']; n = state['n']
+# certification: empty skip must pass, everything skipped must fail
+if not state['probes']:
+    ok0, l0 = probe(set()); ok1, l1 = probe(set(range(N)))
+    log('certify: skip none ->', ok0, l0); log('certify: skip all ->', ok1, l1)
+    state['probes'] += [[[], ok0], [list(range(N)), ok1]]
+    if ok0 is not True or ok1 is not False: log('ORACLE NOT CERTIFIED; stopping'); json.dump(state, open(state_path, 'w')); sys.exit(1)
+# ddmin: try removing each of n chunks of the current keep set
+while True:
+    if len(keep) < 2 and n > len(keep): break
+    chunks = [keep[i::n] for i in range(n)]
+    chunks = [keep[i * len(keep) // n:(i + 1) * len(keep) // n] for i in range(n)]
+    reduced = False
+    for c in chunks:
+        if not c: continue
+        cand = [i for i in keep if i not in set(c)]
+        skip = set(range(N)) - set(cand)
+        ok, line = probe(skip)
+        state['probes'].append([sorted(skip), ok]); state['keep'] = keep; state['n'] = n
+        json.dump(state, open(state_path, 'w'))
+        log('keep %d, drop chunk of %d ->' % (len(keep), len(c)), ok, line)
+        if ok is None: continue          # board hiccup: leave the chunk in
+        if ok:
+            keep = cand; n = max(n - 1, 2); reduced = True; break
+    if not reduced:
+        if n >= len(keep): break
+        n = min(n * 2, len(keep))
+state['keep'] = keep; state['n'] = n; state['done'] = True
+json.dump(state, open(state_path, 'w'))
+log('DONE: %d of %d rows needed' % (len(keep), N))
+for i in keep:
+    k, w, a, v = rows[i]
+    print('  row %4d kind %s w%s addr 0x%s val 0x%s' % (i, k, w, a, v))

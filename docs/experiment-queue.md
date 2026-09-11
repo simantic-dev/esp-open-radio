@@ -496,3 +496,28 @@ C3's packets: ADV_IND, `14:63:93:c8:90:02`, payload `E65RUN`, RSSI -47, 23
 reports in 20 s while the C3 (arm 22) completes 300/300 events. Next: bisect
 the silicon table with E69 as the oracle; move bringup and the per-event
 sequence into `components/blecore`; then the HCI-shaped API.
+
+## Plan to the claim (week of 2026-09-11)
+
+The claim: **an open controller advertises on the C3, and the same firmware
+advertises on the emulator.** Steps, each with its check:
+
+1. **E70 bisect** the 670-row silicon table with the on-chip oracle
+   (`fw/e57` arm 23 + `tools/trace/e57_bisect.py`) -> the rows the core
+   needs, as named register writes, into `components/blecore/bringup.c`
+   (L4). Check: arm 15 with the table replaced by the code completes 5/5.
+2. **E71 the advertiser as code** (`components/blecore/adv.c`: EM image,
+   per-event handshake) on top of the replayed bringup (arm 24). Check:
+   oracle 5/5 and E69 reports on air.
+3. **An HCI-shaped API** over 1+2 (Reset, LE Set Advertising Parameters /
+   Data / Enable) and an example app that advertises through it with the
+   controller blob unlinked (`tools/verify_no_bt_link.sh`). Check: E69.
+4. **Emulator parity**: the simulator implements `docs/simulator-model-spec.md`
+   items 15-16, the reset values, the `+0x0f8` walk and the `+0x2d8`
+   handshake (simulator issue 217); the example app advertises on the simulator and the
+   model's sequencer trace matches E69's. Check: the bench in CI.
+5. Cleanup and the write-up: the replay table leaves the product path
+   (instruments keep it), README/architecture milestone, tag.
+
+Out of scope for the claim: scan responses, connections, the `libbtbb`
+link-policy question (recorded), sleep clocks.

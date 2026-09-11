@@ -46,3 +46,15 @@ static inline void blecore_wr(uint32_t off, uint32_t val)
 {
     *(volatile uint32_t *)(BLECORE_BASE + off) = val;
 }
+
+/* ---- Event scheduling and the per-event handshake (MEASURED, E54/E67/E68) ---- */
+#define BLECORE_O_ERRORTYPESTAT 0x060u   /* bit 4+22: EM access error on fetch (E33); bit 21 then 9: on-air step with an unmapped EM block (E68) */
+#define BLECORE_O_EVTNEXT       0x0ECu   /* half-slot at which INTRAW bit 11 rises (E26) */
+#define BLECORE_O_EVTNEXTCFG    0x0F0u   /* the vendor writes 0x270 with every EVTNEXT */
+#define BLECORE_O_EVTPROG       0x100u   /* slot | 0x80000000 = START; low nibble reads the current slot */
+#define BLECORE_O_SEQSTATE      0x2CCu   /* event sequencer oracle: high byte nonzero while an event runs, 09xx on air */
+#define BLECORE_O_EVTHANDSHAKE  0x2D8u   /* hardware sets bit 21 (+5) at the timer fire and bit 15 at event end; software acks with bit 0 (E68) */
+#define BLECORE_O_PREFETCH      0x32Cu   /* the vendor writes 0x0d, 0x0d, 0x0d, 0x4000000d before every START (E54) */
+#define BLECORE_O_INTACK2       0x38Cu   /* the vendor writes 0x800 wherever it acks bit 11 (E54) */
+#define BLECORE_INT_EVT         0x800u   /* INTRAW/INTACK/INTCNTL bit 11: the EVTNEXT timer */
+#define BLECORE_INT_EVTEND      0x020u   /* INTACK bit 5 at event end (E67) */

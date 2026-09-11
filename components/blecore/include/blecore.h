@@ -83,3 +83,8 @@ void blecore_em_publish(void);
  * and that every mapping register is writable. Read em.c for what this
  * deliberately does not claim. */
 bool blecore_em_selftest(void);
+
+/* ---- L4: the core registers an event needs (core.c, MEASURED E70) ----
+ * Call after blecore_bringup(), blecore_em_init(), blecore_em_map(true) and
+ * esp_phy_enable(PHY_MODEM_BT); then blecore_adv_* (blecore_adv.h). */
+void blecore_core_init(void);

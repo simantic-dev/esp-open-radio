@@ -10,6 +10,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_bt.h"
+#ifndef E69_FOREVER
+#define E69_FOREVER 0   /* build with EXTRA_CFLAGS=-DE69_FOREVER=1 for the E70 on-air oracle: scan until reset */
+#endif
 
 static const uint8_t TARGET[6] = { 0x02, 0x90, 0xc8, 0x93, 0x63, 0x14 };   /* 14:63:93:c8:90:02, little-endian on air */
 static volatile uint32_t n_target, n_other, n_events;
@@ -58,7 +61,7 @@ void app_main(void)
     hci_send(CMD_SCAN_PARM, sizeof CMD_SCAN_PARM);
     hci_send(CMD_SCAN_ON, sizeof CMD_SCAN_ON);
     printf("  E69 SCANNING\n");
-    for (int s = 1; s <= 20; s++) {
+    for (int s = 1; s <= 20 || E69_FOREVER; s++) {
         vTaskDelay(pdMS_TO_TICKS(1000));
         printf("  E69 t=%ds: target %lu  other %lu  hci events %lu\n", s, (unsigned long)n_target, (unsigned long)n_other, (unsigned long)n_events);
     }

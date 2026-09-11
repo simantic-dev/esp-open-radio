@@ -20,6 +20,8 @@
  *   E57_ARM 22 arm 15, then keeps advertising for 30 s (the per-event sequence in a loop) for the E69 receiver
  *   E57_ARM 23 E70: arm 15 with rows skipped per a host-written flash bitmap (0x1F0000), 5-event oracle line
  *   E57_ARM 24 E71: core-register replay only; EM and the per-event handshake from components/blecore/adv.c
+ *   E57_ARM 26 E72: no table: blecore_core_init() (the 7 writes E70 kept) + blecore adv.c -- the product path
+ *   E57_ARM 27 E70b: arm 24 + the skip bitmap, for the bisection with the on-air oracle (fw/e69 forever)
  *
  * Oracle: +0x2cc idle at slot<<2 after the replay; a burst reaching E15's
  * 09xx on-air states after START; ERRORTYPESTAT clean; entry status 0x02 ->
@@ -46,7 +48,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..24>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..27>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -97,7 +99,7 @@ static void em_store(uint32_t off, unsigned w, uint32_t v)
 #if E57_ARM == 19
 #include "chipdump.h"   /* E58's whole-chip dump, after the arm-15 replay, before any START (null) */
 #endif
-#if E57_ARM == 23
+#if E57_ARM == 23 || E57_ARM == 27
 /* E70: bisection of the silicon table. The host writes a skip bitmap to flash
  * at 0x1F0000 (outside every partition): 8 bytes "E57SKIP1", u32 row count,
  * u32 crc-ish tag, then one bit per table row (1 = skip). No rebuild between
@@ -119,7 +121,7 @@ static void skip_load(void)
 void app_main(void)
 {
     printf("=== E57: replay the vendor's bringup without the vendor controller (arm %d) ===\n", E57_ARM);
-#if E57_ARM == 23
+#if E57_ARM == 23 || E57_ARM == 27
     skip_load();
 #endif
 #if E57_ARM == 12
@@ -179,8 +181,11 @@ void app_main(void)
             continue;
         }
 #endif
-#if E57_ARM == 23
+#if E57_ARM == 23 || E57_ARM == 27
         if (skipmap[i >> 3] & (1u << (i & 7u))) { nskipped_bisect++; continue; }   /* E70: row skipped by the host's bitmap */
+#endif
+#if E57_ARM == 26
+        nskip++; continue;   /* E72: no table at all -- blecore_core_init() + blecore_adv_* */
 #endif
         if (E57_SEQ[i].kind == 0) { blecore_em_publish(); wr(E57_SEQ[i].addr, E57_SEQ[i].val); nreg++; }
         else if (E57_SEQ[i].kind == 2) {   /* the blob's MMIO writes outside the core window (E59 diff) */
@@ -189,7 +194,7 @@ void app_main(void)
             bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
 #if E57_ARM == 4
             if (!bb) { nskip++; continue; }
-#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19 || E57_ARM == 20 || E57_ARM == 21 || E57_ARM == 22 || E57_ARM == 23 || E57_ARM == 24
+#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19 || E57_ARM == 20 || E57_ARM == 21 || E57_ARM == 22 || E57_ARM == 23 || E57_ARM == 24 || E57_ARM == 26 || E57_ARM == 27
             if (!bb && !rf) { nskip++; continue; }
 #else
             if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
@@ -198,7 +203,7 @@ void app_main(void)
             *(volatile uint32_t *)abs = E57_SEQ[i].val; nabs++;
         }
         else {
-#if E57_ARM == 24
+#if E57_ARM == 24 || E57_ARM == 27
             nskip++; continue;   /* E71: no EM from the table; blecore_adv_program() builds it */
 #endif
             em_store(E57_SEQ[i].addr, E57_SEQ[i].w, E57_SEQ[i].val); nem++;
@@ -206,7 +211,11 @@ void app_main(void)
     }
     blecore_em_publish();
     printf("  replayed %u register writes, %u EM stores (%" PRIu32 " beyond our EM, skipped), %u MMIO writes outside the core (%u skipped by arm)\n", nreg, nem, em_skipped, nabs, nskip);
-#if E57_ARM == 24
+#if E57_ARM == 26
+    blecore_core_init();
+    printf("  E72 blecore_core_init done: +0x000 %08" PRIx32 "  +0x0e0 %08" PRIx32 "\n", rd(0x000u), rd(0x0e0u));
+#endif
+#if E57_ARM == 24 || E57_ARM == 26 || E57_ARM == 27
     /* E71: the advertiser as code (components/blecore/adv.c) on top of the
      * replayed core-register bringup: builds EM itself, runs the vendor's
      * per-event handshake for 5 events (oracle), then keeps going for E69. */
@@ -227,7 +236,7 @@ void app_main(void)
             uint8_t st = blecore_adv_last_status();
             if (st == 0x1au) { ok++; } else { fail++; }
             if (ev == 4) {
-                printf("E57 ORACLE arm 24 slot %u first-event %s/%02x/%08" PRIx32 " loop %u/5 pass %d\n", sl, onair ? "onair" : "noair", st, err_first, ok, (onair && ok == 5u && err_first == 0u) ? 1 : 0);
+                printf("E57 ORACLE arm %d slot %u first-event %s/%02x/%08" PRIx32 " loop %u/5 pass %d\n", E57_ARM, sl, onair ? "onair" : "noair", st, err_first, ok, (onair && ok == 5u && err_first == 0u) ? 1 : 0);
             }
             if ((ev % 50) == 49) { printf("  E71 advertiser: %d events, %u completed, %u not; err %08" PRIx32 "\n", ev + 1, ok, fail, rd(0x060u)); }
             fire = blecore_adv_end(fire, cfg.interval_hs);

@@ -11,6 +11,11 @@ without the oracle failing are dropped; the survivors are what the core needs
 import sys, os, re, json, time, struct, zlib, subprocess, serial
 PY = os.path.expanduser('~/.espressif/python_env/idf5.4_py3.14_env/bin/python')
 port, table, state_path = sys.argv[1:4]
+ONAIR = os.environ.get('E70_S3')          # E70b: judge by the S3 receiver (fw/e69 built with E69_FOREVER=1) instead of the chip's own line
+ARM = 27 if ONAIR else 23
+s3 = None
+if ONAIR:
+    s3 = serial.Serial(); s3.port = ONAIR; s3.baudrate = 115200; s3.timeout = 0.2; s3.dtr = False; s3.rts = False; s3.open()
 rows = re.findall(r'\{(\d),(\d),0x([0-9a-f]{4,5}),0x([0-9a-f]{8})\}', open(table).read())
 N = len(rows)
 tmp = os.environ.get('CLAUDE_JOB_DIR', '/tmp') + '/tmp'
@@ -30,11 +35,18 @@ def probe(skip):
         r = subprocess.run([PY, '-m', 'esptool', '--chip', 'esp32c3', '--port', port, '--baud', '921600', '--after', 'watchdog_reset', 'write_flash', '0x1F0000', f], capture_output=True, text=True)
         if r.returncode != 0: time.sleep(1); continue
         time.sleep(0.5)
+        if ONAIR:
+            s3.reset_input_buffer(); t = time.time(); hits = 0; sb = b''
+            while time.time() - t < 12:
+                sb += s3.read(65536)
+                hits = sb.count(b'14:63:93:c8:90:02')
+            open(os.path.join(tmp, 'probe_last.txt'), 'wb').write(sb)
+            return hits >= 3, 'on-air reports in 12 s: %d (tag %08x)' % (hits, tag)
         s = serial.Serial(); s.port = port; s.baudrate = 115200; s.timeout = 0.2; s.dtr = False; s.rts = False; s.open()
         t = time.time(); buf = b''
         while time.time() - t < 25:
             buf += s.read(65536)
-            m = re.search(rb'E57 ORACLE arm 23 tag ([0-9a-f]{8}) .*pass (\d)', buf)
+            m = re.search(rb'E57 ORACLE arm %d tag ([0-9a-f]{8}) .*pass (\d)' % ARM, buf)
             if m: break
         s.close()
         open(os.path.join(tmp, 'probe_last.txt'), 'wb').write(buf)
@@ -54,11 +66,12 @@ if len(sys.argv) > 4 and sys.argv[4] == '--probe':
     skip = set(int(x) for x in sys.argv[5].split(',') if x != '')
     ok, line = probe(skip); log('probe skip=%d ->' % len(skip), ok, line); sys.exit(0)
 
-state = json.load(open(state_path)) if os.path.exists(state_path) else {'keep': list(range(N)), 'n': 2, 'probes': []}
+cand0 = [i for i in range(N) if not (ONAIR and rows[i][0] == '1')]     # on-air mode: EM rows are not in play
+state = json.load(open(state_path)) if os.path.exists(state_path) else {'keep': cand0, 'n': 2, 'probes': []}
 keep = state['keep']; n = state['n']
 # certification: empty skip must pass, everything skipped must fail
 if not state['probes']:
-    ok0, l0 = probe(set()); ok1, l1 = probe(set(range(N)))
+    ok0, l0 = probe(set(range(N)) - set(cand0)); ok1, l1 = probe(set(range(N)))
     log('certify: skip none ->', ok0, l0); log('certify: skip all ->', ok1, l1)
     state['probes'] += [[[], ok0], [list(range(N)), ok1]]
     if ok0 is not True or ok1 is not False: log('ORACLE NOT CERTIFIED; stopping'); json.dump(state, open(state_path, 'w')); sys.exit(1)

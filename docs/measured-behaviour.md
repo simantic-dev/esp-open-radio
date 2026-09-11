@@ -4590,3 +4590,40 @@ per-event sequence. Nothing from the controller blob is linked. The next
 work is turning the replay into blecore code: bisect the table to what the
 core needs (E58-style, with E69 as the oracle), then the per-event
 sequence and the HCI-shaped API on top.
+
+### E70/E71/E72 -- bisecting the silicon table; the advertiser as code; the on-chip oracle is not the air (2026-09-11)
+
+**E70, on-chip oracle.** `fw/e57` arm 23 reads a skip bitmap from flash
+(`0x1F0000`, written by `tools/trace/e57_bisect.py` with esptool; no
+rebuild per probe; esptool's `watchdog_reset` is the only reset that does
+not land the C3 in ROM download mode on this Mac) and reports one line:
+the first event's on-air state, the entry's final status, `ERRORTYPESTAT`,
+and 5 further events completed or not. Certified: nothing skipped passes,
+everything skipped fails (interrupt watchdog: no timer ever fires). ddmin
+over the 670 rows, 324 probes in ~4 minutes: **11 rows** -- core `+0x080 =
+0x00640064`, `+0x074 = 0x00001020`, `+0x0e0 = 0x0190012c`, `+0x120 =
+0xffff02d9`, `+0x024 = 0x00001000`, `+0x000 = 0x0010070f`, baseband
+`+0x04c = 0xc3390214`, and four EM half-words (descriptor data pointer,
+CS TX-descriptor pointer, CS word 0, entry word 4). Neither the `+0x0f8`
+walk nor any RF write is in it.
+
+**E71, the advertiser as code** (`components/blecore/adv.c`,
+`blecore_adv.h`): builds the exchange table, the 12 control-structure
+index words, CS0 from the silicon image with the address patched in, the
+HCI-reset descriptor list, the TX descriptor pair (header `(6+len)<<8 |
+0x20`, data pointer `0x2400`), the payload; and runs the vendor's fire and
+event-end handlers (E67 stores, E68 loads) with the entry's start time
+`fire + 3`. Arm 24 = the table's core/BB/coex/RF rows replayed, EM from
+adv.c: `MEASURED` on-chip 5/5, and **on air 33 reports in 20 s** (E69
+receiver) -- the EM half of the controller is code now.
+
+**E72, arm 26 = no table at all**: `blecore_bringup()`, EM, PHY,
+`blecore_core_init()` (the 7 register writes E70 kept), adv.c. On-chip
+oracle **5/5, entry `0x1a`, error 0 -- and 0 reports on air** (355 from
+others). `MEASURED`: **the core will fetch, schedule, "go on air" and
+complete an event that no receiver can decode; the on-chip status is
+necessary, not sufficient.** The 11-row set is what the *scheduler* needs;
+what the *radio* needs is among the 659 rows it discarded. The bisection
+is being rerun with the E69 receiver as the oracle (arm 27 = arm 24 + the
+bitmap; `E70_S3=<port> e57_bisect.py`; pass = 3+ reports in 12 s;
+certified 33 / 0).

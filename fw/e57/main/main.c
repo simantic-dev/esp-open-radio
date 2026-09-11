@@ -22,6 +22,7 @@
  *   E57_ARM 24 E71: core-register replay only; EM and the per-event handshake from components/blecore/adv.c
  *   E57_ARM 26 E72: no table: blecore_core_init() (the 7 writes E70 kept) + blecore adv.c -- the product path
  *   E57_ARM 27 E70b: arm 24 + the skip bitmap, for the bisection with the on-air oracle (fw/e69 forever)
+ *   E57_ARM 28 E73: arm 24 with esp_phy_enable(PHY_MODEM_WIFI): no libbtbb in the link; does it still reach the air?
  *
  * Oracle: +0x2cc idle at slot<<2 after the replay; a burst reaching E15's
  * 09xx on-air states after START; ERRORTYPESTAT clean; entry status 0x02 ->
@@ -48,7 +49,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..27>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..28>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -134,7 +135,11 @@ void app_main(void)
     if (blecore_bringup() != ESP_OK) { ESP_LOGE(TAG, "bringup failed"); return; }
     if (blecore_em_init() != ESP_OK) { ESP_LOGE(TAG, "EM init failed"); return; }
     if (nvs_flash_init() != ESP_OK) { ESP_LOGE(TAG, "nvs init failed"); return; }
+#if E57_ARM == 28
+    esp_phy_enable(PHY_MODEM_WIFI);   /* E73: the PHY without libbtbb (PHY_MODEM_BT links bt_bb_v2.o); the baseband writes come from the table */
+#else
     esp_phy_enable(PHY_MODEM_BT);
+#endif
 #if E57_ARM == 12
     trace_disarm();
     printf("=== E66 TRACE BEGIN (cyc addr val pc ins) ===\n");
@@ -194,7 +199,7 @@ void app_main(void)
             bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
 #if E57_ARM == 4
             if (!bb) { nskip++; continue; }
-#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19 || E57_ARM == 20 || E57_ARM == 21 || E57_ARM == 22 || E57_ARM == 23 || E57_ARM == 24 || E57_ARM == 26 || E57_ARM == 27
+#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19 || E57_ARM == 20 || E57_ARM == 21 || E57_ARM == 22 || E57_ARM == 23 || E57_ARM == 24 || E57_ARM == 26 || E57_ARM == 27 || E57_ARM == 28
             if (!bb && !rf) { nskip++; continue; }
 #else
             if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
@@ -203,7 +208,7 @@ void app_main(void)
             *(volatile uint32_t *)abs = E57_SEQ[i].val; nabs++;
         }
         else {
-#if E57_ARM == 24 || E57_ARM == 27
+#if E57_ARM == 24 || E57_ARM == 27 || E57_ARM == 28
             nskip++; continue;   /* E71: no EM from the table; blecore_adv_program() builds it */
 #endif
             em_store(E57_SEQ[i].addr, E57_SEQ[i].w, E57_SEQ[i].val); nem++;
@@ -215,7 +220,7 @@ void app_main(void)
     blecore_core_init();
     printf("  E72 blecore_core_init done: +0x000 %08" PRIx32 "  +0x0e0 %08" PRIx32 "\n", rd(0x000u), rd(0x0e0u));
 #endif
-#if E57_ARM == 24 || E57_ARM == 26 || E57_ARM == 27
+#if E57_ARM == 24 || E57_ARM == 26 || E57_ARM == 27 || E57_ARM == 28
     /* E71: the advertiser as code (components/blecore/adv.c) on top of the
      * replayed core-register bringup: builds EM itself, runs the vendor's
      * per-event handshake for 5 events (oracle), then keeps going for E69. */

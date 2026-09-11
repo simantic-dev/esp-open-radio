@@ -521,3 +521,22 @@ advertises on the emulator.** Steps, each with its check:
 
 Out of scope for the claim: scan responses, connections, the `libbtbb`
 link-policy question (recorded), sleep clocks.
+
+## Decision needed: `libbtbb.a` (2026-09-11)
+
+`tools/verify_no_bt_link.sh` fails on every binary that enables the PHY for
+BT, including `examples/advertise`. Measured cause (map file, no library
+contents opened): `libphy.a(phy_tx_gain.o)` references `bt_txdc_cal`, the
+BT transmit DC-offset calibration, defined in `libbtbb.a(bt_bb_v2.o)`; that
+member's other symbols are baseband front-end setters (`bt_bb_gain_set`,
+`bt_bb_set_rx_sense`, `bt_bb_filter_sel`, ...), and 84 of the 103 baseband
+stores in the silicon trace come from its code page. It is shipped inside
+the `esp_phy` component next to `libphy.a`. Enabling the PHY for Wi-Fi
+instead (arm 28) links it just the same.
+
+Options: (a) treat `libbtbb.a` as part of the PHY, in scope like `libphy.a`
+(the clean-room rule covers the controller, `libbtdm_app.a`), and let the
+link check allow members pulled in by `libphy.a`; (b) provide our own
+`bt_txdc_cal` and the baseband writes from the silicon trace, and measure
+what the missing DC calibration costs on air. Recommendation: (a) for the
+claim, with (b) on the queue.

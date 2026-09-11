@@ -4555,3 +4555,38 @@ core/BB/coex/RF/EM stores. The next step is L4/L5 proper -- the per-event
 sequence and the bringup moved into `components/blecore` and the table
 bisected (E58-style) down to what the core actually needs -- and the
 sniffer at the M1 gate to confirm the packets on air.
+
+### E69 -- the packets seen on air: M1 (2026-09-10)
+
+**Receiver:** `fw/e69`, an ESP32-S3 running the vendor controller as a
+passive scanner over raw VHCI (INSTRUMENT, exempt from the link check),
+printing every LE Advertising Report whose AdvA is the C3's address or
+whose data carries `E65RUN`. Certified by its own traffic: 600+ reports
+from other devices in 20 s. (The S3 over USB-Serial-JTAG on macOS lands in
+ROM download mode after an RTS reset; `esptool --after watchdog_reset run`
+and a capture that leaves DTR/RTS alone are what works.)
+
+**Transmitter:** `fw/e57` arm 22 = arm 15 (all-silicon table, blecore with
+the valid masks), then the per-event sequence repeated every 100 ms for
+30 s with interrupts live: 200 events inside the capture, **200 completed (`0x1a`), 0
+failed, ERRORTYPESTAT 0 throughout.**
+
+`MEASURED`, receiver log `docs/reference/e69-receiver-scan.txt`:
+
+```
+E69 REPORT #1: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+... (one report per ~1-2 s with the scanner's 10 ms window at a 100 ms interval; 23 reports in 20 s)
+```
+
+**Event type 0 (ADV_IND), public address `14:63:93:c8:90:02`, the 12-byte
+payload byte for byte, RSSI -47 dBm, CRC-valid (the scanner reports only
+those): the open controller's advertising packets are on air and decoded
+by an independent receiver. M1.**
+
+What is on the C3: `components/blecore` (bringup, EM mapping with the
+valid masks, register access) plus the vendor PHY, and fw/e57's replay of
+the vendor's silicon-recorded stores (core/BB/coex/RF-allow/EM) and the
+per-event sequence. Nothing from the controller blob is linked. The next
+work is turning the replay into blecore code: bisect the table to what the
+core needs (E58-style, with E69 as the oracle), then the per-event
+sequence and the HCI-shaped API on top.

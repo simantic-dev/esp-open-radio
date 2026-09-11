@@ -488,3 +488,11 @@ Next: (1) bisect the silicon table down to what the core needs and move the
 bringup + per-event sequence into `components/blecore` (L4/L5); (2) **the
 sniffer, now** -- the M1 gate is an ADV_IND from the open controller seen
 on air.
+
+## E69 (2026-09-10): M1 -- ADV_IND from the open controller received on air
+
+An ESP32-S3 running the vendor stack as a scanner (`fw/e69`) reports the
+C3's packets: ADV_IND, `14:63:93:c8:90:02`, payload `E65RUN`, RSSI -47, 23
+reports in 20 s while the C3 (arm 22) completes 300/300 events. Next: bisect
+the silicon table with E69 as the oracle; move bringup and the per-event
+sequence into `components/blecore`; then the HCI-shaped API.

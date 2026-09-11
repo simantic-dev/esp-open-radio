@@ -17,6 +17,7 @@
  *   E57_ARM 17 arm 15 + the vendor's +0x2d8 <- 0x0020003f at timer fire; 18 = null
  *   E57_ARM 19 arm 15's replay, then E58's whole-chip dump, no START (for the at-rest diff)
  *   E57_ARM 20 arm 15 + the mapping-valid masks +0x2c4/+0x2c8 for all 56 of our pages (E68); 21 = null
+ *   E57_ARM 22 arm 15, then keeps advertising for 30 s (the per-event sequence in a loop) for the E69 receiver
  *
  * Oracle: +0x2cc idle at slot<<2 after the replay; a burst reaching E15's
  * 09xx on-air states after START; ERRORTYPESTAT clean; entry status 0x02 ->
@@ -42,7 +43,7 @@
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..21>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..22>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -160,7 +161,7 @@ void app_main(void)
             bool bb = (abs >= 0x60011000u && abs < 0x60012000u) || (abs >= 0x60033000u && abs < 0x60036000u) || abs == 0x60031530u || abs == 0x60010010u;
 #if E57_ARM == 4
             if (!bb) { nskip++; continue; }
-#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19 || E57_ARM == 20 || E57_ARM == 21
+#elif E57_ARM == 5 || E57_ARM == 0 || E57_ARM == 8 || E57_ARM == 9 || E57_ARM == 10 || E57_ARM == 11 || E57_ARM == 13 || E57_ARM == 14 || E57_ARM == 15 || E57_ARM == 16 || E57_ARM == 17 || E57_ARM == 18 || E57_ARM == 19 || E57_ARM == 20 || E57_ARM == 21 || E57_ARM == 22
             if (!bb && !rf) { nskip++; continue; }
 #else
             if (abs != 0x60031530u && abs != 0x60010010u) { nskip++; continue; }
@@ -299,6 +300,41 @@ void app_main(void)
     uint8_t after[16]; memcpy(after, (const void *)e, 16);
     portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl);
     vTaskDelay(pdMS_TO_TICKS(300));
+#if E57_ARM == 22
+    /* E69: keep advertising for the receiver. The vendor's per-event sequence
+     * (E67/E68, silicon) repeated every 100 ms for 30 s: event end -> INTACK
+     * 0x20, +0x2d8 <- 0x803f, +0x0ec <- now + 320, INTCNTL b11 set; at the
+     * fire -> +0x2d8 <- 0x0020003f, INTACK b11, INTCNTL b11 clear, +0x38c, the
+     * next slot's entry (T = +0x0ec + 3), START. Interrupts stay live here. */
+    {
+        unsigned ok = 0, fail = 0;
+        for (int ev = 0; ev < 300; ev++) {
+            wr(O_INTACK, 0x20u); wr(O_2D8, 0x0000803fu);
+            uint32_t nx2 = (now_hs() + 320u) & HS_MASK;
+            wr(O_EVTNEXT, nx2); wr(0x0F0u, 0x270u);
+            wr(O_INTCNTL, rd(O_INTCNTL) | INT_B11);
+            uint32_t T2 = (nx2 + 3u) & HS_MASK;
+            int64_t t0 = esp_timer_get_time();
+            while (!(rd(O_INTRAW) & INT_B11) && esp_timer_get_time() - t0 < 300000) { }
+            wr(O_2D8, 0x0020003fu);
+            wr(O_INTACK, INT_B11);
+            uint32_t c2 = rd(O_INTCNTL) & ~INT_B11; wr(O_INTCNTL, c2); wr(0x38cu, 0x800u);
+            slot = (slot + 1u) & 0x0fu; e = et + slot * 16u;
+            {
+                volatile uint16_t *h = (volatile uint16_t *)e; const uint16_t *sh = (const uint16_t *)rec;
+                h[1] = (uint16_t)(T2 & 0xffffu); h[2] = (uint16_t)((sh[2] & 0xf000u) | ((T2 >> 16) & 0x0fffu));
+                h[3] = sh[3]; h[5] = sh[5]; h[6] = sh[6]; h[7] = sh[7]; h[4] = sh[4];
+                h[0] = (uint16_t)(0x02u | ((uint32_t)rec[1] << 8)); blecore_em_publish();
+            }
+            wr(O_EVTPROG, slot | 0x80000000u);
+            wr(O_INTCNTL, c2); wr(0x38cu, 0x800u);
+            vTaskDelay(pdMS_TO_TICKS(20));
+            if (e[0] == 0x1au) { ok++; } else { fail++; }
+            if ((ev % 50) == 49) { printf("  E69 advertiser: %d events, %u completed (0x1a), %u not; last status %02x err %08" PRIx32 "\n", ev + 1, ok, fail, e[0], rd(0x060u)); }
+            vTaskDelay(pdMS_TO_TICKS(60));
+        }
+    }
+#endif
     /* E67 probe (after the experiment, harmless): +0x160 reads 0x300000dc on our
      * machine after the replay although the table wrote 0 to it three times; the
      * vendor's reads 0 from AFTER_INIT on. Does the write take at all, and does

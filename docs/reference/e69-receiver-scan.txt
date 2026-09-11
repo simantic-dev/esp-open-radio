@@ -1,0 +1,113 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xb (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037e5ba
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0x4
+load:0x403c8704,len:0xce4
+load:0x403cb700,len:0x2ee0
+entry 0x403c8924
+I (26) boot: ESP-IDF v5.4.4 2nd stage bootloader
+I (27) boot: compile time Sep 10 2026 23:51:02
+I (27) boot: Multicore bootloader
+I (27) boot: chip revision: v0.2
+I (27) boot: efuse block revision: v1.3
+I (27) boot.esp32s3: Boot SPI Speed : 80MHz
+I (27) boot.esp32s3: SPI Mode       : DIO
+I (28) boot.esp32s3: SPI Flash Size : 2MB
+I (28) boot: Enabling RNG early entropy source...
+I (28) boot: Partition Table:
+I (28) boot: ## Label            Usage          Type ST Offset   Length
+I (28) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (29) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (29) boot:  2 factory          factory app      00 00 00010000 00100000
+I (30) boot: End of partition table
+I (30) esp_image: segment 0: paddr=00010020 vaddr=3c040020 size=0d8a4h ( 55460) map
+I (40) esp_image: segment 1: paddr=0001d8cc vaddr=3fc98600 size=0274ch ( 10060) load
+I (42) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=30fbch (200636) map
+I (78) esp_image: segment 3: paddr=00050fe4 vaddr=3fc9ad4c size=017cch (  6092) load
+I (80) esp_image: segment 4: paddr=000527b8 vaddr=40374000 size=14560h ( 83296) load
+I (98) esp_image: segment 5: paddr=00066d20 vaddr=50000000 size=0001ch (    28) load
+I (106) boot: Loaded app from partition at offset 0x10000
+I (107) boot: Disabling RNG early entropy source...
+I (107) cpu_start: Multicore app
+I (116) cpu_start: Pro cpu start user code
+I (117) cpu_start: cpu freq: 160000000 Hz
+I (117) app_init: Application information:
+I (117) app_init: Project name:     e69
+I (117) app_init: App version:      7f16b94
+I (117) app_init: Compile time:     Sep 10 2026 23:51:07
+I (117) app_init: ELF file SHA256:  1dd244068...
+I (118) app_init: ESP-IDF:          v5.4.4
+I (118) efuse_init: Min chip rev:     v0.0
+I (118) efuse_init: Max chip rev:     v0.99 
+I (118) efuse_init: Chip rev:         v0.2
+I (118) heap_init: Initializing. RAM available for dynamic allocation:
+I (119) heap_init: At 3FC9D158 len 0004C5B8 (305 KiB): RAM
+I (119) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (119) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (119) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (120) spi_flash: detected chip: generic
+I (120) spi_flash: flash io: dio
+W (121) spi_flash: Detected size(16384k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+I (121) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (122) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (123) main_task: Started on CPU0
+I (133) main_task: Calling app_main()
+=== E69: passive scanner on the vendor controller (INSTRUMENT), looking for 14:63:93:c8:90:02 ===
+I (133) BLE_INIT: BT controller compile version [b7de11e]
+I (133) BLE_INIT: Using main XTAL as clock source
+I (133) BLE_INIT: Feature Config, ADV:1, BLE_50:1, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (133) BLE_INIT: Bluetooth MAC: 98:a3:16:e2:75:26
+I (133) phy_init: phy_version 711,97bcf0a2,Aug 25 2025,19:04:10
+E (133) phy_init: esp_phy_load_cal_data_from_nvs: NVS has not been initialized. Call nvs_flash_init before starting WiFi/BT.
+W (143) phy_init: failed to load RF calibration data (0x1101), falling back to full calibration
+I (173) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+  E69 SCANNING
+  E69 t=1s: target 0  other 21  hci events 24
+  E69 t=2s: target 0  other 39  hci events 42
+  E69 t=3s: target 0  other 56  hci events 59
+  E69 t=4s: target 0  other 73  hci events 76
+  E69 t=5s: target 0  other 86  hci events 89
+  E69 REPORT #1: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #2: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=6s: target 2  other 104  hci events 109
+  E69 REPORT #3: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=7s: target 3  other 120  hci events 126
+  E69 REPORT #4: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #5: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #6: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=8s: target 6  other 139  hci events 148
+  E69 t=9s: target 6  other 157  hci events 166
+  E69 REPORT #7: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #8: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #9: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=10s: target 9  other 177  hci events 189
+  E69 REPORT #10: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #11: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=11s: target 11  other 194  hci events 208
+  E69 REPORT #12: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=12s: target 12  other 215  hci events 230
+  E69 REPORT #13: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #14: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=13s: target 14  other 230  hci events 247
+  E69 t=14s: target 14  other 248  hci events 265
+  E69 REPORT #15: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #16: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=15s: target 16  other 264  hci events 283
+  E69 t=16s: target 16  other 280  hci events 299
+  E69 REPORT #17: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #18: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=17s: target 18  other 295  hci events 316
+  E69 REPORT #19: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #20: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=18s: target 20  other 316  hci events 339
+  E69 REPORT #21: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=19s: target 21  other 333  hci events 357
+  E69 REPORT #22: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 REPORT #23: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+  E69 t=20s: target 23  other 352  hci events 378
+=== E69 RESULT: 23 reports from the target, 352 from others ===
+I (20473) main_task: Returned from app_main()

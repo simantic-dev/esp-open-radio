@@ -1,25 +1,37 @@
-/* L4: the core-register configuration an advertising event needs.
+/* L4: the core, baseband and coex registers an ADV_IND on air needs.
  *
  * MEASURED (E70, 2026-09-11): the vendor's 670-store bringup, recorded on
- * silicon (E67) and replayed on a bare machine, was bisected with the on-chip
- * event oracle (fw/e57 arm 23, tools/trace/e57_bisect.py, 324 probes). Given
+ * silicon (E67) and replayed on a bare machine, bisected first with the
+ * on-chip event oracle (11 rows: the core fetches, schedules and completes
+ * an event -- that nobody can receive) and then with the E69 receiver as the
+ * oracle (fw/e57 arm 27, tools/trace/e57_bisect.py with E70_S3 set): given
  * blecore_bringup() (power, clocks, EM mapping with the valid masks) and the
- * PHY's own enable, these seven writes are the only ones the core needs
- * beyond its reset values to fetch an entry, go on air on all three channels
- * and complete the event. Order is the vendor's. Names other than RWBLECNTL
- * are offsets on purpose: what each field means is not measured yet.
+ * PHY's own enable, these 14 writes, in the vendor's order, put ADV_IND
+ * packets on air that a vendor scanner decodes (E69). The last single-row
+ * pass of that bisection was interrupted by the bench; a row here may still
+ * prove removable. Names other than RWBLECNTL are offsets on purpose.
  */
 #include "blecore.h"
 #include "blecore_regs.h"
 
+#define BB(off)   (*(volatile uint32_t *)(0x60011000u + (off)))
+#define COEX(off) (*(volatile uint32_t *)(0x60035000u + (off)))
+
 void blecore_core_init(void)
 {
     blecore_em_publish();
-    blecore_wr(0x080u, 0x00640064u);            /* E55 group +0x080..+0x08c: 100/100 */
+    blecore_wr(0x080u, 0x00640064u);
+    blecore_wr(0x0e0u, 0x01be00fau);            /* radio power-up/down times (RW-BLE RADIOPWRUPDN shape) */
+    blecore_wr(0x070u, 0x00000000u);
     blecore_wr(0x074u, 0x00001020u);
-    blecore_wr(0x0e0u, 0x0190012cu);            /* radio power-up/down times, 400/300 (RW-BLE RADIOPWRUPDN shape) */
+    BB(0x00cu)   = 0x0199a1a8u;                 /* baseband block */
+    BB(0x008u)   = 0x02000000u;
+    COEX(0x09cu) = 0x00140064u;                 /* coex/arbiter block */
+    COEX(0x084u) = 0x00003c03u;
+    COEX(0x084u) = 0x0c003c03u;
     blecore_wr(0x120u, 0xffff02d9u);
-    blecore_wr(0x024u, 0x00001000u);
-    blecore_wr(BLECORE_O_RWBLECNTL, 0x0010070fu);
-    *(volatile uint32_t *)0x6001104cu = 0xc3390214u;   /* baseband block +0x04c, the one BB write the event needs */
+    blecore_wr(0x130u, 0x000c0c00u);
+    BB(0x04cu)   = 0xc3390214u;
+    blecore_wr(BLECORE_O_RWBLECNTL, 0x8010070fu);   /* bit 31: the vendor's master reset strobe, then 0x0010070f */
+    blecore_wr(0x150u, 0x000000f3u);
 }

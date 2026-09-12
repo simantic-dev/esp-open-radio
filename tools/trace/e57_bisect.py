@@ -81,6 +81,31 @@ if len(sys.argv) > 4 and sys.argv[4] == '--rate':
         for rep in range(2):
             ok, line = probe(skip); log('%-14s +%3d rows ->' % (label, len(extra)), line)
     sys.exit(0)
+if len(sys.argv) > 4 and sys.argv[4] == '--rate-bisect':
+    # E74: which of the 'core other' rows carry the on-air rate (pass = 25+ reports in 12 s) on top of the kept set
+    base_state = json.load(open(sys.argv[5])); base = set(base_state['keep'])
+    cand = [i for i in range(N) if i not in base and rows[i][0] == '0' and int(rows[i][2], 16) != 0xf8]
+    st = json.load(open(state_path)) if os.path.exists(state_path) else {'keep': cand, 'n': 2, 'probes': []}
+    keep = st['keep']; n = st['n']
+    def rate_probe(sub):
+        skip = set(range(N)) - base - set(sub); ok, line = probe(skip)
+        st['probes'].append([sorted(sub), probe.last_hits]); json.dump(st, open(state_path, 'w'))
+        return probe.last_hits >= 25, line
+    while True:
+        chunks = [keep[i * len(keep) // n:(i + 1) * len(keep) // n] for i in range(n)]
+        reduced = False
+        for c in chunks:
+            if not c: continue
+            cnd = [i for i in keep if i not in set(c)]
+            ok, line = rate_probe(cnd); log('rate: keep %d, drop chunk of %d ->' % (len(keep), len(c)), ok, line)
+            if ok: keep = cnd; n = max(n - 1, 2); reduced = True; st['keep'] = keep; st['n'] = n; break
+        if not reduced:
+            if n >= len(keep): break
+            n = min(n * 2, len(keep))
+    st['keep'] = keep; st['done'] = True; json.dump(st, open(state_path, 'w'))
+    log('RATE DONE: %d rows carry the rate' % len(keep))
+    for i in keep: print('  row %4d core +0x%s = 0x%s' % (i, rows[i][2], rows[i][3]))
+    sys.exit(0)
 if len(sys.argv) > 4 and sys.argv[4] == '--probe':
     skip = set(int(x) for x in sys.argv[5].split(',') if x != '')
     ok, line = probe(skip); log('probe skip=%d ->' % len(skip), ok, line); sys.exit(0)

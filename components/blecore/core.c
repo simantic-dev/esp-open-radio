@@ -6,8 +6,8 @@
  * an event -- that nobody can receive) and then with the E69 receiver as the
  * oracle (fw/e57 arm 27, tools/trace/e57_bisect.py with E70_S3 set): given
  * blecore_bringup() (power, clocks, EM mapping with the valid masks) and the
- * PHY's own enable, these 14 writes, in the vendor's order, put ADV_IND
- * packets on air that a vendor scanner decodes (E69). The last single-row
+ * PHY's own enable, these 15 writes, in the vendor's order, put ADV_IND
+ * packets on air that a vendor scanner decodes (E69), at the vendor's rate (E74). The last single-row
  * pass of that bisection was interrupted by the bench; a row here may still
  * prove removable. Names other than RWBLECNTL are offsets on purpose.
  */
@@ -31,6 +31,7 @@ void blecore_core_init(void)
     COEX(0x084u) = 0x0c003c03u;
     blecore_wr(0x120u, 0xffff02d9u);
     blecore_wr(0x130u, 0x000c0c00u);
+    blecore_wr(0x024u, 0x00001000u);            /* E74: without it a third of the packets arrive (11 vs 35 reports in 12 s): one channel of three */
     BB(0x04cu)   = 0xc3390214u;
     blecore_wr(BLECORE_O_RWBLECNTL, 0x8010070fu);   /* bit 31: the vendor's master reset strobe, then 0x0010070f */
     blecore_wr(0x150u, 0x000000f3u);

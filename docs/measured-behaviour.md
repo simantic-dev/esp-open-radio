@@ -4672,3 +4672,28 @@ E69 REPORT #1: type 0 addr_type 0 14:63:93:c8:90:02 rssi -53 len 12 data: 02 01 
 independent receiver decodes it.** What remains for the claim is the
 emulator half: the simulator implementing `docs/simulator-model-spec.md` so this
 same binary advertises there.
+
+### E74 -- what the dropped rows buy: one register, three channels (2026-09-11)
+
+`e57_bisect.py --rate` (arm 27, S3 receiver): reports in 12 s for the 14
+kept rows alone and for the 14 plus each dropped group, two runs each:
+
+| added group | rows | reports |
+|---|---|---|
+| none | 0 | 12, 12 |
+| baseband | 90 | 10, 12 |
+| RF allow-list | 33 | 11, 11 |
+| coex | 4 | 11, 11 |
+| `+0x0f8` walk | 46 | 11, 11 |
+| other core | 133 | **33, 33** |
+| everything | 323 | 32, 33 |
+
+`MEASURED`: the `+0x0f8` walk, the RF writes, the baseband and coex
+writes change nothing on air on this machine; the rate is in the other
+core registers. `--rate-bisect` over those 133 (pass = 25+ reports, 11
+probes): **one row, `+0x024 = 0x00001000`**, 11 -> 35 reports. Three
+times the rate reads as the other two advertising channels: the vendor's
+phase dumps show `+0x024` going `0x1000 -> 0x1014 -> 0x1064` as events run.
+`core.c` is 15 writes now.
+`examples/advertise` rebuilt on it: **49 reports in 20 s** (was 15), above
+the full replay's 33 -- the product path at the vendor's rate.

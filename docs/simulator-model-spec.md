@@ -361,3 +361,21 @@ a length-0 duration model needs its own measurement.
     blob sets bit i by read-modify-write right after programming entry i;
     the ROM EM allocator sets bit 7 at SET_ADV_DATA. The model must gate
     every EM access on the mask and raise exactly this failure.
+
+17. **Model debt after simulator issue 247** (`MODELED SIMPLIFICATION`, not measured,
+    2026-09-12): the simulator model now implements items 4, 6, 9, 12, 13, 15
+    and 16 and runs `examples/advertise` (E73/E74 on silicon) with the same
+    on-air result. Six stand-ins remain in its event engine, each labelled in
+    the source and each a silicon experiment away from being a measurement:
+    - an event may outrun its programmed duration;
+    - advertising channel-block spacing is a constant 384 us where E15
+      measured about 632 us;
+    - TX happens inside the channel block instead of as its own sequencer
+      state;
+    - a refused EM access (item 16) produces no END;
+    - the setup and teardown sequencer states take zero time;
+    - an exchange-table entry that was never programmed resolves to nothing.
+    Also unmeasured: the RF register `0x6001c08c` the vendor PHY polls for a
+    PLL-calibration done bit. On the model the IDF PHY logs `pll_cal exceeds
+    2ms` and continues; the bit's silicon value across `esp_phy_enable` is
+    one tracer load-trace run (`fw/e65`, load mode).

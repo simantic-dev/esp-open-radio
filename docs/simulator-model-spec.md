@@ -124,9 +124,11 @@ deliberately narrow. **Model only what is listed here.**
   six values is an IDLE state. The doorbell nudges the idle counter; it never
   enters the event sequence.
 - `MEASURED`: writing the BARE slot index does none of that. Nothing moves.
-- **NOT MEASURED, and must not be modelled:** that writing `slot | 0x80000000`
-  causes the exchange table to be read. On silicon it does not, in either link-
-  layer state. The inherited map says it should; the bench says otherwise.
+- **Superseded by item 15 (E54):** this item once said the ring must not be
+  modelled as reading the exchange table. E54 measured the core rewriting the
+  entry's status byte `0x02 -> 0x0a` on START, so the core does fetch the
+  entry named by the slot. What remains unmeasured is only the earlier claim
+  that a bare ring on a clone entry starts an event (next bullet).
 - **NOT TRUE, and previously claimed here in error:** that the ring starts an
   event. It does not. `+0x2d8` bit 15 is never set by it and five seconds of
   ~1 ms sampling afterwards shows no further change.
@@ -363,10 +365,18 @@ a length-0 duration model needs its own measurement.
     every EM access on the mask and raise exactly this failure.
 
 17. **Model debt after simulator issue 247** (`MODELED SIMPLIFICATION`, not measured,
-    2026-09-12): the simulator model now implements items 4, 6, 9, 12, 13, 15
-    and 16 and runs `examples/advertise` (E73/E74 on silicon) with the same
-    on-air result. Six stand-ins remain in its event engine, each labelled in
-    the source and each a silicon experiment away from being a measurement:
+    2026-09-12, audited against the simulator `682511d`): the model implements
+    items 1, 4, 8, 10, 12, 13, 14, 15 and 16, the entry field decode of
+    item 9, and runs `examples/advertise` (E73/E74 on silicon) with the same
+    on-air result. Still missing, all `MEASURED` on silicon: item 5's
+    `+0x100` read-back (`0x8000000F`, bit 31 gated on `RWBLE_EN`, `INTRAW`
+    bit 8 on an idle ring; the model reads `0`); item 6's mirror registers
+    `+0x104/+0x108/+0x10C` (never written by the model); item 7's interrupt
+    bit `0x0100`; item 2's latched pair (reads are live, never zero before a
+    capture); `BASETIMECNT` is masked to 28 bits, item 3 measured 27; the
+    item 16 refusal is raised only on the advertising TX-descriptor path.
+    Six stand-ins remain in its event engine, each labelled in the source
+    and each a silicon experiment away from being a measurement:
     - an event may outrun its programmed duration;
     - advertising channel-block spacing is a constant 384 us where E15
       measured about 632 us;

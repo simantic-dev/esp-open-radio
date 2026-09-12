@@ -1,3 +1,4 @@
+// INSTRUMENT: links the vendor controller on purpose (exempt from the link check).
 // Q1: does 0x60031004 (public RW-BLE VERSION offset, per
 // docs/rw-ble-public-map.md) return a plausible core-identity word once the
 // vendor BLE controller is actually clocked up, via its PUBLIC API

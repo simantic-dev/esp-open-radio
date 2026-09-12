@@ -1,4 +1,4 @@
-/* L0 diagnostic: what does the vendor controller enable that our public
+/* L0 diagnostic (INSTRUMENT: links the vendor controller on purpose, exempt from the link check): what does the vendor controller enable that our public
  * bring-up does not?
  *
  * Three states, one run:

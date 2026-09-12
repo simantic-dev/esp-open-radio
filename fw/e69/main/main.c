@@ -27,7 +27,7 @@ static int hci_rx(uint8_t *d, uint16_t n)
         unsigned evt = p[0], atype = p[1]; const uint8_t *a = p + 2; unsigned len = p[8]; const uint8_t *data = p + 9;
         if (data + len + 1 > end) { break; }
         int rssi = (int8_t)data[len];
-        if (memcmp(a, TARGET, 6) == 0 || (len >= 11 && memmem(data, len, "E65RUN", 6))) {
+        if (memcmp(a, TARGET, 6) == 0 || (len >= 11 && (memmem(data, len, "E65RUN", 6) || memmem(data, len, "OPENBLE", 7)))) {
             n_target++;
             printf("  E69 REPORT #%lu: type %u addr_type %u %02x:%02x:%02x:%02x:%02x:%02x rssi %d len %u data:", (unsigned long)n_target, evt, atype, a[5], a[4], a[3], a[2], a[1], a[0], rssi, len);
             for (unsigned k = 0; k < len; k++) { printf(" %02x", data[k]); }

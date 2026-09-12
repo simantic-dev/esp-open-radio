@@ -4627,3 +4627,48 @@ what the *radio* needs is among the 659 rows it discarded. The bisection
 is being rerun with the E69 receiver as the oracle (arm 27 = arm 24 + the
 bitmap; `E70_S3=<port> e57_bisect.py`; pass = 3+ reports in 12 s;
 certified 33 / 0).
+
+### E70b/E73 -- the on-air bisection; the controller as code, on air, through its own API (2026-09-11)
+
+**E70b, on-air oracle** (`fw/e57` arm 27 = arm 24 + the skip bitmap; `fw/e69`
+scanning continuously on the S3; `E70_S3=<port> e57_bisect.py`; pass = 3+
+reports in 12 s; certified 33 / 0). ddmin over the 323 core/BB/coex/RF rows
+(EM is adv.c's): 138 probes to **14 rows** before the bench dropped both
+boards off the bus one single-row pass short of the end:
+
+```
+core +0x080 = 00640064   core +0x0e0 = 01be00fa   core +0x070 = 00000000   core +0x074 = 00001020
+BB   +0x00c = 0199a1a8   BB   +0x008 = 02000000   coex +0x09c = 00140064   coex +0x084 = 00003c03, 0c003c03
+core +0x120 = ffff02d9   core +0x130 = 000c0c00   BB   +0x04c = c3390214   core +0x000 = 8010070f   core +0x150 = 000000f3
+```
+
+A superset of the on-chip 11 (which lacked `+0x070`, `+0x130`, `+0x150`,
+the two BB and the three coex writes and had `+0x0e0`/`+0x000` at other
+values). No `+0x0f8` walk, no RF-block write, no `+0x530`, no `0x60033000`
+row is in it. `components/blecore/core.c` is these 14, in the vendor's
+order.
+
+**E72 rerun, arm 26 (no table: `blecore_bringup`, EM, PHY,
+`blecore_core_init`, adv.c)**: `MEASURED` on air, **6 reports in the
+scan** (RSSI -61/-62, address and payload right) against 33 for the full
+replay in the same window -- the 309 dropped rows buy reception rate, not
+correctness. Candidates for that, for later: the `+0x0f8` walk (E61's
+load-bearing register) and the RF allow-list.
+
+**E73, `examples/advertise`** -- the product path: `blecore_hci_init()`,
+then HCI Reset, LE Set Advertising Parameters (100 ms, ADV_IND), LE Set
+Advertising Data (`OPENBLE`), LE Set Advertising Enable over
+`blecore_hci_command()`, every one answered with Command Complete status
+0; no vendor controller in the link (`libbtdm_app.a` absent; `libbtbb.a`
+present via `libphy.a`, see the queue). `MEASURED` on air
+(`docs/reference/e73-example-receiver-scan.txt`):
+
+```
+E69 REPORT #1: type 0 addr_type 0 14:63:93:c8:90:02 rssi -53 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+=== E69 RESULT: 15 reports from the target, 442 from others ===
+```
+
+**The open controller advertises through its own HCI-shaped API and an
+independent receiver decodes it.** What remains for the claim is the
+emulator half: the simulator implementing `docs/simulator-model-spec.md` so this
+same binary advertises there.

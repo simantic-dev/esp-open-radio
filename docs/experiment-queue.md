@@ -502,16 +502,12 @@ sequence into `components/blecore`; then the HCI-shaped API.
 The claim: **an open controller advertises on the C3, and the same firmware
 advertises on the emulator.** Steps, each with its check:
 
-1. **E70 bisect** the 670-row silicon table with the on-chip oracle
-   (`fw/e57` arm 23 + `tools/trace/e57_bisect.py`) -> the rows the core
-   needs, as named register writes, into `components/blecore/bringup.c`
-   (L4). Check: arm 15 with the table replaced by the code completes 5/5.
-2. **E71 the advertiser as code** (`components/blecore/adv.c`: EM image,
-   per-event handshake) on top of the replayed bringup (arm 24). Check:
-   oracle 5/5 and E69 reports on air.
-3. **An HCI-shaped API** over 1+2 (Reset, LE Set Advertising Parameters /
-   Data / Enable) and an example app that advertises through it with the
-   controller blob unlinked (`tools/verify_no_bt_link.sh`). Check: E69.
+1. **E70 bisect** -- DONE 2026-09-11: 14 writes (`core.c`), by the on-air
+   oracle; the on-chip oracle alone is not enough (E72).
+2. **E71 the advertiser as code** -- DONE: `adv.c`, on air (33 reports over
+   the replay, 6 over `core.c` alone; rate is the open item).
+3. **An HCI-shaped API** -- DONE (E73): `hci.c`, `examples/advertise`, on
+   air with `OPENBLE`; the link check needs the `libbtbb` decision.
 4. **Emulator parity**: the simulator implements `docs/simulator-model-spec.md`
    items 15-16, the reset values, the `+0x0f8` walk and the `+0x2d8`
    handshake (simulator issue 217); the example app advertises on the simulator and the

@@ -41,6 +41,7 @@ def probe(skip):
                 sb += s3.read(65536)
                 hits = sb.count(b'14:63:93:c8:90:02')
             open(os.path.join(tmp, 'probe_last.txt'), 'wb').write(sb)
+            probe.last_hits = hits
             return hits >= 3, 'on-air reports in 12 s: %d (tag %08x)' % (hits, tag)
         s = serial.Serial(); s.port = port; s.baudrate = 115200; s.timeout = 0.2; s.dtr = False; s.rts = False; s.open()
         t = time.time(); buf = b''
@@ -62,6 +63,24 @@ def probe(skip):
 def log(*a):
     print(time.strftime('%H:%M:%S'), *a, flush=True)
 
+if len(sys.argv) > 4 and sys.argv[4] == '--rate':
+    # E74: on-air report rate of the kept set plus each dropped group (needs E70_S3)
+    st = json.load(open(state_path)); keep = set(st['keep'])
+    def grp(i):
+        k, w, a, v = rows[i]; a = int(a, 16)
+        if k == '1': return 'EM'
+        if k == '0': return 'walk +0x0f8' if a == 0xf8 else 'core other'
+        ab = 0x60000000 + a * 4
+        return 'RF' if 0x6001c000 <= ab < 0x6001d000 else ('BB' if 0x60011000 <= ab < 0x60012000 else ('coex' if 0x60035000 <= ab < 0x60036000 else 'other MMIO'))
+    groups = {}
+    for i in range(N):
+        if i in keep or rows[i][0] == '1': continue
+        groups.setdefault(grp(i), []).append(i)
+    for label, extra in [('kept set only', [])] + sorted(groups.items()) + [('everything', [i for i in range(N) if rows[i][0] != '1'])]:
+        skip = set(i for i in range(N)) - keep - set(extra)
+        for rep in range(2):
+            ok, line = probe(skip); log('%-14s +%3d rows ->' % (label, len(extra)), line)
+    sys.exit(0)
 if len(sys.argv) > 4 and sys.argv[4] == '--probe':
     skip = set(int(x) for x in sys.argv[5].split(',') if x != '')
     ok, line = probe(skip); log('probe skip=%d ->' % len(skip), ok, line); sys.exit(0)

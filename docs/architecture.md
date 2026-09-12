@@ -160,7 +160,7 @@ ever keying up.
  L3  timebase          read the clock, handle the handshake   no radio
  ───────────────────────────────────────────────────────────────────
  L4  scheduler         push a slot, handle skip / end         radio wakes
- L5  advertising       fill the adv CS, program events        → M1
+ L5  advertising       fill the adv CS, program events        → M1  (reached 2026-09-11, E73)
 ```
 
 Each has a pass/fail test, not a judgement call:

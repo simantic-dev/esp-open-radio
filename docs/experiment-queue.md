@@ -536,3 +536,9 @@ link check allow members pulled in by `libphy.a`; (b) provide our own
 `bt_txdc_cal` and the baseband writes from the silicon trace, and measure
 what the missing DC calibration costs on air. Recommendation: (a) for the
 claim, with (b) on the queue.
+
+Resolved by the README as already written ("Not open, for now: PHY and RF
+bring-up ... lives in Espressif's `libphy.a` / `libbtbb.a`"): (a).
+`tools/verify_no_bt_link.sh` now allows `libbtbb.a` members that only
+`libphy.a` refers to, and CI reads the linker maps (it had been handed ELF
+files, which pass vacuously). (b) stays on the queue.

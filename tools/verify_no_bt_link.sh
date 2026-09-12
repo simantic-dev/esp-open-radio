@@ -1,29 +1,43 @@
 #!/usr/bin/env bash
-# Confirms no vendor BT/BLE code made it into the final binary — map-file
-# inspection only, never opens the vendor libraries' contents (clean-room
-# rule, see CONTRIBUTING.md).
+# Confirms no vendor BT controller code made it into the final binary -- map-file
+# inspection only, never opens the vendor libraries' contents (clean-room rule,
+# see CONTRIBUTING.md).
 #
-# Usage: tools/verify_no_bt_link.sh [path/to/build/openble.map]
+# The boundary (README, "What open means here"): the link layer is ours; the PHY
+# and RF bring-up -- libphy.a and libbtbb.a -- are the vendor's, called through
+# their published API. So:
+#   - libbtdm_app.a, libbt.a, esp_bt_controller_*: forbidden, always.
+#   - libbtbb.a members: allowed only when the linker pulled them in to satisfy a
+#     reference from libphy.a (measured 2026-09-11: libphy.a(phy_tx_gain.o) needs
+#     bt_txdc_cal); a reference from anywhere else is our code calling the
+#     baseband helper directly, which is forbidden.
+#
+# Usage: tools/verify_no_bt_link.sh path/to/build/<app>.map
 set -euo pipefail
 
 MAP="${1:-build/openble.map}"
-
+case "$MAP" in *.map) ;; *) echo "expected a linker map file, got: $MAP" >&2; exit 2 ;; esac
 if [ ! -f "$MAP" ]; then
     echo "map file not found: $MAP (run 'idf.py build' first)" >&2
     exit 1
 fi
 
-# Any of these appearing means an object was actually *extracted* from a
-# vendor BT/BLE archive and linked in, or a controller entry point is
-# reachable — not just that the archive was present on the linker's search
-# path (esp_phy's build unconditionally adds libbtbb.a/libphy.a to the link
-# line; the linker only pulls in members that are referenced).
-FORBIDDEN='libbtdm_app\.a\(|libbtbb\.a\(|libbt\.a\(|esp_bt_controller_(init|enable)'
-
+FORBIDDEN='libbtdm_app\.a\(|libbt\.a\(|esp_bt_controller_(init|enable)'
 if grep -Eq "$FORBIDDEN" "$MAP"; then
-    echo "FAIL: vendor BT/BLE code linked into $MAP:" >&2
-    grep -En "$FORBIDDEN" "$MAP" >&2
+    echo "FAIL: vendor BT controller code linked into $MAP:" >&2
+    grep -En "$FORBIDDEN" "$MAP" | head -20 >&2
     exit 1
 fi
 
-echo "OK: no vendor BT/BLE archive members or controller symbols linked into $MAP"
+# "Archive member included to satisfy reference by file (symbol)": the member
+# line is followed by the referrer line. Every libbtbb.a member must be referred
+# to by libphy.a only.
+bad=$(awk '/^Archive member included/{p=1;next} /^Discarded input sections|^Allocating common symbols|^Memory Configuration/{p=0}
+           p && /libbtbb\.a\(/ {m=$0; getline r; if (r !~ /libphy\.a\(/) print m " <- " r}' "$MAP")
+if [ -n "$bad" ]; then
+    echo "FAIL: libbtbb.a members referenced from outside libphy.a in $MAP:" >&2
+    echo "$bad" >&2
+    exit 1
+fi
+
+echo "OK: no vendor BT controller code in $MAP (libbtbb.a members, if any, are referenced by libphy.a only)"

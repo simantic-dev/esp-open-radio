@@ -6,8 +6,13 @@ The goal is to replace Espressif's closed `libbtdm_app.a` and the ROM-resident
 RW-BLE link layer with auditable code that drives the BLE core hardware
 directly — no proprietary link layer running.
 
-**Status: pre-alpha. Nothing works yet.** This repository is private while the
-first milestones are proven out.
+**Status (2026-09-11): M1 reached.** `examples/advertise` advertises ADV_IND
+through the controller's own HCI-shaped API with no vendor controller linked,
+and an independent receiver decodes the packets (`docs/measured-behaviour.md`
+E69/E73). The link layer that runs is `components/blecore`: 14 register writes
+measured out of the vendor's bringup, an exchange-memory image, the per-event
+handshake. Scanning, connections and the emulator-side model are not there
+yet. This repository is private while the milestones are proven out.
 
 ## Scope
 

@@ -4965,3 +4965,34 @@ flag), so those counted 3 s and are discarded.
 The open scanner is level with the vendor within the room's variance (one
 round above, one below). **M3 on the C3: the open controller scans all
 three advertising channels at the vendor's rate**, null arm 0.
+
+### E87 -- the advertiser under the nRF sniffer: channel 37 only, then the channel table (2026-09-15)
+
+Receiver: nRF52840 dongle running nRF Sniffer 4.1.1 in scan mode, driven
+from `SnifferAPI` (count of CRC-good packets whose AdvA is the C3's
+`14:63:93:c8:90:02`, per channel, 30 s each). Transmitter: the same C3 for
+every arm. The C5 was not used (no antenna).
+
+| arm | build | packets | 37 / 38 / 39 |
+|---|---|---|---|
+| open, as committed (b9a9c73) | `examples/advertise` | 160 | 160 / 0 / 0 |
+| vendor, round 1 | `fw/e81` for C3 (`build-c3`, `sdkconfig.c3`) | 729 | 289 / 186 / 254 |
+| open + channel table | `examples/advertise` | 1028 | 250 / 336 / 442 |
+| null: map blanked after core init | `BLECORE_HCI_NULL_MAP` | **0** | -- |
+| open + channel table, round 2 | `examples/advertise` | 671 | 165 / 223 / 283 |
+| vendor, round 2 | `fw/e81` | 703 | 180 / 219 / 304 |
+
+`MEASURED`: with EM 0x100.. all zero the open advertiser transmits on
+channel 37 only; interval on air 100.002 ms (median gap between
+channel-37 packets). Filling the table as E86 found it (index i holds 2i)
+puts it on all three channels, at the vendor's count within the room's
+variance (one round above, one below). The same table the scanner needed.
+
+Correction to E74: "three channels" there was inferred from a threefold
+rate on a receiver that could not report the channel. The sniffer shows
+the committed advertiser was on one channel. What `+0x024` bought in E74
+is not re-measured here.
+
+A first null arm blanked the map before `blecore_core_init` and still
+sent 603 packets: init maps EM again. The null arm now blanks after core
+init, where `examples/scan` does it.

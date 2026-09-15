@@ -38,6 +38,9 @@ esp_err_t blecore_hci_init(const uint8_t public_addr[6])
     blecore_em_map(true);
     esp_phy_enable(PHY_MODEM_BT);
     blecore_core_init();
+#ifdef BLECORE_HCI_NULL_MAP
+    blecore_em_map(false);                            /* null arm, as examples/scan: the core cannot reach the packet memory */
+#endif
     return ESP_OK;
 }
 

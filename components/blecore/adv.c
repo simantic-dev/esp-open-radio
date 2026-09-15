@@ -35,6 +35,9 @@ esp_err_t blecore_adv_program(const blecore_adv_cfg_t *cfg)
     /* control structures: index word in each of the 12 (stride 0x5a), CS0 built */
     for (unsigned n = 0; n < 12u; n++) { blecore_em_w16(BLECORE_EM_CS + n * 0x5au + 2u, (uint16_t)n); }
     memcpy(em + BLECORE_EM_CS, CS_TEMPLATE, sizeof CS_TEMPLATE);
+#ifndef BLECORE_ADV_NO_CHTAB
+    for (unsigned i = 0; i < 40u; i++) { em[BLECORE_EM_CHANNEL + i] = (uint8_t)(2u * i); }   /* E86 channel table; all zero sent on channel 37 only (sniffer, E87) */
+#endif
     for (unsigned i = 0; i < 6u; i++) { em[BLECORE_EM_CS + 6u + i] = cfg->addr[5u - i]; }   /* little-endian on air */
     /* the descriptor list the vendor's HCI reset builds (E67): 10 x { next, .., 0x8000 } */
     static const uint16_t NEXT[10] = { 0x1014, 0x1028, 0x103c, 0x1050, 0x1064, 0x1078, 0x108c, 0x10a0, 0x10b4, 0x1000 };

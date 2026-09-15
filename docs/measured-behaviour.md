@@ -4884,3 +4884,33 @@ stores core `+0x150 <- 0x10, 0x12, 0x12, 0x13`; `core.c` leaves the
 advertising value `0xf3`. No vendor-controlled peer was on air for this run
 (the S3 is off the hub; the C5 did not advertise), so the oracle is ambient
 advertisers plus the null arm.
+
+### E86 -- the vendor scanning and the open scanner, snapshot against snapshot (2026-09-14)
+
+**MEASURED.** `fw/e86` runs the vendor controller scanning (passive, 10 ms
+window = interval) on the C3 and, after 3 s, prints a read-only snapshot of
+the core block (`+0x000..+0x39c`), the baseband block, the coex block, EM
+`0x000..0x03f`, `0x100..0x12f`, `0x400..0x47f` (through the blob's mapping
+table) and the RX descriptor ring. `examples/scan` built with `SCAN_SNAP`
+prints the same regions from the open scanner. The vendor received 115
+reports in the 3 s; the ten descriptors in its ring at that moment held
+channel bytes 37 x4, 38 x3, 39 x3. Differences, with per-event timing and
+status registers left out:
+
+- EM channel table `0x100..0x127`: vendor `00 02 04 .. 4e` (index i holds
+  2i); ours all zero.
+- CS `+0x16`: vendor `0x8026` at the snapshot, ours `0x8027`.
+- Core values the vendor holds and `core.c` does not write: `+0x084`
+  `00640064`, `+0x088` `00640064`, `+0x08c` `00000064`, `+0x090`
+  `00200408`, `+0x094` `00020407`, `+0x098` `0f020407`, `+0x09c`
+  `0a020008`, `+0x134` `00000c00`, `+0x138` `000c0c00`, `+0x13c`
+  `00000c00`, `+0x170` `000a0c60`, `+0x174` `00000c60`; and `+0x0e0`
+  `0190012c` where `core.c` writes `01be00fa`, `+0x150` `0x13` (E83)
+  where `core.c` writes `0xf3`.
+- Core `+0x024`: vendor `0x1028`, ours `0x10b4` (reads back a descriptor
+  address; the E74 write of `0x1000` is its reset value, not a config).
+- Valid masks `+0x2c4/+0x2c8`: vendor `07fe007f/00000000`, ours
+  `ffffffff/00ffffff`.
+- Baseband: 14 words differ, most look like live AGC/RF state
+  (`+0x018`, `+0x020`, `+0x064..+0x070`, `+0x0b0`); coex `+0x094`
+  vendor 7, ours 4, `+0x098` vendor `06400000`, ours 0.

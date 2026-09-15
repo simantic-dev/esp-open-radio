@@ -374,7 +374,11 @@ a length-0 duration model needs its own measurement.
     `+0x104/+0x108/+0x10C` (never written by the model); item 7's interrupt
     bit `0x0100`; item 2's latched pair (reads are live, never zero before a
     capture); `BASETIMECNT` is masked to 28 bits, item 3 measured 27; the
-    item 16 refusal is raised only on the advertising TX-descriptor path.
+    item 16 refusal is raised only on the advertising TX-descriptor path. And `+0x024 = 0x1000`
+    (E74, reproduced 2026-09-14): a 14-write `core.c` build without it
+    transmits on one advertising channel on silicon (the S3 receiver hears
+    it at 0.9 reports/s instead of 2.7, the sniffer sees only channel 37),
+    while the model transmits the same image on all three.
     Six stand-ins remain in its event engine, each labelled in the source
     and each a silicon experiment away from being a measurement:
     - an event may outrun its programmed duration;

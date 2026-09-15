@@ -4841,3 +4841,46 @@ programs the next window timer.
 **Bench.** The S3 was the peer for E81-E84. The fourth board on the hub is
 an ESP32-C5 (`10:bd:a3:c8:74:34`), not a C3; `fw/e81` builds for it with
 ESP-IDF 6.0 (the 5.4 bootloader refuses chip revision v1.0).
+
+### E85 and M3 -- the descriptor refill rule; the open controller scans (2026-09-14)
+
+**MEASURED (E85, `fw/e82` built with `E85_DESC=1`).** Ungated store watch
+on the RX descriptor list (mapping entry 3), every context. Besides the
+HCI-reset build (`r_lld_core_init`), the stores on consume are: `+0x12 <- 0`,
+`+0x00 <- next | 0x8000`, `+0x02 <- 0x9000` (the descriptor becomes the
+chain end, holding no buffer), then a refill of the PREVIOUS chain end:
+`+0x12 <- the consumed packet's buffer`, `+0x00 <- next & 0x7fff`. First
+instance: desc 0 consumed (buffer `0x7805`) and left empty; desc 1 consumed
+(buffer `0x7c05`), desc 0 refilled with `0x7c05`. Gate 8 shows desc 9 (built
+with no buffer) carrying buffers later, so the empty slot trails the core
+around the ring. The vendor writes CS `+0x04 <- 0x1000` in every window
+(E84 gates 5/6: 43 of 43 and 28 of 28), also after consuming packets.
+
+**MEASURED (M3, `examples/scan`, open controller, no vendor BT controller
+linked).** `components/blecore/scan.c` builds the scan control structure,
+the per-window exchange-table entry and the descriptor ring above, and runs
+the handshakes. On the C3:
+
+| arm | windows in 30 s | windows completed | RX interrupts | reports | advertisers |
+|---|---|---|---|---|---|
+| live | 1645 | 1645 | 138 | 138 | 13 |
+| null (EM mapping blanked after programming) | 488 | 0 | 0 | 0 | 0 |
+
+Every report decodes as a legal legacy advertising PDU (types 0, 2, 6),
+random addresses, RSSI -55..-82 dBm, lengths consistent with the header.
+Bugs found on the way, each by bench, not by fitting: (1) refilling a
+descriptor with its own buffer left desc 9 empty forever and the core parked
+there after exactly nine packets (twice); (2) pointing CS `+0x04` at the
+ring head instead of the measured `0x1000` stopped reception after one
+packet; (3) a start time taken from the planned fire time went stale when
+the task ran late, and events stopped being fetched after ~400 windows
+(entry now starts 2 half-slots after the current time, as measured: fire
+`0x51a`, entry `0x51c`).
+
+**Open.** All 138 reports arrived on channel 37 (descriptor `+0x06` high
+byte `0x25`); the vendor's reports span `0x25..0x27`, and its rate is far
+higher (20-34 reports in 350 ms vs ~5/s here). At scan start the vendor
+stores core `+0x150 <- 0x10, 0x12, 0x12, 0x13`; `core.c` leaves the
+advertising value `0xf3`. No vendor-controlled peer was on air for this run
+(the S3 is off the hub; the C5 did not advertise), so the oracle is ambient
+advertisers plus the null arm.

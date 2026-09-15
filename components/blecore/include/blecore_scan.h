@@ -1,0 +1,53 @@
+/* M3: passive legacy scanning on the core, as code.
+ *
+ * Everything here was measured out of the vendor controller on silicon
+ * (docs/measured-behaviour.md E81-E85): the scan control structure, the
+ * per-window exchange-table entry, the RX descriptor ring and its buffer
+ * recycling, and the interrupt handshakes. Built by this module, not replayed.
+ */
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+#include "esp_err.h"
+
+typedef struct {
+    uint8_t  addr[6];        /* own public address, as printed (big-endian) */
+    uint32_t window_us;      /* scan window (10000 = the vendor's default 10 ms) */
+    uint32_t interval_hs;    /* scan interval in half-slots; == window: back to back as the vendor schedules it */
+} blecore_scan_cfg_t;
+
+typedef struct {
+    uint8_t pdu_type;        /* low nibble of the PDU header byte */
+    bool    txadd;           /* header bit 6: random advertiser address */
+    uint8_t channel;         /* 37..39 */
+    int8_t  rssi;            /* dBm, from the descriptor's raw byte */
+    uint8_t addr[6];         /* AdvA as printed (big-endian) */
+    uint8_t len;             /* AdvData length */
+    uint8_t data[31];
+} blecore_scan_report_t;
+
+/* Build the exchange-memory image for one passive scanner and program the core's scan registers. */
+esp_err_t blecore_scan_program(const blecore_scan_cfg_t *cfg);
+
+/* Arm the event timer `delay_hs` half-slots from now. Returns the fire time. */
+uint32_t blecore_scan_arm(uint32_t delay_hs);
+
+/* Block until INTRAW bit 11 (the timer) or the timeout. */
+bool blecore_scan_wait_fire(uint32_t timeout_us);
+
+/* The vendor's timer-fire handler for a scan window: ack, rewrite the three
+ * per-window control-structure fields, write the next slot's entry with start
+ * time fire + 3 and the window length, START it. Returns the slot used. */
+unsigned blecore_scan_fire(uint32_t fire_hs);
+
+/* INTRAW bit 2: packets received. Ack, consume every descriptor the hardware
+ * has released (calling `cb` per packet), free them. Returns the packet count. */
+unsigned blecore_scan_rx(void (*cb)(const blecore_scan_report_t *, void *), void *arg);
+
+/* INTRAW bit 5: window over. Ack, rewrite the control structure as the vendor's
+ * end-of-frame handler does, refill freed descriptors, re-arm the timer.
+ * Returns the new fire time. */
+uint32_t blecore_scan_end(uint32_t prev_fire_hs);
+
+/* Poll INTRAW: bit 2 and bit 5, without acking. */
+uint32_t blecore_scan_pending(void);

@@ -4996,3 +4996,80 @@ is not re-measured here.
 A first null arm blanked the map before `blecore_core_init` and still
 sent 603 packets: init maps EM again. The null arm now blanks after core
 init, where `examples/scan` does it.
+
+### E88-E89 -- the vendor controller as a connection peripheral, sniffed and snapshotted (2026-09-15)
+
+Bench: the C3 (`14:63:93:c8:90:02`) runs the vendor controller over raw
+VHCI, advertising ADV_IND "S3PEER" (`fw/e81` for E88, `fw/e89` for E89). The
+central is the Mac (CoreBluetooth, via bleak). The nRF Sniffer 4.1.1 follows
+the connection from CONNECT_IND. No host runs on the C3, so the Mac's ATT
+Exchange MTU gets no reply, and the Mac ends the link after the 30 s ATT
+timeout. That gives a clean 30 s connection per run. Null arm: before the
+central connects, the sniffer sees no packets on data channels.
+
+**MEASURED (sniffer, E88 and E89, same in both): the connection on air.**
+E89's CONNECT_IND: InitA `80:d1:ce:02:e1:01` (random), AA `0xaf9a8da5`,
+CRC init `0xd020f2`, WinSize 3 (3.75 ms), WinOffset 19 (23.75 ms), interval
+24 (30 ms), latency 0, timeout 72 (720 ms), channel map `ff3f020000` (0-13,
+17), hop byte `0x2a`. The first central packet falls 621 us into the transmit
+window (CONNECT_IND end + 1.25 ms + WinOffset). 1022 central and 1021
+peripheral packets were all CRC-good (E88). The central-to-central gap was
+30.000 ms in 1009 of 1022 events; the peripheral packet starts T_IFS after
+the central's (190 us start-to-start for an empty PDU on 2M, 230 us on 1M).
+LL procedures, in order: VERSION_IND both ways (Mac: version 0x0d, company
+0x000f; vendor: 0x09, 0x02e5, subversion 0x0016), FEATURE_REQ/RSP,
+PHY_REQ/RSP then PHY_UPDATE_IND to 2M at instant 13, LENGTH_REQ/RSP (251),
+ATT Exchange MTU (unanswered), two CHANNEL_MAP_IND from the Mac, and
+TERMINATE_IND reason 0x13.
+
+**MEASURED: channel selection is CSA#2.** All 599 of the first 599 sniffed
+events match CSA#2 with event counter = index since the first packet.
+CSA#1 matches 44 of 599. The implementation passes the spec's sample
+(AA `0x8e89bed6`, counters 1-3 -> 20, 6, 21). Tool: `tools/e89_csa2_check.py`.
+
+**MEASURED (E89 snapshots): where the connection lives.** The snapshots
+were taken while advertising, then 1 s and 2 s into the connection, then
+later, then after the disconnect. The connection is control structure
+**CS1 at logical EM 0x45a** (stride 0x5a, the index word at +2 reads 0x0801).
+Its fields match the E81 layout of CS0:
+
+```
++0x00 0x0003   +0x02 0x0801   +0x04 0x1105
++0x0c 0xaf9a8da5 (AA)          +0x10 0xd020f2 (CRC init)
++0x16 0xcaNN (low byte changes: 00, 07, 0a, 1e)   +0x18 0x500b   +0x1a 0x0046
++0x1c 0x147e   +0x1e 0x002b   +0x20 0x002b
++0x22 0x3fff  +0x24 0x0002    channel map, low 32 bits (0x7fff 0x000f after the Mac's second CHANNEL_MAP_IND)
++0x26 0x0a00   +0x28 0x00fb   (251, the negotiated length)
++0x50 event counter (0x2a at 1 s ... 0x3f9 = 1017 at the end, 30.5 s / 30 ms)
++0x56 0x0100
+```
+
+CS0 changes only `+0x16` (0x8027 -> 0x8025). Core `+0x370` holds the
+current AA (0x8e89bed6 while advertising, the connection AA after).
+`+0x330` goes 0 -> 0x00850050, `+0x0e4` 0 -> 0x13d4, `+0x2d8` 0x1e -> 0x101e.
+
+All 16 exchange-table entries are filled during the connection, not one
+per window as in scanning:
+
+```
+1a 70 T T 00 00 F F 2d 02 1f 06 00 00 00 00
+```
+
+`+8 = 0x022d` points at CS1 (0x22d << 1 = 0x45a), as 0x200 points at CS0.
+Consecutive entries' `T` differ by 0x60, which at 312.5 us per unit is
+30 ms, the connection interval. `F` (0x1c0-0x1f0, max 0x270 while
+advertising) looks like a fine offset inside the half-slot, drifting a few
+units per event. `+0xa` is 0x061f, where advertising had 0x0af7.
+Byte 0 is 0x1a in both cases; byte 1 is 0x70, where advertising had 0x28.
+
+RX descriptors (same ring at 0x1000): `+0x04` holds data PDU headers
+0x0001 and 0x000d (LLID 1 with SN/NESN toggling). `+0x06` has bit 6 set
+over a data channel (0x45 = channel 5, 0x51 = 17, 0x42 = 2, 0x4d = 13, all
+in the map), where advertising stored 0x25-0x27.
+
+**Not yet measured:** where the peripheral's TX PDUs come from. EM
+0x140-0x400 and 0x840-0x1000 were not in the snapshot. Also unmeasured:
+which store programs the first event from CONNECT_IND, and what `+0x16`'s
+low byte, `+0x18..+0x20` and exchange-table `+0xa` mean. Next is E90:
+E82's gated tracer on `r_lld_adv_pkt_rx_connect_ind_hack`, `r_lld_con_start`
+and `r_lld_con_evt_start_cbk`, symbol entries only, as E83.

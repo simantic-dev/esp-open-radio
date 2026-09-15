@@ -5073,3 +5073,22 @@ which store programs the first event from CONNECT_IND, and what `+0x16`'s
 low byte, `+0x18..+0x20` and exchange-table `+0xa` mean. Next is E90:
 E82's gated tracer on `r_lld_adv_pkt_rx_connect_ind_hack`, `r_lld_con_start`
 and `r_lld_con_evt_start_cbk`, symbol entries only, as E83.
+
+### E90 -- gated trace of the connection path: not yet working (2026-09-15)
+
+`fw/e90` is E82's tracer with advertising in place of scanning, plus
+`E90_GATE` over connection-path symbol entries. `E90_GATE` must be in
+`EXTRA_CFLAGS` at *configure* time: a `set-target` without it silently
+builds gate 1.
+
+**MEASURED, two runs (gate 1 `r_lld_adv_pkt_rx_connect_ind_hack`, gate 7 ROM
+`r_lld_adv_pkt_rx_connect_ind`).** The Mac connected and the sniffer
+followed about 2000 CRC-good packets over 30 s, with the vendor answering
+every LL procedure (as E88). On the C3, the gate was never entered
+(enters 0), and `hci_rx` got only the four Command Completes, with no LE
+Connection Complete. Without the tracer (E89) the event arrives. So the
+tracer or its triggers stop the controller's host-side path while the link
+layer keeps running. The gate result says nothing about which function
+handles CONNECT_IND until that is fixed. The next step is an E90 build
+with no register-block triggers armed during init (gate only), to see
+whether Connection Complete returns.

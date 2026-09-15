@@ -4697,3 +4697,66 @@ phase dumps show `+0x024` going `0x1000 -> 0x1014 -> 0x1064` as events run.
 `core.c` is 15 writes now.
 `examples/advertise` rebuilt on it: **49 reports in 20 s** (was 15), above
 the full replay's 33 -- the product path at the vendor's rate.
+
+### E75-E80 -- the PHY's PLL-calibration poll is an analog-I2C read, measured (2026-09-14)
+
+**Question.** On the emulator the vendor PHY prints `pll_cal exceeds 2ms!!!`
+five times inside `esp_phy_enable`; silicon never does. Which register does
+the PHY poll, and what does silicon return?
+
+**Instrument.** `fw/e57` arms 29-38 (silicon, one C3, `E57_ARM=<n>`):
+RISC-V trigger tracer in load+store mode (E68), extended with an exclude
+list (arm 34), a per-address table mode (arms 35-37) and an execution gate
+(arm 38: breakpoint trigger 1 on the entry of `wait_rfpll_cal_end`, trigger 2
+on the return address captured at entry; loads/stores are logged only
+between them, each with `ra`).
+
+**Ruled out first.**
+- E75 (arm 29, null arm 30): RF `0x6001c08c` is only ever LOADED by the PHY
+  (~10k loads, no stores), from `ram_iq_est_enable` and `phy_check_rx_sat`
+  (RX calibration). It reads `0x03fffa00` with the PHY off and `0x03fff9ff`
+  after `esp_phy_enable`; E76 (arms 31/32) sampled it 3.1 M times over 3 s
+  with no change either way. It is not a counter and not the PLL poll.
+- E77/E78 (arms 33/34): every load/store in the RF block `0x6001c000..cfff`
+  across `esp_phy_enable`: no access from any PLL-named function.
+- E79 (arms 35-37): a per-address table of `0x60000000..0x6003ffff`
+  (50 641 accesses, 190 addresses) shows the calibration traffic in the
+  front-end block `0x60006000` (25 195) and the analog-I2C master
+  `0x6000e000` (14 638), not in the RF block (3 766). Arming the trigger
+  over the whole 1 MB peripheral space hangs the firmware after "E79
+  arming": the window then includes the interrupt controller (`0x600c2000`)
+  and system timer, touched by every tick.
+- Static: `wait_rfpll_cal_end` (libphy `phy_rfpll.o`) polls
+  `g_phyFuns[110](98, 1, 7, 1, 1)` up to 100 times with 20 us delays, i.e.
+  the ROM analog-I2C read of block `0x62` (BBPLL), register 7, bits [1:1].
+
+**MEASURED (arm 38, one boot).** `wait_rfpll_cal_end` was entered 5 times and
+left 5 times. Inside it the ROM's `rom_chip_i2c_readReg` performed 12
+transactions on the analog-I2C master, all identical in shape:
+
+```
+0x6000e048  L  0001fe04   (rom1_get_i2c_hostid, read-modify-write, unchanged)
+0x6000e048  S  0001fe04
+0x6000e044  S  fffff7ff   (bit 11 cleared)
+0x6000e004  S  04000762   command: bit 26 | reg 7 << 8 | block 0x62
+0x6000e004  L  06xx0762   +1088 cycles: bit 25 (busy) set, data byte = stale
+0x6000e004  L  04dd0762   +1380 cycles: busy clear, data byte dd in bits [23:16]
+0x6000e004  L  04dd0762   +1670 cycles: the result read
+```
+
+Result bytes in order, one poll every 34 us: `00 00 00 00 00 01 03` (first
+call: 7 polls, exits on bit 1), then `03` (second call, 1 poll, ~1 ms later),
+`03` (third), `01 03` (fourth, ~28 ms later), `03` (fifth, ~2.8 ms later).
+So BBPLL register 7 reads `0x00` for about 170 us after the calibration is
+kicked, then `0x01`, then `0x03`; bit 1 is the done bit the PHY waits for.
+The busy read carries the PREVIOUS transaction's data byte (`e8` after an
+unrelated read, `00`/`01` after our own). Nothing else in `0x6000e000` is
+touched inside the wait.
+
+**For the model.** The analog-I2C master at `0x6000e000`: a write to `+0x004`
+with bit 26 set starts a read of `(block, reg)`; the next read returns the
+command word with bit 25 set and the last data byte; reads after that return
+bit 25 clear with the data byte in [23:16]. For block `0x62` register 7 the
+byte is `0x00` until the PLL calibration completes (~170 us on this board),
+`0x01` briefly, then `0x03`. `+0x048` reads `0x0001fe04`. Emulator: the
+model returns 0 for every read below `+0x4c`, so the PHY times out.

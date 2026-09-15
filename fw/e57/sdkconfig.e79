@@ -1,0 +1,6 @@
+# E79 only: tracing all peripheral space traps every register access, inside
+# critical sections too; the interrupt and task watchdogs fire before
+# esp_phy_enable returns. Instrument build, not product.
+CONFIG_ESP_INT_WDT=n
+CONFIG_ESP_TASK_WDT_EN=n
+CONFIG_ESP_TASK_WDT_INIT=n

@@ -393,3 +393,15 @@ a length-0 duration model needs its own measurement.
     PLL-calibration done bit. On the model the IDF PHY logs `pll_cal exceeds
     2ms` and continues; the bit's silicon value across `esp_phy_enable` is
     one tracer load-trace run (`fw/e65`, load mode).
+
+18. **Analog-I2C master `0x6000e000`, the PLL-calibration done bit**
+    (`MEASURED` E80, silicon, 2026-09-14): `wait_rfpll_cal_end` polls BBPLL
+    register 7 through the ROM's `rom_chip_i2c_readReg`: `+0x004 <-
+    0x04000000 | reg << 8 | block`, then reads of `+0x004` return bit 25 set
+    once (busy, data byte stale) and then bit 25 clear with the register
+    byte in bits [23:16]. For block `0x62` register 7 that byte is `0x00`
+    for ~170 us after calibration starts, `0x01`, then `0x03`; the PHY
+    exits on bit 1. `+0x048` reads `0x0001fe04`. The model returns 0 for
+    every read of `+0x004`, so the PHY's 100 x 20 us wait times out five
+    times per `esp_phy_enable` (`pll_cal exceeds 2ms`). Closes the last open
+    item of 17.

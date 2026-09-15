@@ -8,6 +8,31 @@
 #define CAP 8192u
 static DRAM_ATTR trace_rec_t ring[CAP];
 static DRAM_ATTR volatile uint32_t n_rec, n_drop;
+DRAM_ATTR uint32_t trace_excl[2];
+DRAM_ATTR volatile uint32_t trace_n_excl;
+#define TABN 512u
+static DRAM_ATTR trace_tab_t tab[TABN];
+static DRAM_ATTR volatile uint32_t n_tab, n_tab_over;
+DRAM_ATTR uint32_t trace_table_mode;
+static DRAM_ATTR uint32_t ring_ra[CAP];
+DRAM_ATTR uint32_t trace_gate_entry;
+static DRAM_ATTR uint32_t gate_ret;
+DRAM_ATTR volatile uint32_t trace_gate_active, trace_gate_enters, trace_gate_exits;
+/* returns 1 if this access should also go to the ring */
+static IRAM_ATTR int tab_note(uint32_t addr, uint32_t val, uint32_t pc, int is_load)
+{
+    uint32_t k;
+    for (k = 0; k < n_tab; k++) { if (tab[k].addr == addr) { break; } }
+    if (k == n_tab) {
+        if (n_tab >= TABN) { n_tab_over++; return 0; }
+        tab[k].addr = addr; tab[k].n = 0; tab[k].loads = 0; tab[k].stores = 0; tab[k].changes = 0;
+        tab[k].v_first = val; tab[k].v_last = val; tab[k].pc_first = pc; n_tab = k + 1u;
+    }
+    if (val != tab[k].v_last) { tab[k].changes++; }
+    tab[k].n++; tab[k].v_last = val; tab[k].pc_last = pc;
+    if (is_load) { tab[k].loads++; } else { tab[k].stores++; }
+    return tab[k].n <= 4u;
+}
 volatile uint32_t trace_mode_after, trace_last_mtval, trace_last_mepc, trace_other_cause;
 static DRAM_ATTR uint32_t orig_base;             /* IDF's _vector_table */
 static IRAM_ATTR __attribute__((aligned(256))) uint32_t my_table[32];
@@ -83,6 +108,18 @@ IRAM_ATTR uint32_t trace_trap(struct frame *f)
     uint32_t pc = f->x[0];
     uint32_t addr = 0, val = 0, w = 0;
     trace_last_mtval = RV_READ_CSR(mtval); trace_last_mepc = pc;
+    if (trace_gate_entry) {                                   /* E80: execute triggers open and close the gate */
+        if (pc == trace_gate_entry && !trace_gate_active) {
+            trace_gate_active = 1u; trace_gate_enters++; gate_ret = f->x[1];
+            rv_utils_clear_breakpoint(1); rv_utils_set_breakpoint(2, gate_ret);
+            return pc;                                        /* re-execute the entry instruction, trigger 1 is gone */
+        }
+        if (pc == gate_ret && trace_gate_active) {
+            trace_gate_active = 0u; trace_gate_exits++;
+            rv_utils_clear_breakpoint(2); rv_utils_set_breakpoint(1, trace_gate_entry);
+            return pc;
+        }
+    }
     uint32_t len = decode_store(f, pc, &addr, &val, &w);
     if (!len) {                                               /* E68: a load? perform it into the frame, log the value read */
         uint32_t rd, sext;
@@ -93,12 +130,18 @@ IRAM_ATTR uint32_t trace_trap(struct frame *f)
         else { uint32_t t = *(volatile uint8_t *)addr; val = sext ? (uint32_t)(int32_t)(int8_t)t : t; }
         if (rd) { f->x[rd] = val; }
         uint32_t i = n_rec;
-        if (i < CAP) { ring[i].cyc = RV_READ_CSR(CSR_PCCR_MACHINE); ring[i].addr = addr; ring[i].val = val; ring[i].pc = pc; ring[i].ins = *(const uint16_t *)pc | ((uint32_t)*(const uint16_t *)(pc + 2) << 16); n_rec = i + 1u; }
+        if (addr != 0u && (addr == trace_excl[0] || addr == trace_excl[1])) { trace_n_excl++; return pc + len; }
+        if (trace_table_mode && !tab_note(addr, val, pc, 1)) { return pc + len; }
+        if (trace_gate_entry && !trace_gate_active) { return pc + len; }
+        if (i < CAP) { ring[i].cyc = RV_READ_CSR(CSR_PCCR_MACHINE); ring[i].addr = addr; ring[i].val = val; ring[i].pc = pc; ring[i].ins = *(const uint16_t *)pc | ((uint32_t)*(const uint16_t *)(pc + 2) << 16); ring_ra[i] = f->x[1]; n_rec = i + 1u; }
         else { n_drop++; }
         return pc + len;
     }
     uint32_t i = n_rec;
-    if (i < CAP) { ring[i].cyc = RV_READ_CSR(CSR_PCCR_MACHINE); ring[i].addr = addr; ring[i].val = val; ring[i].pc = pc; ring[i].ins = *(const uint16_t *)pc | ((uint32_t)*(const uint16_t *)(pc + 2) << 16); n_rec = i + 1u; }
+    if (addr != 0u && (addr == trace_excl[0] || addr == trace_excl[1])) { trace_n_excl++; }
+    else if (trace_table_mode && !tab_note(addr, val, pc, 0)) { }
+    else if (trace_gate_entry && !trace_gate_active) { }
+    else if (i < CAP) { ring_ra[i] = f->x[1]; ring[i].cyc = RV_READ_CSR(CSR_PCCR_MACHINE); ring[i].addr = addr; ring[i].val = val; ring[i].pc = pc; ring[i].ins = *(const uint16_t *)pc | ((uint32_t)*(const uint16_t *)(pc + 2) << 16); n_rec = i + 1u; }
     else { n_drop++; }
     if (!trace_mode_after) {                                  /* the store has not happened yet: do it */
         if (w == 4u) { *(volatile uint32_t *)addr = val; }
@@ -167,3 +210,10 @@ uint32_t trace_count(void) { return n_rec; }
 uint32_t trace_dropped(void) { return n_drop; }
 const trace_rec_t *trace_ring(void) { return ring; }
 uint32_t trace_cap(void) { return CAP; }
+
+const trace_tab_t *trace_table(void) { return tab; }
+uint32_t trace_table_count(void) { return n_tab; }
+uint32_t trace_table_overflow(void) { return n_tab_over; }
+
+const uint32_t *trace_ring_ra(void) { return ring_ra; }
+void trace_gate_arm(uint32_t entry_pc) { trace_gate_entry = entry_pc; trace_gate_active = 0u; rv_utils_set_breakpoint(1, entry_pc); }

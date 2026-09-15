@@ -23,6 +23,13 @@
  *   E57_ARM 26 E72: no table: blecore_core_init() (the 7 writes E70 kept) + blecore adv.c -- the product path
  *   E57_ARM 27 E70b: arm 24 + the skip bitmap, for the bisection with the on-air oracle (fw/e69 forever)
  *   E57_ARM 28 E73: arm 24 with esp_phy_enable(PHY_MODEM_WIFI): no libbtbb in the link; does it still reach the air?
+ *   E57_ARM 29 E75: every load/store of RF 0x6001c08c (the PHY's PLL-cal poll) across bringup + esp_phy_enable; 30 = same, no esp_phy_enable (null)
+ *   E57_ARM 31 E76: 0x6001c08c sampled against esp_timer for 3 s after esp_phy_enable, every change logged; 32 = same, no esp_phy_enable
+ *   E57_ARM 33 E77: every load/store in the whole RF block 0x6001c000..0x6001cfff across esp_phy_enable (which register does calibration poll?)
+ *   E57_ARM 34 E78: arm 33 with 0x6001c08c and 0x6001c02c performed but not logged, so the ring reaches PLL calibration
+ *   E57_ARM 35 E79: all peripheral space 0x60000000..0x600fffff across esp_phy_enable, per-address table (where does PLL calibration poll?)
+ *   E57_ARM 36 E79b: arm 35 over 0x60000000..0x6003ffff (no INTC, no USB-SJ, no SYSTEM); 37 = 0x60000000..0x6001ffff (also no systimer/APB_CTRL)
+ *   E57_ARM 38 E80: analog-I2C block 0x6000e000 logged only while inside wait_rfpll_cal_end (execute-trigger gate), with ra per access
  *
  * Oracle: +0x2cc idle at slot<<2 after the replay; a burst reaching E15's
  * 09xx on-air states after START; ERRORTYPESTAT clean; entry status 0x02 ->
@@ -43,13 +50,14 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_phy_init.h"
+#include "riscv/rv_utils.h"
 #include "nvs_flash.h"
 #include "blecore.h"
 #include "blecore_adv.h"
 #include "e57_table.h"
 
 #ifndef E57_ARM
-#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..28>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
+#error "E57_ARM not set: build with  EXTRA_CFLAGS=-DE57_ARM=<0..38>  (10 = silicon-recorded table, START; 11 = same, null) idf.py build  (environment variable, not -D)"
 #endif
 
 static const char *TAG = "e57";
@@ -94,7 +102,7 @@ static void em_store(uint32_t off, unsigned w, uint32_t v)
     for (unsigned i = 0; i < w; i++) { p[i] = (uint8_t)(v >> (8 * i)); }
 }
 
-#if E57_ARM == 12
+#if E57_ARM == 12 || E57_ARM == 29 || E57_ARM == 30 || E57_ARM == 33 || E57_ARM == 34 || E57_ARM == 35 || E57_ARM == 36 || E57_ARM == 37 || E57_ARM == 38
 #include "tracer.h"
 #endif
 #if E57_ARM == 19
@@ -132,10 +140,66 @@ void app_main(void)
     trace_install();
     trace_arm(0x60011000u, 0x1000u); trace_arm_n(1, 0x60035000u, 0x100u); trace_arm_n(2, 0x6001c000u, 0x1000u);
 #endif
+#if E57_ARM == 29 || E57_ARM == 30
+    /* E75: what the vendor PHY reads from and writes to RF 0x6001c08c while
+     * it calibrates. The emulator's PHY polls this register and logs
+     * "pll_cal exceeds 2ms", so the bit it waits for is unmeasured. Loads are
+     * logged with the value silicon returned. Arm 30 arms the same watch over
+     * the same bringup but never enables the PHY: any record there did not
+     * come from the PHY. */
+    trace_install();
+    uint32_t e75_before = *(volatile uint32_t *)0x6001c08cu;
+    trace_arm_rw(0, 0x6001c08cu, 4u);
+#endif
+#if E57_ARM == 38
+    /* E80: the PHY's wait_rfpll_cal_end polls g_phyFuns[110](98,1,7,1,1), a
+     * ROM analog-I2C read of BBPLL register 7 bit 1, through 0x6000e000.
+     * Log that block only while the CPU is inside wait_rfpll_cal_end. */
+    trace_install();
+    uint32_t e75_before = *(volatile uint32_t *)0x6001c08cu;
+    extern void wait_rfpll_cal_end(void);
+    trace_gate_arm((uint32_t)&wait_rfpll_cal_end);
+    trace_arm_rw(0, 0x6000e000u, 0x1000u);
+#endif
+#if E57_ARM == 35 || E57_ARM == 36 || E57_ARM == 37
+    /* E79: E78 found no PLL-calibration access anywhere in the RF block.
+     * Watch every peripheral register, keep a per-address table. */
+    trace_install();
+    uint32_t e75_before = *(volatile uint32_t *)0x6001c08cu;
+#endif
+#if E57_ARM == 33 || E57_ARM == 34
+    /* E77: the whole RF block, loads and stores, across esp_phy_enable.
+     * E78 (arm 34): E77's ring filled with the RX calibration's two hot
+     * registers before anything else; exclude them from the log. */
+    trace_install();
+#if E57_ARM == 34
+    trace_excl[0] = 0x6001c08cu; trace_excl[1] = 0x6001c02cu;
+#endif
+    uint32_t e75_before = *(volatile uint32_t *)0x6001c08cu;
+    trace_arm_rw(0, 0x6001c000u, 0x1000u);
+#endif
     if (blecore_bringup() != ESP_OK) { ESP_LOGE(TAG, "bringup failed"); return; }
     if (blecore_em_init() != ESP_OK) { ESP_LOGE(TAG, "EM init failed"); return; }
     if (nvs_flash_init() != ESP_OK) { ESP_LOGE(TAG, "nvs init failed"); return; }
-#if E57_ARM == 28
+#if E57_ARM == 35 || E57_ARM == 36 || E57_ARM == 37
+    /* E79 run 2: armed before bringup, the console's own register accesses
+     * trapped and the app hung after its first log line. Arm only around
+     * esp_phy_enable, with logging muted so the PHY's log lines do not go
+     * through the watched console. */
+    printf("E79 arming\n"); fflush(stdout); vTaskDelay(pdMS_TO_TICKS(200));
+    esp_log_level_set("*", ESP_LOG_NONE);
+    trace_table_mode = 1u;
+#if E57_ARM == 35
+    trace_arm_rw(0, 0x60000000u, 0x100000u);
+#elif E57_ARM == 36
+    trace_arm_rw(0, 0x60000000u, 0x40000u);
+#else
+    trace_arm_rw(0, 0x60000000u, 0x20000u);
+#endif
+#endif
+#if E57_ARM == 30 || E57_ARM == 32
+    /* E75/E76 null: no esp_phy_enable */
+#elif E57_ARM == 28
     esp_phy_enable(PHY_MODEM_WIFI);   /* E73: the PHY without libbtbb (PHY_MODEM_BT links bt_bb_v2.o); the baseband writes come from the table */
 #else
     esp_phy_enable(PHY_MODEM_BT);
@@ -146,6 +210,61 @@ void app_main(void)
     const trace_rec_t *tr = trace_ring();
     for (uint32_t i = 0; i < trace_count(); i++) { printf("%08lx %08lx %08lx %08lx %08lx\n", (unsigned long)tr[i].cyc, (unsigned long)tr[i].addr, (unsigned long)tr[i].val, (unsigned long)tr[i].pc, (unsigned long)tr[i].ins); }
     printf("=== E66 TRACE END: %lu records, dropped %lu ===\n", (unsigned long)trace_count(), (unsigned long)trace_dropped());
+    return;
+#endif
+#if E57_ARM == 29 || E57_ARM == 30 || E57_ARM == 33 || E57_ARM == 34 || E57_ARM == 35 || E57_ARM == 36 || E57_ARM == 37 || E57_ARM == 38
+    trace_disarm();
+#if E57_ARM == 38
+    rv_utils_clear_breakpoint(1); rv_utils_clear_breakpoint(2);
+    printf("E80 gate: entry %08lx enters %lu exits %lu active %lu\n", (unsigned long)trace_gate_entry, (unsigned long)trace_gate_enters, (unsigned long)trace_gate_exits, (unsigned long)trace_gate_active);
+#endif
+#if E57_ARM == 35 || E57_ARM == 36 || E57_ARM == 37
+    esp_log_level_set("*", ESP_LOG_INFO);
+    printf("E79 disarmed\n");
+#endif
+    uint32_t e75_after = *(volatile uint32_t *)0x6001c08cu;
+    printf("=== E75 TRACE BEGIN arm %d (cyc addr val pc ins), 0x6001c08c before %08lx after %08lx ===\n",
+           E57_ARM, (unsigned long)e75_before, (unsigned long)e75_after);
+    const trace_rec_t *t75 = trace_ring();
+#if E57_ARM == 38
+    const uint32_t *t75ra = trace_ring_ra();
+    for (uint32_t i = 0; i < trace_count() && i < trace_cap(); i++) { printf("%08lx %08lx %08lx %08lx %08lx %08lx\n", (unsigned long)t75[i].cyc, (unsigned long)t75[i].addr, (unsigned long)t75[i].val, (unsigned long)t75[i].pc, (unsigned long)t75[i].ins, (unsigned long)t75ra[i]); }
+#else
+    for (uint32_t i = 0; i < trace_count() && i < trace_cap(); i++) { printf("%08lx %08lx %08lx %08lx %08lx\n", (unsigned long)t75[i].cyc, (unsigned long)t75[i].addr, (unsigned long)t75[i].val, (unsigned long)t75[i].pc, (unsigned long)t75[i].ins); }
+#endif
+    printf("=== E75 TRACE END: %lu records, dropped %lu, excluded %lu ===\n", (unsigned long)trace_count(), (unsigned long)trace_dropped(), (unsigned long)trace_n_excl);
+#if E57_ARM == 35 || E57_ARM == 36 || E57_ARM == 37
+    printf("=== E79 TABLE BEGIN: %lu addresses, overflow %lu (addr n loads stores changes v_first v_last pc_first pc_last) ===\n",
+           (unsigned long)trace_table_count(), (unsigned long)trace_table_overflow());
+    const trace_tab_t *tb = trace_table();
+    for (uint32_t k = 0; k < trace_table_count(); k++) {
+        printf("%08lx %lu %lu %lu %lu %08lx %08lx %08lx %08lx\n", (unsigned long)tb[k].addr, (unsigned long)tb[k].n, (unsigned long)tb[k].loads,
+               (unsigned long)tb[k].stores, (unsigned long)tb[k].changes, (unsigned long)tb[k].v_first, (unsigned long)tb[k].v_last,
+               (unsigned long)tb[k].pc_first, (unsigned long)tb[k].pc_last);
+    }
+    printf("=== E79 TABLE END ===\n");
+#endif
+    return;
+#endif
+#if E57_ARM == 31 || E57_ARM == 32
+    {
+        /* E76: E75 showed the PHY only ever LOADS 0x6001c08c, ~10k times,
+         * and sees 0x03fffa00 then 0x03fff9ff; the null arm reads 0x03fffa00
+         * with no PHY at all. Is it a free-running counter, and how fast? */
+        static struct { int64_t t_us; uint32_t v; } ch[600];
+        unsigned nch = 0; uint64_t nreads = 0;
+        volatile uint32_t *r = (volatile uint32_t *)0x6001c08cu;
+        uint32_t prev = *r; int64_t t0 = esp_timer_get_time(), now = t0;
+        uint32_t first = prev;
+        while ((now = esp_timer_get_time()) - t0 < 3000000) {
+            uint32_t v = *r; nreads++;
+            if (v != prev) { if (nch < 600u) { ch[nch].t_us = now - t0; ch[nch].v = v; } nch++; prev = v; }
+        }
+        printf("=== E76 BEGIN arm %d: 0x6001c08c first %08lx, %llu reads in 3 s, %u changes (t_us value) ===\n",
+               E57_ARM, (unsigned long)first, (unsigned long long)nreads, nch);
+        for (unsigned i = 0; i < nch && i < 600u; i++) { printf("%lld %08lx\n", (long long)ch[i].t_us, (unsigned long)ch[i].v); }
+        printf("=== E76 END arm %d: last %08lx ===\n", E57_ARM, (unsigned long)prev);
+    }
     return;
 #endif
     printf("  PHY armed; VERSION 0x%08" PRIx32 "\n", blecore_version());

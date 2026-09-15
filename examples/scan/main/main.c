@@ -20,6 +20,7 @@
 #endif
 
 static unsigned s_reports;
+static int64_t s_wait, s_firecost, s_win, s_endcost; static unsigned s_nt;
 static void on_report(const blecore_scan_report_t *r, void *arg)
 {
     (void)arg; s_reports++;
@@ -61,7 +62,9 @@ void app_main(void)
     uint32_t fire = blecore_scan_arm(8);
     unsigned windows = 0, rxirq = 0, ends = 0; int64_t t0 = esp_timer_get_time();
     while (esp_timer_get_time() - t0 < (SCAN_SNAP_SECS * 1000000LL)) {
+        int64_t t_arm = esp_timer_get_time();
         if (!blecore_scan_wait_fire(200000)) { printf("timer never fired (windows %u)\n", windows); break; }
+        int64_t t_fire = esp_timer_get_time();
         blecore_scan_fire(fire); windows++;
         int64_t tw = esp_timer_get_time();
         for (;;) {
@@ -70,7 +73,16 @@ void app_main(void)
             if (p & 0x020u) { ends++; break; }
             if (esp_timer_get_time() - tw > 40000) { break; }
         }
+        int64_t t_endirq = esp_timer_get_time();
         fire = blecore_scan_end(fire);
+        int64_t t_after = esp_timer_get_time();
+#ifdef SCAN_TIMING
+        if (windows > 1) { s_wait += t_fire - t_arm; s_firecost += tw - t_fire; s_win += t_endirq - tw; s_endcost += t_after - t_endirq; s_nt++; }
+        if (windows % 400 == 0 && s_nt) {
+            printf("TIMING avg us: wait-for-timer %lld  fire %lld  fire->end-irq %lld  end %lld  period %lld  (n %u, end-irq missed %u)\n",
+                   s_wait / s_nt, s_firecost / s_nt, s_win / s_nt, s_endcost / s_nt, (s_wait + s_firecost + s_win + s_endcost) / s_nt, s_nt, windows - ends);
+        }
+#endif
         if (windows % 200 == 0 || (rxirq && windows < 60)) {
             #define CORE(o) (unsigned long)*(volatile uint32_t *)(0x60031000u + (o))
             printf("  core err060 %08lx seq2cc %08lx hs2d8 %08lx intcntl %08lx intraw %08lx evtprog %08lx | cs+00 %04x cs+18 %04x cs+1a %04x cs+20 %04x cs+46 %04x\n",

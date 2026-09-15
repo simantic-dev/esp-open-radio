@@ -4929,15 +4929,20 @@ The core values bought nothing and are not in `core.c`. With the table zero
 the core received on channel 37 only; the hardware walks the table itself
 (no per-window channel write exists in any gate).
 
-**MEASURED (self-check and reference, same room, 30 s each).**
+**MEASURED (self-check and reference, same room).**
 
-| arm | windows | reports |
-|---|---|---|
-| open scanner, channel table | 1652 | 582 |
-| open scanner, channel table, EM mapping blanked (null) | 487, none completed | 0 |
-| vendor controller (`fw/e86`, `E86_SECS=30`) | ~3000 (10 ms back to back) | 1411 |
+| arm | loop | windows | reports |
+|---|---|---|---|
+| open scanner, channel table | 20 s (the example's default; an earlier note said 30 s) | 1652 | 582 |
+| open scanner, channel table, EM mapping blanked (null) | 20 s | 487, none completed | 0 |
+| vendor controller (`fw/e86`, `E86_SECS=30`) | 30 s | ~2700 | 1411 |
+| open scanner, channel table, `SCAN_TIMING` | ~28 s | 2519 | 1004 |
 
-The open scanner receives 41% of the vendor's reports. Its windows run
-every ~18 ms against the vendor's ~11 ms (E84 gate 5: timer programmed at
-`0x53e`, `0x563`, `0x583`, `0x5a8`, about 36 half-slots apart), so it
-listens roughly half the time; the per-phase timing of the loop is next.
+`SCAN_TIMING` (examples/scan): the open scanner's window loop averages
+11.2 ms per window, 0.7 ms waiting for the timer, 10.5 ms from START to
+the end-of-window interrupt, 5 us in the fire handler, 3 us in the end
+handler, no end interrupt missed in 2519 windows. The vendor's timer is
+programmed about 36 half-slots (11.25 ms) apart (E84 gate 5), so the two
+schedules match; the earlier guess that the open scanner listens half the
+time was wrong. Printing a report over the USB console costs time in the
+loop; the fair rate comparison runs with printing off.

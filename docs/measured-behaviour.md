@@ -4760,3 +4760,84 @@ bit 25 clear with the data byte in [23:16]. For block `0x62` register 7 the
 byte is `0x00` until the PLL calibration completes (~170 us on this board),
 `0x01` briefly, then `0x03`. `+0x048` reads `0x0001fe04`. Emulator: the
 model returns 0 for every read below `+0x4c`, so the PHY times out.
+
+### E81-E84 -- the vendor's scanning program on silicon: control structure, per-window entry, RX descriptor ring (2026-09-14)
+
+Peer: `fw/e81`, a vendor-stack advertiser over raw VHCI (ADV_IND, name
+`S3PEER`, 100 ms interval), first on the S3 (`98:a3:16:e2:75:26`). Device
+under test: the C3 running the vendor blob under `fw/e82`, the E65 instrument
+extended with an execution gate (`E83_GATE=n`): breakpoint triggers on a blob
+function's entry and on its return address, exchange-memory (EM) windows
+armed only while inside, loads recorded as well as stores for gates >= 3,
+and each record carries the caller (`ra`). Passive scan, 16 ms interval and
+window, 350 ms on. Decoder: `e83em.py` resolves logical EM offsets from the
+mapping table the blob wrote at init. Gates: 1 `r_lld_scan_start`,
+2 `r_lld_scan_evt_start_cbk`, 3 `r_lld_scan_frm_rx_isr`,
+4 `r_lld_scan_process_pkt_rx_hack` (the ROM `r_lld_scan_process_pkt_rx` is
+never entered; the blob's `_hack` copy is), 5 `r_lld_scan_frm_eof_isr`,
+6 `r_rwble_isr_hack`, 7 `r_lld_rxdesc_free`,
+8 `r_lld_scan_process_pkt_rx_adv_rep_hack`.
+
+**MEASURED (E82/E83, gate 1): scan start.** The same event machine as
+advertising (E66-E68): mapping-valid masks, +0x270 timer, +0x100 slot
+push, +0x32c prefetch, INTACK. The control structure is CS0 at logical EM
+0x400, the block advertising uses, with these fields (halfwords):
+
+```
++0x00 0x0228   +0x02 0x0800   +0x04 0x1000   +0x06..+0x0b own address
++0x0c 0xd6be898e (AA)         +0x10 0x555555 (CRC init)
++0x16 0x8027   +0x18 0 (then 0x0b per window)   +0x1a 0x8010   +0x20 0x10
+```
+
+everything else 0. Core: `+0x124 <- 0x00010001`, `+0x364` RMW
+`0xc0007900`, `+0x00c |= 0x800`.
+
+**MEASURED (gate 2): one window every ~10 ms.** `r_lld_scan_evt_start_cbk`
+writes EM `0x414 <- 0`, `0x400 <- 0x0208`, `0x418 <- 0x0b`, then the
+exchange-table entry for slot n at `0x10*n`:
+
+```
+02 28 T T 00 00 70 02 00 02 10 27 00 0c 00 0f
+```
+
+(`T T` = start time; `+8 = 0x200` -> CS 0x400; `+0xa = 0x2710` = 10000 us
+window), reads `+0x01c` (time capture) and pushes `+0x100 <- 0x80000000|n`;
+n increments per window.
+
+**MEASURED (gates 3/4/8): receive.** RX descriptors live at logical
+0x1000, ten of 0x14 bytes, built at HCI reset (our `adv.c` already writes
+them). Layout as used by the blob:
+
+```
++0x00 next | 0x8000            (HW clears the flag; FW stores 0x9014, 0x9028, ... back)
++0x02 0x8000 -> 0x1000 by HW   (FW stores 0x9000 back when freeing)
++0x04 PDU header | len << 8    (0x1120: ADV_IND, public, len 17 = S3PEER)
++0x06 channel << 8 | RSSI raw  (0x25/0x26/0x27; 0xc4 = -60 dBm)
++0x0c timestamp-like           +0x0e 0
++0x12 data pointer             (0x7805, 0x7c05, ... 0x9805: nine 0x400 buffers at logical 0x7800)
+```
+
+The RX ISR reads the six AdvA bytes at data pointer + 5 (S3PEER's own
+address came out: `26 75 e2 16 a3 98`), the report builder reads +0x12,
++0x02, +0x0e, +0x06, translates the data pointer through the mapping
+entries (`core+0x250+4k` for logical 0x7800+0x400k) into RAM, writes
+`+0x32c` 0 then 0x40000000, and stores 0 to +0x12 after consuming. Data
+pointers advance by one buffer per packet across descriptors (packet k
+uses buffer k mod 9), so the pointer is reassigned between consume and
+next use.
+
+**MEASURED (gate 7): `r_lld_rxdesc_free`.** Reads +0x12 (already 0) and
+stores 0, reads +0x00 and stores it unchanged, reads +0x02 (0x1000) and
+stores 0x9000. It does not refill the data pointer. Gate 6 (the whole
+BLE ISR) contains no store of a buffer pointer either: the refill is
+outside the ISR or done by hardware (E85 watches the descriptor list
+ungated, stores only, in every context).
+
+**MEASURED (gate 5): end of window.** `r_lld_scan_frm_eof_isr` reads the
+descriptor next pointers, rewrites CS `+0x404 <- 0x1000`, `+0x420 <- 0x10`,
+`+0x41a <- 0x8010`, `+0x446 <- 0`, `+0x414 <- 0`, `+0x400 <- 0x208` and
+programs the next window timer.
+
+**Bench.** The S3 was the peer for E81-E84. The fourth board on the hub is
+an ESP32-C5 (`10:bd:a3:c8:74:34`), not a C3; `fw/e81` builds for it with
+ESP-IDF 6.0 (the 5.4 bootloader refuses chip revision v1.0).

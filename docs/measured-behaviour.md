@@ -4946,3 +4946,8 @@ programmed about 36 half-slots (11.25 ms) apart (E84 gate 5), so the two
 schedules match; the earlier guess that the open scanner listens half the
 time was wrong. Printing a report over the USB console costs time in the
 loop; the fair rate comparison runs with printing off.
+
+`SCAN_QUIET` (examples/scan, reports counted, not printed), 30 s loop:
+2539 windows, 812 reports, channels 37 / 38 / 39 = 266 / 306 / 240. Two
+open-scanner runs minutes apart gave 812 and ~1004, so ambient variance is
+large; the rate comparison against the vendor is done in alternating rounds.

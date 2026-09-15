@@ -24,6 +24,9 @@ static int64_t s_wait, s_firecost, s_win, s_endcost; static unsigned s_nt;
 static void on_report(const blecore_scan_report_t *r, void *arg)
 {
     (void)arg; s_reports++;
+#ifdef SCAN_QUIET
+    { static uint32_t seen_ch[3]; if (r->channel >= 37 && r->channel <= 39) { seen_ch[r->channel - 37]++; } if (r->channel == 0xff) { printf("CH %lu %lu %lu\n", (unsigned long)seen_ch[0], (unsigned long)seen_ch[1], (unsigned long)seen_ch[2]); } return; }
+#endif
     if (s_reports > 400) { return; }
     char name[32] = ""; 
     for (unsigned i = 0; i + 1 < r->len;) { uint8_t l = r->data[i]; if (!l || i + 1 + l > r->len) break;
@@ -101,6 +104,9 @@ void app_main(void)
     printf("SNAP coex:"); for (unsigned o = 0; o < 0x100u; o += 4) { if (o % 32 == 0) printf("\nSNAP x%03x:", o); printf(" %08lx", (unsigned long)*(volatile uint32_t *)(0x60035000u + o)); } printf("\n");
     printf("SNAP em:"); for (unsigned o = 0; o < 0x480u; o += 2) { if ((o >= 0x40 && o < 0x100) || (o >= 0x130 && o < 0x400)) continue; if (o % 32 == 0) printf("\nSNAP e%03x:", o); printf(" %04x", blecore_em_r16(o)); } printf("\n");
     #endif
+#ifdef SCAN_QUIET
+    { blecore_scan_report_t q = { .channel = 0xff }; on_report(&q, NULL); s_reports--; }
+#endif
     printf("SCAN DONE windows %u rx-irq %u ends %u reports %u\n", windows, rxirq, ends, s_reports);
     for (;;) { vTaskDelay(pdMS_TO_TICKS(10000)); }
 }

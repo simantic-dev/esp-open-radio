@@ -12,6 +12,9 @@
 #include "blecore.h"
 #include "blecore_scan.h"
 
+#ifndef SCAN_SNAP_SECS
+#define SCAN_SNAP_SECS 20
+#endif
 #ifndef SCAN_NULL
 #define SCAN_NULL 0
 #endif
@@ -20,7 +23,7 @@ static unsigned s_reports;
 static void on_report(const blecore_scan_report_t *r, void *arg)
 {
     (void)arg; s_reports++;
-    if (s_reports > 200) { return; }
+    if (s_reports > 400) { return; }
     char name[32] = ""; 
     for (unsigned i = 0; i + 1 < r->len;) { uint8_t l = r->data[i]; if (!l || i + 1 + l > r->len) break;
         if (r->data[i + 1] == 0x09 || r->data[i + 1] == 0x08) { unsigned n = l - 1 < 31 ? l - 1 : 31; memcpy(name, r->data + i + 2, n); name[n] = 0; }
@@ -41,10 +44,23 @@ void app_main(void)
     blecore_scan_cfg_t cfg = { .window_us = 10000, .interval_hs = 32 };
     memcpy(cfg.addr, addr, 6);
     blecore_scan_program(&cfg);
+#ifdef SCAN_EXTRA
+    {   /* E86: core values the vendor holds while scanning and core.c does not write */
+        static const uint32_t W[][2] = { {0x084,0x00640064}, {0x088,0x00640064}, {0x08c,0x00000064}, {0x090,0x00200408}, {0x094,0x00020407},
+                                         {0x098,0x0f020407}, {0x09c,0x0a020008}, {0x0e0,0x0190012c}, {0x134,0x00000c00}, {0x138,0x000c0c00},
+                                         {0x13c,0x00000c00}, {0x170,0x000a0c60}, {0x174,0x00000c60} };
+        for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { *(volatile uint32_t *)(0x60031000u + W[i][0]) = W[i][1]; }
+        printf("E86 extra core values written\n");
+    }
+#endif
+#ifdef SCAN_R150
+    *(volatile uint32_t *)0x60031150u = SCAN_R150;   /* E83: the vendor's scan start stores 0x10, 0x12, 0x12, 0x13 here; core.c leaves 0xf3 */
+    printf("core +0x150 <- %08lx\n", (unsigned long)*(volatile uint32_t *)0x60031150u);
+#endif
     if (SCAN_NULL) { blecore_em_map(false); }
     uint32_t fire = blecore_scan_arm(8);
     unsigned windows = 0, rxirq = 0, ends = 0; int64_t t0 = esp_timer_get_time();
-    while (esp_timer_get_time() - t0 < 20000000) {
+    while (esp_timer_get_time() - t0 < (SCAN_SNAP_SECS * 1000000LL)) {
         if (!blecore_scan_wait_fire(200000)) { printf("timer never fired (windows %u)\n", windows); break; }
         blecore_scan_fire(fire); windows++;
         int64_t tw = esp_timer_get_time();
@@ -67,6 +83,12 @@ void app_main(void)
         if (windows % 200 == 0) { printf("windows %u rx-irq %u ends %u reports %u intraw %08lx status %04x\n", windows, rxirq, ends, s_reports,
                                          (unsigned long)*(volatile uint32_t *)0x60031014u, blecore_em_r16(0)); vTaskDelay(1); }
     }
+    #ifdef SCAN_SNAP
+    printf("SNAP core:"); for (unsigned o = 0; o < 0x3a0u; o += 4) { if (o % 32 == 0) printf("\nSNAP c%03x:", o); printf(" %08lx", (unsigned long)*(volatile uint32_t *)(0x60031000u + o)); } printf("\n");
+    printf("SNAP bb:"); for (unsigned o = 0; o < 0x100u; o += 4) { if (o % 32 == 0) printf("\nSNAP b%03x:", o); printf(" %08lx", (unsigned long)*(volatile uint32_t *)(0x60011000u + o)); } printf("\n");
+    printf("SNAP coex:"); for (unsigned o = 0; o < 0x100u; o += 4) { if (o % 32 == 0) printf("\nSNAP x%03x:", o); printf(" %08lx", (unsigned long)*(volatile uint32_t *)(0x60035000u + o)); } printf("\n");
+    printf("SNAP em:"); for (unsigned o = 0; o < 0x480u; o += 2) { if ((o >= 0x40 && o < 0x100) || (o >= 0x130 && o < 0x400)) continue; if (o % 32 == 0) printf("\nSNAP e%03x:", o); printf(" %04x", blecore_em_r16(o)); } printf("\n");
+    #endif
     printf("SCAN DONE windows %u rx-irq %u ends %u reports %u\n", windows, rxirq, ends, s_reports);
     for (;;) { vTaskDelay(pdMS_TO_TICKS(10000)); }
 }

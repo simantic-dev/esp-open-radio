@@ -34,6 +34,9 @@ esp_err_t blecore_scan_program(const blecore_scan_cfg_t *cfg)
     for (unsigned s = 0; s < 16u; s++) { em[BLECORE_EM_ET + s * 16u] = 0x18; em[BLECORE_EM_ET + s * 16u + 1] = 0x00; }
     for (unsigned n = 0; n < 12u; n++) { blecore_em_w16(BLECORE_EM_CS + n * 0x5au + 2u, (uint16_t)n); }
     memset(em + BLECORE_EM_CS, 0, 0x5au);
+#ifndef BLECORE_SCAN_NO_CHTAB
+    for (unsigned i = 0; i < 40u; i++) { em[BLECORE_EM_CHANNEL + i] = (uint8_t)(2u * i); }   /* E86: the vendor's table while scanning, index i holds 2i */
+#endif
     /* CS0 in the vendor's order at scan start (E83 gate 1) */
     const uint32_t cs = BLECORE_EM_CS;
     blecore_em_w16(cs + 0x0cu, 0xbed6u); blecore_em_w16(cs + 0x0eu, 0x8e89u);     /* access address d6be898e */
@@ -45,6 +48,9 @@ esp_err_t blecore_scan_program(const blecore_scan_cfg_t *cfg)
     blecore_em_w16(cs + 0x18u, 0); blecore_em_w16(cs + 0x18u, 0x0bu);
     blecore_em_w16(cs + 0x00u, 0x0228u); blecore_em_w16(cs + 0x04u, 0x1000u);
     blecore_em_w16(cs + 0x20u, 0x0010u); blecore_em_w16(cs + 0x1au, 0x8010u);
+#ifdef BLECORE_SCAN_CHMAP
+    em[cs + 0x26u] = 0xe0u;   /* channel map 37/38/39 (E67 advertising template); the vendor's scan start never writes it */
+#endif
     /* the RX descriptor ring as HCI reset leaves it (E67): desc k owns buffer k, desc 9 has none */
     static const uint16_t NEXT[N_DESC] = { 0x1014, 0x1028, 0x103c, 0x1050, 0x1064, 0x1078, 0x108c, 0x10a0, 0x10b4, 0x1000 };
     for (unsigned k = 0; k < N_DESC; k++) {

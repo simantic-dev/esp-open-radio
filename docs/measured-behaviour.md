@@ -4914,3 +4914,17 @@ status registers left out:
 - Baseband: 14 words differ, most look like live AGC/RF state
   (`+0x018`, `+0x020`, `+0x064..+0x070`, `+0x0b0`); coex `+0x094`
   vendor 7, ours 4, `+0x098` vendor `06400000`, ours 0.
+
+**MEASURED (M3 with the channel table).** `scan.c` now writes the E86
+channel table (EM `0x100 + i <- 2i`, 40 entries) when it builds the scan
+image. Open scanner on the C3, 30 s each, same room:
+
+| arm | windows | RX interrupts | reports | channels 37 / 38 / 39 (first 400 printed) | advertisers |
+|---|---|---|---|---|---|
+| no channel table | 1645 | 138 | 138 | 138 / 0 / 0 | 13 |
+| channel table | 1652 | 582 | 582 | 141 / 136 / 123 | 16 |
+| channel table + the 13 E86 core values | 1643 | 394 | 394 | 130 / 134 / 130 | 16 |
+
+The core values bought nothing and are not in `core.c`. With the table zero
+the core received on channel 37 only; the hardware walks the table itself
+(no per-window channel write exists in any gate).

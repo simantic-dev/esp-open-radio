@@ -4928,3 +4928,16 @@ image. Open scanner on the C3, 30 s each, same room:
 The core values bought nothing and are not in `core.c`. With the table zero
 the core received on channel 37 only; the hardware walks the table itself
 (no per-window channel write exists in any gate).
+
+**MEASURED (self-check and reference, same room, 30 s each).**
+
+| arm | windows | reports |
+|---|---|---|
+| open scanner, channel table | 1652 | 582 |
+| open scanner, channel table, EM mapping blanked (null) | 487, none completed | 0 |
+| vendor controller (`fw/e86`, `E86_SECS=30`) | ~3000 (10 ms back to back) | 1411 |
+
+The open scanner receives 41% of the vendor's reports. Its windows run
+every ~18 ms against the vendor's ~11 ms (E84 gate 5: timer programmed at
+`0x53e`, `0x563`, `0x583`, `0x5a8`, about 36 half-slots apart), so it
+listens roughly half the time; the per-phase timing of the loop is next.

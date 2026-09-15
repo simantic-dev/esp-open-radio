@@ -44,7 +44,10 @@ void app_main(void)
     if (esp_bt_controller_init(&cfg) != ESP_OK || esp_bt_controller_enable(ESP_BT_MODE_BLE) != ESP_OK) { printf("init failed\n"); return; }
     esp_vhci_host_register_callback(&vhci_cb);
     hci_send(CMD_RESET, sizeof CMD_RESET); hci_send(CMD_SCAN_PARM, sizeof CMD_SCAN_PARM); hci_send(CMD_SCAN_ON, sizeof CMD_SCAN_ON);
-    vTaskDelay(pdMS_TO_TICKS(3000));
+#ifndef E86_SECS
+#define E86_SECS 3
+#endif
+    vTaskDelay(pdMS_TO_TICKS(E86_SECS * 1000));
     /* descriptor channel bytes of whatever sits in the ring right now */
     for (unsigned k = 0; k < 10; k++) { uint8_t ch = (uint8_t)(em16(0x1006u + k * 0x14u) >> 8); if (ch >= 37 && ch <= 39) { ch_hist[ch - 37]++; } }
     printf("SNAP core:"); for (unsigned o = 0; o < 0x3a0u; o += 4) { if (o % 32 == 0) printf("\nSNAP c%03x:", o); printf(" %08lx", (unsigned long)CORE(o)); } printf("\n");

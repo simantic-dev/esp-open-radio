@@ -4951,3 +4951,17 @@ loop; the fair rate comparison runs with printing off.
 2539 windows, 812 reports, channels 37 / 38 / 39 = 266 / 306 / 240. Two
 open-scanner runs minutes apart gave 812 and ~1004, so ambient variance is
 large; the rate comparison against the vendor is done in alternating rounds.
+
+**MEASURED (alternating rounds, C3, 30 s each, flags passed on every
+flash).** A first pair of vendor rounds reported 116 and 145: `idf.py flash`
+had rebuilt `fw/e86` without `E86_SECS=30` (its compile commands carried no
+flag), so those counted 3 s and are discarded.
+
+| round | open scanner (`SCAN_QUIET`) | channels 37 / 38 / 39 | vendor controller (`fw/e86`) |
+|---|---|---|---|
+| 1 | 1536 | 506 / 554 / 476 | 1181 |
+| 2 | 854 | 302 / 308 / 244 | 1053 |
+
+The open scanner is level with the vendor within the room's variance (one
+round above, one below). **M3 on the C3: the open controller scans all
+three advertising channels at the vendor's rate**, null arm 0.

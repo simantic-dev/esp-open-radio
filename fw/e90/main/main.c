@@ -33,6 +33,9 @@
 #ifndef E85_DESC
 #define E85_DESC 0
 #endif
+#ifndef E90_CS
+#define E90_CS 0
+#endif
 #ifndef E90_GATE
 #define E90_GATE 1     /* 1 = r_lld_adv_pkt_rx_connect_ind_hack; 2 = r_lld_con_start_eco; 3 = r_lld_con_start_hook; 4 = r_lld_con_evt_start_cbk_eco; 5 = r_lld_con_frm_isr_eco; 6 = r_lld_con_sched_hack; 7 = ROM r_lld_adv_pkt_rx_connect_ind; 8 = ROM r_lld_con_start */
 #endif
@@ -143,12 +146,14 @@ void app_main(void)
     /* --- the blob --- */
     /* E68: loads as well as stores on the register blocks (E67 exhausted the stores);
      * exchange memory stays store-only (the blob reads it constantly). */
+#ifndef E90_NO_REG
     trace_arm(0x60031000u, 0x1000u); trace_arm_rw(0, 0x60031000u, 0x1000u);   /* the whole core block, loads too (E68) */
     trace_arm_n(1, 0x60011000u, 0x1000u);    /* baseband block (E59) */
     trace_arm_n(2, 0x60035000u, 0x100u);     /* coex/LL block (E59) */
     trace_arm_n(3, 0x6001c000u, 0x1000u);    /* RF block: the PHY's own writes too; the diff tool filters */
     if (!E83_GATE && !E85_DESC) trace_arm_n(6, 0x60033000u, 0x1000u);    /* E67: the 0x60033000 block */
     trace_arm_n(7, 0x60010000u, 0x1000u);    /* E67: 0x60010010 = 1 (E58) and neighbours */
+#endif   /* E90_NO_REG: gate only, no register-block triggers */
     /* E68: loads on every block at once never finished enable (no panic, no output); core only for now */
     esp_bt_controller_config_t cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     uint32_t m_init0 = trace_count();
@@ -162,7 +167,26 @@ void app_main(void)
     uint32_t map0 = *(volatile uint32_t *)0x60031204u;
     uint32_t em_ram = ((map0 & 0x3ffffu) << 2) | 0x3fc00000u;
     uint32_t em_lo = em_ram & ~0x1fffu;
-#if E83_GATE
+#if E90_CS
+    {
+        /* E91: no gate, no breakpoints (gates 2 and 8 crash-loop the board).
+         * Stores only, on the control-structure page of exchange memory
+         * (logical 0x400, mapping entry whose base covers it), so every write
+         * to CS0/CS1 during advertising and connection setup is recorded with
+         * its pc and ra. Mapping rule as E56/E86. */
+        uint32_t best_base = 0, best_reg = 0; int found = 0;
+        for (uint32_t rr = 0x204u; rr <= 0x2fcu; rr += 4u) {
+            if (rr >= 0x2c4u && rr < 0x2e0u) { continue; }
+            uint32_t reg = *(volatile uint32_t *)(0x60031000u + rr), base = (reg >> 18) << 2;
+            if (!(reg & 0x3ffffu)) { continue; }
+            if (base <= 0x400u && (!found || base >= best_base)) { best_base = base; best_reg = reg; found = 1; }
+        }
+        uint32_t cs_ram = ((((best_reg & 0x3ffffu) << 2) | 0x3fc00000u) + (0x400u - best_base));
+        trace_arm_n(4, cs_ram & ~0x1ffu, 0x200u);
+        trace_dram_lo = cs_ram; trace_dram_hi = cs_ram + 0x200u;
+        printf("  E91 control structures: logical 0x400 -> %08lx, stores on %08lx..+0x200\n", (unsigned long)cs_ram, (unsigned long)(cs_ram & ~0x1ffu));
+    }
+#elif E83_GATE
     {
         extern void r_lld_adv_pkt_rx_connect_ind(void), r_lld_con_start(void), r_lld_adv_pkt_rx_connect_ind_hack(void), r_lld_con_start_eco(void), r_lld_con_start_hook(void), r_lld_con_evt_start_cbk_eco(void), r_lld_con_frm_isr_eco(void), r_lld_con_sched_hack(void);
         extern void r_lld_scan_start(void), r_lld_scan_evt_start_cbk(void), r_lld_scan_frm_rx_isr(void), r_lld_scan_process_pkt_rx_hack(void), r_lld_scan_frm_eof_isr(void),
@@ -216,7 +240,7 @@ void app_main(void)
     uint32_t em_base = *(volatile uint32_t *)0x60031380u;
     hci_send(CMD_SCAN_ON, sizeof CMD_SCAN_ON); uint32_t m_adv = trace_count();
     printf("  E90 ADVERTISING, waiting for a central\n");
-    for (unsigned s = 0; !conn_seen && s < 12000; s++) { vTaskDelay(pdMS_TO_TICKS(5)); }
+    for (unsigned s = 0; !conn_seen && s < 1200; s++) { vTaskDelay(pdMS_TO_TICKS(50)); }   /* 60 s; 5 ms is 0 ticks at 100 Hz */
     printf("  E90 connection complete %lu at record %lu; hci events %lu, last %02x %02x %02x %02x %02x\n", (unsigned long)conn_seen, (unsigned long)n_conn_rec, (unsigned long)n_evt, last_evt[0], last_evt[1], last_evt[2], last_evt[3], last_evt[4]);
     vTaskDelay(pdMS_TO_TICKS(2000));         /* E90: the first ~66 connection events */
     uint32_t m_evt = trace_count();
@@ -232,6 +256,7 @@ void app_main(void)
            (unsigned long)m_init0, (unsigned long)m_init1, (unsigned long)m_en, (unsigned long)m_rst, (unsigned long)m_par, (unsigned long)m_dat, (unsigned long)m_adv, (unsigned long)m_evt,
            (unsigned long)em_base, (unsigned long)trace_dropped(), (unsigned long)trace_other_cause, (unsigned long)trace_unlogged());
     printf("  E90 gate %d: record %lu is LE Connection Complete\n", E90_GATE, (unsigned long)n_conn_rec);
+    printf("  E90 mapping table:"); for (unsigned o = 0x204u; o <= 0x2fcu; o += 4u) { printf(" %03x=%08lx", o, (unsigned long)*(volatile uint32_t *)(0x60031000u + o)); } printf("\n");   /* E56 rule; lets the decoder run without traced register stores */
     printf("=== E82 TRACE BEGIN (cyc addr val pc ins) ===\n");
     const uint32_t *ra = trace_ring_ra();
     for (uint32_t i = 0; i < trace_count(); i++) {

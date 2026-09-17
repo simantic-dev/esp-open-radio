@@ -5074,21 +5074,67 @@ low byte, `+0x18..+0x20` and exchange-table `+0xa` mean. Next is E90:
 E82's gated tracer on `r_lld_adv_pkt_rx_connect_ind_hack`, `r_lld_con_start`
 and `r_lld_con_evt_start_cbk`, symbol entries only, as E83.
 
-### E90 -- gated trace of the connection path: not yet working (2026-09-15)
+### E90 -- gated trace of the connection path (2026-09-15)
 
 `fw/e90` is E82's tracer with advertising in place of scanning, plus
-`E90_GATE` over connection-path symbol entries. `E90_GATE` must be in
-`EXTRA_CFLAGS` at *configure* time: a `set-target` without it silently
-builds gate 1.
+`E90_GATE` over connection-path symbol entries, and `E90_NO_REG` to leave
+the register-block triggers off. `E90_GATE` must be in `EXTRA_CFLAGS` at
+*configure* time: a `set-target` without it silently builds gate 1.
 
-**MEASURED, two runs (gate 1 `r_lld_adv_pkt_rx_connect_ind_hack`, gate 7 ROM
-`r_lld_adv_pkt_rx_connect_ind`).** The Mac connected and the sniffer
-followed about 2000 CRC-good packets over 30 s, with the vendor answering
-every LL procedure (as E88). On the C3, the gate was never entered
-(enters 0), and `hci_rx` got only the four Command Completes, with no LE
-Connection Complete. Without the tracer (E89) the event arrives. So the
-tracer or its triggers stop the controller's host-side path while the link
-layer keeps running. The gate result says nothing about which function
-handles CONNECT_IND until that is fixed. The next step is an E90 build
-with no register-block triggers armed during init (gate only), to see
-whether Connection Complete returns.
+**Bench error, corrected.** The first four runs showed gate enters 0 and no
+LE Connection Complete, including a null arm with no gate at all. That was
+a bug in the instrument, not a tracer effect. The wait loop slept with
+`vTaskDelay(pdMS_TO_TICKS(5))`, which is 0 ticks at the C3's 100 Hz tick
+rate. The 60 s wait therefore ended at once, and the trace was disarmed
+about 2 s after advertising began, before the Mac connected. Those runs
+say nothing about the connection path. The loop now sleeps 50 ms per step.
+
+**MEASURED (gate 1, `E90_GATE=1 E90_NO_REG=1`): the CONNECT_IND is parsed,
+not acted on, in `r_lld_adv_pkt_rx_connect_ind_hack`.** Entered once per
+connection. It reads the RX descriptor's data pointer (`+0x12`), then all
+34 payload bytes one at a time from the RX buffer, and they match the
+sniffed CONNECT_IND byte for byte (InitA, AdvA, AA, CRC init, WinSize,
+WinOffset, interval, latency, timeout, map, hop/SCA). It also reads the
+descriptor's `+0x04` (0x2225: PDU type 5, length 34), `+0x06` (channel 38 |
+RSSI), `+0x08`, `+0x0c`, `+0x0e`. No stores to exchange memory inside the
+gate: the control structure is programmed later.
+
+**MEASURED: gates on connection start crash the board.** Gate 2
+(`r_lld_con_start_eco`) and gate 8 (ROM `r_lld_con_start`) both reboot-loop
+(the gate's exit breakpoint sits on the return address captured at entry).
+Not pursued.
+
+### E91 -- every store to the control structures during a connection (2026-09-15)
+
+`fw/e90` with `E90_CS=1 E90_GATE=0 E90_NO_REG=1`: no gate, no breakpoints,
+one store trigger on the 0x200 bytes at logical EM 0x400 (CS0..CS5), from
+advertising until 2 s into the connection. 827 records, LE Connection
+Complete at record 445, no crash, link normal.
+
+**MEASURED: connection setup writes CS1 once, in this order** (halfwords):
+
+```
++0x00 0x0003   +0x04 0x1100   +0x02 0x0801
++0x0c AA low   +0x0e AA high  +0x10 CRC init low 16   +0x12 CRC init high 8
++0x16 0xc500   +0x18 0x0000 then 0x000b
++0x20 0x002c   +0x1e 0x002c   +0x28 0x00fb (251)   +0x2a 0
++0x1a 0x001e   +0x22 map bits 0-15   +0x24 map bits 16-31
++0x26 hop << 8 (0x0500 here; E89: hop 10 -> 0x0a00)
++0x1c 0x147e   +0x50 0 (event counter)
+```
+
+Map bits 32-36 were not seen written (both Macs' maps had them clear).
+
+**MEASURED: every connection event writes four fields**, in this order:
+`+0x50` event counter (+1 per event), `+0x18` 0x500b or 0x600b (roughly
+alternating), `+0x00` 0x0003 twice (0x0603 on events where the peripheral
+sends an LL control PDU, then back to 0x0003), `+0x1a` 0x0787 on the first
+event, then 0x0045/0x0046. After the PHY/length procedures `+0x04` goes
+0x1104 -> 0x1105 and `+0x1e/+0x20` are rewritten. CS0 during advertising:
+`+0x00 0x0404` twice and `+0x18 0x000b` per event.
+
+**Not measured:** this run's CONNECT_IND was missed by the sniffer, so the
+map/hop placement rests on E89's snapshot, not a same-run comparison. Also
+the meaning of `+0x18`, `+0x1a`, `+0x16`, `+0x1c`. Also the exchange-table
+entry and timer programming for the first event (anchor from WinOffset),
+and the TX descriptor path for the peripheral's replies.

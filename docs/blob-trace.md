@@ -188,7 +188,7 @@ analysis below uses only the second, successful attempt.
 
 ### 1. The scanning/initiating structure and its windows
 
-**MEASURED (mapping table, this run):** CS0 (logical `0x0400`, word address
+**EMULATED (the simulator, this run):** CS0 (logical `0x0400`, word address
 `0x0200`) is programmed once, early (`t≈108365` half-us, well before either
 `CONNECT_IND`): `+0x02 0x0800`, `+0x06 0x0004`, `+0x08 0xf900`, `+0x0a
 0x6055`, `+0x0c/+0x0e/+0x10 0xbed6/0x8e89/0x5555` (a 48-bit address --
@@ -200,7 +200,7 @@ then `0x000b`, `+0x1a 0x8030`, `+0x20 0x0030`, `+0x28/+0x2a/+0x1c/+0x34 0`,
 trigger pair**, distinct from advertising's `+0x100` START), `+0x00 0x0208`.
 This is a one-time "scanning" enable, not repeated per window.
 
-**MEASURED: every initiating window is a CS1 (word address `0x022d`)
+**EMULATED (the simulator, this run): every initiating window is a CS1 (word address `0x022d`)
 reprogram plus one exchange-table entry**, in this order, repeated with no
 CS0 involvement at all once scanning is under way:
 
@@ -245,7 +245,7 @@ double as the packet. Confirming this needs a silicon run with
 `--trace-symbol` on the initiate path watching for any buffer write between
 the last scan RX and the `CONNECT_IND`'s time on air.
 
-**MEASURED: CS1 (word address `0x022d`, same location scanning used) is
+**EMULATED (the simulator, this run): CS1 (word address `0x022d`, same location scanning used) is
 rewritten in full at `t=1116937..1116975` (half-us), 7.3 ms after the
 "accepted" diagnostic and ~44.3 ms after the model's own record of the
 `CONNECT_IND`'s air time** (consistent with WinOffset 34 × 1.25 ms +
@@ -313,7 +313,7 @@ known WinOffset, to pin down `+0x1a` and `+0x26`'s extra byte independently.
 
 ### 4. The first master event and steady state
 
-**MEASURED: `+0x330` runs the identical bring-up sequence E96 found for the
+**EMULATED (the simulator, this run): `+0x330` runs the identical bring-up sequence E96 found for the
 peripheral's first event** -- `0 -> 0x50 -> 0x00050050 -> 0x00850050 ->
 0x80850050`, at `t=1198260-1198261`, 44.3 ms after CS1 setup started (one
 `WinOffset`-scale interval, as expected for the anchor). The exchange-table
@@ -324,7 +324,7 @@ tag, not a slave-only one), `+2 0x0780`, `+4 0`, `+6 0x0270`, `+8 0x022d`
 E92's "first conn event" row, values matching within the differences already
 explained by this connection's own parameters.
 
-**MEASURED: every following event is 100000 half-us = 50 ms apart** --
+**EMULATED (the simulator, this run): every following event is 100000 half-us = 50 ms apart** --
 exactly Interval 40 × 1.25 ms, confirmed on `+0x330`'s five-write burst at
 each event boundary (`1298151/1298152`, `1398153/1398154`, ... regularly
 spaced) through at least 8 events, then the burst shrinks to one write
@@ -332,7 +332,7 @@ spaced) through at least 8 events, then the burst shrinks to one write
 to 0 when advertising resumes" pattern in shape, here "back to one write when
 idle" for a master connection.
 
-**MEASURED: the master's second queued LLCP PDU is `LL_VERSION_IND`**
+**EMULATED (the simulator, this run): the master's second queued LLCP PDU is `LL_VERSION_IND`**
 (opcode `0x0c`), alternating to descriptor B as E93 predicts:
 `0c 09 e5 02 16 00` at buffer `0x1c1b` -- VersNr `0x09`, CompId `0x02e5`
 (Espressif's assigned Bluetooth Company Identifier), SubVersNr `0x0016`.

@@ -6,7 +6,7 @@ The goal is to replace Espressif's closed `libbtdm_app.a` and the ROM-resident
 RW-BLE link layer with auditable code that drives the BLE core hardware
 directly — no proprietary link layer running.
 
-**Status (2026-09-18): M1, M3 and the peripheral half of M4 reached: the open controller holds a 30 ms connection with a Mac for 20 s, until the Mac terminates it.**
+**Status (2026-09-18): M1, M3 and the peripheral half of M4 reached: the open controller holds a 30 ms connection with a Mac until the Mac's own ATT timeout, answering LL_VERSION_IND and LL_FEATURE_RSP; ATT itself is not implemented.**
 `examples/advertise` advertises ADV_IND on all three channels and
 `examples/scan` finds a known peripheral, both through the controller's own
 HCI-shaped API with no vendor controller linked, checked against the nRF
@@ -94,7 +94,7 @@ resumes past it — so a bad guess at an address costs one reboot, not the run.
 | **M1** | **One `ADV_IND` on air, no vendor link layer** | **Sniffer captures one well-formed ADV_IND** (reached) |
 | M2 | Periodic advertising, self-scheduled | A phone sees the device (three channels on the sniffer; phone not tried) |
 | **M3** | **Scanning** | **Finds a known peripheral** (reached) |
-| M4 | Connection establishment, both roles | Sustained connection to a commercial peer (peripheral reached: 665 events with a Mac; central not started) |
+| M4 | Connection establishment, both roles | Sustained connection to a commercial peer (peripheral: connection with a Mac lasting to the host's ATT timeout, LL_VERSION_IND and LL_FEATURE_RSP answered, ATT not implemented; central not started) |
 | M5 | LLCP, data channel, encryption | Encrypted GATT round trip |
 | M6 | HCI transport | Unmodified NimBLE host runs on it |
 

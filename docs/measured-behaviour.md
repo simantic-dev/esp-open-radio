@@ -5698,25 +5698,62 @@ the event loop's `for (;;)` exits (whichever way: `terminated`, `missed >=
 advertising"`. The per-event one-liners (`cev <= 8` or every 20th, and the
 `ev < 40` connection-RX/queued-TX lines) are unchanged.
 
-**Not run this session:** the bench's C3 DUT, previously reachable at
-`/dev/cu.usbmodem113301`, was not enumerated under that name during this
-session -- `ls /dev/cu.usbmodem*` showed only `usbmodem11201` (identifies
-itself to `esptool` as an ESP32-S3, not our C3), `usbmodem3101`,
-`usbmodem1134103` (silent -- no bootloader handshake, no console bytes), and
-`usbmodem1134303` (actively printing `RESULT: FAIL (stages 0x01)` in a tight
-loop -- traced to a concurrent, unrelated simulator bench TWAI test running
-on this same machine at the time, confirmed via `ps aux` showing a live
-`run_sim.py esp_driver_twai_test_twai` process). None of these four ports
-could be positively identified as the open-ble C3 bench board, and flashing
-an unidentified board risks clobbering another session's hardware or
-firmware, which this session did not do. `examples/peripheral/build-conn`
-built successfully (`idf.py -B build-conn build`) but was never flashed; no
-UART or sniffer log exists for E98c. The board did not crash -- this is a
-bench-availability gap, not a firmware fault, and it is being reported rather
-than worked around with a guess at the right port.
+**MEASURED (bench session, C3 DUT confirmed at `/dev/cu.usbmodem113301` by
+its USB serial `14:63:93:C8:90:00` via `ioreg` before flashing): the link now
+runs until the Mac ends it, with our replies queued and no early death.**
+`examples/peripheral/build-conn` (HEAD `34a016c`), Mac central, nRF sniffer,
+`e96.sh build-conn e98c 35`, five attempts (the bench limit): the nRF
+sniffer never locked onto the advertiser (`device not seen`, all five --
+the same scanning flake E98b hit on 8/8 attempts; unrelated to this fix, not
+evidence against it, and not retried further per the session's 5-run cap).
+Two of the five attempts produced full UART connections (the other three:
+one central-side timeout with no CONNECT_IND at all, one link lost early at
+41 events from what UART alone cannot distinguish from a bench-side scan/
+connection-setup flake rather than the anchor bug -- see below); both
+completed connections ended the same way, cleanly:
 
-**Open:** everything E98b's "Open" line asked for -- the sniffer's
-confirmation of `LL_FEATURE_RSP`, the Mac's behavior after `LL_UNKNOWN_RSP`
-to `LL_LENGTH_REQ`/`LL_PHY_REQ`, the ATT MTU request going unanswered, and
-whether the link now runs to the Mac's own `LL_TERMINATE_IND` -- remains
-open pending a bench session where the C3 DUT's port can be confirmed.
+- **`e96-e98c.txt` (kept as `e96-e98c-run3-uart-good.txt`):** CONNECT_IND at
+  00a85f.398 (AA 50655465, WinSize 3, WinOffset 11, Interval 24 = 30 ms, hop
+  6). `conn ev 0 RX hdr 03 len 6: 0c 0d 0f 00 e0 00` (Mac's LL_VERSION_IND) ->
+  `conn ev 0 queued TX (reply to opcode 0c)`. `conn ev 2 RX hdr 03 len 9: 08
+  ff 79 01 f7 f9 01 00 02` (Mac's LL_FEATURE_REQ) -> `conn ev 2 queued TX
+  (reply to opcode 08)`. `conn ev 4 RX hdr 02 len 7: 03 00 04 00 02 b9 00` --
+  LLID 2, L2CAP/ATT Exchange MTU Request (client MTU 0x00b9 = 185, per
+  E98b's decode) -- no "queued TX" line follows it, i.e. it went
+  unanswered, as designed (ATT not implemented). No LL_LENGTH_REQ (0x14) or
+  LL_PHY_REQ (0x16) appeared in this run, so no LL_UNKNOWN_RSP was queued
+  either -- the Mac simply didn't send either this time. `terminated reason
+  0x13 after 1005 events (1005 with rx)`, i.e. the Mac's own
+  LL_TERMINATE_IND, reason 0x13 (Remote User Terminated Connection, same
+  reason code as E96/E96b), ~1005 x 30 ms = ~30.15 s after CONNECT_IND.
+- **`e96-e98c-run4-uart-good.txt`:** CONNECT_IND at 00751d.399 (AA
+  af9a8c17, WinSize 3, WinOffset 19, Interval 24, hop 5). Same opcode-0c ->
+  queued-reply and opcode-08 -> queued-reply pattern at ev 0 and ev 3; no
+  ATT-MTU or LL_LENGTH_REQ/LL_PHY_REQ line printed in the first 40 events
+  (`ev < 40` print gate) but the connection ran far longer than that.
+  `terminated reason 0x13 after 664 events (664 with rx)`, ~664 x 30 ms =
+  ~19.9 s -- the same ~20 s duration E96/E96b saw from this Mac before this
+  fix, showing the Mac's own ATT-timeout-adjacent behavior varies run to
+  run (~20-30 s) independent of our firmware.
+
+Neither run showed the anchor-bug signature (`conn.fine` freezing, `dur`
+growing every event) that E98b fixed, and neither showed the self-inflicted
+`ev 13` stall the dump-move in this commit was meant to remove. Both `conn
+ev N queued TX` lines confirm the hardware was handed our LL_VERSION_IND and
+LL_FEATURE_RSP PDUs to send in response, matching E97's queuing logic
+(`0c 09 e5 02 16 00` and `09 00 00 00 00 00 00 00 00` respectively); the
+board did not crash in any of the five attempts.
+
+**Open:** the sniffer's over-the-air confirmation of our LL_VERSION_IND and
+LL_FEATURE_RSP bytes, and of the Mac's ATT MTU request and LL_TERMINATE_IND
+on air, was not obtained this session -- the sniffer failed to lock onto the
+advertiser on all five attempts (`device not seen`), the same flake noted in
+E98b (8/8 there). What is measured is UART-only: the descriptors were queued
+for TX and the connection loop did not stall or die early. Also open: the
+Mac's behavior after an LL_UNKNOWN_RSP to LL_LENGTH_REQ/LL_PHY_REQ, since
+neither request appeared in either successful run. **Null arm:**
+`e96-e98b8.txt` -- same firmware minus this session's dump-move fix: `conn
+timer never fired: ev 13` after `dump_snaps()` printed 11 UART lines mid-link
+at event 12, stalling the loop long enough to lose the connection timer,
+even though the anchor fix alone (no dump-move) had already stopped the
+reception-death bug.

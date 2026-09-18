@@ -41,8 +41,9 @@ static unsigned s_desc, s_empty = N_DESC - 1u;
 
 /* E98 step 2: read back what the hardware itself writes into the TX
  * descriptors, CS1 and the RX ring. Two snapshots per event, both taken from
- * static arrays and printed only after event 12 (never between CONNECT_IND
- * and event 10): "pre" right after wait_end, before drain_rx frees anything
+ * static arrays and printed only after the connection loop exits (E98c: the
+ * 11-line dump itself killed the link when printed at event 12 while the link
+ * was still alive): "pre" right after wait_end, before drain_rx frees anything
  * or blecore_conn_end runs finalize_tx -- this is what the hardware left
  * behind; "fire" right after blecore_conn_fire, before START -- this is what
  * we wrote for the event about to run. */
@@ -237,8 +238,7 @@ void app_main(void)
             blecore_conn_end(&conn, rx.anchor_valid, rx.hs, rx.fine);   /* E98b: anchor only on a real reception */
             if (rx.n) { got++; missed = 0; } else { missed++; }
             cev++;
-            if (cev == 12u) { dump_snaps(); }
-            if (terminated) { if (cev < 12u) { dump_snaps(); } printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
+            if (terminated) { printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
             if (cev == 1u) {
                 printf("CONNECT_IND at %06lx.%03u: AA %08lx CRC %06lx WinSize %u WinOffset %u Interval %u Timeout %u map %02x%02x%02x%02x%02x hop %u sca %u -> first entry T %06lx fine %u dur %u\n",
                        (unsigned long)rx0_hs, rx0_fine, (unsigned long)conn.aa, (unsigned long)conn.crcinit, conn.winsize, conn.winoffset, conn.interval, conn.timeout,
@@ -250,6 +250,7 @@ void app_main(void)
             }
             if (missed >= 40u) { printf("connection lost after %u events (%u with rx)\n", cev, got); break; }
         }
+        dump_snaps();   /* E98c: only after the link is down -- the 11-line dump killed the connection while alive (E98b) */
         printf("back to advertising\n");
         blecore_adv_program(&cfg);
         s_desc = 0; s_empty = N_DESC - 1u;

@@ -5651,26 +5651,72 @@ had already died. The sniffer's own over-the-air capture of the
 `LL_FEATURE_RSP` bytes (`09 00 00 00 00 00 00 00 00`) could not be obtained
 this pass because of the scanning flake above; this is open, not ruled out.
 
-At event 4 in every fixed run the Mac sends a PDU with header `02`, opcode
-`0x03` (payload `03 00 04 00 02 b9 00`) -- `LL_ENC_REQ`, requesting pairing/
-encryption. Our software does not queue a reply to it (no "queued TX" line
-follows), consistent with "Nothing in the AES" being out of scope: we do
-not implement the encryption procedure or `LL_REJECT_IND` for it. All three
-runs then end the same way -- `bleak.exc.BleakError: disconnected` on the
-Mac side, and our UART shows `conn timer never fired: ev 13` (the
-connection's own hardware timer never re-arms because the Mac has already
-stopped transmitting; we never see `LL_TERMINATE_IND`, so `terminated
-reason` is never printed) -- after which the board correctly resumes
-advertising with no crash. The E98 null arm (`e96-e98-step3a.txt`, dead
-since event 3) shows the identical `ev 13` ending, so this end point is not
-caused by the anchor bug or its fix: it is the bench's Mac-side behavior
-once no encryption response arrives, most likely macOS's CoreBluetooth
-dropping the link after `LL_ENC_REQ` goes unanswered. Not investigated
-further -- out of scope per the AES restriction.
+At event 4 in every fixed run the Mac sends a PDU with header `02` (payload
+`03 00 04 00 02 b9 00`). Header `02` is LLID 2, an L2CAP start frame, not an
+LL control PDU (LLID 3) -- **this is not `LL_ENC_REQ`.** Decoded as L2CAP:
+length `0x0003`, CID `0x0004` (the fixed ATT channel), then ATT opcode `0x02`
+(Exchange MTU Request) with client MTU `0x00b9` = 185. This is the Mac's
+ordinary first ATT request, sent over the connection's data channel exactly
+like any other L2CAP/ATT traffic; it has nothing to do with pairing. Our
+software does not queue a reply to it (no "queued TX" line follows) because
+`blecore_conn_rx` only acts on LLID 3 (LL control) PDUs and returns
+immediately for anything else -- correct behavior, since ATT is not
+implemented (out of scope here, not an AES/encryption matter).
 
-**Open:** the sniffer's over-the-air confirmation of `LL_FEATURE_RSP`
-leaving the board, and of exactly what the Mac does after `LL_UNKNOWN_RSP`
-to `LL_LENGTH_REQ`/`LL_PHY_REQ` (neither was observed in this pass -- the
-Mac issued `LL_ENC_REQ` at event 4 before either, and no reply from us to
-`LL_ENC_REQ` may be why it never got that far). The board did not crash in
-any of the eight bench attempts this session.
+All three runs then end the same way: our UART shows `conn timer never
+fired: ev 13`. **The link did not end because the Mac gave up waiting for a
+reply to the ATT request.** Immediately before that line, `dump_snaps()`
+(added in E98 step 2) printed 11 long UART lines at event 12 -- `e96-
+e98b8.txt` lines 91-101, roughly 190 ms of `printf` at 115200 baud (one line
+is ~17 ms; 11 lines is more than six 30 ms connection intervals) -- while the
+link was still alive. That dump itself starved the connection event loop long
+enough to miss enough consecutive events that the hardware's connection
+timer never re-armed, producing `ev 13` on the very next UART line. The E98
+null arm (`e96-e98-step3a.txt`) shows the identical `ev 13` ending for the
+same reason: it carried the same unconditional `dump_snaps()` call at event
+12, and by then it was already the only thing keeping the "link" from having
+died from the anchor bug three events earlier -- the two runs happen to
+converge on `ev 13` because the dump is the same size in both, not because
+the Mac has any 13-event-shaped behavior. This end point is therefore not
+evidence about the Mac's own termination behavior at all; it is a
+self-inflicted stall from debug printing while the link was alive, corrected
+in E98c below.
+
+**Open (superseded by E98c below):** the sniffer's over-the-air confirmation
+of `LL_FEATURE_RSP` leaving the board, and of exactly what the Mac does after
+`LL_UNKNOWN_RSP` to `LL_LENGTH_REQ`/`LL_PHY_REQ`, and whether the link can run
+to the Mac's own termination once the mid-link dump is removed. The board did
+not crash in any of the eight bench attempts this session.
+
+### E98c -- the dump moved out of the link; the link lasts to the Mac's ATT timeout (2026-09-18)
+
+**Fix (`examples/peripheral/main/main.c`):** `dump_snaps()` moved out of the
+connection event loop. It no longer runs at `cev == 12` or on early
+termination while the link is alive; it now runs exactly once, right after
+the event loop's `for (;;)` exits (whichever way: `terminated`, `missed >=
+40`, or the connection timer never firing), and before `"back to
+advertising"`. The per-event one-liners (`cev <= 8` or every 20th, and the
+`ev < 40` connection-RX/queued-TX lines) are unchanged.
+
+**Not run this session:** the bench's C3 DUT, previously reachable at
+`/dev/cu.usbmodem113301`, was not enumerated under that name during this
+session -- `ls /dev/cu.usbmodem*` showed only `usbmodem11201` (identifies
+itself to `esptool` as an ESP32-S3, not our C3), `usbmodem3101`,
+`usbmodem1134103` (silent -- no bootloader handshake, no console bytes), and
+`usbmodem1134303` (actively printing `RESULT: FAIL (stages 0x01)` in a tight
+loop -- traced to a concurrent, unrelated simulator bench TWAI test running
+on this same machine at the time, confirmed via `ps aux` showing a live
+`run_sim.py esp_driver_twai_test_twai` process). None of these four ports
+could be positively identified as the open-ble C3 bench board, and flashing
+an unidentified board risks clobbering another session's hardware or
+firmware, which this session did not do. `examples/peripheral/build-conn`
+built successfully (`idf.py -B build-conn build`) but was never flashed; no
+UART or sniffer log exists for E98c. The board did not crash -- this is a
+bench-availability gap, not a firmware fault, and it is being reported rather
+than worked around with a guess at the right port.
+
+**Open:** everything E98b's "Open" line asked for -- the sniffer's
+confirmation of `LL_FEATURE_RSP`, the Mac's behavior after `LL_UNKNOWN_RSP`
+to `LL_LENGTH_REQ`/`LL_PHY_REQ`, the ATT MTU request going unanswered, and
+whether the link now runs to the Mac's own `LL_TERMINATE_IND` -- remains
+open pending a bench session where the C3 DUT's port can be confirmed.

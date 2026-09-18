@@ -1,0 +1,169 @@
+/* M4: the open controller as a connectable peripheral.
+ *
+ * Advertises as examples/advertise, driven directly (as examples/scan drives
+ * the scanner), walks the RX descriptor ring after every event (E94: INTRAW
+ * bit 2 does not rise for advertising RX), and on a CONNECT_IND hands over to
+ * blecore_conn (E90-E93, E95). Every descriptor the hardware releases is
+ * freed by the E85 rule; the CONNECT_IND and the first connection events are
+ * printed whole.
+ *
+ * PERIPH_EXTRA selects groups of four core registers the vendor holds while
+ * advertising and core.c does not set (E94d): group 1 empties the RX ring,
+ * groups 2 and 4 each make the hardware answer SCAN_REQ. Default: 2|4|8.
+ * PERIPH_NO_CONN: null arm -- the CONNECT_IND is received and printed, nothing
+ * is programmed, advertising continues. */
+#include <stdio.h>
+#include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_mac.h"
+#include "esp_timer.h"
+#include "nvs_flash.h"
+#include "esp_phy_init.h"
+#include "blecore.h"
+#include "blecore_adv.h"
+#include "blecore_conn.h"
+/* core registers by offset, as examples/scan does (blecore_regs.h is the component's own) */
+#define CORE(o) (*(volatile uint32_t *)(0x60031000u + (o)))
+#define O_INTRAWSTAT 0x014u
+#define O_INTACK 0x018u
+#define O_EVTNEXT 0x0ecu
+#define O_EVTHANDSHAKE 0x2d8u
+#define INT_EVTEND 0x020u
+
+#define EM_DESCLIST 0x1000u
+#define N_DESC 10u
+#ifndef PERIPH_EXTRA
+#define PERIPH_EXTRA 14
+#endif
+
+static unsigned s_desc, s_empty = N_DESC - 1u;
+
+typedef struct {
+    unsigned n;
+    uint32_t hs; uint16_t fine;      /* timestamp of the last descriptor */
+    bool connect_ind; uint8_t pdu[34];
+} rx_t;
+
+static void drain_rx(rx_t *r, unsigned ev, bool verbose)
+{
+    const uint8_t *em = blecore_em_ptr(0);
+    r->n = 0; r->connect_ind = false;
+    for (unsigned scanned = 0; scanned < N_DESC; scanned++) {
+        uint32_t d = EM_DESCLIST + s_desc * 0x14u;
+        uint16_t own = blecore_em_r16(d + 2u), ptr = blecore_em_r16(d + 0x12u);
+        if ((own & 0x8000u) || !ptr) { break; }
+        uint16_t hdr = blecore_em_r16(d + 4u);
+        r->hs = blecore_em_r16(d + 8u) | (uint32_t)blecore_em_r16(d + 0xau) << 16;
+        r->fine = blecore_em_r16(d + 0xcu) & 0x3ffu;   /* E96: connection RX carries 0x0800 above the 10-bit count */
+        uint8_t len = (uint8_t)(hdr >> 8); if (len > 40u) { len = 40u; }
+        bool ci = (hdr & 0x0fu) == 5u && len == 34u;
+        if (ci) { r->connect_ind = true; memcpy(r->pdu, em + ptr, 34); }
+        if (verbose || ci) {
+            printf("RX ev%u desc%u:", ev, s_desc);
+            for (unsigned k = 0; k < 0x14u; k += 2u) { printf(" %04x", blecore_em_r16(d + k)); }
+            printf(" |");
+            for (unsigned i = 0; i < len; i++) { printf("%02x", em[ptr + i]); }
+            printf("\n");
+        }
+        /* free (E85): no buffer, next | 0x8000, +2 0x9000; the buffer goes to the previous chain end */
+        blecore_em_w16(d + 0x12u, 0);
+        blecore_em_w16(d, blecore_em_r16(d) | 0x8000u);
+        blecore_em_w16(d + 2u, 0x9000u);
+        uint32_t e = EM_DESCLIST + s_empty * 0x14u;
+        blecore_em_w16(e + 0x12u, ptr);
+        blecore_em_w16(e, blecore_em_r16(e) & 0x7fffu);
+        s_empty = s_desc; s_desc = (s_desc + 1u) % N_DESC; r->n++;
+    }
+    blecore_em_publish();
+}
+
+/* poll INTRAW until the event ends (bit 5) or `us` pass; returns the bits seen */
+static uint32_t wait_end(uint32_t us)
+{
+    uint32_t seen = 0; int64_t t0 = esp_timer_get_time();
+    for (;;) {
+        uint32_t p = CORE(O_INTRAWSTAT); seen |= p;
+        if ((p & INT_EVTEND) || esp_timer_get_time() - t0 > us) { return seen; }
+    }
+}
+
+void app_main(void)
+{
+    nvs_flash_init();
+    uint8_t addr[6]; esp_read_mac(addr, ESP_MAC_BT);
+    printf("=== open-ble peripheral: %02x:%02x:%02x:%02x:%02x:%02x extra %d%s ===\n", addr[0], addr[1], addr[2], addr[3], addr[4], addr[5],
+           PERIPH_EXTRA,
+#ifdef PERIPH_NO_CONN
+           " NO_CONN (null arm)");
+#else
+           "");
+#endif
+    if (blecore_bringup() != ESP_OK || blecore_em_init() != ESP_OK) { printf("init failed\n"); return; }
+    blecore_em_map(true);
+    esp_phy_enable(PHY_MODEM_BT);
+    blecore_core_init();
+    {   /* E94c/E94d: core registers the vendor holds while advertising (E89 snapshot) that core.c leaves different */
+        static const uint32_t W[][2] = { {0x024,0x00001050}, {0x078,0x0cc10100}, {0x084,0x00640064}, {0x088,0x00640064}, {0x08c,0x00000064},
+                                         {0x090,0x00200408}, {0x094,0x00020407}, {0x098,0x0f020407}, {0x09c,0x0a020008}, {0x0e0,0x0190012c},
+                                         {0x134,0x00000c00}, {0x138,0x000c0c00}, {0x13c,0x00000c00}, {0x15c,0x8888888f}, {0x160,0x00000000},
+                                         {0x170,0x000a0c60}, {0x174,0x00000c60} };
+        for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { if (PERIPH_EXTRA & (1u << (i / 4u))) { CORE(W[i][0]) = W[i][1]; } }
+    }
+    static const uint8_t DATA[] = { 0x02, 0x01, 0x06, 0x08, 0x09, 'O','P','E','N','B','L','E' };
+    blecore_adv_cfg_t cfg = { .data = DATA, .len = sizeof DATA, .interval_hs = 320 };
+    memcpy(cfg.addr, addr, 6);
+    blecore_adv_program(&cfg);
+    uint32_t fire = blecore_adv_arm(320);
+    unsigned ev = 0, slot = 0; rx_t rx; blecore_conn_t conn;
+    for (;;) {
+        /* ---- advertising ---- */
+        for (;;) {
+            if (!blecore_adv_wait_fire(2000000)) { printf("adv timer never fired (ev %u)\n", ev); return; }
+            slot = blecore_adv_fire(fire); ev++;
+            wait_end(20000);
+            drain_rx(&rx, ev, false);
+#ifndef PERIPH_NO_CONN
+            if (rx.connect_ind) {
+                CORE(O_EVTHANDSHAKE) = CORE(O_EVTHANDSHAKE) | 1u;    /* the adv event's end, without re-arming advertising */
+                CORE(O_INTACK) = INT_EVTEND;
+                bool ok = blecore_conn_start(&conn, rx.pdu, rx.hs, rx.fine, slot);
+                if (ok) { break; }          /* E96b: nothing printed before the first event -- one line of UART is 17 ms, more than a short WinOffset */
+                printf("CONNECT_IND at %06lx.%03u WinOffset %u: too late to arm\n", (unsigned long)rx.hs, rx.fine, conn.winoffset);
+                fire = blecore_adv_arm(320);
+                continue;
+            }
+#endif
+            fire = blecore_adv_end(fire, cfg.interval_hs);
+            if (ev % 100 == 0) { printf("adv ev %u status %02x\n", ev, blecore_adv_last_status()); }
+        }
+        /* ---- connection ---- */
+        unsigned cev = 0, got = 0, missed = 0; uint32_t rx0_hs = rx.hs; uint16_t rx0_fine = rx.fine;
+        for (;;) {
+            if (!blecore_adv_wait_fire(2u * 1250u * conn.interval + 20000u)) {
+                printf("conn timer never fired: ev %u T %06lx EVTNEXT %08lx\n", cev, (unsigned long)conn.T, (unsigned long)CORE(O_EVTNEXT)); break;
+            }
+            blecore_conn_fire(&conn);
+            uint32_t T0 = conn.T; uint16_t fine0 = conn.fine, dur0 = conn.dur_us;
+            uint32_t seen = wait_end(conn.dur_us + 2000u);   /* an event that never runs must not eat the next fire */
+            drain_rx(&rx, cev, cev < 8u);
+            blecore_conn_end(&conn, rx.n > 0, rx.hs, rx.fine);
+            if (rx.n) { got++; missed = 0; } else { missed++; }
+            cev++;
+            if (cev == 1u) {
+                printf("CONNECT_IND at %06lx.%03u: AA %08lx CRC %06lx WinSize %u WinOffset %u Interval %u Timeout %u map %02x%02x%02x%02x%02x hop %u sca %u -> first entry T %06lx fine %u dur %u\n",
+                       (unsigned long)rx0_hs, rx0_fine, (unsigned long)conn.aa, (unsigned long)conn.crcinit, conn.winsize, conn.winoffset, conn.interval, conn.timeout,
+                       conn.chmap[0], conn.chmap[1], conn.chmap[2], conn.chmap[3], conn.chmap[4], conn.hop, conn.sca, (unsigned long)T0, fine0, dur0);
+            }
+            if (cev <= 8u || cev % 20u == 0u) {
+                printf("conn ev %u rx %u (got %u) intraw %08lx status %02x next T %06lx fine %u dur %u\n", cev, rx.n, got, (unsigned long)seen,
+                       blecore_em_ptr(conn.slot * 16u)[0], (unsigned long)conn.T, conn.fine, conn.dur_us);
+            }
+            if (missed >= 40u) { printf("connection lost after %u events (%u with rx)\n", cev, got); break; }
+        }
+        printf("back to advertising\n");
+        blecore_adv_program(&cfg);
+        s_desc = 0; s_empty = N_DESC - 1u;
+        fire = blecore_adv_arm(320);
+    }
+}

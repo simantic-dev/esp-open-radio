@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "bringup.c" "timebase.c" "em.c" "adv.c" "scan.c" "core.c" "hci.c"
+    SRCS "bringup.c" "timebase.c" "em.c" "adv.c" "scan.c" "conn.c" "core.c" "hci.c"
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "."
     REQUIRES

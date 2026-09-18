@@ -5283,3 +5283,105 @@ program (E91, E92b), exchange-table entry per event with the anchor rule
 (E92), TX ring plus buffer pool for replies (E93), RX descriptor refill
 (E85), CSA#2 (E89, E92). Not on record: the ACL data path from a host, and
 what the hardware writes back into CS1/descriptors (loads were not traced).
+
+### E94 -- the open advertiser's RX ring: SCAN_REQ in, no SCAN_RSP out, and the registers that decide it (2026-09-18)
+
+`examples/peripheral` (the open advertiser driven directly, walking the RX
+descriptor ring after every event), Mac as central (`bleak`), nRF sniffer
+following our address. Every arm is one 40 s run; counts are per run.
+
+**MEASURED: the advertiser receives into the ring, and INTRAW bit 2 never
+says so.** INTRAW reads 0x00600011 throughout advertising and 0x00600031 at
+event end; bit 2 (RX) did not rise once in 300 events although SCAN_REQs and
+later CONNECT_INDs sat in the ring with their own bit cleared. The ring has
+to be walked every event. The descriptor fields as the hardware fills them:
++4 header (0x0c43 = SCAN_REQ, TxAdd, length 12; 0x2225 = CONNECT_IND, TxAdd,
+length 34), +6 channel | RSSI byte, +8 RX timestamp half-slot [15:0], +a
+[27:16], +c fine, +0x12 data pointer. Three SCAN_REQs in one event, one per
+channel, carry timestamps whose spacing only comes out right with +c read as
+the count-down fine of E-series `FINETIMECNT`; the first sits about 11 us +
+one ADV_IND + T_IFS + preamble and access address after the entry time,
+which puts the timestamp at the end of the access address (INFERRED, one
+event).
+
+**MEASURED: with core.c's 15 registers the hardware never answers a
+SCAN_REQ.** Plain build: 7 SCAN_REQs in the ring, the sniffer saw 6 to our
+address and 0 SCAN_RSP; CoreBluetooth then finds `OPENBLE` only now and
+then. With every core register the vendor holds while advertising that
+core.c leaves different (17 values from the E89 snapshot, timers/mapping/
+status excluded): 3 SCAN_RSP of 7, the Mac connected -- 36 CONNECT_IND
+packets on air, each attempt dying after six unanswered events -- and the
+ring stayed empty for 300 events. Bisected in groups of four:
+
+| group | registers (value) | ring RX | CONNECT_IND in ring | SCAN_RSP / SCAN_REQ on air |
+|---|---|---|---|---|
+| 1 | 0x024 (0x1050; core.c 0x1000), 0x078 (0x0cc10100), 0x084, 0x088 (0x00640064) | 0 | 0 | 0 / 12 |
+| 2 | 0x08c (0x64), 0x090 (0x00200408), 0x094 (0x00020407), 0x098 (0x0f020407) | 25 | 17 | 6 / 7 |
+| 4 | 0x09c (0x0a020008), 0x0e0 (0x0190012c; core.c 0x01be00fa), 0x134, 0x138 | 26 | 19 | 8 / 15 |
+| 8 | 0x13c (0xc00), 0x15c (0x8888888f), 0x160 (0), 0x170 (0x000a0c60) | 28 | 20 | 0 / 10 |
+| 16 | 0x174 (0xc60) | 29 | 23 | 0 / 9 |
+| 2+4+8 | | 50 | 49 | 1 / 48 |
+
+Group 1 empties the ring; either group 2 or group 4 alone makes the
+hardware send SCAN_RSP. Both are radio timing blocks (RW-BLE `RADIOPWRUPDN`
+is +0x0e0; 0x090..0x09c sit where the TX/RX path delays are). The SCAN_RSP
+rate is not understood: 6 of 7 and 8 of 15 alone, 1 of 48 with the groups
+combined, on runs a few minutes apart. Open. `examples/peripheral` sets
+groups 2|4|8 by default.
+
+**MEASURED: the CONNECT_IND lands in the ring whole**, header 0x2225, the 34
+payload bytes at the data pointer (InitA, AdvA, LLData), and its timestamp is
+the anchor E96 builds the connection from.
+
+### E96 and M4 (peripheral) -- the open controller holds a connection with a Mac (2026-09-18)
+
+`components/blecore/conn.c` + `examples/peripheral`, built from E90-E93 and
+the E95 emulated ordering; Mac central, nRF sniffer, 55 s capture.
+
+**MEASURED: the first connection event catches the central's first packet
+and the hardware answers it.** CONNECT_IND at 0x7529.398 (WinSize 3,
+WinOffset 22, Interval 24 = 30 ms, hop 5, map ff1f00001c); first entry
+placed by the E92 rule at 0x7586 fine 469, duration 0x13dc; RX in that
+event: header 0x0603, payload `0c 0d 0f 00 e0 00` = the Mac's LL_VERSION_IND;
+the sniffer shows our empty PDU 279 us after the Mac's packet start (128 us
+packet + T_IFS 150 + 1 us). From then on 230 us (80 + 150) after every
+empty PDU of the Mac's.
+
+**MEASURED: re-anchoring from the RX timestamp holds the link.** Entry n+1 =
+RX timestamp − 40 us (preamble + access address) + interval − 48 us (E92's
+placement), duration 0x54f: 665 events, 664 packets each way on the
+sniffer, one RX descriptor per event, no missed event, every entry status
+0x1a. The entry fine drifted 469 -> 3 -> (wrap) 585 -> 498 over 420 events:
+−2.3 counts per 30 ms = +38 ppm between the Mac's clock and ours (E92 saw
+the vendor re-anchor at +42 ppm against the same Mac). The Mac ended it
+after 20 s with LL_TERMINATE_IND (opcode 0x02, reason 0x13), which this
+stage does not decode; one bad anchor after that broke the timer program
+(T went to 0x60), so conn.c now ignores a timestamp outside the event's
+window.
+
+**MEASURED (E96b, rerun with that guard and with nothing printed before the
+first event):** CONNECT_IND at 0x7536.398 (WinOffset 16, hop 13), first
+entry 0x757b fine 469; 659 packets each way on the sniffer over 20 s until
+the Mac's LL_TERMINATE_IND again; the timer program stayed sane afterwards.
+A run before it (E96a) lost its first event to the bench: one UART line
+takes ~17 ms and the CONNECT_IND print ran past a WinOffset-12 window, so
+the entry was fetched (status 0x0a) after its start time and never ran. After
+the terminate, a descriptor keeps appearing in the ring every event with a
+timestamp outside the window (the guard discards it, the window widens to
+38 ms and the loop never declares the link lost): open, with TERMINATE_IND
+handling.
+
+**MEASURED: connection RX descriptors carry 0x0800 in +c above the 10-bit
+fine count** (0x09c4, 0x0867 ...); advertising RX does not (0x00be). Masked
+in the example; meaning open.
+
+**Null arm:** the same firmware with the connection program compiled out
+received 49 CONNECT_INDs in 40 s while the Mac put 91 packets on the data
+channels and we put none; every attempt died after six events. (A second
+null run found no CONNECT_IND because the Mac never saw a SCAN_RSP that time
+-- the E94 rate problem.)
+
+**Not done:** LL control responses (VERSION_IND, FEATURE_RSP ...),
+TERMINATE_IND, ACL data, the central role. CS1 +0x16, +0x18, +0x1a are
+written with the vendor's E91 values and remain unexplained; +0x1e/+0x20 =
+2 x interval − 4 fits both measured connections and the emulated one.

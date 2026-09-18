@@ -17,6 +17,11 @@ diff`). The simulator branch `agent/ble-write-trace-c7a2` provides
 
 ## E55 -- the enable-time sequence (2026-09-03)
 
+> **Update (2026-09-18):** the simulator `main` answers `RWBLECONF` with the
+> silicon's `0x0f22d0b0` and seeds the baseband block from the E58 defaults
+> since commit `e15b955` (2026-09-03). E55 has not been re-recorded; E95
+> below was recorded on the fixed model.
+>
 > **CAVEAT (E58, same day):** this recording was taken on a model that
 > returns `RWBLECONF (+0x008) = 0` where silicon returns `0x0f22d0b0`, and
 > with zero reset defaults in the `0x60011000` baseband block. The blob's
@@ -93,6 +98,55 @@ gives the hardware for one `ADV_IND`. The advertiser's own address is not in
 the payload: the hardware inserts it from the CS (`+6`) -- the on-air PDU the
 model's tap showed was `<hdr 20 12> <02 00 00 00 00 00> <02 01 06 08 09 ...>`,
 the CS address followed by the payload buffer, exactly.
+
+## E95 -- the peripheral's whole connection program, one emulated pass (2026-09-18)
+
+the simulator `main` (682511d) runs the vendor `bleprph` and `blecent` images on two
+C3 machines over one `BleMedium` (`crates/rn-engine/tests/esp32c3_ble_m3.rs`);
+the peripheral accepts the central's CONNECT_IND. Recorded with
+`PYRITE_BLE_ACCESS=1` and the write watch extended to several tagged windows
+(the simulator branch `agent/etw-multi-3f1e`: `PYRITE_ET_WATCH=3fca2144:1d20,3fcac624:400,60031000:400`,
+the peripheral's exchange memory from its own mapping table plus the core
+register block). Stream: `docs/reference/e95-sim-m3-prph-writes.txt`
+(decoded by `tools/trace/e95_etw_decode.py`; the `[etw:a2b4]` tag is the
+peripheral, identified by its `+0x204` mapping write). Images:
+`hil-setups/c3-ble/{bleprph,blecent}-flash.bin`, ROM `~/.sim_cache/roms/esp32c3-rom.bin`.
+
+**What it confirms of the silicon record, in order, in one pass:** CS1 setup
+exactly as E91 (`+0x00 0x0003, +0x04 0x1100, +0x02 0x0801, AA, CRC, +0x16
+0xce00, +0x18 0 then 0x000b, +0x20/+0x1e, +0x28 0xfb, +0x2a 0, +0x1a 0x1e,
+map, hop<<8, TX ring, +0x1c 0x147e`), the TX ring of E93 with the
+VERSION_IND queued by the five E93 steps into 0x1c00, the exchange-table
+entry of E92 (`+2 +4 +6 +a +c` then `+e +8 +0`, CS pointer 0x22d, `+e
+0x0f00`, `+c 0`), the RX descriptor freed by the E85 rule at the CONNECT_IND.
+
+**What it adds (hypotheses for silicon):**
+
+- The timer: `EVTNEXT (+0x0ec) = entry T − 3`, `EVTNEXTCFG (+0x0f0) = the
+  entry's fine`, for the first event written right after CS1, then at every
+  event end. Advertising's constant 0x270 was the entry fine all along.
+  (E96 built on this and it held.)
+- `INTCNTL` gains bit 9 (0x200) at connection start (`INTACK 0x200`, `+0x38c
+  0x200`, then 0x00640b66); the fire handler leaves it set (0x00640366).
+- `+0x330`: 0 -> 0x50 -> 0x00050050 -> 0x00850050 -> 0x80850050 on the first
+  event, then 0x80850050 five times per event; back to 0 when advertising
+  resumes. E89's silicon snapshot had 0x00850050 during a connection.
+- `+0x0e4` = 0x0fb9 / 0x0fd7 / 0x0fe1 written once per LL control PDU
+  queued; E89 saw 0x13d4 there on silicon. Not needed for E96's link.
+- Per-event CS1: `+0x50` counter, `+0x18` 0x000b (silicon: 0x500b/0x600b),
+  `+0x00` 0x0603 twice once a PDU has been queued, `+0x1a` 0x0540 then +50
+  per 50 ms event while unsynced (silicon, synced: 0x45/0x46).
+- Never synced in this run: the model peripheral heard no central packet, so
+  every entry stayed 0xf802 and `+a` widened 0x0f43 -> +0x64 per event =
+  1000 ppm x 50 ms: the window widening the spec asks for, from the SCA
+  fields. conn.c widens the same way from the CONNECT_IND's SCA.
+- `+0x1e/+0x20` = 0x004c for Interval 40 where silicon had 0x002c for 24:
+  2 x interval − 4 fits all three.
+
+**Rule of use, restated:** the sequence chose what conn.c writes and in what
+order; every number in conn.c that silicon had measured is the silicon's.
+The model's own timing (where its first-event entry sat relative to the
+window, its RX handshake values) was not used.
 
 ## What to run on silicon next
 

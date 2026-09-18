@@ -1,0 +1,168 @@
+/* M4: the peripheral side of one connection. See blecore_conn.h. */
+#include <string.h>
+#include "blecore.h"
+#include "blecore_conn.h"
+#include "blecore_regs.h"
+
+#define EM_CS1       (BLECORE_EM_CS + 0x5au)   /* 0x45a; the entry's CS pointer is 0x22d (E91, E92) */
+#define EM_TXRING_A  0x147eu                    /* two empty 14-byte TX descriptors in a ring (E93) */
+#define EM_TXRING_B  0x148cu
+
+#define HS_WRAP      ((uint64_t)1 << 27)        /* BASETIMECNT width */
+#define HALFUS(hs, fine) ((uint64_t)(hs) * 625u + (624u - (fine)))   /* fine counts down (timebase.c) */
+
+/* Air timing (spec: 1 Mbit/s, 8 us per byte) and the vendor's placements (E92, E94c). */
+#define US_PREAMBLE_AA       40u    /* the RX timestamp is taken at the end of the access address (E94c) */
+#define US_CONNECT_IND_TAIL  312u   /* header 2 + payload 34 + CRC 3 after the access address */
+#define US_ENTRY_BEFORE_WINDOW 35u  /* E92: the first entry sits 35 us before the transmit window opens */
+#define US_ENTRY_BEFORE_ANCHOR 48u  /* E92: entry 2 = entry 1 + interval + 110.5 us, the anchor 159 us after entry 1 */
+#define US_DUR_STEADY        0x54fu /* E92 entry +a for events after the first, max RX 27 */
+#define INT_CONN             0x200u /* INTCNTL bit 9: enabled by the vendor at connection start (E95) */
+
+static uint32_t sca_ppm(uint8_t sca)
+{
+    static const uint16_t PPM[8] = { 500, 250, 150, 100, 75, 50, 30, 20 };
+    return PPM[sca & 7u];
+}
+
+static void set_entry_time(blecore_conn_t *c, uint64_t t)
+{
+    t %= HS_WRAP * 625u;
+    c->entry = t;
+    c->T = (uint32_t)(t / 625u);
+    c->fine = (uint16_t)(624u - (uint16_t)(t % 625u));
+}
+
+static void arm(const blecore_conn_t *c)
+{
+    blecore_wr(BLECORE_O_EVTNEXT, (c->T - 3u) & BLECORE_BASETIME_MASK);
+    blecore_wr(BLECORE_O_EVTNEXTCFG, c->fine);       /* the entry's own fine time, not 0x270 (E95) */
+    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT);
+    blecore_wr(BLECORE_O_INTACK2, 0x800u);
+    blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | BLECORE_INT_EVT);
+}
+
+bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint32_t rx_hs, uint16_t rx_fine, unsigned slot)
+{
+    memset(c, 0, sizeof *c);
+    c->slot = slot;
+    const uint8_t *ll = p + 12;                       /* after InitA and AdvA */
+    c->aa        = (uint32_t)ll[0] | (uint32_t)ll[1] << 8 | (uint32_t)ll[2] << 16 | (uint32_t)ll[3] << 24;
+    c->crcinit   = (uint32_t)ll[4] | (uint32_t)ll[5] << 8 | (uint32_t)ll[6] << 16;
+    c->winsize   = ll[7];
+    c->winoffset = (uint16_t)(ll[8] | ll[9] << 8);
+    c->interval  = (uint16_t)(ll[10] | ll[11] << 8);
+    c->latency   = (uint16_t)(ll[12] | ll[13] << 8);
+    c->timeout   = (uint16_t)(ll[14] | ll[15] << 8);
+    memcpy(c->chmap, ll + 16, 5);
+    c->hop = ll[21] & 0x1fu;
+    c->sca = ll[21] >> 5;
+    if (c->interval < 6u || c->winoffset > c->interval || c->hop < 5u) { return false; }
+
+    /* CS1, in the vendor's order (E91; values E91/E92b, +0x1e/+0x20 fitted to two connections: 2 x interval - 4) */
+    uint16_t twoint = (uint16_t)(2u * c->interval - 4u);
+    blecore_em_w16(EM_CS1 + 0x00u, 0x0003u);
+    blecore_em_w16(EM_CS1 + 0x04u, 0x1100u);
+    blecore_em_w16(EM_CS1 + 0x02u, 0x0801u);
+    blecore_em_w16(EM_CS1 + 0x0cu, (uint16_t)c->aa);
+    blecore_em_w16(EM_CS1 + 0x0eu, (uint16_t)(c->aa >> 16));
+    blecore_em_w16(EM_CS1 + 0x10u, (uint16_t)c->crcinit);
+    blecore_em_w16(EM_CS1 + 0x12u, (uint16_t)(c->crcinit >> 16));
+    blecore_em_w16(EM_CS1 + 0x16u, 0xce00u);        /* E92b/E95 value; E91 had 0xc500. Meaning unknown. */
+    blecore_em_w16(EM_CS1 + 0x18u, 0x0000u);
+    blecore_em_w16(EM_CS1 + 0x18u, 0x000bu);
+    blecore_em_w16(EM_CS1 + 0x20u, twoint);
+    blecore_em_w16(EM_CS1 + 0x1eu, twoint);
+    blecore_em_w16(EM_CS1 + 0x28u, 0x00fbu);        /* 251 */
+    blecore_em_w16(EM_CS1 + 0x2au, 0x0000u);
+    blecore_em_w16(EM_CS1 + 0x1au, 0x001eu);
+    blecore_em_w16(EM_CS1 + 0x22u, (uint16_t)(c->chmap[0] | c->chmap[1] << 8));
+    blecore_em_w16(EM_CS1 + 0x24u, (uint16_t)(c->chmap[2] | c->chmap[3] << 8));
+    blecore_em_w16(EM_CS1 + 0x26u, (uint16_t)(c->chmap[4] | c->hop << 8));
+    /* the TX ring: both descriptors empty (next | 0x8000), the hardware sends the empty PDUs (E93) */
+    blecore_em_w16(EM_TXRING_A, 0x8000u | EM_TXRING_B); blecore_em_w16(EM_TXRING_A + 2u, 0); blecore_em_w16(EM_TXRING_A + 4u, 0);
+    blecore_em_w16(EM_TXRING_B, 0x8000u | EM_TXRING_A); blecore_em_w16(EM_TXRING_B + 2u, 0); blecore_em_w16(EM_TXRING_B + 4u, 0);
+    blecore_em_w16(EM_CS1 + 0x1cu, EM_TXRING_A);
+    blecore_em_w16(EM_CS1 + 0x50u, 0x0000u);
+    blecore_em_publish();
+
+    /* First entry: 35 us before the transmit window, which opens 1.25 ms + WinOffset x 1.25 ms
+     * after the CONNECT_IND ends (E92, with the RX timestamp at the end of the access address, E94c). */
+    uint64_t rx = HALFUS(rx_hs, rx_fine);
+    uint64_t window = rx + 2u * (US_CONNECT_IND_TAIL + 1250u * (1u + (uint32_t)c->winoffset));
+    set_entry_time(c, window - 2u * US_ENTRY_BEFORE_WINDOW);
+    c->dur_us = (uint16_t)(US_DUR_STEADY + 1250u * c->winsize - 25u);   /* E92: 0x13dc for WinSize 3 */
+
+    blecore_time_t now;
+    if (!blecore_time_now(&now)) { return false; }
+    uint32_t lead = (c->T - 3u - now.halfslot) & BLECORE_BASETIME_MASK;
+    if (lead == 0u || lead > (1u << 20)) { return false; }   /* the fire time is already past */
+
+    blecore_wr(BLECORE_O_INTACK, INT_CONN);
+    blecore_wr(BLECORE_O_INTACK2, INT_CONN);
+    blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | INT_CONN);
+    arm(c);
+    return true;
+}
+
+unsigned blecore_conn_fire(blecore_conn_t *c)
+{
+    /* the timer-fire handshake, as advertising (E54/E68) */
+    (void)blecore_rd(BLECORE_O_INTSTAT);
+    blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);
+    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT);
+    uint32_t cntl = blecore_rd(BLECORE_O_INTCNTL) & ~BLECORE_INT_EVT;
+    blecore_wr(BLECORE_O_INTCNTL, cntl);
+    blecore_wr(BLECORE_O_INTACK2, 0x800u);
+    /* per-event CS1 fields (E91 values; E95 order) */
+    blecore_em_w16(EM_CS1 + 0x50u, c->counter);
+    blecore_em_w16(EM_CS1 + 0x18u, (c->counter & 1u) ? 0x600bu : 0x500bu);
+    if (c->counter == 0u) {   /* +0x330: the vendor builds it up on the first event (E95), E89 saw 0x00850050 on silicon */
+        blecore_wr(0x330u, 0x00000000u); blecore_wr(0x330u, 0x00000050u); blecore_wr(0x330u, 0x00050050u);
+        blecore_wr(0x330u, 0x00850050u);
+    }
+    blecore_wr(0x330u, 0x80850050u);
+    blecore_em_w16(EM_CS1 + 0x00u, 0x0003u);
+    blecore_em_w16(EM_CS1 + 0x00u, 0x0003u);
+    blecore_em_w16(EM_CS1 + 0x1au, c->counter == 0u ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);   /* E91 values, meaning unknown */
+    /* the entry (E92 order: ROM +2 +4 +6 +a +c, blob +e +8, +0 last) */
+    c->slot = (c->slot + 1u) & 0x0fu;
+    uint32_t off = BLECORE_EM_ET + c->slot * 16u;
+    blecore_em_w16(off + 2u, (uint16_t)(c->T & 0xffffu));
+    blecore_em_w16(off + 4u, (uint16_t)((c->T >> 16) & 0x07ffu));
+    blecore_em_w16(off + 6u, c->fine);
+    blecore_em_w16(off + 0xau, c->dur_us);
+    blecore_em_w16(off + 0xcu, 0x0000u);
+    blecore_em_w16(off + 0xeu, 0x0f00u);
+    blecore_em_w16(off + 8u, (uint16_t)(EM_CS1 / 2u));
+    blecore_em_w16(off, c->synced ? 0x7002u : 0xf802u);
+    blecore_em_publish();
+    blecore_wr(BLECORE_O_EVTPROG, c->slot | 0x80000000u);
+    blecore_wr(BLECORE_O_INTCNTL, cntl);
+    blecore_wr(BLECORE_O_INTACK2, 0x800u);
+    return c->slot;
+}
+
+void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t rx_fine)
+{
+    blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);
+    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVTEND);
+    uint32_t interval_us = 1250u * c->interval;
+    if (got_rx) {   /* only a timestamp inside this event's window can be an anchor */
+        uint64_t d = (HALFUS(rx_hs, rx_fine) + HS_WRAP * 625u - c->entry) % (HS_WRAP * 625u);
+        if (d > 2u * ((uint64_t)c->dur_us + 1000u)) { got_rx = false; }
+    }
+    if (got_rx) {
+        /* re-anchor: the central's packet started 40 us before its RX timestamp; the next entry sits 48 us before the next one (E92) */
+        uint64_t anchor = HALFUS(rx_hs, rx_fine) - 2u * US_PREAMBLE_AA;
+        set_entry_time(c, anchor + 2u * (interval_us - US_ENTRY_BEFORE_ANCHOR));
+        c->dur_us = US_DUR_STEADY;
+        c->synced = true;
+    } else {
+        /* no anchor: keep the interval, widen by both clocks' drift over it (spec SCA; ours taken as 500 ppm) */
+        set_entry_time(c, c->entry + 2u * interval_us);
+        c->dur_us = (uint16_t)(c->dur_us + 2u * (sca_ppm(c->sca) + 500u) * interval_us / 1000000u);
+    }
+    c->counter++;
+    arm(c);
+}

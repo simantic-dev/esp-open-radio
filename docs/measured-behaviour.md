@@ -5221,3 +5221,65 @@ which of +a/+0 the hardware reads and which it ignores.
 
 Tools: `tools/e92_et_decode.py` (records -> per-slot fields, ROM ELF symbols
 from `~/.espressif/tools/esp-rom-elfs`), `tools/e89_csa2_check.py`.
+
+### E93 -- the peripheral's TX path: two descriptors, a buffer pool, four stores per PDU (2026-09-17)
+
+`fw/e90` with `E90_CS=3 E90_GATE=0 E90_NO_REG=1`: store triggers on the EM
+blocks at logical 0x1400 (mapping entry +0x214, 0x504 bytes) and 0x1c00
+(+0x218, 0x224 bytes), seven NAPOT chunks on triggers 1..7, no neighbours
+taken. 201 records from advertising through 30 s of connection, LE
+Connection Complete at record 161, no crash, link normal. Only 46 records
+belong to the connection: **the empty PDUs the peripheral sends every event
+write nothing** -- the hardware produces them.
+
+**MEASURED: advertising TX descriptor at logical 0x1400** (`r_lld_adv_start_init_evt_param`,
+`r_lld_adv_adv_data_set`): +0x1400 next = 0x140e, +0x1402 header 0x1120
+(0x20 = ADV_IND with ChSel, 0x11 = 17 = AdvA + 11 bytes AdvData), +0x1404
+data pointer 0x2400, second descriptor +0x140e next = 0x1400, +0x1410
+0x0604, +0x1412 0. Per advertising event `r_lld_legacy_adv_dynamic_pti_process`
+writes +0x140a and +0x1418 to 0x0d00, twice each.
+
+**MEASURED: connection start (`r_lld_con_start`) lays out two 14-byte TX
+descriptors in a ring**, both empty:
+
+```
++0x147e 0x948c   +0x1480 0x0000   +0x1482 0x0000      (descriptor A: next = 0x148c | 0x8000)
++0x148c 0x947e   +0x148e 0x0000   +0x1490 0x0000      (descriptor B: next = 0x147e | 0x8000)
+```
+
+CS1 +0x1c = 0x147e (E91) is the pointer to this ring.
+
+**MEASURED: every LL control PDU the peripheral sent (VERSION_IND,
+FEATURE_RSP, PHY_RSP, LENGTH_RSP) took the same five steps**, alternating
+descriptors A, B, A, B:
+
+1. `memcpy` (from `r_llc_llcp_tx_check_hack`) of the PDU payload, opcode
+   first, into the TX buffer pool at logical 0x1c00, stride 0x1b (27):
+   0x1c00, 0x1c1b, 0x1c36, 0x1c51 -- one fresh slot per PDU, never reused
+   in 30 s.
+2. `r_lld_con_tx_prog_new_packet_hack`: descriptor header = length << 8 |
+   0x13 (0x0613, 0x0913, 0x0313, 0x0913: LLID 3 plus bit 4).
+3. same function: descriptor data pointer = the buffer (0x1c00, 0x1c1b ...).
+4. same function: the descriptor's own next word rewritten without bit 15
+   (0x948c -> 0x148c; 0x947e -> 0x147e). On later uses the value is the
+   same, so bit 15 is only cleared, never set again by software.
+5. `r_lld_con_tx`, later: header rewritten with bit 4 clear (0x0613 ->
+   0x0603, 0x0913 -> 0x0903, 0x0313 -> 0x0303).
+
+The on-air PDUs (sniffer, same run) carry these payloads with the header's
+NESN/SN filled in: the software never writes those bits. **INFERRED:** bit 4
+of the header word is the on-air MD bit (bit 4 of a data PDU header), set
+when the packet is queued and cleared when the event-start code finds
+nothing further queued; bit 15 of the next word marks an empty descriptor.
+Not tested by variation yet.
+
+Nothing else in these two blocks was written during the connection: no ACL
+data went out (the vendor host was not answering ATT), and the RX side is
+the E84/E85 descriptor list at 0x1000, outside these windows.
+
+**What the open controller needs for a peripheral connection is now on
+record end to end:** CONNECT_IND parse (E90), CS1 setup and per-event
+program (E91, E92b), exchange-table entry per event with the anchor rule
+(E92), TX ring plus buffer pool for replies (E93), RX descriptor refill
+(E85), CSA#2 (E89, E92). Not on record: the ACL data path from a host, and
+what the hardware writes back into CS1/descriptors (loads were not traced).

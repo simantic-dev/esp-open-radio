@@ -182,7 +182,31 @@ void app_main(void)
             if (base <= 0x400u && (!found || base >= best_base)) { best_base = base; best_reg = reg; found = 1; }
         }
         uint32_t cs_ram = ((((best_reg & 0x3ffffu) << 2) | 0x3fc00000u) + (0x400u - best_base));
-#if E90_CS == 2
+#if E90_CS == 3
+        /* E93: the blocks at logical 0x1400 (mapping entry at +0x214) and
+         * 0x1c00 (+0x218), up to the 0x2000 block (+0x21c): the advertiser's
+         * TX descriptor is at 0x1400 (E56/E67); where do the peripheral's
+         * replies get queued? Seven NAPOT chunks on triggers 1..7, same rule
+         * as E92: greedy from the base, never rounded down into a neighbour. */
+        (void)cs_ram;
+        uint32_t m14 = *(volatile uint32_t *)0x60031214u, m1c = *(volatile uint32_t *)0x60031218u, m20 = *(volatile uint32_t *)0x6003121cu;
+        uint32_t r14 = ((m14 & 0x3ffffu) << 2) | 0x3fc00000u, r1c = ((m1c & 0x3ffffu) << 2) | 0x3fc00000u, r20 = ((m20 & 0x3ffffu) << 2) | 0x3fc00000u;
+        int t = 1;
+        for (int blk = 0; blk < 2; blk++) {
+            uint32_t lo = blk ? r1c : r14, hi = blk ? r20 : r1c, last = blk ? 7 : 4;
+            lo &= ~7u;
+            for (; t <= (int)last && lo < hi; t++) {
+                uint32_t sz = 8u;
+                if (t < (int)last) { while ((sz << 1) <= hi - lo && !(lo & ((sz << 1) - 1u))) { sz <<= 1; } }
+                else               { while ((lo + sz < hi || (lo & (sz - 1u))) && sz < 0x1000u) { sz <<= 1; } lo &= ~(sz - 1u); }
+                trace_arm_n(t, lo, sz);
+                printf("  E93 trigger %d on %08lx..+0x%lx\n", t, (unsigned long)lo, (unsigned long)sz);
+                lo += sz;
+            }
+        }
+        trace_dram_lo = r14; trace_dram_hi = r20;
+        printf("  E93 blocks: 0x1400 -> %08lx, 0x1c00 -> %08lx, 0x2000 -> %08lx; logging [%08lx, %08lx)\n", (unsigned long)r14, (unsigned long)r1c, (unsigned long)r20, (unsigned long)r14, (unsigned long)r20);
+#elif E90_CS == 2
         /* E92: logical 0x000..0x3ff instead (exchange table, channel table, and
          * whatever sits between 0x140 and CS0: TX descriptors?), block 0 base. */
         /* E92 first try armed 0x800 aligned down and took the task stack below

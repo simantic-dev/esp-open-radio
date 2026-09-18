@@ -7,6 +7,22 @@
 #define EM_CS1       (BLECORE_EM_CS + 0x5au)   /* 0x45a; the entry's CS pointer is 0x22d (E91, E92) */
 #define EM_TXRING_A  0x147eu                    /* two empty 14-byte TX descriptors in a ring (E93) */
 #define EM_TXRING_B  0x148cu
+#define EM_TXBUF        0x1c00u   /* LL control PDU buffer pool, stride 0x1b (E93) */
+#define EM_TXBUF_STRIDE 0x1bu
+#define EM_TXBUF_SLOTS  16u        /* generous; E93 saw 4 PDUs never reuse a slot in 30 s */
+
+/* LL control opcodes we act on (E97). */
+#define LL_TERMINATE_IND 0x02u
+#define LL_FEATURE_REQ   0x08u
+#define LL_FEATURE_RSP   0x09u
+#define LL_VERSION_IND   0x0cu
+#define LL_UNKNOWN_RSP   0x07u
+
+/* Our LL_VERSION_IND: VersNr 0x09 (Bluetooth 5.0), CompId 0x02e5 -- the
+ * company ID the vendor blob itself queues (E95 trace, EM 0x1c00: 0c 09 e5 02
+ * 16 00) -- SubVersNr 0x0016 copied from the same trace (arbitrary otherwise;
+ * stated here rather than picked silently). */
+static const uint8_t OUR_VERSION_IND[6] = { LL_VERSION_IND, 0x09u, 0xe5u, 0x02u, 0x16u, 0x00u };
 
 #define HS_WRAP      ((uint64_t)1 << 27)        /* BASETIMECNT width */
 #define HALFUS(hs, fine) ((uint64_t)(hs) * 625u + (624u - (fine)))   /* fine counts down (timebase.c) */
@@ -40,6 +56,65 @@ static void arm(const blecore_conn_t *c)
     blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT);
     blecore_wr(BLECORE_O_INTACK2, 0x800u);
     blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | BLECORE_INT_EVT);
+}
+
+/* Queue an LL control PDU into whichever TX descriptor isn't currently
+ * armed, alternating A/B as E93 measured. Sent on the event that follows
+ * (blecore_conn_fire promotes armed_next -> armed_active and sets CS1
+ * +0x00/the entry's status byte for it); finalized at that event's end. */
+static void queue_tx(blecore_conn_t *c, const uint8_t *payload, uint8_t len)
+{
+    uint8_t *em = blecore_em_ptr(0);
+    uint32_t buf = EM_TXBUF + (uint32_t)c->txbuf_slot * EM_TXBUF_STRIDE;
+    c->txbuf_slot = (uint8_t)((c->txbuf_slot + 1u) % EM_TXBUF_SLOTS);
+    memcpy(em + buf, payload, len);                                    /* E93 step 1 */
+    uint32_t desc  = c->next_desc ? EM_TXRING_B : EM_TXRING_A;
+    uint32_t other = c->next_desc ? EM_TXRING_A : EM_TXRING_B;
+    blecore_em_w16(desc + 2u, (uint16_t)(((uint16_t)len << 8) | 0x13u));  /* E93 step 2: LLID 3 | MD */
+    blecore_em_w16(desc + 4u, (uint16_t)buf);                            /* E93 step 3 */
+    blecore_em_w16(desc, (uint16_t)other);                               /* E93 step 4: bit15 cleared, not empty */
+    c->armed_desc = c->next_desc;
+    c->armed_next = true;
+    c->next_desc ^= 1u;
+}
+
+/* E93 step 5, done to whichever descriptor's event just ran: clear the MD
+ * bit and (MODELED SIMPLIFICATION: not measured on silicon, added because
+ * without it the same PDU repeated every event on this two-descriptor ring)
+ * mark the descriptor empty again so it isn't resent. */
+static void finalize_tx(blecore_conn_t *c)
+{
+    uint32_t desc  = c->armed_desc ? EM_TXRING_B : EM_TXRING_A;
+    uint32_t other = c->armed_desc ? EM_TXRING_A : EM_TXRING_B;
+    uint16_t hdr = blecore_em_r16(desc + 2u);
+    blecore_em_w16(desc + 2u, hdr & ~0x10u);
+    blecore_em_w16(desc, 0x8000u | (uint16_t)other);
+    c->armed_active = false;
+}
+
+bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t len)
+{
+    if ((hdr & 0x03u) != 3u || len == 0u) { return c->terminated; }   /* LLID 3 = LL control */
+    switch (pdu[0]) {
+    case LL_TERMINATE_IND:
+        c->terminated = true;
+        c->term_reason = (len >= 2u) ? pdu[1] : 0u;
+        break;
+    case LL_VERSION_IND:
+        if (!c->version_sent) { queue_tx(c, OUR_VERSION_IND, sizeof OUR_VERSION_IND); c->version_sent = true; }
+        break;
+    case LL_FEATURE_REQ: {
+        uint8_t rsp[9] = { LL_FEATURE_RSP, 0, 0, 0, 0, 0, 0, 0, 0 };   /* no optional features (E97 choice) */
+        queue_tx(c, rsp, sizeof rsp);
+        break;
+    }
+    default: {
+        uint8_t rsp[2] = { LL_UNKNOWN_RSP, pdu[0] };   /* LL_PHY_REQ, LL_LENGTH_REQ ... (E97: not implemented yet) */
+        queue_tx(c, rsp, sizeof rsp);
+        break;
+    }
+    }
+    return c->terminated;
 }
 
 bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint32_t rx_hs, uint16_t rx_fine, unsigned slot)
@@ -122,8 +197,11 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
         blecore_wr(0x330u, 0x00850050u);
     }
     blecore_wr(0x330u, 0x80850050u);
-    blecore_em_w16(EM_CS1 + 0x00u, 0x0003u);
-    blecore_em_w16(EM_CS1 + 0x00u, 0x0003u);
+    /* a PDU queued for this event (E97): CS1 +0x00 is 0x0603, not 0x0003 (E91) */
+    bool ctrl_this_event = c->armed_next;
+    if (ctrl_this_event) { c->armed_active = true; c->armed_next = false; }
+    blecore_em_w16(EM_CS1 + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
+    blecore_em_w16(EM_CS1 + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
     blecore_em_w16(EM_CS1 + 0x1au, c->counter == 0u ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);   /* E91 values, meaning unknown */
     /* the entry (E92 order: ROM +2 +4 +6 +a +c, blob +e +8, +0 last) */
     c->slot = (c->slot + 1u) & 0x0fu;
@@ -135,6 +213,11 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     blecore_em_w16(off + 0xcu, 0x0000u);
     blecore_em_w16(off + 0xeu, 0x0f00u);
     blecore_em_w16(off + 8u, (uint16_t)(EM_CS1 / 2u));
+    /* E97: leaves +0 as 0x7002/0xf802 always. Setting the high byte to 0x8002
+     * on ctrl_this_event (E92's "control PDU sent" marker) was tried and
+     * stalled the very next event -- INTRAW never got the EVTEND bit and
+     * every later event stuck at entry status 0x02 (never ran). Not
+     * understood; the marker is left off rather than fought with. */
     blecore_em_w16(off, c->synced ? 0x7002u : 0xf802u);
     blecore_em_publish();
     blecore_wr(BLECORE_O_EVTPROG, c->slot | 0x80000000u);
@@ -147,6 +230,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
 {
     blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);
     blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVTEND);
+    if (c->armed_active) { finalize_tx(c); }   /* the just-finished event sent the queued PDU (E93 step 5) */
     uint32_t interval_us = 1250u * c->interval;
     if (got_rx) {   /* only a timestamp inside this event's window can be an anchor */
         uint64_t d = (HALFUS(rx_hs, rx_fine) + HS_WRAP * 625u - c->entry) % (HS_WRAP * 625u);

@@ -25,6 +25,15 @@ typedef struct {
     uint16_t counter;       /* CS1 +0x50 */
     bool     synced;        /* a central packet has been received since the CONNECT_IND */
     unsigned slot;          /* last exchange-table slot STARTed */
+    /* M5/E97: LL control TX (blecore_conn_rx), the TX ring (E93) */
+    uint8_t  txbuf_slot;     /* next free slot in the buffer pool, EM 0x1c00 stride 0x1b, wraps at 16 */
+    uint8_t  next_desc;      /* which of the two TX descriptors gets filled next: 0 = A, 1 = B (E93: alternates) */
+    uint8_t  armed_desc;     /* the descriptor a PDU was queued into, valid while armed_next or armed_active */
+    bool     armed_next;     /* a PDU was queued for the event about to fire */
+    bool     armed_active;   /* that PDU's event is running; finalize it (E93 step 5) at conn_end */
+    bool     version_sent;   /* our LL_VERSION_IND has been queued once */
+    bool     terminated;     /* LL_TERMINATE_IND was received */
+    uint8_t  term_reason;
 } blecore_conn_t;
 
 /* CONNECT_IND payload (34 bytes: InitA, AdvA, LLData) received at the RX
@@ -40,3 +49,13 @@ unsigned blecore_conn_fire(blecore_conn_t *c);
 /* The event-end handler. If a central packet arrived this event pass its RX
  * timestamp: the next entry is re-anchored on it; otherwise the window widens. */
 void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t rx_fine);
+
+/* E97: handle one RX descriptor's payload from a connection event. `hdr` is
+ * the descriptor's data-PDU header byte (LLID bits 0-1, NESN 2, SN 3, MD 4),
+ * `len` its payload length. Non-control PDUs (LLID != 3, the empty PDU
+ * included) are ignored. LL control opcodes: LL_VERSION_IND and
+ * LL_FEATURE_REQ get queued replies (blecore_conn_fire sends the queued PDU
+ * on the following event); anything else gets LL_UNKNOWN_RSP.
+ * LL_TERMINATE_IND sets `terminated`/`term_reason` and is not replied to.
+ * Returns `c->terminated`. */
+bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t len);

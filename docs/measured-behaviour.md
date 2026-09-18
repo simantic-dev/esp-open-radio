@@ -5385,3 +5385,74 @@ null run found no CONNECT_IND because the Mac never saw a SCAN_RSP that time
 TERMINATE_IND, ACL data, the central role. CS1 +0x16, +0x18, +0x1a are
 written with the vendor's E91 values and remain unexplained; +0x1e/+0x20 =
 2 x interval − 4 fits both measured connections and the emulated one.
+
+### E97 -- LL control replies and LL_TERMINATE_IND (2026-09-18)
+
+`blecore_conn_rx()` added to conn.c: for every RX descriptor with LLID 3 (LL
+control), dispatch on opcode -- LL_VERSION_IND (0x0c) queues our own
+LL_VERSION_IND once (VersNr 0x09 = BT 5.0, CompId 0x02e5, SubVersNr 0x0016,
+all copied from the vendor blob's own queued bytes, E95's `0c 09 e5 02 16
+00`), LL_FEATURE_REQ (0x08) queues LL_FEATURE_RSP (0x09) with an all-zero
+8-byte features field (we claim no optional features -- a choice, not a
+measurement), LL_TERMINATE_IND (0x02) sets a `terminated`/`term_reason` flag,
+anything else (including LL_PHY_REQ, LL_LENGTH_REQ) gets LL_UNKNOWN_RSP
+(0x07). `queue_tx()` does the E93 five steps into whichever of the two TX
+descriptors isn't currently in flight, alternating; `blecore_conn_fire()`
+promotes a queued PDU to CS1 +0x00 = 0x0603 (E91) for the event it goes out
+on; `blecore_conn_end()` finalizes it afterward (header MD bit cleared, and
+-- MODELED SIMPLIFICATION, not measured -- the descriptor re-marked empty so
+the two-descriptor ring doesn't resend it; E93 didn't record whether/when
+silicon does this).
+
+**MEASURED: our LL_VERSION_IND goes out on air, no +0x0e4 write needed.**
+`examples/peripheral` build `build-conn`, Mac central, nRF sniffer,
+`e96.sh build-conn e97c 35`. CONNECT_IND at 0078f3.398 (WinSize 3, WinOffset
+11, Interval 24 = 30 ms, hop 6). Sniffer: Mac's LL_VERSION_IND at t+0, our
+empty ack 279 us later (as E96), one interval of empty PDUs each way, then
+at t+30692 us **our LL_VERSION_IND `0c 09 e5 02 16 00` on air**, CRC-valid,
+on the data channel, T_IFS after the preceding exchange -- queued in
+response to the Mac's VERSION_IND (received event 1) and sent on event 2, as
+designed. `+0x0e4` was left unwritten for this run (E95's hypothesis that
+it's not load-bearing held).
+
+**MEASURED (found and fixed): setting the exchange-table entry's +0 high
+byte to 0x8002 (E92's "control PDU sent" marker) on the event a PDU is
+queued stalls the very next event.** First attempt wrote +0 as
+`ctrl_this_event ? 0x8002 : 0x7002` alongside CS1 +0x00 = 0x0603; the queued
+PDU never appeared (sniffer: only the routine empty ack, at the normal
+timing, nothing else), and from the second event on INTRAW never gained the
+EVTEND bit (`0x00600015`, missing bit 5) and the entry's low byte read back
+0x02 forever -- the event never ran to completion, unlike every working run
+(`0x00600035`/`0x00600037`, status `0x1a`). Not understood; `conn.c` leaves
++0 as 0x7002/0xf802 always (CS1 +0x00 = 0x0603 alone is enough for the PDU
+to go out, confirmed above) and this is the version that ran.
+
+**Not done, and why:** LL_FEATURE_REQ never got answered and LL_TERMINATE_IND
+was never decoded, in three runs (`e97a`, `e97b`, `e97c`). The Mac's
+LL_FEATURE_REQ is on the sniffer every 30 ms from ~60 ms after the
+CONNECT_IND, repeated dozens of times because nothing answers it; but no RX
+descriptor in our ring ever carries it -- every descriptor scanned in the
+first 8 connection events (printed whole) after the VERSION_IND exchange has
+length 0 (a real empty PDU: LLID 1, MD 0), including descriptors from events
+where the sniffer shows the Mac transmitting real content. One connection
+event was seen to deliver three separate empty-PDU RX descriptors instead of
+one (`conn ev 2 rx 3`), which is new: the null arm and E96 never saw more
+than one RX descriptor per event. `blecore_conn_rx()` is only ever called
+with real content once, for the Mac's initial LL_VERSION_IND -- it is not a
+dispatch bug, the content is not reaching the RX ring. Root cause open;
+likely something in the RX descriptor path (`drain_rx`, or the receiver
+window) rather than in `blecore_conn_rx`/`queue_tx`, since the one exchange
+that *is* answered (VERSION_IND) proves the TX side works end to end.
+Because of this, LL_FEATURE_RSP was never sent, and the connection runs
+indefinitely without ending cleanly instead of reaching the Mac's own ATT
+timeout: `e97c` ran 1500+ events (45 s+) with `blecore_conn_end`'s no-anchor
+window widening and resetting in a loop, never printing "terminated" or
+"back to advertising". The README status line is not updated: the
+connection does not yet last to a clean termination.
+
+**Null arm:** E96b, already on record (`e96-conn5.txt` / `e96-conn5-sniff.txt`,
+cited above) -- committed HEAD before this change: LL_TERMINATE_IND after
+~20 s, no reply from us to anything, 664/659 empty-PDU exchanges each way,
+nothing else on the data channels. `e97a`/`e97b`/`e97c` (this change, three
+runs) put our LL_VERSION_IND on the data channels where the null arm put
+nothing.

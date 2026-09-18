@@ -42,13 +42,19 @@ static unsigned s_desc, s_empty = N_DESC - 1u;
 typedef struct {
     unsigned n;
     uint32_t hs; uint16_t fine;      /* timestamp of the last descriptor */
-    bool connect_ind; uint8_t pdu[34];
+    bool connect_ind; uint8_t pdu[40]; uint8_t hdr_lo, len;   /* last descriptor's data-PDU header/payload (E97) */
 } rx_t;
 
-static void drain_rx(rx_t *r, unsigned ev, bool verbose)
+/* `conn` is NULL while advertising. E97: blecore_conn_rx is called for EVERY
+ * descriptor here, not just the last -- an event can deliver more than one
+ * (observed on the bench), and only looking at the last one silently drops
+ * an LL control PDU that arrived alongside an empty one. Returns true once
+ * LL_TERMINATE_IND has been seen. */
+static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
 {
     const uint8_t *em = blecore_em_ptr(0);
     r->n = 0; r->connect_ind = false;
+    bool terminated = false;
     for (unsigned scanned = 0; scanned < N_DESC; scanned++) {
         uint32_t d = EM_DESCLIST + s_desc * 0x14u;
         uint16_t own = blecore_em_r16(d + 2u), ptr = blecore_em_r16(d + 0x12u);
@@ -58,13 +64,26 @@ static void drain_rx(rx_t *r, unsigned ev, bool verbose)
         r->fine = blecore_em_r16(d + 0xcu) & 0x3ffu;   /* E96: connection RX carries 0x0800 above the 10-bit count */
         uint8_t len = (uint8_t)(hdr >> 8); if (len > 40u) { len = 40u; }
         bool ci = (hdr & 0x0fu) == 5u && len == 34u;
-        if (ci) { r->connect_ind = true; memcpy(r->pdu, em + ptr, 34); }
+        r->hdr_lo = (uint8_t)(hdr & 0xffu); r->len = len; memcpy(r->pdu, em + ptr, len);   /* E97: connection RX */
+        if (ci) { r->connect_ind = true; }
         if (verbose || ci) {
             printf("RX ev%u desc%u:", ev, s_desc);
             for (unsigned k = 0; k < 0x14u; k += 2u) { printf(" %04x", blecore_em_r16(d + k)); }
             printf(" |");
             for (unsigned i = 0; i < len; i++) { printf("%02x", em[ptr + i]); }
             printf("\n");
+        }
+        if (conn && len) {
+            if (ev < 40u) {
+                printf("conn ev %u RX hdr %02x len %u:", ev, r->hdr_lo, len);
+                for (unsigned i = 0; i < len; i++) { printf(" %02x", em[ptr + i]); }
+                printf("\n");
+            }
+            bool queued_before = conn->armed_next;
+            if (blecore_conn_rx(conn, em + ptr, r->hdr_lo, len)) { terminated = true; }
+            if (!queued_before && conn->armed_next && ev < 40u) {
+                printf("conn ev %u queued TX (reply to opcode %02x)\n", ev, em[ptr]);
+            }
         }
         /* free (E85): no buffer, next | 0x8000, +2 0x9000; the buffer goes to the previous chain end */
         blecore_em_w16(d + 0x12u, 0);
@@ -76,6 +95,7 @@ static void drain_rx(rx_t *r, unsigned ev, bool verbose)
         s_empty = s_desc; s_desc = (s_desc + 1u) % N_DESC; r->n++;
     }
     blecore_em_publish();
+    return terminated;
 }
 
 /* poll INTRAW until the event ends (bit 5) or `us` pass; returns the bits seen */
@@ -122,7 +142,7 @@ void app_main(void)
             if (!blecore_adv_wait_fire(2000000)) { printf("adv timer never fired (ev %u)\n", ev); return; }
             slot = blecore_adv_fire(fire); ev++;
             wait_end(20000);
-            drain_rx(&rx, ev, false);
+            drain_rx(&rx, ev, false, NULL);
 #ifndef PERIPH_NO_CONN
             if (rx.connect_ind) {
                 CORE(O_EVTHANDSHAKE) = CORE(O_EVTHANDSHAKE) | 1u;    /* the adv event's end, without re-arming advertising */
@@ -146,10 +166,11 @@ void app_main(void)
             blecore_conn_fire(&conn);
             uint32_t T0 = conn.T; uint16_t fine0 = conn.fine, dur0 = conn.dur_us;
             uint32_t seen = wait_end(conn.dur_us + 2000u);   /* an event that never runs must not eat the next fire */
-            drain_rx(&rx, cev, cev < 8u);
+            bool terminated = drain_rx(&rx, cev, cev < 8u, &conn);
             blecore_conn_end(&conn, rx.n > 0, rx.hs, rx.fine);
             if (rx.n) { got++; missed = 0; } else { missed++; }
             cev++;
+            if (terminated) { printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
             if (cev == 1u) {
                 printf("CONNECT_IND at %06lx.%03u: AA %08lx CRC %06lx WinSize %u WinOffset %u Interval %u Timeout %u map %02x%02x%02x%02x%02x hop %u sca %u -> first entry T %06lx fine %u dur %u\n",
                        (unsigned long)rx0_hs, rx0_fine, (unsigned long)conn.aa, (unsigned long)conn.crcinit, conn.winsize, conn.winoffset, conn.interval, conn.timeout,

@@ -97,7 +97,9 @@ static void dump_snaps(void)
 
 typedef struct {
     unsigned n;
-    uint32_t hs; uint16_t fine;      /* timestamp of the last descriptor */
+    uint32_t hs; uint16_t fine;      /* E98b: timestamp of the pass's anchor -- the first descriptor whose
+                                       * +2 status shows a real reception (bit0 clear), not the last descriptor */
+    bool anchor_valid;               /* E98b: true once hs/fine above came from a real-reception descriptor */
     bool connect_ind; uint8_t pdu[40]; uint8_t hdr_lo, len;   /* last descriptor's data-PDU header/payload (E97) */
 } rx_t;
 
@@ -109,15 +111,22 @@ typedef struct {
 static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
 {
     const uint8_t *em = blecore_em_ptr(0);
-    r->n = 0; r->connect_ind = false;
+    r->n = 0; r->connect_ind = false; r->anchor_valid = false;
     bool terminated = false;
     for (unsigned scanned = 0; scanned < N_DESC; scanned++) {
         uint32_t d = EM_DESCLIST + s_desc * 0x14u;
         uint16_t own = blecore_em_r16(d + 2u), ptr = blecore_em_r16(d + 0x12u);
         if ((own & 0x8000u) || !ptr) { break; }
         uint16_t hdr = blecore_em_r16(d + 4u);
-        r->hs = blecore_em_r16(d + 8u) | (uint32_t)blecore_em_r16(d + 0xau) << 16;
-        r->fine = blecore_em_r16(d + 0xcu) & 0x3ffu;   /* E96: connection RX carries 0x0800 above the 10-bit count */
+        /* E98b: +2 status is 0x00c0 for the event's first good packet, 0x0000 for a following good
+         * packet in the same event, 0x0001 for a miss (window closed empty) -- bit0 tells real vs. miss.
+         * Anchor on the FIRST real-reception descriptor of the pass; later descriptors (e.g. a second
+         * packet, or leftover miss markers) must not move it. */
+        if (!r->anchor_valid && !(own & 1u)) {
+            r->hs = blecore_em_r16(d + 8u) | (uint32_t)blecore_em_r16(d + 0xau) << 16;
+            r->fine = blecore_em_r16(d + 0xcu) & 0x3ffu;   /* E96: connection RX carries 0x0800 above the 10-bit count */
+            r->anchor_valid = true;
+        }
         uint8_t len = (uint8_t)(hdr >> 8); if (len > 40u) { len = 40u; }
         bool ci = (hdr & 0x0fu) == 5u && len == 34u;
         r->hdr_lo = (uint8_t)(hdr & 0xffu); r->len = len; memcpy(r->pdu, em + ptr, len);   /* E97: connection RX */
@@ -225,7 +234,7 @@ void app_main(void)
             uint32_t seen = wait_end(conn.dur_us + 2000u);   /* an event that never runs must not eat the next fire */
             if (cev <= 5u && s_npre < SNAP_N) { take_snap(&s_snap_pre[s_npre++], conn.slot); }
             bool terminated = drain_rx(&rx, cev, cev < 8u, &conn);
-            blecore_conn_end(&conn, rx.n > 0, rx.hs, rx.fine);
+            blecore_conn_end(&conn, rx.anchor_valid, rx.hs, rx.fine);   /* E98b: anchor only on a real reception */
             if (rx.n) { got++; missed = 0; } else { missed++; }
             cev++;
             if (cev == 12u) { dump_snaps(); }

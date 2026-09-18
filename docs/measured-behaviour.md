@@ -5533,25 +5533,22 @@ snapshot of either run, consistent with it never being used.
 
 **MEASURED: after the three-descriptor free in event 2, the RX ring stays a
 structurally valid list** (still exactly one descriptor with `+2 = 0x9000`,
-E85's chain-end marker, at any given moment) **but from event 3 on, the
-"ready" descriptor drain_rx finds every event is not a fresh reception --
-it is the same stale slot the ring was initialized with, walking forward by
-exactly one position per event.** Descriptor 6 reads ready (`+2 = 0x0001`,
-ptr `0x9005`) at `pre[2]`; by `pre[3]` it has gone back to empty (`+2 =
-0x9000`, ptr `0`) and descriptor 7 is now "ready" carrying `+2 = 0x0001`,
-ptr `0x9405` -- the exact ptr value descriptor 7 held as dead weight (own
-bit set, unused) since the ring's initial state. Descriptor 8, then 9, then
-(by wrap) 0 repeat the pattern with their own original ptr values and the
-same stale header (`0x000d`/`0x0001`, an empty-PDU pattern, never varying).
-This is exactly the failure the task brief predicted from the UART evidence
-("the one descriptor per event is stale, not a real reception"): `drain_rx`
-running the E85 refill rule three times back-to-back with no event boundary
-between them (because three real packets landed in one event) leaves one
-extra slot "refilled" (`+0` bit 15 cleared, telling the hardware it may
-write there) that the hardware, for whatever reason, never actually fills
-again -- and `drain_rx`'s own free-and-refill loop keeps walking through
-that leftover state every subsequent event, reporting it as one RX
-descriptor with nothing new in it.
+E85's chain-end marker, at any given moment) **and from event 3 on, the
+descriptor `drain_rx` finds every event is written fresh by the hardware
+every event, not left over from initialization -- see E98b, which corrects
+this paragraph.** Descriptor 6 reads `+2 = 0x0001`, ptr `0x9005` at
+`pre[2]`; by `pre[3]` it has gone back to empty (`+2 = 0x9000`, ptr `0`) and
+descriptor 7 now carries `+2 = 0x0001`, ptr `0x9405` -- the same ptr value
+descriptor 7 held as dead weight (own bit set, unused) since the ring's
+initial state. Descriptor 8, then 9, then (by wrap) 0 repeat the pattern
+with their own original ptr values and the same header (`0x000d`/`0x0001`,
+an empty-PDU pattern, never varying). At the time this paragraph was
+written that looked like a stale software leftover -- E98b's read of the
+status word +2 (`0x00c0`/`0x0000` real reception, `0x0001` a miss) shows
+instead that the hardware is writing a fresh "window closed empty" marker
+into that slot every event, walking the ring exactly as designed; `drain_rx`
+was reading it correctly, but its anchor logic (below) was using the wrong
+descriptor's timestamp from it.
 
 **Step 3, fix attempted and ruled out by rerun, not by inspection.** Since
 the hardware measurably marks a sent TX descriptor's own `+0` word itself,
@@ -5582,3 +5579,98 @@ not the cause on its own, though its interaction with whatever the real
 cause is remains uninvestigated). LL_FEATURE_RSP was still never sent and
 LL_TERMINATE_IND was still never reached with replies on in this pass; the
 README status line is not updated.
+
+### E98b -- anchor on the event's first packet; the RX descriptor status word (2026-09-18)
+
+Follow-up to E98, which left the reception death open. `examples/peripheral/
+main/main.c`'s `drain_rx` calls `blecore_conn_end` (`components/blecore/
+conn.c`) with the *last* RX descriptor's `r->hs`/`r->fine` of the pass.
+E92's anchor rule needs the master's *first* packet of the event. Event 2
+delivers three RX descriptors (our own `LL_VERSION_IND` reply carried the MD
+bit, so the Mac sent three packets in that event); `drain_rx` overwrote
+`r->hs`/`r->fine` on every descriptor in the loop, so the anchor it handed
+`blecore_conn_end` was the *third* packet's timestamp, roughly 1 ms after the
+event's actual anchor (the Mac's first packet). From event 3 on our window
+opened about 1 ms late, after the Mac had already sent; `blecore_conn_end`'s
+no-anchor branch only widens the window's *end* (`dur` +45 us/event, the
+drift term for two SCA-500ppm clocks over one interval) and keeps the late
+start, so the window keeps missing the Mac's packet and never recovers. The
+Mac, receiving nothing back, retransmits `LL_FEATURE_REQ` forever; we never
+transmit again because we never have anything queued in response to a
+retransmit of a PDU we already answered.
+
+**MEASURED signature of the anchor error, from the E98 null arm
+(`e96-e98-step3a.txt`, unmodified `drain_rx`):** `conn.fine` freezes at
+`618` for every event from event 2 onward while `conn.dur_us` grows exactly
+`1359 -> 1404 -> 1449 -> 1494 -> 1539 -> 1584 -> 1629` (events 2..8, +45 each
+event) -- the NO-ANCHOR branch running every event because `got_rx` is true
+(`rx.n > 0`, a descriptor was found) but the anchor computed from it never
+lands in this event's window. No TX from us on the sniffer past event 2; the
+Mac retransmits `LL_FEATURE_REQ`.
+
+**MEASURED: the RX descriptor's `+2` word is a per-reception status the
+hardware writes every event, not stale software state left over from the
+event-2 multi-free** (correcting the E98 paragraph above, which read the
+same readback and called it "the same stale slot... walking forward").
+`e96-e98-step2b.txt` lines 66-97: the event's first good packet reads `+2 =
+0x00c0` (descriptors 2, 3, 7 -- E98's `pre[1]`/`pre[2]` snapshots), a
+following good packet in the same event reads `+2 = 0x0000` (descriptors 4,
+5), and a miss -- the window closed with nothing received -- reads `+2 =
+0x0001` (descriptors 6, 8, 9, 0, 1, walking the ring one slot per event,
+each carrying the ring's original leftover ptr as E98 observed). Bit 0 of
+`+2` is INFERRED to mean "no packet this reception"; the `0x00c0` vs
+`0x0000` split between first/later packet is MEASURED from the same log but
+its exact bit meaning beyond "real reception" is not decoded further here.
+`drain_rx` was reading these descriptors correctly all along; the bug was
+which one it anchored on, not that it treated a miss marker as a reception.
+
+**Fix (`examples/peripheral/main/main.c`):** `drain_rx` now anchors
+`r->hs`/`r->fine` on the *first* descriptor in the pass whose `+2` status
+shows a real reception (bit 0 clear, i.e. `0x00c0` or `0x0000`), and leaves
+them alone for every later descriptor in the same pass -- so a second packet
+in the event, or a `0x0001` miss marker, can no longer move the anchor. A
+new `rx_t.anchor_valid` flag records whether any descriptor in the pass was
+a real reception; `app_main` passes `rx.anchor_valid` (not `rx.n > 0`) to
+`blecore_conn_end`, so a miss-only pass is never handed to `conn_end` as
+`got_rx`. Every descriptor is still freed exactly as before; nothing else in
+`drain_rx` changed.
+
+**MEASURED bench result (`build-conn`, three independent connections:
+`e96-e98b4.txt`, `e96-e98b7.txt`, `e96-e98b8.txt`; the nRF sniffer failed to
+lock onto the advertiser's scan response on all three attempts and on five
+further retries -- a bench-side scanning flake unrelated to this fix, not
+evidence against it): the death signature is gone.** `conn.dur_us` stays
+flat at `1359` for every event from 1 through 8 in all three runs (never
+grows), and `conn.fine` drifts by single digits per event instead of
+freezing -- e.g. `e96-e98b4.txt`: fine `220, 218, 216, 214, 210, 207, 204,
+199` for events 1..8. Our software queues a reply to the Mac's
+`LL_VERSION_IND` (opcode `0x0c`) at event 0 and to `LL_FEATURE_REQ` (opcode
+`0x08`) at event 2 in every run ("conn ev N queued TX (reply to opcode
+...)"), where the null arm queued nothing after event 0 because reception
+had already died. The sniffer's own over-the-air capture of the
+`LL_FEATURE_RSP` bytes (`09 00 00 00 00 00 00 00 00`) could not be obtained
+this pass because of the scanning flake above; this is open, not ruled out.
+
+At event 4 in every fixed run the Mac sends a PDU with header `02`, opcode
+`0x03` (payload `03 00 04 00 02 b9 00`) -- `LL_ENC_REQ`, requesting pairing/
+encryption. Our software does not queue a reply to it (no "queued TX" line
+follows), consistent with "Nothing in the AES" being out of scope: we do
+not implement the encryption procedure or `LL_REJECT_IND` for it. All three
+runs then end the same way -- `bleak.exc.BleakError: disconnected` on the
+Mac side, and our UART shows `conn timer never fired: ev 13` (the
+connection's own hardware timer never re-arms because the Mac has already
+stopped transmitting; we never see `LL_TERMINATE_IND`, so `terminated
+reason` is never printed) -- after which the board correctly resumes
+advertising with no crash. The E98 null arm (`e96-e98-step3a.txt`, dead
+since event 3) shows the identical `ev 13` ending, so this end point is not
+caused by the anchor bug or its fix: it is the bench's Mac-side behavior
+once no encryption response arrives, most likely macOS's CoreBluetooth
+dropping the link after `LL_ENC_REQ` goes unanswered. Not investigated
+further -- out of scope per the AES restriction.
+
+**Open:** the sniffer's over-the-air confirmation of `LL_FEATURE_RSP`
+leaving the board, and of exactly what the Mac does after `LL_UNKNOWN_RSP`
+to `LL_LENGTH_REQ`/`LL_PHY_REQ` (neither was observed in this pass -- the
+Mac issued `LL_ENC_REQ` at event 4 before either, and no reply from us to
+`LL_ENC_REQ` may be why it never got that far). The board did not crash in
+any of the eight bench attempts this session.

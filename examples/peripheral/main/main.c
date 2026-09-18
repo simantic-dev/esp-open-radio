@@ -39,6 +39,62 @@
 
 static unsigned s_desc, s_empty = N_DESC - 1u;
 
+/* E98 step 2: read back what the hardware itself writes into the TX
+ * descriptors, CS1 and the RX ring. Two snapshots per event, both taken from
+ * static arrays and printed only after event 12 (never between CONNECT_IND
+ * and event 10): "pre" right after wait_end, before drain_rx frees anything
+ * or blecore_conn_end runs finalize_tx -- this is what the hardware left
+ * behind; "fire" right after blecore_conn_fire, before START -- this is what
+ * we wrote for the event about to run. */
+#define SNAP_N 6
+#define SNAP_EM_CS1      0x45au   /* BLECORE_EM_CS + 0x5a, E91 */
+#define SNAP_EM_TXRING_A 0x147eu
+#define SNAP_EM_TXRING_B 0x148cu
+#define SNAP_CS1_WORDS   42u      /* +0x00..+0x52 */
+typedef struct {
+    uint16_t txA[3], txB[3];
+    uint16_t cs1[SNAP_CS1_WORDS];
+    uint16_t rx[N_DESC][4];   /* +0, +2, +4, +0x12 per descriptor */
+    uint32_t intraw;
+    uint16_t entry0;
+} snap_t;
+static snap_t s_snap_pre[SNAP_N], s_snap_fire[SNAP_N];
+static unsigned s_npre, s_nfire;
+
+static void take_snap(snap_t *s, unsigned slot)
+{
+    for (unsigned i = 0; i < 3u; i++) {
+        s->txA[i] = blecore_em_r16(SNAP_EM_TXRING_A + 2u * i);
+        s->txB[i] = blecore_em_r16(SNAP_EM_TXRING_B + 2u * i);
+    }
+    for (unsigned i = 0; i < SNAP_CS1_WORDS; i++) { s->cs1[i] = blecore_em_r16(SNAP_EM_CS1 + 2u * i); }
+    for (unsigned d = 0; d < N_DESC; d++) {
+        uint32_t base = EM_DESCLIST + d * 0x14u;
+        s->rx[d][0] = blecore_em_r16(base);
+        s->rx[d][1] = blecore_em_r16(base + 2u);
+        s->rx[d][2] = blecore_em_r16(base + 4u);
+        s->rx[d][3] = blecore_em_r16(base + 0x12u);
+    }
+    s->intraw = CORE(O_INTRAWSTAT);
+    s->entry0 = blecore_em_r16(BLECORE_EM_ET + slot * 16u);
+}
+
+static void print_snap(const char *tag, unsigned ev, const snap_t *s)
+{
+    printf("snap %s ev%u txA %04x %04x %04x txB %04x %04x %04x cs1", tag, ev,
+           s->txA[0], s->txA[1], s->txA[2], s->txB[0], s->txB[1], s->txB[2]);
+    for (unsigned i = 0; i < SNAP_CS1_WORDS; i++) { printf(" %04x", s->cs1[i]); }
+    printf(" rx");
+    for (unsigned d = 0; d < N_DESC; d++) { printf(" [%04x %04x %04x %04x]", s->rx[d][0], s->rx[d][1], s->rx[d][2], s->rx[d][3]); }
+    printf(" intraw %08lx entry0 %04x\n", (unsigned long)s->intraw, s->entry0);
+}
+
+static void dump_snaps(void)
+{
+    for (unsigned i = 0; i < s_npre; i++) { print_snap("pre", i, &s_snap_pre[i]); }
+    for (unsigned i = 0; i < s_nfire; i++) { print_snap("fire", i + 1u, &s_snap_fire[i]); }
+}
+
 typedef struct {
     unsigned n;
     uint32_t hs; uint16_t fine;      /* timestamp of the last descriptor */
@@ -165,12 +221,15 @@ void app_main(void)
             }
             blecore_conn_fire(&conn);
             uint32_t T0 = conn.T; uint16_t fine0 = conn.fine, dur0 = conn.dur_us;
+            if (cev >= 1u && cev <= 5u && s_nfire < SNAP_N) { take_snap(&s_snap_fire[s_nfire++], conn.slot); }
             uint32_t seen = wait_end(conn.dur_us + 2000u);   /* an event that never runs must not eat the next fire */
+            if (cev <= 5u && s_npre < SNAP_N) { take_snap(&s_snap_pre[s_npre++], conn.slot); }
             bool terminated = drain_rx(&rx, cev, cev < 8u, &conn);
             blecore_conn_end(&conn, rx.n > 0, rx.hs, rx.fine);
             if (rx.n) { got++; missed = 0; } else { missed++; }
             cev++;
-            if (terminated) { printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
+            if (cev == 12u) { dump_snaps(); }
+            if (terminated) { if (cev < 12u) { dump_snaps(); } printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
             if (cev == 1u) {
                 printf("CONNECT_IND at %06lx.%03u: AA %08lx CRC %06lx WinSize %u WinOffset %u Interval %u Timeout %u map %02x%02x%02x%02x%02x hop %u sca %u -> first entry T %06lx fine %u dur %u\n",
                        (unsigned long)rx0_hs, rx0_fine, (unsigned long)conn.aa, (unsigned long)conn.crcinit, conn.winsize, conn.winoffset, conn.interval, conn.timeout,
@@ -185,6 +244,7 @@ void app_main(void)
         printf("back to advertising\n");
         blecore_adv_program(&cfg);
         s_desc = 0; s_empty = N_DESC - 1u;
+        s_npre = 0; s_nfire = 0;
         fire = blecore_adv_arm(320);
     }
 }

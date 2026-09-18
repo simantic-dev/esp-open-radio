@@ -5456,3 +5456,129 @@ cited above) -- committed HEAD before this change: LL_TERMINATE_IND after
 nothing else on the data channels. `e97a`/`e97b`/`e97c` (this change, three
 runs) put our LL_VERSION_IND on the data channels where the null arm put
 nothing.
+
+### E98 -- what the hardware writes back after our first control PDU (2026-09-18)
+
+Follow-up to E97's open question: why does reception die after event 2 once
+replies are on. Three steps, all on `examples/peripheral`, C3 DUT, Mac
+central, nRF sniffer.
+
+**Step 1, null arm for the TX path (`build-noreply`, `-DCONN_NO_REPLY`,
+`components/blecore/conn.c`'s `blecore_conn_rx`): decode LL control PDUs but
+never call `queue_tx`.** `drain_rx` (`examples/peripheral/main/main.c`) is
+untouched -- the multi-descriptor free that runs whenever an event delivers
+more than one RX descriptor still runs exactly as it does with replies on.
+
+**MEASURED (`e96-e98-step1.txt` / `-sniff.txt`): with TX replies compiled
+out, the connection behaves exactly like E96/E96b, indefinitely.** One RX
+descriptor per event, `dur` steady at `0x54f` (1359) for all 665 events
+(never grows), no NO-ANCHOR branch taken, terminated cleanly with the Mac's
+own `LL_TERMINATE_IND` ("terminated reason 0x13 after 665 events (665 with
+rx)"), 662/661 packets each way on the sniffer. **This rules out `drain_rx`'s
+multi-free as the cause of the reception death**: the same free-three-in-a-
+pass code path that runs at event 2 in the replies-on build ran here too
+(the RX ring is shared and behaves identically either way) and reception
+never died. Whatever breaks reception has to be something the TX/`queue_tx`/
+`finalize_tx` path does, since that is the only thing this arm disables.
+
+**Step 2, readback.** `main.c` takes two snapshots per event for events 0..5
+of a connection, both from static arrays printed only after event 12 (never
+between CONNECT_IND and event 10, per the bench rule): `pre[n]` right after
+`wait_end()`, before `drain_rx` frees anything or `blecore_conn_end` runs
+`finalize_tx` -- this is purely what the *hardware* left behind; `fire[n]`
+right after `blecore_conn_fire`, before START -- what *we* wrote for the
+event about to run. Snapshot contents: TX descriptors A (EM `0x147e`) and B
+(EM `0x148c`), 3 halfwords each; CS1 halfwords `+0x00..+0x52` (42 words); the
+RX ring's 10 descriptors (EM `0x1000` stride `0x14`), words `+0, +2, +4,
++0x12`; INTRAW; the firing entry's own `+0` word. Runs: `e96-e98-step2b.txt`
+(replies on, `build-conn`) and `e96-e98-step2f.txt` (replies off,
+`build-noreply`, for contrast).
+
+**MEASURED: the hardware itself marks a sent TX descriptor's own `+0` word
+empty, before any software runs.** `fire[1]` (entering event 2, the event
+our queued `LL_VERSION_IND` goes out on) has descriptor A `+0 = 0x148c` (not
+empty, next = B). `pre[1]` (captured after that event ended, strictly before
+`drain_rx` or `blecore_conn_end`/`finalize_tx` run) already reads `+0 =
+0x948c` -- bit 15 set. Nothing in this codebase writes that bit between
+those two snapshots except the radio itself. The descriptor's header,
+though, is untouched by hardware: `pre[1]` still reads `0x0613` (MD bit set,
+the value `queue_tx` wrote); only `finalize_tx` (which runs afterward, in
+`blecore_conn_end`) clears it to `0x0603`, confirmed by `fire[2]`. E93's "the
+vendor never sets bit 15 again after clearing it" is about the vendor's own
+descriptor-management style, not a claim that the *hardware* never does --
+it does, on this board, for this descriptor, measured directly.
+
+**MEASURED: the hardware itself advances CS1 `+0x1c` (the TX-ring pointer
+`blecore_conn_start` sets once, to `EM_TXRING_A` = `0x147e`, and software
+never rewrites again) to the other descriptor after a real transmission.**
+`fire[1]`: CS1 `+0x1c = 0x147e`. `fire[2]` (one event later, after the
+send and the hardware's own writeback, but also after `finalize_tx` ran):
+CS1 `+0x1c = 0x148c` = descriptor B. Confirmed hardware-only by contrast with
+the no-reply arm (`e96-e98-step2f.txt`): there, `queue_tx` never runs, no
+descriptor is ever non-empty, and CS1 `+0x1c` reads `0x147e` unchanged across
+all 5 snapshotted events. So the pointer only moves when a real send
+happens, and it moves by itself.
+
+**MEASURED: CS1 `+0x16`'s low byte changes every event** (two runs: `ce11,
+ce00, ce18, ce0f, ce1a, ce22` and `ce11, ce1c, ce0d, ce16, ce03` for events
+1..5) **while the high byte (`0xce`) stays fixed.** Hardware-owned, written
+every event; meaning still unknown (E92b already flagged the constant as
+unexplained -- it turns out not to be constant).
+
+**MEASURED: every other CS1 field in `+0x00..+0x52`, and every field of
+descriptor B, matched exactly what software wrote -- no other hardware
+writeback found in that range.** Descriptor B (`EM_TXRING_B`) never changed
+from its `blecore_conn_start` value (`+0 = 0x947e`, header/pointer 0) in any
+snapshot of either run, consistent with it never being used.
+
+**MEASURED: after the three-descriptor free in event 2, the RX ring stays a
+structurally valid list** (still exactly one descriptor with `+2 = 0x9000`,
+E85's chain-end marker, at any given moment) **but from event 3 on, the
+"ready" descriptor drain_rx finds every event is not a fresh reception --
+it is the same stale slot the ring was initialized with, walking forward by
+exactly one position per event.** Descriptor 6 reads ready (`+2 = 0x0001`,
+ptr `0x9005`) at `pre[2]`; by `pre[3]` it has gone back to empty (`+2 =
+0x9000`, ptr `0`) and descriptor 7 is now "ready" carrying `+2 = 0x0001`,
+ptr `0x9405` -- the exact ptr value descriptor 7 held as dead weight (own
+bit set, unused) since the ring's initial state. Descriptor 8, then 9, then
+(by wrap) 0 repeat the pattern with their own original ptr values and the
+same stale header (`0x000d`/`0x0001`, an empty-PDU pattern, never varying).
+This is exactly the failure the task brief predicted from the UART evidence
+("the one descriptor per event is stale, not a real reception"): `drain_rx`
+running the E85 refill rule three times back-to-back with no event boundary
+between them (because three real packets landed in one event) leaves one
+extra slot "refilled" (`+0` bit 15 cleared, telling the hardware it may
+write there) that the hardware, for whatever reason, never actually fills
+again -- and `drain_rx`'s own free-and-refill loop keeps walking through
+that leftover state every subsequent event, reporting it as one RX
+descriptor with nothing new in it.
+
+**Step 3, fix attempted and ruled out by rerun, not by inspection.** Since
+the hardware measurably marks a sent TX descriptor's own `+0` word itself,
+`finalize_tx` (`components/blecore/conn.c`) no longer rewrites that word --
+it only clears the header's MD bit (which the hardware does not do). The old
+MODELED SIMPLIFICATION label is removed: the descriptor-empty marking is no
+longer a stand-in, it is what the readback showed the hardware doing.
+Rebuilt `build-conn`, reran (`e96-e98-step3a.txt`): **no change** --
+reception still died after event 2 with the identical signature (`dur`
+growing `1359 -> 1404 -> 1449 ...`, the NO-ANCHOR branch, no packet from us
+on the sniffer). This experimentally rules out the TX-descriptor rewrite
+*and* the CS1 `+0x1c` pointer drift as the cause: the no-reply arm proves
+the pointer sitting on either descriptor is fine on its own (it never moves
+there and reception runs forever regardless), and removing the rewrite
+changed nothing.
+
+**Not done, and why: the actual cause of the reception death is still
+open.** The only thing that happens in the replies-on run and never in the
+no-reply run, of everything read back in this pass, is CS1 `+0x00` taking
+the value `0x0603` for exactly one event (event 2) instead of staying
+`0x0003`. Its effects outside CS1 `+0x00..+0x52`, the two TX descriptors and
+the RX ring's `+0/+2/+4/+0x12` words were not captured -- other CS1 offsets,
+other core registers, and the receiver-enable state were not read back in
+this pass and are the natural next place to look. `blecore_conn_rx` and
+`queue_tx` are unchanged from E97; `finalize_tx`'s descriptor-empty write is
+removed (see above); `drain_rx` is unchanged (E97's/step 1's finding: it is
+not the cause on its own, though its interaction with whatever the real
+cause is remains uninvestigated). LL_FEATURE_RSP was still never sent and
+LL_TERMINATE_IND was still never reached with replies on in this pass; the
+README status line is not updated.

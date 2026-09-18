@@ -22,7 +22,9 @@
  * company ID the vendor blob itself queues (E95 trace, EM 0x1c00: 0c 09 e5 02
  * 16 00) -- SubVersNr 0x0016 copied from the same trace (arbitrary otherwise;
  * stated here rather than picked silently). */
+#ifndef CONN_NO_REPLY
 static const uint8_t OUR_VERSION_IND[6] = { LL_VERSION_IND, 0x09u, 0xe5u, 0x02u, 0x16u, 0x00u };
+#endif
 
 #define HS_WRAP      ((uint64_t)1 << 27)        /* BASETIMECNT width */
 #define HALFUS(hs, fine) ((uint64_t)(hs) * 625u + (624u - (fine)))   /* fine counts down (timebase.c) */
@@ -79,16 +81,18 @@ static void queue_tx(blecore_conn_t *c, const uint8_t *payload, uint8_t len)
 }
 
 /* E93 step 5, done to whichever descriptor's event just ran: clear the MD
- * bit and (MODELED SIMPLIFICATION: not measured on silicon, added because
- * without it the same PDU repeated every event on this two-descriptor ring)
- * mark the descriptor empty again so it isn't resent. */
+ * bit. E98 measured (readback before this function runs) that the hardware
+ * itself ORs 0x8000 into the descriptor's own +0 word right after sending it
+ * -- unconditionally re-writing that word here (the old MODELED
+ * SIMPLIFICATION) is a departure from what's on the wire in EM: it happened
+ * to match the hardware's own value in the one run that was traced, but
+ * nothing computes it from what the hardware actually left behind, and nothing
+ * needs to -- the hardware already marks the descriptor empty. Leave +0 alone. */
 static void finalize_tx(blecore_conn_t *c)
 {
-    uint32_t desc  = c->armed_desc ? EM_TXRING_B : EM_TXRING_A;
-    uint32_t other = c->armed_desc ? EM_TXRING_A : EM_TXRING_B;
+    uint32_t desc = c->armed_desc ? EM_TXRING_B : EM_TXRING_A;
     uint16_t hdr = blecore_em_r16(desc + 2u);
     blecore_em_w16(desc + 2u, hdr & ~0x10u);
-    blecore_em_w16(desc, 0x8000u | (uint16_t)other);
     c->armed_active = false;
 }
 
@@ -100,6 +104,7 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
         c->terminated = true;
         c->term_reason = (len >= 2u) ? pdu[1] : 0u;
         break;
+#ifndef CONN_NO_REPLY   /* E98 step 1: decode only, never queue_tx -- isolates the TX/finalize_tx path from drain_rx */
     case LL_VERSION_IND:
         if (!c->version_sent) { queue_tx(c, OUR_VERSION_IND, sizeof OUR_VERSION_IND); c->version_sent = true; }
         break;
@@ -113,6 +118,10 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
         queue_tx(c, rsp, sizeof rsp);
         break;
     }
+#else
+    default:
+        break;
+#endif
     }
     return c->terminated;
 }

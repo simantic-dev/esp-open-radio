@@ -6,13 +6,17 @@ The goal is to replace Espressif's closed `libbtdm_app.a` and the ROM-resident
 RW-BLE link layer with auditable code that drives the BLE core hardware
 directly — no proprietary link layer running.
 
-**Status (2026-09-11): M1 reached.** `examples/advertise` advertises ADV_IND
-through the controller's own HCI-shaped API with no vendor controller linked,
-and an independent receiver decodes the packets (`docs/measured-behaviour.md`
-E69/E73). The link layer that runs is `components/blecore`: 14 register writes
-measured out of the vendor's bringup, an exchange-memory image, the per-event
-handshake. Scanning, connections and the emulator-side model are not there
-yet. This repository is private while the milestones are proven out.
+**Status (2026-09-17): M1 and M3 reached, M4 under measurement.**
+`examples/advertise` advertises ADV_IND on all three channels and
+`examples/scan` finds a known peripheral, both through the controller's own
+HCI-shaped API with no vendor controller linked, checked against the nRF
+sniffer and a vendor-controller snapshot (`docs/measured-behaviour.md`
+E69/E73, E85/E86, E87). The link layer that runs is `components/blecore`.
+M2's gate (a phone sees the device) has not been tried. For M4 the vendor
+controller's connection as a peripheral is measured on air and in exchange
+memory (E88-E92): control structure, exchange-table entries, per-event
+program. The connection code and the emulator-side model are not there yet.
+This repository is private while the milestones are proven out.
 
 ## Scope
 
@@ -87,9 +91,9 @@ resumes past it — so a bad guess at an address costs one reboot, not the run.
 | # | Milestone | Gate |
 |---|---|---|
 | M0 | Repo skeleton, builds, links nothing proprietary | `idf.py build` succeeds |
-| **M1** | **One `ADV_IND` on air, no vendor link layer** | **Sniffer captures one well-formed ADV_IND** |
-| M2 | Periodic advertising, self-scheduled | A phone sees the device |
-| M3 | Scanning | Finds a known peripheral |
+| **M1** | **One `ADV_IND` on air, no vendor link layer** | **Sniffer captures one well-formed ADV_IND** (reached) |
+| M2 | Periodic advertising, self-scheduled | A phone sees the device (three channels on the sniffer; phone not tried) |
+| **M3** | **Scanning** | **Finds a known peripheral** (reached) |
 | M4 | Connection establishment, both roles | Sustained connection to a commercial peer |
 | M5 | LLCP, data channel, encryption | Encrypted GATT round trip |
 | M6 | HCI transport | Unmodified NimBLE host runs on it |

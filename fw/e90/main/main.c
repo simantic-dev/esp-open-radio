@@ -182,8 +182,32 @@ void app_main(void)
             if (base <= 0x400u && (!found || base >= best_base)) { best_base = base; best_reg = reg; found = 1; }
         }
         uint32_t cs_ram = ((((best_reg & 0x3ffffu) << 2) | 0x3fc00000u) + (0x400u - best_base));
+#if E90_CS == 2
+        /* E92: logical 0x000..0x3ff instead (exchange table, channel table, and
+         * whatever sits between 0x140 and CS0: TX descriptors?), block 0 base. */
+        /* E92 first try armed 0x800 aligned down and took the task stack below
+         * block 0 with it (52 M neighbour traps in 75 s, the board never got to
+         * advertising; the E68 lesson again). Block 0 runs from em_ram to where
+         * the entry covering logical 0x400 starts (0x154 bytes on this build:
+         * exchange table 0x100 + channel table 0x50 + 4). Cover exactly that with
+         * NAPOT chunks on triggers 4..7, greedy from the base, the last chunk
+         * rounded up into CS0 (logged, harmless) rather than down into the stack. */
+        uint32_t hi = (cs_ram > em_ram && cs_ram - em_ram <= 0x400u) ? cs_ram : em_ram + 0x400u;
+        uint32_t lo = em_ram;
+        for (int t = 4; t <= 7 && lo < hi; t++) {
+            uint32_t sz = 8u;
+            if (t < 7) { while ((sz << 1) <= hi - lo && !(lo & ((sz << 1) - 1u))) { sz <<= 1; } }
+            else       { while ((lo + sz < hi || (lo & (sz - 1u))) && sz < 0x1000u) { sz <<= 1; } lo &= ~(sz - 1u); }
+            trace_arm_n(t, lo, sz);
+            printf("  E92 trigger %d on %08lx..+0x%lx\n", t, (unsigned long)lo, (unsigned long)sz);
+            lo += sz;
+        }
+        trace_dram_lo = em_ram; trace_dram_hi = hi;
+        printf("  E92 block 0: %08lx..%08lx (logical 0x000..0x%lx)\n", (unsigned long)em_ram, (unsigned long)hi, (unsigned long)(hi - em_ram));
+#else
         trace_arm_n(4, cs_ram & ~0x1ffu, 0x200u);
         trace_dram_lo = cs_ram; trace_dram_hi = cs_ram + 0x200u;
+#endif
         printf("  E91 control structures: logical 0x400 -> %08lx, stores on %08lx..+0x200\n", (unsigned long)cs_ram, (unsigned long)(cs_ram & ~0x1ffu));
     }
 #elif E83_GATE

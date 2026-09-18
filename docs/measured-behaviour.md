@@ -5138,3 +5138,86 @@ map/hop placement rests on E89's snapshot, not a same-run comparison. Also
 the meaning of `+0x18`, `+0x1a`, `+0x16`, `+0x1c`. Also the exchange-table
 entry and timer programming for the first event (anchor from WinOffset),
 and the TX descriptor path for the peripheral's replies.
+
+### E92 -- the exchange table through a connection, with the same run's CONNECT_IND (2026-09-17)
+
+`fw/e90` with `E90_CS=2 E90_GATE=0 E90_NO_REG=1`: store triggers on EM block
+0 only (logical 0x000..0x153 = exchange table 16 x 16 B + the channel table
+0x100..0x14f), no gate, no register blocks. The nRF sniffer followed the
+advertiser from before the connection, so this run has the CONNECT_IND, the
+first data packet and every event's channel on one clock. 929 records, LE
+Connection Complete at record 353, link normal for the Mac's 30 s ATT timeout.
+
+**Bench error, fixed:** the first arm rounded block 0 down to a 2 KiB NAPOT
+window and took the task stack below it (52 M neighbour traps in 75 s, the
+firmware never reached advertising; the E68 lesson again). Block 0 is now
+covered exactly, by four NAPOT chunks on triggers 4..7 greedy from the base,
+the last one rounded *up* into CS0 (filtered), never down into the stack:
+0 neighbour traps, 136 filtered CS0 stores.
+
+**MEASURED: the channel table (logical 0x100..0x14f) is not written after
+controller init** -- not by advertising, not by connection setup, not by any
+of 72 connection events. Whatever it holds is set once at init.
+
+**MEASURED: every event is one 16-byte exchange-table entry, written in this
+order by the ROM's `r_sch_prog_push` (+2, +4, +6, +a, +c) and the blob's
+`r_sch_prog_ble_push_hack` (+e, +8, then +0 last)**, slots used round-robin
+0..15, one push per event about 200 us after the previous event fires:
+
+```
+                 advertising     first conn event    conn events 2..
++0 (last)        0x2802          0xf802              0x8002 / 0x7002
++2 T[15:0]       adv start       last adv T + 0x26   previous + 0x60 (96 half-slots = 30 ms)
++4 T[27:16]      0               0                   0
++6 fine          0x270 (624)     0x1fa (506)         0x11d, 0x11c, 0x117 ... (drifts, see below)
++8 CS ptr        0x0200 (CS0)    0x022d (CS1)        0x022d
++a               0x0af7 (2807)   0x13dc (5084)       0x054f/0x054e; 0x061f/0x061e from event 16 on
++c               0x0c00          0                   0
++e               0x0f00          0x0f00              0x0f00
+```
+
+**MEASURED, same run:** CONNECT_IND AA 0x50657c5a, CRCInit 0xc4f6b2, WinSize 3,
+WinOffset 8, Interval 24 (30 ms), Latency 0, Timeout 72, ChM ff3f0e0000 (17
+channels), Hop 16, SCA 1. First central packet 11726 us after the CONNECT_IND
+start = 124 us into the transmit window (CONNECT_IND 352 us + 1.25 ms +
+8 x 1.25 ms = 11602 us). Channel per event: CSA#2 1015/1015 (CSA#1 53/1015).
+
+**INFERRED: +6 is the fine time in the core's own convention** (E-series
+`FINETIMECNT`: 0.5 us counts, 625 per half-slot, counting *down* from 624):
+event time = T x 312.5 us + (624 - fine) x 0.5 us. Advertising entries always
+carry 624 = the top of the half-slot; the first connection entry sits 38
+half-slots + 59 us = 11934 us after the advertising entry whose event carried
+the CONNECT_IND, 35 us before the transmit window opens (11969 us after the
+ADV_IND start, from the air). The second entry sits interval + 110.5 us after
+the first: re-anchored on the central's packet, which the air puts 124 us into
+the window. Later entries drift by -2.5 counts (+1.25 us) per 30 ms event =
++42 ppm; the sniffer's own clock sees the central's anchors slide +70 ppm the
+same way. The count-up reading would put entry 2 557 us ahead of the anchor
+and the drift sign against the sniffer's; count-down fits both.
+
+**Correlated with the air (+0 high byte and +a):** +0 is 0x80 on exactly the
+events where the peripheral transmitted an LL control PDU in the sniffer's
+log (events 1 VERSION_IND, 3 FEATURE_RSP, 5 PHY_RSP, 15 LENGTH_RSP) and on
+events 7 and 17 (the event after PHY_UPDATE_IND arrived; the event after the
+ATT MTU request arrived), 0x70 otherwise, 0xf8 on the first event. +a is
+0x054f for events 1..14 and 0x061f from event 15, the event of the LENGTH_RSP
+(effective max RX 251); the first event's 0x13dc exceeds 0x054f by 3725 =
+the 3.75 ms transmit window - 25 us, and advertising's 0x0af7 = 2807 us is
+about a three-channel advertising event. So +a behaves as a duration in us
+(INFERRED; not yet varied deliberately). +c is 0x0c00 for advertising, 0 in
+connections; +e is always 0x0f00.
+
+**MEASURED, same run (E92b, `E90_CS=1` rerun):** CS1 setup against this
+connection's CONNECT_IND -- AA 0x506543af -> +0x0c 0x43af +0x0e 0x5065;
+CRCInit 0x6ac540 -> +0x10 0xc540 +0x12 0x006a; ChM ff3f0e0000 -> +0x22
+0x3fff +0x24 0x000e; Hop 14 -> +0x26 0x0e00. The E91 placement is confirmed.
+Two setup values differ between connections: +0x16 was 0xc500 (E91) and
+0xce00 here, +0x1a's first per-event value 0x0787 (E91) and 0x0792 here;
+this connection had WinOffset 14 (E91's is unknown). Both still unexplained.
+
+**Not measured:** the TX descriptor path for the peripheral's replies (the
+empty PDUs, VERSION_IND, FEATURE_RSP ...) -- neither window covered it. Also
+which of +a/+0 the hardware reads and which it ignores.
+
+Tools: `tools/e92_et_decode.py` (records -> per-slot fields, ROM ELF symbols
+from `~/.espressif/tools/esp-rom-elfs`), `tools/e89_csa2_check.py`.

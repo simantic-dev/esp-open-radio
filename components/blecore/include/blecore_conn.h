@@ -34,6 +34,10 @@ typedef struct {
     bool     version_sent;   /* our LL_VERSION_IND has been queued once */
     bool     terminated;     /* LL_TERMINATE_IND was received */
     uint8_t  term_reason;
+    /* E100: LL_CHANNEL_MAP_IND (opcode 0x01, no reply defined) received but not yet applied */
+    uint8_t  pending_chmap[5];
+    uint16_t chmap_instant;   /* connEventCount (== c->counter) at which to apply pending_chmap */
+    bool     chmap_pending;
 } blecore_conn_t;
 
 /* CONNECT_IND payload (34 bytes: InitA, AdvA, LLData) received at the RX
@@ -55,7 +59,8 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
  * `len` its payload length. Non-control PDUs (LLID != 3, the empty PDU
  * included) are ignored. LL control opcodes: LL_VERSION_IND and
  * LL_FEATURE_REQ get queued replies (blecore_conn_fire sends the queued PDU
- * on the following event); anything else gets LL_UNKNOWN_RSP.
- * LL_TERMINATE_IND sets `terminated`/`term_reason` and is not replied to.
- * Returns `c->terminated`. */
+ * on the following event); LL_CHANNEL_MAP_IND (0x01) stores the new map and
+ * instant for blecore_conn_fire to apply, no reply (the spec defines none);
+ * anything else gets LL_UNKNOWN_RSP. LL_TERMINATE_IND sets
+ * `terminated`/`term_reason` and is not replied to. Returns `c->terminated`. */
 bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t len);

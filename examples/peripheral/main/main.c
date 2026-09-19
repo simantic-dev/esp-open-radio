@@ -225,18 +225,23 @@ void app_main(void)
         }
         /* ---- connection ---- */
         unsigned cev = 0, got = 0, missed = 0; uint32_t rx0_hs = rx.hs; uint16_t rx0_fine = rx.fine;
+        bool chmap_logged = false; unsigned chmap_ev = 0; uint8_t chmap_bytes[5];
         for (;;) {
             if (!blecore_adv_wait_fire(2u * 1250u * conn.interval + 20000u)) {
                 printf("conn timer never fired: ev %u T %06lx EVTNEXT %08lx\n", cev, (unsigned long)conn.T, (unsigned long)CORE(O_EVTNEXT)); break;
             }
+            bool chmap_was_pending = conn.chmap_pending;
             blecore_conn_fire(&conn);
+            if (chmap_was_pending && !conn.chmap_pending && !chmap_logged) {   /* E100: record for post-loop print */
+                chmap_logged = true; chmap_ev = cev; memcpy(chmap_bytes, conn.chmap, 5);
+            }
             uint32_t T0 = conn.T; uint16_t fine0 = conn.fine, dur0 = conn.dur_us;
             if (cev >= 1u && cev <= 5u && s_nfire < SNAP_N) { take_snap(&s_snap_fire[s_nfire++], conn.slot); }
             uint32_t seen = wait_end(conn.dur_us + 2000u);   /* an event that never runs must not eat the next fire */
             if (cev <= 5u && s_npre < SNAP_N) { take_snap(&s_snap_pre[s_npre++], conn.slot); }
             bool terminated = drain_rx(&rx, cev, cev < 8u, &conn);
             blecore_conn_end(&conn, rx.anchor_valid, rx.hs, rx.fine);   /* E98b: anchor only on a real reception */
-            if (rx.n) { got++; missed = 0; } else { missed++; }
+            if (rx.anchor_valid) { got++; missed = 0; } else { missed++; }   /* E100: count real receptions, not the miss descriptor (status 0x0001, E98b) */
             cev++;
             if (terminated) { printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
             if (cev == 1u) {
@@ -249,6 +254,10 @@ void app_main(void)
                        blecore_em_ptr(conn.slot * 16u)[0], (unsigned long)conn.T, conn.fine, conn.dur_us);
             }
             if (missed >= 40u) { printf("connection lost after %u events (%u with rx)\n", cev, got); break; }
+        }
+        if (chmap_logged) {   /* E100: printed after the loop, not inside it (bench rule) */
+            printf("chmap applied at ev %u: %02x%02x%02x%02x%02x\n", chmap_ev,
+                   chmap_bytes[0], chmap_bytes[1], chmap_bytes[2], chmap_bytes[3], chmap_bytes[4]);
         }
         dump_snaps();   /* E98c: only after the link is down -- the 11-line dump killed the connection while alive (E98b) */
         printf("back to advertising\n");

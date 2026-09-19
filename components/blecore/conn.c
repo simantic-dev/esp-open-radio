@@ -11,7 +11,8 @@
 #define EM_TXBUF_STRIDE 0x1bu
 #define EM_TXBUF_SLOTS  16u        /* generous; E93 saw 4 PDUs never reuse a slot in 30 s */
 
-/* LL control opcodes we act on (E97). */
+/* LL control opcodes we act on (E97, E100). */
+#define LL_CHANNEL_MAP_IND 0x01u
 #define LL_TERMINATE_IND 0x02u
 #define LL_FEATURE_REQ   0x08u
 #define LL_FEATURE_RSP   0x09u
@@ -103,6 +104,13 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
     case LL_TERMINATE_IND:
         c->terminated = true;
         c->term_reason = (len >= 2u) ? pdu[1] : 0u;
+        break;
+    case LL_CHANNEL_MAP_IND:   /* E100: no reply defined; apply at the instant, in blecore_conn_fire */
+        if (len == 8u) {
+            memcpy(c->pending_chmap, pdu + 1, 5);
+            c->chmap_instant = (uint16_t)(pdu[6] | (uint16_t)pdu[7] << 8);
+            c->chmap_pending = true;
+        }
         break;
 #ifndef CONN_NO_REPLY   /* E98 step 1: decode only, never queue_tx -- isolates the TX/finalize_tx path from drain_rx */
     case LL_VERSION_IND:
@@ -198,6 +206,17 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     uint32_t cntl = blecore_rd(BLECORE_O_INTCNTL) & ~BLECORE_INT_EVT;
     blecore_wr(BLECORE_O_INTCNTL, cntl);
     blecore_wr(BLECORE_O_INTACK2, 0x800u);
+    /* E100: apply a pending LL_CHANNEL_MAP_IND at its instant, before this
+     * event's CS1 fields are written -- same fields blecore_conn_start writes
+     * for the CONNECT_IND map, hop kept. (uint16_t)(instant - counter) >=
+     * 32768 covers an instant already passed. */
+    if (c->chmap_pending && (c->counter == c->chmap_instant || (uint16_t)(c->chmap_instant - c->counter) >= 32768u)) {
+        blecore_em_w16(EM_CS1 + 0x22u, (uint16_t)(c->pending_chmap[0] | c->pending_chmap[1] << 8));
+        blecore_em_w16(EM_CS1 + 0x24u, (uint16_t)(c->pending_chmap[2] | c->pending_chmap[3] << 8));
+        blecore_em_w16(EM_CS1 + 0x26u, (uint16_t)(c->pending_chmap[4] | c->hop << 8));
+        memcpy(c->chmap, c->pending_chmap, 5);
+        c->chmap_pending = false;
+    }
     /* per-event CS1 fields (E91 values; E95 order) */
     blecore_em_w16(EM_CS1 + 0x50u, c->counter);
     blecore_em_w16(EM_CS1 + 0x18u, (c->counter & 1u) ? 0x600bu : 0x500bu);

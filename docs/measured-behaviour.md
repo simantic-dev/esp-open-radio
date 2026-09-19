@@ -5982,3 +5982,64 @@ session (compute-only comparison, per the task's constraint against editing
 `core.c` here). Whether `+0x178`/`+0x17c` are the same "adv data" writes
 blob-trace.md's E95 table already names for a different HCI command, or a
 second, enable-time use of the same registers, is unresolved.
+
+### E100 -- apply LL_CHANNEL_MAP_IND at its instant (2026-09-18)
+
+Follow-up to E98d's re-read: the Mac sends opcode `0x01` (`LL_CHANNEL_MAP_IND`,
+no reply defined) and, before this change, we answered `LL_UNKNOWN_RSP` and
+never updated CS1's map, so from the instant on we hit only channels shared
+between the old and new maps until the Mac's supervision timeout dropped us
+(E98d: dir0 stopped at ~event 143 of a run whose instant was event 14).
+
+**Change (`components/blecore/conn.c`, `blecore_conn.h`, `examples/peripheral/
+main/main.c`):** `blecore_conn_rx` now has a case for opcode `0x01`: stores
+the 5-byte ChM and the 2-byte instant in `pending_chmap`/`chmap_instant`, sets
+`chmap_pending`, sends no reply (removed from the `LL_UNKNOWN_RSP` default).
+`blecore_conn_fire` applies the pending map when `c->counter == chmap_instant`
+(or the instant has already passed, `(uint16_t)(chmap_instant - counter) >=
+32768`), writing CS1 `+0x22/+0x24/+0x26` exactly where `blecore_conn_start`
+writes the CONNECT_IND map (hop kept), before this event's other CS1 fields.
+`main.c`'s `missed`/`got` now count `rx.anchor_valid` (a real reception)
+instead of `rx.n` (which also counts the miss descriptor, status `0x0001`,
+E98b) -- the bug E98d's re-read found in the old counter. The applied event
+index and map are recorded during the loop and printed once after it exits.
+
+**MEASURED (`examples/peripheral/build-conn`, `e96.sh build-conn e100a 50`,
+one bench attempt -- a `LL_CHANNEL_MAP_IND` and a full connection both showed
+up on the first try, so the remaining 3 of the 4 allowed attempts were not
+needed):** `e96-e100a.txt` / `-sniff.txt`, AA `af9a8a51`, CONNECT_IND map
+`7700008010` hop 14, WinOffset 8, Interval 24.
+
+- (a) **UART:** `chmap applied at ev 13: 00c003200e`. **On air**
+  (`aaaf9a8a51` filter): our `LL_CHANNEL_MAP_IND`-equivalent Mac PDU at
+  `1858717967` us, payload `01 00 c0 03 20 0e 0d 00` (ChM `00c003200e`,
+  instant `0x000d` = 13) -- byte-for-byte the map and instant the UART
+  applied. New map decodes to channels {14, 15, 16, 17, 29, 33, 34, 35}.
+  Data-channel packets between that timestamp and the *next* map change
+  (`1861238110`, a second `LL_CHANNEL_MAP_IND`, instant 97): both directions
+  land almost entirely on exactly that channel set (dir1/dir0 counts equal
+  per channel: ch14 x10, ch15 x7, ch16 x9, ch17 x7/6, ch29 x9, ch33 x13,
+  ch34 x13, ch35 x8), with a handful of stray packets (ch00-06, ch31, ~1-2
+  each) at the transition boundary. Unlike E98d's null arm, dir0 kept
+  transmitting on the new channels indefinitely -- it did not stop.
+- (b) **UART:** `dur` stays `1359` (`0x54f`) and `fine` keeps moving every
+  20-event line from event 13 through event 1000 (e.g. `conn ev 20 ... dur
+  1359` through `conn ev 1000 ... fine 322 dur 1359`), across the map change
+  and the second map change at event 97 -- no growth, no freeze.
+- (c) **UART:** `terminated reason 0x13 after 1005 events (1005 with rx)` --
+  the Mac's own `LL_TERMINATE_IND`, 1005 x 30 ms = ~30.15 s after
+  CONNECT_IND, matching the Mac's ~30 s ATT timeout (E96/E96b/E98c).
+
+**Not chased further:** a second `LL_CHANNEL_MAP_IND` arrived later in the
+same connection (instant 97, a different map) and was applied the same way
+(the `chmap_logged` print only records the first one per connection, by
+design -- printing every one would need per-event UART lines, against the
+bench rule); its on-air confirmation was read informally above but not
+tabulated the way the first one was. `+0x16`'s per-event low byte (E98,
+unexplained) and CS1 `+0x18`/`+0x1a` continue unchanged by this work.
+
+**Null arm:** `e96-e98d-b.txt` / `e96-e98d-b-sniff.txt` (E98d) -- same
+scenario before this fix: dir0 stops at ~event 143 after instant 14 of 113,
+`dur` grows without bound (`1359 -> 50139` by event 1220), link dies at the
+Mac's supervision timeout instead of its ATT timeout, and `missed` never
+fires because the miss descriptor was being counted as a reception.

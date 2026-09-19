@@ -211,7 +211,12 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint32_t rx_hs, uin
     blecore_time_t now;
     if (!blecore_time_now(&now)) { return false; }
     uint32_t lead = (c->T - 3u - now.halfslot) & BLECORE_BASETIME_MASK;
-    if (lead == 0u || lead > (1u << 20)) { return false; }   /* the fire time is already past */
+    if (lead > (1u << 20)) { return false; }   /* the fire time is already past */
+    /* E103: a WinOffset-0 central (Zephyr) puts the fire half-slot T-3 about one half-slot after the
+     * CONNECT_IND ends, which is where this code runs; "same half-slot" is not "past" -- the timer also
+     * compares the fine counter (EVTNEXTCFG = c->fine, counting down), so the fire is still ahead while
+     * now.fine > c->fine. Measured 3/3 rejected here with 0 half-slots of lead before this was allowed. */
+    if (lead == 0u && now.fine <= c->fine) { return false; }
 
     blecore_wr(BLECORE_O_INTACK, INT_CONN);
     blecore_wr(BLECORE_O_INTACK2, INT_CONN);

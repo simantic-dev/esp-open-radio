@@ -6,7 +6,7 @@ The goal is to replace Espressif's closed `libbtdm_app.a` and the ROM-resident
 RW-BLE link layer with auditable code that drives the BLE core hardware
 directly — no proprietary link layer running.
 
-**Status (2026-09-18): M1, M3 and the peripheral half of M4 reached: the open controller answers `ATT_EXCHANGE_MTU_REQ` (server MTU 23) and every other ATT request with `ATT_ERROR_RSP` (Attribute Not Found), so the Mac's own ATT timeout no longer ends the link -- a connection now lasts as long as the Mac wants it (measured 2011 events for a 60 s hold, 3011 for 90 s, vs. 1005 before this, E102); LL_VERSION_IND and LL_FEATURE_RSP are also answered. No GATT attribute table exists yet.**
+**Status (2026-09-18): M1, M3 and the peripheral half of M4 reached: the open controller answers `ATT_EXCHANGE_MTU_REQ` (server MTU 23) and every other ATT request with `ATT_ERROR_RSP` (Attribute Not Found), so the Mac's own ATT timeout no longer ends the link -- a connection now lasts as long as the Mac wants it (measured 2011 events for a 60 s hold, 3011 for 90 s, vs. 1005 before this, E102); LL_VERSION_IND and LL_FEATURE_RSP are also answered. No GATT attribute table exists yet. Against a second controller -- Zephyr's central on an nRF52840 DK, which connects with WinOffset 0 -- the peripheral connected on 6 of 6 attempts and re-entered advertising cleanly after each link (E103).**
 `examples/advertise` advertises ADV_IND on all three channels and
 `examples/scan` finds a known peripheral, both through the controller's own
 HCI-shaped API with no vendor controller linked, checked against the nRF
@@ -94,7 +94,7 @@ resumes past it — so a bad guess at an address costs one reboot, not the run.
 | **M1** | **One `ADV_IND` on air, no vendor link layer** | **Sniffer captures one well-formed ADV_IND** (reached) |
 | M2 | Periodic advertising, self-scheduled | A phone sees the device (three channels on the sniffer; phone not tried) |
 | **M3** | **Scanning** | **Finds a known peripheral** (reached) |
-| M4 | Connection establishment, both roles | Sustained connection to a commercial peer (peripheral: connection with a Mac now lasting as long as the Mac keeps it open -- 2011 events measured for a 60 s hold, 3011 for 90 s, vs. 1005 before ATT was answered -- LL_VERSION_IND, LL_FEATURE_RSP, `ATT_EXCHANGE_MTU_REQ` and every other ATT request (`ATT_ERROR_RSP`, Attribute Not Found, no attribute table yet) answered, E102; central not started); the peripheral applies `LL_CHANNEL_MAP_IND` at its instant (E100) and an entry with fine time 624 never starts (E101b, open: forced fine 624 stalls, natural stalls at 3/63/616 not reproduced by force) |
+| M4 | Connection establishment, both roles | Sustained connection to a commercial peer (peripheral: connection with a Mac now lasting as long as the Mac keeps it open -- 2011 events measured for a 60 s hold, 3011 for 90 s, vs. 1005 before ATT was answered -- LL_VERSION_IND, LL_FEATURE_RSP, `ATT_EXCHANGE_MTU_REQ` and every other ATT request (`ATT_ERROR_RSP`, Attribute Not Found, no attribute table yet) answered, E102; also connects to a Zephyr central on an nRF52840 DK with WinOffset 0, 6/6 attempts, and accepts the next connection after a link ends, E103; central not started); the peripheral applies `LL_CHANNEL_MAP_IND` at its instant (E100) and an entry with fine time 624 never starts (E101b, open: forced fine 624 stalls, natural stalls at 3/63/616 not reproduced by force) |
 | M5 | LLCP, data channel, encryption | Encrypted GATT round trip |
 | M6 | HCI transport | Unmodified NimBLE host runs on it |
 

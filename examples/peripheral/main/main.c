@@ -112,6 +112,7 @@ typedef struct {
  * (observed on the bench), and only looking at the last one silently drops
  * an LL control PDU that arrived alongside an empty one. Returns true once
  * LL_TERMINATE_IND has been seen. */
+static uint16_t s_stop_own;
 static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
 {
     const uint8_t *em = blecore_em_ptr(0);
@@ -120,7 +121,7 @@ static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
     for (unsigned scanned = 0; scanned < N_DESC; scanned++) {
         uint32_t d = EM_DESCLIST + s_desc * 0x14u;
         uint16_t own = blecore_em_r16(d + 2u), ptr = blecore_em_r16(d + 0x12u);
-        if ((own & 0x8000u) || !ptr) { break; }
+        if ((own & 0x8000u) || !ptr) { s_stop_own = own; break; }
         uint16_t hdr = blecore_em_r16(d + 4u);
         /* E98b: +2 status is 0x00c0 for the event's first good packet, 0x0000 for a following good
          * packet in the same event, 0x0001 for a miss (window closed empty) -- bit0 tells real vs. miss.
@@ -135,7 +136,7 @@ static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
         bool ci = (hdr & 0x0fu) == 5u && len == 34u;
         r->hdr_lo = (uint8_t)(hdr & 0xffu); r->len = len; memcpy(r->pdu, em + ptr, len);   /* E97: connection RX */
         if (ci) { r->connect_ind = true; }
-        if (verbose || ci) {
+        if (verbose) {   /* E103: never for a CONNECT_IND -- the print (9 ms) ate the 1.25 ms a WinOffset-0 central allows */
             printf("RX ev%u desc%u:", ev, s_desc);
             for (unsigned k = 0; k < 0x14u; k += 2u) { printf(" %04x", blecore_em_r16(d + k)); }
             printf(" |");
@@ -168,12 +169,14 @@ static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
 }
 
 /* poll INTRAW until the event ends (bit 5) or `us` pass; returns the bits seen */
+/* E103 probe: what the last few advertising events looked like at drain time (printed only in the too-late branch) */
+static struct { unsigned ev; uint32_t seen; uint32_t wait_us; uint16_t stop_own; unsigned n; uint32_t hs; } s_probe[4]; static unsigned s_probe_i;
 static uint32_t wait_end(uint32_t us)
 {
     uint32_t seen = 0; int64_t t0 = esp_timer_get_time();
     for (;;) {
         uint32_t p = CORE(O_INTRAWSTAT); seen |= p;
-        if ((p & INT_EVTEND) || esp_timer_get_time() - t0 > us) { return seen; }
+        if ((p & INT_EVTEND) || esp_timer_get_time() - t0 > us) { s_probe[s_probe_i].wait_us = (uint32_t)(esp_timer_get_time() - t0); s_probe[s_probe_i].seen = seen; return seen; }
     }
 }
 
@@ -199,7 +202,11 @@ void app_main(void)
                                          {0x170,0x000a0c60}, {0x174,0x00000c60} };
         for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { if (PERIPH_EXTRA & (1u << (i / 4u))) { CORE(W[i][0]) = W[i][1]; } }
     }
+#ifdef PERIPH_NAME_SIMANTIC   /* E103: the name the workspace's Zephyr central (sim-fixtures ble-conn) connects to */
+    static const uint8_t DATA[] = { 0x02, 0x01, 0x06, 0x09, 0x09, 's','i','m','a','n','t','i','c' };
+#else
     static const uint8_t DATA[] = { 0x02, 0x01, 0x06, 0x08, 0x09, 'O','P','E','N','B','L','E' };
+#endif
     blecore_adv_cfg_t cfg = { .data = DATA, .len = sizeof DATA, .interval_hs = 320 };
     memcpy(cfg.addr, addr, 6);
     blecore_adv_program(&cfg);
@@ -216,19 +223,25 @@ void app_main(void)
 #else
             drain_rx(&rx, ev, false, NULL);
 #endif
+            { blecore_time_t pn; blecore_time_now(&pn); s_probe[s_probe_i].ev = ev; s_probe[s_probe_i].stop_own = s_stop_own; s_probe[s_probe_i].n = rx.n; s_probe[s_probe_i].hs = pn.halfslot; s_probe_i = (s_probe_i + 1u) & 3u; }
 #ifndef PERIPH_NO_CONN
             if (rx.connect_ind) {
                 CORE(O_EVTHANDSHAKE) = CORE(O_EVTHANDSHAKE) | 1u;    /* the adv event's end, without re-arming advertising */
                 CORE(O_INTACK) = INT_EVTEND;
                 bool ok = blecore_conn_start(&conn, rx.pdu, rx.hs, rx.fine, slot);
                 if (ok) { break; }          /* E96b: nothing printed before the first event -- one line of UART is 17 ms, more than a short WinOffset */
-                printf("CONNECT_IND at %06lx.%03u WinOffset %u: too late to arm\n", (unsigned long)rx.hs, rx.fine, conn.winoffset);
+                blecore_time_t late; blecore_time_now(&late);   /* E103: how late, in half-slots past the fire time T-3 */
+                printf("CONNECT_IND at %06lx.%03u WinOffset %u WinSize %u: too late to arm (T %06lx, now %06lx.%03u, %ld hs past T-3)\n",
+                       (unsigned long)rx.hs, rx.fine, conn.winoffset, conn.winsize, (unsigned long)conn.T, (unsigned long)late.halfslot, late.fine,
+                       (long)((int32_t)((late.halfslot - (conn.T - 3u)) << 4) >> 4));
+                for (unsigned k = 0; k < 4u; k++) { const unsigned j = (s_probe_i + k) & 3u;   /* oldest first; the last one is the event that drained the CONNECT_IND */
+                    printf("  probe ev%u drained at %06lx: wait_end %lu us seen %08lx stop_own %04x n %u\n", s_probe[j].ev, (unsigned long)s_probe[j].hs, (unsigned long)s_probe[j].wait_us, (unsigned long)s_probe[j].seen, s_probe[j].stop_own, s_probe[j].n); }
                 fire = blecore_adv_arm(320);
                 continue;
             }
 #endif
             fire = blecore_adv_end(fire, cfg.interval_hs);
-            if (ev % 100 == 0) { printf("adv ev %u status %02x\n", ev, blecore_adv_last_status()); }
+            if (ev % 100 == 0) { const unsigned j = (s_probe_i + 3u) & 3u; printf("adv ev %u status %02x wait_end %lu us s_desc %u\n", ev, blecore_adv_last_status(), (unsigned long)s_probe[j].wait_us, s_desc); }
         }
         /* ---- connection ---- */
         conn.fine_probe_target = PERIPH_FINE_PROBE;
@@ -273,6 +286,15 @@ void app_main(void)
             printf("chmap applied at ev %u: %02x%02x%02x%02x%02x\n", chmap_ev,
                    chmap_bytes[0], chmap_bytes[1], chmap_bytes[2], chmap_bytes[3], chmap_bytes[4]);
         }
+        {   /* E103: the loop breaks out with the next event's timer still armed and no entry to be written
+             * for it (INTRAW showed the fire pending, 0x800, at this point). The post-mortem prints below take
+             * longer than an interval, so that fire hit a stale entry and left EVTEND out of phase with the
+             * advertising loop: every later event was drained one interval late and a WinOffset-0 CONNECT_IND
+             * could never be armed in time. Move the fire out of reach first; blecore_adv_arm() re-aims it. */
+            uint32_t intraw_exit = CORE(O_INTRAWSTAT), evtnext_exit = CORE(O_EVTNEXT); blecore_time_t tx; blecore_time_now(&tx);
+            CORE(O_EVTNEXT) = (tx.halfslot + 0x100000u) & 0x07ffffffu;
+            printf("conn exit: INTRAW %08lx EVTNEXT %08lx now %06lx\n", (unsigned long)intraw_exit, (unsigned long)evtnext_exit, (unsigned long)tx.halfslot);
+        }
 #ifdef CONN_FINE_PROBE   /* E101: printed after the loop, not inside it (bench rule) */
         printf("fine probe target %d, fine[0..%u]:", (int)conn.fine_probe_target, fine_hist_n);
         for (unsigned i = 0; i < fine_hist_n; i++) { printf(" %u", fine_hist[i]); }
@@ -284,9 +306,11 @@ void app_main(void)
         for (unsigned i = 0; i < conn.fine_guard_hits && i < 8u; i++) { printf(" %u", conn.fine_guard_hist[i]); }
         printf("\n");
         dump_snaps();   /* E98c: only after the link is down -- the 11-line dump killed the connection while alive (E98b) */
-        printf("back to advertising\n");
+        printf("back to advertising (rx ring at %u)\n", s_desc);
         blecore_adv_program(&cfg);
-        s_desc = 0; s_empty = N_DESC - 1u;
+        /* E103: s_desc/s_empty are NOT reset -- the hardware's RX descriptor pointer keeps its place across the
+         * CS change (measured: after a connection that left it at descriptor 3, the next CONNECT_INDs landed in
+         * descriptors 3, 4, ... while a walk restarted at 0 saw an empty descriptor and never found them). */
         s_npre = 0; s_nfire = 0;
         fire = blecore_adv_arm(320);
     }

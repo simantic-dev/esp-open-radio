@@ -1,0 +1,24 @@
+*** Booting Zephyr OS build v4.4.0-3838-gab92232cfcd1 ***
+simantic BLE central (connect) on nrf52840dk
+scanning to connect
+RESULT: PASS
+ASSERTION FAIL [0] @ WEST_TOPDIR/zephyr/subsys/bluetooth/controlþ*** Booting Zephyr OS build v4.4.0-3838-gab92232cfcd1 ***
+simantic BLE central (connect) on nrf52840dk
+scanning to connect
+RESULT: PASS
+*** Booting Zephyr OS build v4.4.0-3838-gab92232cfcd1 ***
+simantic BLE central (connect) on nrf52840dk
+scanning to connect
+RESULT: PASS
+ASSERTION FAIL [0] @ WEST_TOPDIR/zephyr/subsys/bluetooth/controü*** Booting Zephyr OS build v4.4.0-3838-gab92232cfcd1 ***
+simantic BLE central (connect) on nrf52840dk
+scanning to connect
+RESULT: PASS
+*** Booting Zephyr OS build v4.4.0-3838-gab92232cfcd1 ***
+simantic BLE central (connect) on nrf52840dk
+scanning to connect
+RESULT: PASS
+*** Booting Zephyr OS build v4.4.0-3838-gab92232cfcd1 ***
+simantic BLE central (connect) on nrf52840dk
+scanning to connect
+RESULT: PASS

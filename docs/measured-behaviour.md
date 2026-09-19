@@ -6508,3 +6508,98 @@ gets a real answer) is the next piece needed for a central to see any
 services. `ATT_HANDLE_VALUE_CONFIRMATION` (`0x1e`) and the ATT
 commands/notifications (`0x52`/`0x1b`/`0xd2`) are decoded as "not a request"
 and ignored, untested here since the Mac never sent one.
+
+### E103 -- a second, controllable peer: Zephyr central on an nRF52840 DK; WinOffset 0; reconnecting after a link (2026-09-18)
+
+An nRF52840 DK (PCA10056, J-Link serial 001050203794, console on the
+J-Link VCOM `/dev/cu.usbmodem0010502037941` at 115200) joined the bench. It
+runs the workspace's own Zephyr central,
+`sim-fixtures/tests/nrf/nrf52/ble-conn/central/build/zephyr/zephyr.hex`
+(flashed with `probe-rs download --chip nRF52840_xxAA --binary-format hex`),
+which passively scans for a connectable advertiser whose complete name is
+`simantic`, connects with Zephyr's default parameters, prints `RESULT: PASS`
+on the connection-complete event and holds the link idle (no ATT). It
+re-attempts only on reset (`probe-rs reset`). The peripheral example gained
+`PERIPH_NAME_SIMANTIC` (build dir `build-sim`) to advertise that name;
+`build-conn` still advertises `OPENBLE` for the Mac. Bench script
+`e103.sh <tag> <attempts>`: C3 UART, DK console and the nRF sniffer all
+captured while the DK is reset every 12 s. The sniffer moved to
+`/dev/cu.usbmodem1134201` when the DK enumerated.
+
+**Its CONNECT_IND (MEASURED, every attempt):** `WinSize 1 WinOffset 0
+Interval 40 (50 ms) Latency 0 Timeout 400 (4 s)`, all 37 channels, hop 5-13.
+The Mac always sent WinOffset 9-16 (11-20 ms of slack before the first
+event); Zephyr's transmit window opens 1.25 ms after the CONNECT_IND ends.
+That exposed three defects the Mac never could, and one arithmetic edge:
+
+1. **A print before arming.** `drain_rx()` printed every CONNECT_IND
+   descriptor (about 100 characters, 9 ms at 115200) *before*
+   `blecore_conn_start()` ran. Run a: 2/2 `too late to arm`. Removed (the
+   parsed CONNECT_IND is printed after the loop as before).
+2. **The connection loop left its next event armed.** On `connection lost`
+   or `terminated` the loop breaks with EVTNEXT armed for the next event
+   and no entry ever written for it; the post-mortem prints take longer
+   than an interval, so that fire hits a stale exchange-table entry.
+   Measured at the exit: `INTRAW 00600817` (bit 11, the timer, pending).
+   Afterwards every advertising event was out of phase: `wait_end` returned
+   in 1 us on a stale EVTEND (fresh boot: 2.8 ms), the drain ran before the
+   event, the entry we wrote read status `0a` while the previous event's
+   ran, and a CONNECT_IND was drained one interval (312 half-slots) late:
+   `too late to arm (... 312 hs past T-3)` 3/3 in run c, 3/3 in run f.
+   Fix: at the loop exit, before any print, move EVTNEXT out of reach
+   (`now + 0x100000` half-slots); `blecore_adv_arm()` re-aims it. After
+   this (run i) post-connection events waited 2.8 ms again and read `1a`.
+3. **The RX descriptor ring was rebuilt on every return to advertising.**
+   `blecore_adv_program()` rebuilt the 10-descriptor list (descriptor 9 =
+   chain end, no buffer) and main reset its walk to descriptor 0, while the
+   hardware's RX pointer kept its place from the connection (measured: it
+   left the first link at descriptor 4; the next CONNECT_INDs landed in 4
+   and 5 with status `0040` while the walk sat at 0 on `8000`). With only
+   the walk reset removed (run k) the second link received exactly the
+   descriptors between the pointer and the rebuilt end -- `rx` in events
+   1-3, then `rx 0` for 40 events while the sniffer showed us still
+   transmitting 41 packets (the radio received; no descriptor was free) --
+   and nothing was received again. Fix: the list is built once (it is the
+   HCI reset's list, E67), and the walk position is kept across the
+   transition.
+4. **"Same half-slot" is not "past".** With the prints gone,
+   `blecore_conn_start()` reached its lead check inside the very half-slot
+   the timer must fire in (`now 005c2e.607`, fire `T-3 = 005c2e`), and the
+   `lead == 0` guard rejected it 3/3 (run m). The timer also compares the
+   fine counter (EVTNEXTCFG = `c->fine`, counting down), so the fire is
+   still ahead while `now.fine > c->fine`; that is now the test.
+
+**MEASURED, final build (run n, `docs/reference/e103-open-uart.txt`,
+`e103-zephyr-central-console.txt`): 6 DK attempts, 6 connections, 0
+disconnects reported by the DK.** Each link ended only because the DK was
+reset for the next attempt:
+
+| attempt | CONNECT_IND drained at | events until the DK reset | with rx | ring position handed to advertising |
+|---|---|---|---|---|
+| 1 | `005af0.175` | 277 | 237 | 4 |
+| 2 | `011177.384` | 231 | 191 | 0 |
+| 3 | `01ac7f.175` | 228 | 188 | 3 |
+| 4 | `024468.173` | 230 | 190 | 8 |
+| 5 | `02dc51.174` | 231 | 191 | 6 |
+| 6 | `0374da.174` | alive at capture end | | |
+
+Sniffer over the run: 628 central / 625 peripheral packets on data
+channels. The DK's LL traffic on each link: `LL_FEATURE_REQ` (features
+`0001419f`, answered with our all-zero `LL_FEATURE_RSP`) and `LL_PHY_REQ`
+(2M/2M, answered `LL_UNKNOWN_RSP`); it then holds the link with empty PDUs.
+
+**Null/reference arms.** Vendor `bleprph` (name-patched image
+`hil-setups/c3-nrf-cross-ble/bleprph-simantic-flash.bin`) on the same C3
+against the same DK: 2/2 first-attempt connections, `disconnect;
+reason=520` (0x208, supervision timeout) only when the DK was reset, then
+re-established 0.7 s later -- the target behaviour, now matched. Before the
+fixes (runs a-h, 8 fresh boots): first-attempt detection 7/8 (run b saw no
+CONNECT_IND at all, unexplained, not seen again in 6 later fresh boots),
+post-connection attempts 0/12 connected. Mac regression after the fixes
+(`build-conn`, 30 s hold): `terminated reason 0x13 after 1011 events`,
+`back to advertising (rx ring at 6)`.
+
+**Open:** run b's undetected CONNECT_IND on a fresh boot (1 of 14 fresh
+boots overall). The DK is now the controllable peer for the event-2 stall
+work: WinSize 1 gives 1.25 ms of window, and every reset is a new
+connection 8 s later.

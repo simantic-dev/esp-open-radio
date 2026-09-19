@@ -39,14 +39,21 @@ esp_err_t blecore_adv_program(const blecore_adv_cfg_t *cfg)
     for (unsigned i = 0; i < 40u; i++) { em[BLECORE_EM_CHANNEL + i] = (uint8_t)(2u * i); }   /* E86 channel table; all zero sent on channel 37 only (sniffer, E87) */
 #endif
     for (unsigned i = 0; i < 6u; i++) { em[BLECORE_EM_CS + 6u + i] = cfg->addr[5u - i]; }   /* little-endian on air */
-    /* the descriptor list the vendor's HCI reset builds (E67): 10 x { next, .., 0x8000 } */
-    static const uint16_t NEXT[10] = { 0x1014, 0x1028, 0x103c, 0x1050, 0x1064, 0x1078, 0x108c, 0x10a0, 0x10b4, 0x1000 };
-    static const uint16_t TAG[10]  = { 0x7805, 0x7c05, 0x8005, 0x8405, 0x8805, 0x8c05, 0x9005, 0x9405, 0x9805, 0x0000 };
-    for (unsigned k = 0; k < 10u; k++) {
-        uint32_t d = EM_DESCLIST + k * 0x14u;
-        blecore_em_w16(d, k == 9u ? 0x9000u : NEXT[k]); blecore_em_w16(d + 2u, 0x8000u); blecore_em_w16(d + 0x12u, TAG[k]);
+    /* the descriptor list the vendor's HCI reset builds (E67): 10 x { next, .., 0x8000 } -- built ONCE, like
+     * the HCI reset that owns it. E103 measured that rebuilding it when advertising resumes after a
+     * connection orphans the hardware's chain: its pointer is still part-way round the ring, the rebuilt
+     * end (descriptor 9, no buffer) is reached after a few receptions, and nothing is received again. */
+    static bool ring_built;
+    if (!ring_built) {
+        static const uint16_t NEXT[10] = { 0x1014, 0x1028, 0x103c, 0x1050, 0x1064, 0x1078, 0x108c, 0x10a0, 0x10b4, 0x1000 };
+        static const uint16_t TAG[10]  = { 0x7805, 0x7c05, 0x8005, 0x8405, 0x8805, 0x8c05, 0x9005, 0x9405, 0x9805, 0x0000 };
+        for (unsigned k = 0; k < 10u; k++) {
+            uint32_t d = EM_DESCLIST + k * 0x14u;
+            blecore_em_w16(d, k == 9u ? 0x9000u : NEXT[k]); blecore_em_w16(d + 2u, 0x8000u); blecore_em_w16(d + 0x12u, TAG[k]);
+        }
+        blecore_em_w16(EM_DESCLIST + 9u * 0x14u + 0x12u, 0x0000u);
+        ring_built = true;
     }
-    blecore_em_w16(EM_DESCLIST + 9u * 0x14u + 0x12u, 0x0000u);
     /* TX descriptor: next = second descriptor, header = (6 + len) << 8 | 0x20, data pointer */
     blecore_em_w16(EM_TXDESC, EM_TXDESC2);
     blecore_em_w16(EM_TXDESC + 2u, (uint16_t)(0x0020u | ((6u + cfg->len) << 8)));

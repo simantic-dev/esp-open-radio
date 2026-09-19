@@ -259,6 +259,9 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     blecore_em_w16(EM_CS1 + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
     blecore_em_w16(EM_CS1 + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
     blecore_em_w16(EM_CS1 + 0x1au, c->counter == 0u ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);   /* E91 values, meaning unknown */
+#ifdef CONN_RXWIN_PROBE
+    if (c->counter != 0u && c->rxwin_probe != 0u) { blecore_em_w16(EM_CS1 + 0x1au, c->rxwin_probe); }   /* E105 probe */
+#endif
     /* the entry (E92 order: ROM +2 +4 +6 +a +c, blob +e +8, +0 last) */
     c->slot = (c->slot + 1u) & 0x0fu;
     uint32_t off = BLECORE_EM_ET + c->slot * 16u;
@@ -343,6 +346,9 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
             nominal -= s;
             dur = (uint16_t)(dur + s / 2u);
         }
+#endif
+#ifdef CONN_RXWIN_PROBE
+        if (c->shift_probe_halfus) { nominal -= c->shift_probe_halfus; dur = (uint16_t)(dur + c->shift_probe_halfus / 2u); }   /* E105 probe: earlier entry, same window end */
 #endif
         set_entry_time(c, nominal);
         c->dur_us = dur;

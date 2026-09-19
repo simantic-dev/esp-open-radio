@@ -41,6 +41,11 @@ typedef struct {
     /* E101b: fine-time probe, CONN_FINE_PROBE only -- -1 off, 0..624 = the
      * target fine value the re-anchored entry is shifted to hit */
     int16_t  fine_probe_target;
+    /* E105 probes (CONN_RXWIN_PROBE only): shift every re-anchored entry EARLIER by this many half-microseconds
+     * (dur widened by the same), and, when non-zero, the value written to CS1 +0x1a for events after the first
+     * instead of the vendor's 0x0045/0x0046 -- to find what bounds the RX window (E101b: not entry..entry+dur). */
+    uint16_t shift_probe_halfus;
+    uint16_t rxwin_probe;
     /* E101b: the no-start-band guard (always on, see blecore_conn_end) --
      * how many times it fired, and the nominal fine value it moved away
      * from each of the first few times, for the post-loop report */

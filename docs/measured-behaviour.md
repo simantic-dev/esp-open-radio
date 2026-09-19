@@ -6649,3 +6649,70 @@ window start).
 
 DK-side: 1 of ~200 resets found no `simantic` advertiser (reason 62), 1
 supervision timeout (reason 8) in batch e, both single events, not pursued.
+
+### E105 -- CS1 +0x1a bounds the RX window: shifted entries survive only when it is widened (2026-09-19)
+
+E101b found that moving an entry earlier by more than ~150 us, with `dur`
+widened by the same, loses reception from event 2 on, so the RX window is
+not `entry..entry+dur`. E91/E92 record CS1 `+0x1a` as `0x0787` on the first
+event and `0x0045`/`0x0046` (odd/even counter) afterwards, "meaning
+unknown". With the DK holding a 50 ms link on demand (E103/E104), two
+probes behind `CONN_RXWIN_PROBE`: `PERIPH_SHIFT_PROBE` = half-microseconds
+every re-anchored entry is moved EARLIER (`dur` widened by the same, so the
+window end is unchanged, E92), `PERIPH_RXWIN_PROBE` = the value written to
+`+0x1a` for events after the first instead of the vendor's (0 = vendor's).
+Bench `e104.sh`, 4-5 DK connections per arm; a link is "received" when it
+holds 100+ rx events until the DK reset, "lost" when it has exactly 1 rx
+(the first event, whose `+0x1a` is untouched) and the DK reports
+supervision timeout (reason 8).
+
+**MEASURED:**
+
+| entry shift (us) | `+0x1a` for events >= 1 | links received / lost |
+|---|---|---|
+| 40 | vendor 0x45/0x46 | 3 / 0 |
+| 70 | vendor | 3 / 0 |
+| 85 | vendor | 3 / 0 |
+| 95 | vendor | 0 / 4 |
+| 100 | vendor | 0 / 5 |
+| 200 | vendor | 0 / 5 |
+| 200 | 0x0040 (64) | 0 / 4 |
+| 200 | 0x0060 (96) | 0 / 4 |
+| 200 | 0x0080 (128) | 4 / 0 |
+| 190 | 0x0080 (128) | 3 / 0 |
+| 220 | 0x0080 (128) | 0 / 4 |
+| 200 | 0x0200 (512) | 4 / 0 |
+| 400 | 0x0200 (512) | 3 / 0 |
+| 0 | 0x0200 (512) | 4 / 0 (control: widening alone is harmless) |
+| 300 | 0x8001 | 1 / 0 (1 link; the other 3 attempts were lost to the exit race below) |
+
+**Reading (hypothesis fitted to the table, then tested):** reception holds
+while `shift <= 2 * value - 48` microseconds: vendor 69 -> 90 (85 passes,
+95 fails), 128 -> 208 (190 passes, 220 fails), 96 -> 144 (200 fails), 64
+-> 80 (200 fails), 512 -> 976 (400 passes). The 85/95/190/220 rows were
+run as predictions of that rule after the first ten rows and all four came
+out as predicted. The 48 is E92's entry-to-anchor offset (the packet's
+preamble starts 48 us after the entry), so the window opens at the entry
+and closes `2 * value` us later: **`+0x1a` is the RX window, in units of
+2 us measured from the entry start** (or, equivalently, a +/-`value` us
+window centred 48 + `value` us... the table cannot separate the two
+framings; the first is the simpler). Its role matches the RW-BLE `RXWINCNTL`
+field of the control structure; bit 15 (`0x8001` row) evidently widens
+enormously (300 us shift received with value 1), consistent with that
+field's "wide window, half-slot units" flag, but that row also made the
+last event run past `wait_end`'s timeout (entry status `0x12` at the exit)
+and re-created E103's out-of-phase advertising -- `conn_exit_quiesce()` now
+also waits for a still-running event.
+
+Consequences: the vendor's 69/70 us window leaves the peripheral about 40
+us of slack against its own anchor rule; E101b's "shift is not neutral" is
+explained; `dur` (exchange-table `+0xa`) bounds the event, not the RX
+window. The alternation 0x45/0x46 by counter parity is still unexplained.
+`CONN_RXWIN_PROBE` is off in every default build.
+
+**E106 note (open, first-goal item): a bring-up hang.** 2 of ~30 boots this
+session (run j, arm s95) printed the `=== open-ble peripheral ... ===` banner
+and then nothing -- no `VERSION before bring-up` log, no advertising -- until
+the next reset. The only code between the two is `cpu_on_pll()` and the
+`blecore_version()` read that precedes powering the BT domain (step 1 of
+`blecore_bringup()`). To be located with markers over a 30-boot loop.

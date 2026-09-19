@@ -5828,3 +5828,112 @@ attempts) needs its own readback pass like E98's step 2 -- E98b's anchor fix
 does not appear to cover this case, since RX count is 0 (not 3) from event 2
 on. `LL_TERMINATE_IND` still not seen on air (sniffer-side truncation, not
 firmware). The second, differently-valued opcode-`01` PDU is unexplained.
+
+### E99 -- the SCAN_RSP rate: vendor vs open (2026-09-18)
+
+Background: E94 (grep E94 above) found the open advertiser answers SCAN_REQ
+erratically (1 of 48 with groups 2|4|8 combined in one run) and the Mac's
+CoreBluetooth needs a SCAN_RSP to report the device; the vendor's own rate
+had never been measured (`e89-sniff.txt` has no SCAN_REQs in it).
+
+**Bench note (both arms):** the nRF sniffer's `SnifferAPI` process carries a
+packet backlog across script invocations on this dongle -- each capture in
+this pass opened with a burst of *stale* packets (old timestamps, old
+content) left over from the previous flash's advertising, before live
+capture began. Both raw sniff logs (`e99-vendor-sniff.txt`,
+`e99-open-sniff.txt`) contain this contamination; content is unambiguous
+(vendor's `nimble-bleprph` 32-byte `ADV_IND` vs. our own `OPENBLE=` 18-byte
+`ADV_IND` never come from the other image) so each arm's numbers below are
+computed only from the clean tail of its capture, after the last stale
+packet of the other image's content. Not a firmware effect either way.
+
+**B1, MEASURED (vendor, `bleprph-flash.bin` flashed whole-image, `esptool.py
+--chip esp32c3 -p /dev/cu.usbmodem113301 write_flash 0x0 <file>`; same
+address `14:63:93:c8:90:02`, confirmed by a `bleak` scan finding
+`nimble-bleprph` at -54 dBm; `e99-vendor-sniff.txt`, clean window
+774832789..821022387 us = 46.19 s):**
+
+| | ADV_IND | SCAN_REQ | SCAN_RSP | SCAN_RSP answered within 400 us, same channel |
+|---|---|---|---|---|
+| vendor | 1756 | 140 | 87 | 83 / 140 = **59.3%** |
+
+**B2, MEASURED (open, `examples/peripheral` rebuilt + reflashed as
+`build-conn`, committed default `PERIPH_EXTRA` = groups 2\|4\|8 = 14 --
+confirmed by the UART banner `extra 14`; `e99-open-sniff.txt`, clean window
+970468767..1010570139 us = 40.10 s):**
+
+| | ADV_IND | SCAN_REQ | SCAN_RSP | SCAN_RSP answered within 400 us, same channel |
+|---|---|---|---|---|
+| open (groups 2\|4\|8) | 871 | 154 | 43 | 41 / 154 = **26.6%** |
+
+**Null arm (cited, not rerun -- already has SCAN_REQ/SCAN_RSP counts):**
+E94's group-1-alone run, `e94d-g1-sniff.txt`: 0 SCAN_RSP / 12 SCAN_REQ = 0%.
+Group 1 (`0x024`, `0x078`, `0x084`, `0x088`) empties the RX ring entirely
+(E94); with it alone, the hardware never answers a SCAN_REQ at all. Both B1
+and B2 above are answering some fraction, so the open controller's groups
+2\|4\|8 are doing *something* right, just at under half the vendor's rate.
+
+**B3, register comparison (compute-only, no core.c changes made): vendor
+core-window (`0x60031000..0x600313ff`) writes between advertising-enable and
+the first advertising event**, from `docs/reference/e95-sim-m3-prph-writes.txt`
+(the E95 the simulator trace, `PYRITE_ET_WATCH` on that window). The enable strobe
+is `REG +0x000 = 0x8010070f` at t=106623 -- the exact value `blecore_core_init()`
+(`components/blecore/core.c`) writes to `BLECORE_O_RWBLECNTL`, labelled there
+as "the vendor's master reset strobe". The next distinct write phase (a new
+`REG +0x000` rewrite together with `+0x00c`/`+0x018`/`+0x2d8`, the shape of a
+per-event boundary) starts at t=107857, taken here as the first advertising
+event. In order:
+
+| t | reg | value | in `core.c`? | in an E94 group (2\|4\|8, the committed default)? |
+|---|---|---|---|---|
+| 106577 | `+0x178` | `0x801d6fc6` | no | no -- **missing** |
+| 106578 | `+0x17c` | `0x802a0c8a` | no | no -- **missing** |
+| 106578 | `+0x000` | `0x0010070f` (pre-strobe) | no (core.c writes the strobe directly) | -- |
+| 106583 | `+0x090` | `0x00200408` | no | yes, group 2 |
+| 106583 | `+0x094` | `0x00020407` | no | yes, group 2 |
+| 106583 | `+0x098` | `0x0f020407` | no | yes, group 2 |
+| 106583 | `+0x09c` | `0x0a020008` | no | yes, group 4 |
+| 106623 | `+0x000` | `0x8010070f` (strobe) | **yes** | -- |
+| 106625 | `+0x150` | `0x00000013` | no (core.c only ever writes `0xf3` here) | no -- **missing** |
+| 106625 | `+0x15c` | `0x8888888f` | no | yes, group 8 |
+| 106625 | `+0x160` | `0x00000000` | no | yes, group 8 |
+| 106648 | `+0x0f8` | `0x00000331` | no | no -- **missing** |
+| 106648 | `+0x098` | `0x0f020407` (repeat) | no | yes, group 2 |
+| 106648 | `+0x09c` | `0x0a020008` (repeat) | no | yes, group 4 |
+| 106684 | `+0x150` | `0x000000f3` | **yes** | -- |
+| 106685 | `+0x048` | `0x0003fff7` | no | no -- **missing** |
+
+**EMULATED hypothesis, not measured on silicon:** `components/blecore/core.c`
+and the E94 groups together account for every register in this window
+*except* `+0x178`, `+0x17c`, `+0x048`, `+0x0f8`, and the intermediate
+`+0x150 = 0x00000013` before the final `0xf3` core.c already writes; none of
+the five appear anywhere in `components/blecore/*.c` or
+`examples/peripheral/main/main.c` (checked by grep). `+0x178`/`+0x17c` sit
+right where blob-trace.md's E95 "`LE Set Adv Data`" row already places
+`INTCNTL, 0x178/0x17c` for a different HCI command (adv data, not enable) --
+this occurrence is at enable time in the same trace, so the two roles are
+not necessarily the same write; not reconciled here.
+
+**Proposed silicon experiment (not run this session -- core.c unchanged):**
+add the four missing writes (`+0x178 = 0x801d6fc6`, `+0x17c = 0x802a0c8a`,
+`+0x150 = 0x00000013` before the existing `0xf3`, `+0x0f8 = 0x00000331`,
+`+0x048 = 0x0003fff7`) to `blecore_core_init()` in the vendor's order, rerun
+E99's B2 measurement (`build-conn`, same script, same 30-40 s scan window)
+and compare the answered fraction against this session's 26.6% baseline.
+**Null arm for that experiment:** this session's own `e99-open-sniff.txt`
+(41/154, groups 2\|4\|8, none of the five writes) -- if the fraction does
+not move outside run-to-run noise (E94 already saw 6/7, 8/15, and 1/48 on
+the *same* firmware minutes apart), these five writes are not what's rate-
+limiting and the search should move to a per-attempt readback (E98-style)
+during the advertising window rather than more static register writes.
+
+**B4:** `build-conn` reflashed at the end of this session (it was already
+the last image flashed, for B2); confirmed advertising and undamaged by a
+fresh 15 s UART capture: `adv ev 100 status 1a`, no crash. The board is left
+running the open controller.
+
+**Not done:** the 5 missing writes above were not tried on silicon this
+session (compute-only comparison, per the task's constraint against editing
+`core.c` here). Whether `+0x178`/`+0x17c` are the same "adv data" writes
+blob-trace.md's E95 table already names for a different HCI command, or a
+second, enable-time use of the same registers, is unresolved.

@@ -19,6 +19,13 @@
 #define LL_VERSION_IND   0x0cu
 #define LL_UNKNOWN_RSP   0x07u
 
+/* ATT, carried over L2CAP CID 0x0004 (LLID 2 = start of an L2CAP PDU) (E102). */
+#define ATT_CID              0x0004u
+#define ATT_EXCHANGE_MTU_REQ 0x02u
+#define ATT_EXCHANGE_MTU_RSP 0x03u
+#define ATT_ERROR_RSP        0x01u
+#define ATT_ECODE_ATTR_NOT_FOUND 0x0au
+
 /* Our LL_VERSION_IND: VersNr 0x09 (Bluetooth 5.0), CompId 0x02e5 -- the
  * company ID the vendor blob itself queues (E95 trace, EM 0x1c00: 0c 09 e5 02
  * 16 00) -- SubVersNr 0x0016 copied from the same trace (arbitrary otherwise;
@@ -65,7 +72,7 @@ static void arm(const blecore_conn_t *c)
  * armed, alternating A/B as E93 measured. Sent on the event that follows
  * (blecore_conn_fire promotes armed_next -> armed_active and sets CS1
  * +0x00/the entry's status byte for it); finalized at that event's end. */
-static void queue_tx(blecore_conn_t *c, const uint8_t *payload, uint8_t len)
+static void queue_tx(blecore_conn_t *c, const uint8_t *payload, uint8_t len, uint8_t llid)
 {
     uint8_t *em = blecore_em_ptr(0);
     uint32_t buf = EM_TXBUF + (uint32_t)c->txbuf_slot * EM_TXBUF_STRIDE;
@@ -73,7 +80,7 @@ static void queue_tx(blecore_conn_t *c, const uint8_t *payload, uint8_t len)
     memcpy(em + buf, payload, len);                                    /* E93 step 1 */
     uint32_t desc  = c->next_desc ? EM_TXRING_B : EM_TXRING_A;
     uint32_t other = c->next_desc ? EM_TXRING_A : EM_TXRING_B;
-    blecore_em_w16(desc + 2u, (uint16_t)(((uint16_t)len << 8) | 0x13u));  /* E93 step 2: LLID 3 | MD */
+    blecore_em_w16(desc + 2u, (uint16_t)(((uint16_t)len << 8) | 0x10u | llid));  /* E93 step 2: LLID | MD (E102: LLID 2 for ATT) */
     blecore_em_w16(desc + 4u, (uint16_t)buf);                            /* E93 step 3 */
     blecore_em_w16(desc, (uint16_t)other);                               /* E93 step 4: bit15 cleared, not empty */
     c->armed_desc = c->next_desc;
@@ -99,7 +106,23 @@ static void finalize_tx(blecore_conn_t *c)
 
 bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t len)
 {
-    if ((hdr & 0x03u) != 3u || len == 0u) { return c->terminated; }   /* LLID 3 = LL control */
+    uint8_t llid = hdr & 0x03u;
+    if (llid == 2u) {   /* E102: start of an L2CAP PDU -- only ATT (CID 0x0004) is handled, others ignored */
+        if (len >= 5u && (uint16_t)(pdu[2] | (uint16_t)pdu[3] << 8) == ATT_CID) {
+            uint8_t opcode = pdu[4];
+            if (opcode == ATT_EXCHANGE_MTU_REQ) {
+                static const uint8_t rsp[] = { 0x03u, 0x00u, 0x04u, 0x00u, ATT_EXCHANGE_MTU_RSP, 0x17u, 0x00u };   /* server MTU 23 */
+                queue_tx(c, rsp, sizeof rsp, 2u);
+            } else if (opcode >= 0x04u && opcode <= 0x1au && (opcode & 1u) == 0u) {   /* even opcode = ATT request, 0x1e excluded (confirmation) */
+                uint16_t handle = (len >= 7u) ? (uint16_t)(pdu[5] | (uint16_t)pdu[6] << 8) : 0u;
+                uint8_t err[] = { 0x05u, 0x00u, 0x04u, 0x00u, ATT_ERROR_RSP, opcode,
+                                   (uint8_t)handle, (uint8_t)(handle >> 8), ATT_ECODE_ATTR_NOT_FOUND };
+                queue_tx(c, err, sizeof err, 2u);
+            }
+        }
+        return c->terminated;
+    }
+    if (llid != 3u || len == 0u) { return c->terminated; }   /* LLID 1 continuation ignored; LLID 3 = LL control */
     switch (pdu[0]) {
     case LL_TERMINATE_IND:
         c->terminated = true;
@@ -114,16 +137,16 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
         break;
 #ifndef CONN_NO_REPLY   /* E98 step 1: decode only, never queue_tx -- isolates the TX/finalize_tx path from drain_rx */
     case LL_VERSION_IND:
-        if (!c->version_sent) { queue_tx(c, OUR_VERSION_IND, sizeof OUR_VERSION_IND); c->version_sent = true; }
+        if (!c->version_sent) { queue_tx(c, OUR_VERSION_IND, sizeof OUR_VERSION_IND, 3u); c->version_sent = true; }
         break;
     case LL_FEATURE_REQ: {
         uint8_t rsp[9] = { LL_FEATURE_RSP, 0, 0, 0, 0, 0, 0, 0, 0 };   /* no optional features (E97 choice) */
-        queue_tx(c, rsp, sizeof rsp);
+        queue_tx(c, rsp, sizeof rsp, 3u);
         break;
     }
     default: {
         uint8_t rsp[2] = { LL_UNKNOWN_RSP, pdu[0] };   /* LL_PHY_REQ, LL_LENGTH_REQ ... (E97: not implemented yet) */
-        queue_tx(c, rsp, sizeof rsp);
+        queue_tx(c, rsp, sizeof rsp, 3u);
         break;
     }
 #else

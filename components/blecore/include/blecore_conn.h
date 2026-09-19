@@ -62,13 +62,17 @@ unsigned blecore_conn_fire(blecore_conn_t *c);
  * timestamp: the next entry is re-anchored on it; otherwise the window widens. */
 void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t rx_fine);
 
-/* E97: handle one RX descriptor's payload from a connection event. `hdr` is
- * the descriptor's data-PDU header byte (LLID bits 0-1, NESN 2, SN 3, MD 4),
- * `len` its payload length. Non-control PDUs (LLID != 3, the empty PDU
- * included) are ignored. LL control opcodes: LL_VERSION_IND and
- * LL_FEATURE_REQ get queued replies (blecore_conn_fire sends the queued PDU
- * on the following event); LL_CHANNEL_MAP_IND (0x01) stores the new map and
- * instant for blecore_conn_fire to apply, no reply (the spec defines none);
- * anything else gets LL_UNKNOWN_RSP. LL_TERMINATE_IND sets
- * `terminated`/`term_reason` and is not replied to. Returns `c->terminated`. */
+/* E97/E102: handle one RX descriptor's payload from a connection event. `hdr`
+ * is the descriptor's data-PDU header byte (LLID bits 0-1, NESN 2, SN 3, MD
+ * 4), `len` its payload length. LLID 1 (continuation) is ignored. LLID 2
+ * (start of an L2CAP PDU): only CID 0x0004 (ATT) is decoded -- opcode
+ * ATT_EXCHANGE_MTU_REQ (0x02) gets ATT_EXCHANGE_MTU_RSP (server MTU 23);
+ * any other ATT request (even opcode 0x04..0x1a) gets ATT_ERROR_RSP,
+ * Attribute Not Found; everything else on CID 0x0004, and any other CID, is
+ * ignored. LLID 3 (LL control): LL_VERSION_IND and LL_FEATURE_REQ get queued
+ * replies (blecore_conn_fire sends the queued PDU on the following event);
+ * LL_CHANNEL_MAP_IND (0x01) stores the new map and instant for
+ * blecore_conn_fire to apply, no reply (the spec defines none); anything
+ * else gets LL_UNKNOWN_RSP. LL_TERMINATE_IND sets `terminated`/`term_reason`
+ * and is not replied to. Returns `c->terminated`. */
 bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t len);

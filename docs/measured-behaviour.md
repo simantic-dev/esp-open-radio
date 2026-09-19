@@ -6416,3 +6416,95 @@ exceed the sniffer's for the strong scanners: the sniffer misses some.)
   are this, not firmware. Count SCAN_RSPs per scanner, never as one rate.
 - `PERIPH_ADV_RXDUMP` (default off) is kept in `examples/peripheral/main/main.c`
   as the bench switch that shows what the radio delivered.
+
+### E102 -- answer ATT so the link outlives the Mac's ATT timeout (2026-09-18)
+
+Every earlier connection (E96 on) ended after ~1005 events (~30.15 s) because
+the Mac's one ATT request, `ATT_EXCHANGE_MTU_REQ` (opcode `0x02`, on the wire
+`03 00 04 00 02 b9 00` -- L2CAP len 3, CID `0x0004`, client MTU 185), was
+never answered, and CoreBluetooth drops the link 30 s after an unanswered ATT
+request. `blecore_conn_rx` only handled LLID 3 (LL control); LLID 2 (an L2CAP
+PDU, which ATT rides on) fell through the `(hdr & 0x03) != 3` check and was
+silently ignored.
+
+**Change (`components/blecore/conn.c`, `blecore_conn.h`):** `queue_tx` takes
+an explicit `llid` parameter (existing LL-control callers pass 3; the TX
+descriptor header is now `(len<<8) | 0x10 | llid`, replacing the
+hardcoded `0x13`). `blecore_conn_rx` now branches on LLID first: LLID 1
+(continuation) is ignored as before; LLID 2 decodes the L2CAP header and,
+only for CID `0x0004` (ATT), replies to opcode `0x02`
+(`ATT_EXCHANGE_MTU_REQ`) with `ATT_EXCHANGE_MTU_RSP` (server MTU 23, `03 00
+04 00 03 17 00`), and to any other *request* opcode (even, `0x04`..`0x1a`;
+`0x1e` is a confirmation, not a request, and commands `0x52`/`0xd2` are
+already outside that range) with `ATT_ERROR_RSP` (`05 00 04 00 01 <req op>
+<handle lo> <handle hi> 0a`, handle from the request's first two payload
+bytes when present, else 0; error `0x0a` = Attribute Not Found -- we have no
+attribute table yet). Everything else on LLID 2, and any other CID, is
+ignored, same as before. LLID 3 is unchanged.
+
+**Bench (`examples/peripheral/build-conn`, `tmp/e102.sh` / `tmp/e102-hold90.sh`,
+copies of `tmp/e96.sh` lengthened for a 60/90 s central hold -- UART capture
+100/130 s, sniffer follow 95/125 s, `timeout 110`/`140`):**
+
+- **Null arm, unmodified tree at `857d1ab`** (`build-null-857d`, before this
+  change was made, `e102-null857d.txt`/`-sniff.txt`, hold 60): `CONNECT_IND
+  ... -> terminated reason 0x13 after 1005 events (1005 with rx)`; sniffer
+  dir1/dir0 1008/1008 data-channel packets. Matches every earlier run
+  (E96-E101b): confirms the null arm reproduces the known baseline before
+  drawing any conclusion from the fix.
+- **Run 1** (`e102-run1.txt`/`-sniff.txt`, hold 60): `terminated reason 0x13
+  after 2011 events (2010 with rx)`; central.py printed `connected True` /
+  `still True` after the 60 s hold. Sniffer (`aa50656adc`): Mac's MTU_REQ at
+  `164922702` us (`0300040002b900...`), our MTU_RSP 2 connection events later
+  at `164953393` us (`03000400031700...` -- exactly `03 00 04 00 03 17 00`,
+  server MTU 23).
+- **Run 2** (`e102-run2c.txt`/`-sniff.txt`, hold 60, after two void launches
+  where the Mac's scanner reported `found None` -- retried per the bench
+  rule): `terminated reason 0x13 after 2011 events (2011 with rx)`; MTU_RSP
+  (`aaaf9a8a94`) again 2 events after the REQ (`576124598` -> `576155290`
+  us). No crash on repeat.
+- **Hold-90 run** (`e102-hold90.txt`, hold 90): `terminated reason 0x13
+  after 3011 events (3011 with rx)` -- scales with the hold as expected
+  (2011 @ 60 s, 3011 @ 90 s, both ~1000 more than the null arm's 1005,
+  i.e. ~30 s of ATT-timeout-free hold per requested second). The sniffer
+  log for this run never locked onto the connection (it kept printing only
+  advertising packets, `aa8e89bed6`, for the whole 125 s) -- a sniffer
+  follow miss, not a DUT fault: the event count above comes from the DUT's
+  own UART, independent of the sniffer.
+
+| run | hold requested | events (N) | reason | still connected after hold |
+|---|---|---|---|---|
+| null arm (857d1ab) | 60 s (unused, Mac's own 30 s ATT timeout applies) | 1005 | 0x13 | n/a (link already dead) |
+| run 1 | 60 s | 2011 | 0x13 | yes |
+| run 2 | 60 s | 2011 | 0x13 | yes |
+| hold-90 | 90 s | 3011 | 0x13 | yes |
+
+Reason `0x13` in every case is the Mac's own `LL_TERMINATE_IND` (remote user
+terminated connection) -- i.e. the Mac itself now decides when the link
+ends, not its ATT timeout; nothing in these runs looks like a supervision
+timeout or a crash.
+
+**ATT traffic recorded (post-MTU), both successful runs, `run1` and the
+second, official connection in `run2c` (an unrelated first MTU exchange also
+appears in `run2c`'s sniff log at an earlier timestamp/AA -- a leftover from
+an ad hoc manual connectivity check made between bench launches, not part of
+either measured run):**
+
+- Mac -> us: `ATT_READ_BY_GROUP_TYPE_REQ` (opcode `0x10`), start handle
+  `0x0001`, end handle `0xffff`, group type UUID `0x2800` (Primary Service)
+  -- the first step of GATT primary-service discovery. Sent twice (a retry)
+  in both runs.
+- Us -> Mac: `ATT_ERROR_RSP`, request opcode `0x10`, handle `0x0001`, error
+  `0x0a` (Attribute Not Found), each time.
+- No other ATT opcode was seen in either run. After the second error the Mac
+  did not retry further and simply held the link idle until the hold timer
+  in `central.py` ended the test (the connection itself would have kept
+  running past that, per the hold-90 result).
+
+**What is open:** we have no attribute table, so every request past
+`EXCHANGE_MTU_REQ` gets `Attribute Not Found`; a real GATT server (at least
+a Generic Access / GAP service so `ATT_READ_BY_GROUP_TYPE_REQ` for `0x2800`
+gets a real answer) is the next piece needed for a central to see any
+services. `ATT_HANDLE_VALUE_CONFIRMATION` (`0x1e`) and the ATT
+commands/notifications (`0x52`/`0x1b`/`0xd2`) are decoded as "not a request"
+and ignored, untested here since the Mac never sent one.

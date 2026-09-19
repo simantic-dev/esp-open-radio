@@ -211,7 +211,11 @@ void app_main(void)
             if (!blecore_adv_wait_fire(2000000)) { printf("adv timer never fired (ev %u)\n", ev); return; }
             slot = blecore_adv_fire(fire); ev++;
             wait_end(20000);
+#ifdef PERIPH_ADV_RXDUMP   /* E99c: print every advertising-RX descriptor (SCAN_REQ payload incl. ScanA) */
+            drain_rx(&rx, ev, true, NULL);
+#else
             drain_rx(&rx, ev, false, NULL);
+#endif
 #ifndef PERIPH_NO_CONN
             if (rx.connect_ind) {
                 CORE(O_EVTHANDSHAKE) = CORE(O_EVTHANDSHAKE) | 1u;    /* the adv event's end, without re-arming advertising */

@@ -6325,3 +6325,94 @@ the board on the default image.**
   OFF. `build-conn` ships without it. Next experiment: reproduce the
   natural stall with the entry *unmoved* (log T, fine, the timer-fire to
   EVTPROG latency, and INTRAW at event 2) rather than with forced fines.
+
+### E99b, measured -- and E99c: the SCAN_RSP "rate" is the scanner's signal, not the controller (2026-09-18)
+
+The nRF sniffer came back after a replug (392 packets in a 15 s follow,
+first try), so E99b's table could finally be filled. Bench per arm
+(`e99b.sh <build> <tag> [cflags]`): `idf.py reconfigure flash` with
+`EXTRA_CFLAGS` given explicitly, a 5 s throwaway follow to drain the
+dongle's backlog, then a 50 s follow of `14:63:93:c8:90:02` while the Mac
+runs a 45 s `bleak` scan. "Answered" = the very next sniffed packet is our
+SCAN_RSP on the same channel within 400 us (`e99rate.py`).
+
+**Bench error, caught by checking the binary:** a plain `idf.py -B build-e99b
+flash` from a shell without `EXTRA_CFLAGS` *reconfigured* the build and
+recompiled `core.c` **without** `CORE_E99B` (0 hits in `build.ninja`, no
+`lui 0x801d7` in `peripheral.elf`, `core.c.obj` timestamped during the
+flash). The first two "on" runs were therefore the unmodified firmware. The
+script now reconfigures with the flags on every run and prints the
+`build.ninja` hit count and the `lui 0x801d7` count from the ELF.
+
+**MEASURED, ten runs of 50 s, same firmware pair, alternating:**
+
+| arm | answered fraction per run | ELF check |
+|---|---|---|
+| unmodified `build-conn` (7 runs, incl. the two mis-built "on" runs) | 23.3%, 52.0%, 64.9%, 10.8%, 54.1%, 77.2%, 71.4% | `lui 0x801d7` = 0 |
+| `CORE_E99B` on (3 runs) | 63.7%, 70.6%, 61.9% | `lui 0x801d7` = 1 |
+
+The five writes do not separate from the null: the null arm alone spans
+10.8% to 77.2%. **`CORE_E99B` stays off.** They remain EMULATED writes the
+vendor makes with no measured role in SCAN_RSP.
+
+**Why the null swings: it is per scanner, not per packet.** Splitting every
+SCAN_REQ by its ScanA (`e99scan.py`, all ten runs plus E99's own two logs):
+
+| ScanA (as sniffed, LE) | answered / SCAN_REQ, all runs |
+|---|---|
+| `e2879e21c34c` | 318 / 319 |
+| `68d0ee08c85a` | 170 / 173 |
+| `0698a12ff47e` | 46 / 47 |
+| `8e6adec20279` | 41 / 43 |
+| `b467fc29fb75` | **0 / 207** |
+| `715a8be18372` | **0 / 180** |
+
+Every scanner is either always answered or never answered; within a run
+the answered fraction over 10 s bins flips between ~0% and ~100% as the two
+classes take turns scanning. Both classes send their SCAN_REQ at the same
+delay after our ADV_IND (370-379 us at the sniffer = our 28-byte packet +
+T_IFS), so it is not timing. **E99's own logs show the same split for the
+vendor**: `e99-vendor-sniff.txt` has `89ba1913c155` at 2/134 next to
+`81715eb1237c` at 36/37, and on the four scanners the vendor and open runs
+share, the answered fraction is **vendor 140/366 = 38.3% vs open 91/243 =
+37.4%**. E99's "26.6% vs 59.3%" was the scanner mix (`1e1ada4d5440`, 0/91,
+was scanning only during the open run), not the controller.
+
+**E99c, MEASURED -- what separates the two classes (`sniffconn2.py`: adds
+per-packet RSSI and the PDU header byte; `build-rxdump` = `build-conn` +
+`PERIPH_ADV_RXDUMP`, which prints every advertising RX descriptor on the
+UART; `e99c.py` crosses the two; logs `docs/reference/e99c-open-sniff.txt`,
+`e99c-open-uart.txt`, `e99c-vendor-sniff.txt`):**
+
+| image | ScanA | sniffed SCAN_REQ | answered | RSSI at the sniffer mean (min/max) dBm | header | in the C3's RX ring |
+|---|---|---|---|---|---|---|
+| open | `68d0ee08c85a` | 43 | 42 | -50 (-76/-45) | 0x43 | 52 |
+| open | `0f2597519879` | 9 | 9 | -63 (-77/-56) | 0x43 | 12 |
+| open | `59d71cac277d` | 75 | **0** | **-77** (-80/-74) | 0x43 | **0** |
+| open | `715a8be18372` | 20 | **0** | **-82** (-85/-79) | 0x43 | **0** |
+| vendor | `45bd83a95560` | 30 | 30 | -52 (-64/-46) | 0x43 | n/a |
+| vendor | `68d0ee08c85a` | 22 | 22 | -48 (-52/-45) | 0x43 | n/a |
+| vendor | `0f2597519879` | 11 | 11 | -63 (-70/-57) | 0x43 | n/a |
+| vendor | `59d71cac277d` | 40 | **1** | **-77** (-80/-75) | 0x43 | n/a |
+| vendor | `d0c071cbaa44` | 4 | 1 | -83 (-86/-80) | 0x43 | n/a |
+
+(Our own ADV_IND reaches the sniffer at -52/-53 dBm on both images; the
+sniffer sits beside the C3. Header 0x43 = SCAN_REQ, TxAdd = 1 for every
+scanner, so address type is not the split either. The C3's ring counts
+exceed the sniffer's for the strong scanners: the sniffer misses some.)
+
+- The never-answered SCAN_REQs never reach the C3's RX ring. The
+  controller answered 51 of the 52 SCAN_REQs the radio delivered (the one
+  miss is at the sniffer's side: ring 52, sniffed 43). **The open
+  controller's SCAN_RSP path is not rate-limited.**
+- The dividing line is the scanner's signal at the board, about -75 dBm as
+  seen by the nRF dongle beside it, identical for the vendor image on the
+  same board and PHY blob. Whether that is the board, the antenna, or a PHY
+  receive setting shared by both images is not a controller question and
+  is not pursued here (the nRF dongle decodes those same packets fine).
+- Consequence for the bench: CoreBluetooth finds `OPENBLE` when the Mac's
+  own scanner (an RPA that rotates) is one of the strong ones, and the
+  "Mac scanner missed the device" launches on record (E94, E98b-d, E101b)
+  are this, not firmware. Count SCAN_RSPs per scanner, never as one rate.
+- `PERIPH_ADV_RXDUMP` (default off) is kept in `examples/peripheral/main/main.c`
+  as the bench switch that shows what the radio delivered.

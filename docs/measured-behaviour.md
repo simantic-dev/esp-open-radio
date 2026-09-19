@@ -5829,6 +5829,51 @@ does not appear to cover this case, since RX count is 0 (not 3) from event 2
 on. `LL_TERMINATE_IND` still not seen on air (sniffer-side truncation, not
 firmware). The second, differently-valued opcode-`01` PDU is unexplained.
 
+**Re-read of `e98d-b` (same logs, MEASURED) -- the link did not stay
+healthy; it died at the channel-map instant, and the firmware did not
+notice:**
+
+- Opcode `01` is `LL_CHANNEL_MAP_IND` (spec name; no response is defined
+  for it). `01 40 d8 0b 00 00 0e 00` = new ChM `40 d8 0b 00 00` (channels
+  6, 11, 12, 14, 15, 16, 17, 19), instant `0x000e` = event 14. The
+  CONNECT_IND map was `10 f8 03 00 00` (4, 11, 12, 13, 14, 15, 16, 17). We
+  answered `LL_UNKNOWN_RSP` and kept the old map in CS1 `+0x22..+0x26`.
+- The "second, differently-valued opcode-`01`" at 330530835, `01 75 00 03
+  00 10 71 00`, is a second `LL_CHANNEL_MAP_IND`: ChM `75 00 03 00 10` =
+  channels 0, 2, 4, 5, 6, 16, 17, 36, instant `0x0071` = event 113. Those
+  are exactly the channels the sniffer (which follows map updates) shows
+  the Mac on after 328.5 s: ch00/02/04/05/06/16/17/36.
+- Per-second data-channel packets on the connection AA: the Mac (dir1)
+  holds ~34/s throughout; ours (dir0) drops to 19, 7, 15, 6 per second
+  from 328 s (only the events whose hop lands on a channel both maps share
+  are heard and answered) and stops entirely at ~331.9 s, ~event 143.
+  From then the sniffer shows dir1 only, until its capture ends at
+  332.18 s -- the Mac's supervision timeout (72 x 10 ms = 720 ms) after
+  our last answer, i.e. the *Mac* dropped the link; the sniffer's early
+  stop is the follow ending, not a dongle flake.
+- UART agrees: from `conn ev 140` on `fine` is frozen at 598 and `dur`
+  grows 45 us per event without bound (1359 -> 50139 by event 1220, more
+  than the interval), i.e. `anchor_valid` was false on every event -- no
+  real reception. `rx 1` on those lines is the *miss* descriptor (status
+  `0x0001`, E98b), which the loop's `missed` counter in `main.c` counts as
+  a reception, so `connection lost` never fired and the loop ran a dead
+  link for 1000+ events. "Still receiving every event" above is wrong.
+
+**Also from this pass, the `e98d-a`/`e98d-c` signature, re-read:** the
+event-2 entry has status `0x0a` (written, pending) at the end of event 2
+and `0x02` (never started) from event 3 on, with INTRAW `0x00600015`
+instead of the healthy `0x00600035` -- the entries are not *missing* the
+Mac, they never *run*, the E97 `0x8002`-marker stall signature. Across
+every connection run so far the event-1 re-anchored entry's `fine` was:
+successes 114, 121, 220, 251, 269, 341, 454, 505, 544; failures 3
+(`e98d-a`), 63 (`e98d-c`), 616 (`e97a`). All three failures sit within
+64 counts (32 us) of a half-slot edge, no success does. Hypothesis, to be
+tested on silicon: an exchange-table entry whose fine time is within ~32
+us of the half-slot boundary does not start. (The vendor's own program
+under emulation, `e95-sim-m3-prph-writes.txt`, does write ET +6 values
+of 43, 61 and 618 -- EMULATED, so it says nothing about whether such
+entries run on silicon.)
+
 ### E99 -- the SCAN_RSP rate: vendor vs open (2026-09-18)
 
 Background: E94 (grep E94 above) found the open advertiser answers SCAN_REQ

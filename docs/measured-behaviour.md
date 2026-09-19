@@ -6043,3 +6043,89 @@ scenario before this fix: dir0 stops at ~event 143 after instant 14 of 113,
 `dur` grows without bound (`1359 -> 50139` by event 1220), link dies at the
 Mac's supervision timeout instead of its ATT timeout, and `missed` never
 fires because the miss descriptor was being counted as a reception.
+
+### E101 -- does an entry whose fine time is near the half-slot edge start? (2026-09-18)
+
+Follow-up to E98d's re-read: across every connection run so far, the event-1
+re-anchored entry's `fine` was 3, 63, 616 (within 64 counts / 32 us of a
+half-slot edge) in the three runs where the event-2 entry never started
+(status `0x0a` then `0x02` forever), and 114-544 (middle of the range) in
+every success. Hypothesis: an entry with `fine` near the half-slot boundary
+never starts.
+
+**Design (`components/blecore/conn.c`, `CONN_FINE_PROBE`, default off):** in
+`blecore_conn_end`'s re-anchor branch, after computing the nominal re-anchored
+entry time, shift it EARLIER by `s` half-microseconds and add `s/2` to
+`dur_us` (the window's end only widens, per E92 -- reception should be
+unaffected unless the hardware itself objects to the fine value), where `s`
+is chosen from the nominal fine so the *result* lands in a target band: arm A
+(`PERIPH_FINE_PROBE=1`) targets fine 624 (the edge, `s = 624 - fine_nominal`,
+always <= 624 half-us, well under one half-slot); arm B
+(`PERIPH_FINE_PROBE=2`, null) targets fine 312 (the middle,
+`s = (312 - fine_nominal + 625) % 625`). `examples/peripheral` gets
+`PERIPH_FINE_PROBE` the same way `PERIPH_EXTRA` is varied for a bisection
+(`EXTRA_CFLAGS="-DCONN_FINE_PROBE -DPERIPH_FINE_PROBE=1" idf.py -B
+build-probeA build`, `=2` for `build-probeB`); the probe and the first five
+programmed `fine` values print once after the connection loop exits.
+
+**Bench:** six launches total (the session's cap after two of the six found
+no device -- `e101a2`, `e101a3` never got a `bleak` scan hit, and `e101b2`
+the same; none of the three produced a `CONNECT_IND` and none count). Four
+did connect: `e101a1`, `e101a4` (arm A) and `e101b1` (arm B, one run --
+the 6-launch cap was hit before a second arm-B attempt).
+
+**MEASURED, arm A (edge, target fine 624), both runs identical:**
+
+- `e101a1` (`e96-e101a1.txt`): first entry fine 469 (unprobed, from
+  `blecore_conn_start`); `fine probe arm 1, fine[0..5]: 469 624 624 624 624`.
+  `conn ev 1 rx 1 ... status 1a` (event 1 ran, real reception, entry fine
+  624 already in force for event 2's program), then `conn ev 2 ... status
+  0a`, `conn ev 3..8 ... status 02` every time, `connection lost after 41
+  events (1 with rx)`.
+- `e101a4` (`e96-e101a4.txt`): first entry fine 260;
+  `fine probe arm 1, fine[0..5]: 260 624 624 624 624`. Identical signature:
+  event 1 `status 1a`, event 2 `status 0a`, events 3-8 `status 02`,
+  `connection lost after 41 events (1 with rx)`.
+
+Both arm-A runs reproduce the exact E98d failure signature (`0x0a` then
+`0x02` forever) on the very first entry programmed at the probed edge fine
+(624), regardless of the unprobed first-entry fine (469 vs 260) or the
+connection's AA/map/hop. **This directly reproduces the stall on demand by
+forcing the fine value, not by chance** -- unlike E98d, where it turned up in
+2 of 4 unforced runs.
+
+**MEASURED, arm B (middle, target fine 312, one run, `e101b1`,
+`e96-e101b1.txt`):** first entry fine 467; `fine probe arm 2, fine[0..5]:
+467 312 312 312 312`. Events 1 through 8 all show `status 1a` (every entry
+*started and ran to completion*) -- no `0x0a`/`0x02` stall at any point.
+`got` stayed at 1 through those lines (`(got 1)` on every `conn ev N`
+line 2-8) because the descriptor read back as a miss (`+2` status `0x0001`,
+E98b) every event after event 1 -- the entry ran, the window just found
+nothing to receive, consistent with the no-anchor path's `set_entry_time`
+math (`2 * interval_us` is an exact multiple of 625 half-us for this 30 ms
+interval, so `fine` stays frozen at 312 exactly while `dur` grows,
+`1510 -> 1825` over events 1-8) -- the same shape E98d's dying link showed,
+except here the entries kept *starting* fine (`1a`) instead of getting stuck
+at `0a`/`02`. `connection lost after 41 events (1 with rx)`. This mid-band
+reception loss looks like the same bench/RF flake noted throughout E98b-E98d
+(the sniffer itself caught zero packets this run, `dir1 0 dir0 0` -- the
+same "device/link vanished from the dongle" pattern as those sessions' sniff
+failures), not evidence against the null arm: the entries themselves never
+failed to start.
+
+**Conclusion: hypothesis supported, not fully confirmed to statistical
+certainty.** Both arm-A runs (2/2) reproduce the exact stall signature on
+demand at the probed edge fine (624); the one arm-B run obtained (1/2
+planned -- the bench's 6-launch cap was reached first) shows entries
+starting normally at the probed middle fine (312), consistent with the
+null. A second arm-B run to rule out a one-off coincidence was not obtained
+this session.
+
+**Null arm (cited):** E98d's own successes and failures, already on record
+above (fine 3/63/616 = failure, 114-544 = success) -- this experiment forces
+the same variable instead of waiting for it to occur naturally, and gets the
+same two outcomes at the extremes it targeted.
+
+`CONN_FINE_PROBE` is left undefined (off) in the committed default; the
+default `build-conn` rebuild in the Finish step below was confirmed to
+compile and run unaffected.

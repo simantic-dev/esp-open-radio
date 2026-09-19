@@ -36,6 +36,9 @@
 #ifndef PERIPH_EXTRA
 #define PERIPH_EXTRA 14
 #endif
+#ifndef PERIPH_FINE_PROBE
+#define PERIPH_FINE_PROBE 0   /* E101: 0 off, 1 arm A (edge), 2 arm B (middle, null); needs CONN_FINE_PROBE too */
+#endif
 
 static unsigned s_desc, s_empty = N_DESC - 1u;
 
@@ -224,8 +227,12 @@ void app_main(void)
             if (ev % 100 == 0) { printf("adv ev %u status %02x\n", ev, blecore_adv_last_status()); }
         }
         /* ---- connection ---- */
+        conn.fine_probe_arm = PERIPH_FINE_PROBE;
         unsigned cev = 0, got = 0, missed = 0; uint32_t rx0_hs = rx.hs; uint16_t rx0_fine = rx.fine;
         bool chmap_logged = false; unsigned chmap_ev = 0; uint8_t chmap_bytes[5];
+#ifdef CONN_FINE_PROBE
+        unsigned fine_hist_n = 0; uint16_t fine_hist[5];
+#endif
         for (;;) {
             if (!blecore_adv_wait_fire(2u * 1250u * conn.interval + 20000u)) {
                 printf("conn timer never fired: ev %u T %06lx EVTNEXT %08lx\n", cev, (unsigned long)conn.T, (unsigned long)CORE(O_EVTNEXT)); break;
@@ -236,6 +243,9 @@ void app_main(void)
                 chmap_logged = true; chmap_ev = cev; memcpy(chmap_bytes, conn.chmap, 5);
             }
             uint32_t T0 = conn.T; uint16_t fine0 = conn.fine, dur0 = conn.dur_us;
+#ifdef CONN_FINE_PROBE
+            if (fine_hist_n < 5u) { fine_hist[fine_hist_n++] = fine0; }
+#endif
             if (cev >= 1u && cev <= 5u && s_nfire < SNAP_N) { take_snap(&s_snap_fire[s_nfire++], conn.slot); }
             uint32_t seen = wait_end(conn.dur_us + 2000u);   /* an event that never runs must not eat the next fire */
             if (cev <= 5u && s_npre < SNAP_N) { take_snap(&s_snap_pre[s_npre++], conn.slot); }
@@ -259,6 +269,11 @@ void app_main(void)
             printf("chmap applied at ev %u: %02x%02x%02x%02x%02x\n", chmap_ev,
                    chmap_bytes[0], chmap_bytes[1], chmap_bytes[2], chmap_bytes[3], chmap_bytes[4]);
         }
+#ifdef CONN_FINE_PROBE   /* E101: printed after the loop, not inside it (bench rule) */
+        printf("fine probe arm %d, fine[0..%u]:", (int)conn.fine_probe_arm, fine_hist_n);
+        for (unsigned i = 0; i < fine_hist_n; i++) { printf(" %u", fine_hist[i]); }
+        printf("\n");
+#endif
         dump_snaps();   /* E98c: only after the link is down -- the 11-line dump killed the connection while alive (E98b) */
         printf("back to advertising\n");
         blecore_adv_program(&cfg);

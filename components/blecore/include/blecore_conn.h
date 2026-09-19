@@ -38,6 +38,8 @@ typedef struct {
     uint8_t  pending_chmap[5];
     uint16_t chmap_instant;   /* connEventCount (== c->counter) at which to apply pending_chmap */
     bool     chmap_pending;
+    /* E101: fine-time probe, CONN_FINE_PROBE only -- 0 off, 1 arm A (edge), 2 arm B (middle, null) */
+    uint8_t  fine_probe_arm;
 } blecore_conn_t;
 
 /* CONNECT_IND payload (34 bytes: InitA, AdvA, LLData) received at the RX

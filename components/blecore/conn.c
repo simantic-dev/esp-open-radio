@@ -267,8 +267,26 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
     if (got_rx) {
         /* re-anchor: the central's packet started 40 us before its RX timestamp; the next entry sits 48 us before the next one (E92) */
         uint64_t anchor = HALFUS(rx_hs, rx_fine) - 2u * US_PREAMBLE_AA;
-        set_entry_time(c, anchor + 2u * (interval_us - US_ENTRY_BEFORE_ANCHOR));
-        c->dur_us = US_DUR_STEADY;
+        uint64_t nominal = anchor + 2u * (interval_us - US_ENTRY_BEFORE_ANCHOR);
+        uint16_t dur = US_DUR_STEADY;
+#ifdef CONN_FINE_PROBE
+        /* E101 probe (default off): does an entry whose fine time is near the
+         * half-slot edge start? Shift the entry EARLIER by s half-microseconds
+         * (window end untouched -- dur widens only the end, E92 -- so
+         * reception must be unaffected unless the hardware objects to the
+         * fine value itself) so the resulting fine lands in a target band.
+         * Arm A (1): edge, target fine 624. Arm B (2, null): middle, target
+         * fine 312. Not a resting-state constant, a probe only. */
+        if (c->fine_probe_arm == 1u || c->fine_probe_arm == 2u) {
+            uint16_t fine_nominal = (uint16_t)(624u - (uint16_t)(nominal % 625u));
+            uint16_t target = (c->fine_probe_arm == 1u) ? 624u : 312u;
+            uint16_t s = (uint16_t)(((int32_t)target - (int32_t)fine_nominal + 625) % 625);   /* <= 625, one half-slot */
+            nominal -= s;
+            dur = (uint16_t)(dur + s / 2u);
+        }
+#endif
+        set_entry_time(c, nominal);
+        c->dur_us = dur;
         c->synced = true;
     } else {
         /* no anchor: keep the interval, widen by both clocks' drift over it (spec SCA; ours taken as 500 ppm) */

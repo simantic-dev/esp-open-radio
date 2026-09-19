@@ -6715,4 +6715,11 @@ session (run j, arm s95) printed the `=== open-ble peripheral ... ===` banner
 and then nothing -- no `VERSION before bring-up` log, no advertising -- until
 the next reset. The only code between the two is `cpu_on_pll()` and the
 `blecore_version()` read that precedes powering the BT domain (step 1 of
-`blecore_bringup()`). To be located with markers over a 30-boot loop.
+`blecore_bringup()`). Markers were added around that read (`bring-up: cpu on
+PLL` / `bring-up: version read done`, kept) and the hang was hunted:
+**0 of 106 boots** -- 40 RTS resets from a running state
+(`bootloop.py`), 48 double resets with the second landing 0.15-0.7 s into
+the previous boot (`bootloop2.py`), 8 app-only flashes and 10 full flashes
+each followed by the same RTS reset the bench scripts use. Not reproduced;
+the two occurrences (2 of ~40 first boots after a full flash during the
+E103-E105 runs) stand as recorded. The markers will place the next one.

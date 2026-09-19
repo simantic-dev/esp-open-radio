@@ -44,7 +44,9 @@ esp_err_t blecore_bringup(void)
         return ESP_ERR_INVALID_STATE;
     }
 
+    ESP_LOGI(TAG, "bring-up: cpu on PLL");   /* E106 marker: the read below precedes powering the BT domain */
     ESP_LOGI(TAG, "VERSION before bring-up: 0x%08" PRIx32, blecore_version());
+    ESP_LOGI(TAG, "bring-up: version read done");   /* E106 marker */
 
     /* 1. Power the BT and WiFi domains and take both out of isolation.
      *

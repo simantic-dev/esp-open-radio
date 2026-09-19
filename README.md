@@ -94,7 +94,7 @@ resumes past it — so a bad guess at an address costs one reboot, not the run.
 | **M1** | **One `ADV_IND` on air, no vendor link layer** | **Sniffer captures one well-formed ADV_IND** (reached) |
 | M2 | Periodic advertising, self-scheduled | A phone sees the device (three channels on the sniffer; phone not tried) |
 | **M3** | **Scanning** | **Finds a known peripheral** (reached) |
-| M4 | Connection establishment, both roles | Sustained connection to a commercial peer (peripheral: connection with a Mac lasting to the host's ATT timeout, LL_VERSION_IND and LL_FEATURE_RSP answered, ATT not implemented; central not started); the peripheral applies `LL_CHANNEL_MAP_IND` at its instant (E100) and avoids the measured no-start fine band (E101b) |
+| M4 | Connection establishment, both roles | Sustained connection to a commercial peer (peripheral: connection with a Mac lasting to the host's ATT timeout, LL_VERSION_IND and LL_FEATURE_RSP answered, ATT not implemented; central not started); the peripheral applies `LL_CHANNEL_MAP_IND` at its instant (E100) and an entry with fine time 624 never starts (E101b, open: forced fine 624 stalls, natural stalls at 3/63/616 not reproduced by force) |
 | M5 | LLCP, data channel, encryption | Encrypted GATT round trip |
 | M6 | HCI transport | Unmodified NimBLE host runs on it |
 

@@ -6297,3 +6297,31 @@ follow-up session needs two fresh launches to run `build-conn` twice with
 the guard, report event-1 fine / guard-hit count and nominal fines / `dur`
 flatness / termination reason, and reflash `build-conn` at the end to leave
 the board on the default image.**
+
+**Re-read (same logs, MEASURED) -- two corrections to the above:**
+
+- The "band" model does not survive the sweep: forced 32 and 64 start,
+  natural 3 and 63 did not; forced 600 starts, natural 616 and forced 624
+  do not. The only reproducible fact is *fine 624 never starts* (2/2).
+  Whatever stalled `e97a`/`e98d-a`/`e98d-c` is not the fine value alone.
+- The probe's shift-earlier-and-widen-dur mechanism is not neutral:
+  every run whose event-1 `dur` was widened by more than ~150 us
+  (`e101-f600` 1602, `f96` 1551, `f592b` 1648, `f64b` 1595, `e101b1` 1510)
+  received nothing from event 2 on (`lost after 41 events (1 with rx)`),
+  while the two small shifts (`f32e` dur 1379, `f560` 1424) kept receiving
+  (69 and 25 events with rx). Widening `dur` does not keep the Mac's
+  packet inside the receive window when the entry moves earlier, so the
+  RX window is not simply entry..entry+dur -- some other field (CS1 +0x16/
+  +0x18/+0x1a, meanings still unknown) or a fixed offset from the entry
+  bounds it. This also means the E92 "unsynced: widen only the end" rule
+  was never tested against a *moved* entry until now.
+- Confirmation run with the resting build (`build-conn`, guard off, E100
+  in; `e101-final1.txt`, MEASURED): CONNECT_IND at 002a37.191, `chmap
+  applied at ev 14: 2100403a08`, `dur` 1359 at events 100/500/1000, `fine
+  guard hits 0`, `terminated reason 0x13 after 1004 events (1003 with
+  rx)`. The event-1000 entry had natural fine 43 and ran -- one more
+  low-side value inside the supposed band that starts.
+- Consequence: the guard added above is behind `CONN_FINE_GUARD`, default
+  OFF. `build-conn` ships without it. Next experiment: reproduce the
+  natural stall with the entry *unmoved* (log T, fine, the timer-fire to
+  EVTPROG latency, and INTRAW at event 2) rather than with forced fines.

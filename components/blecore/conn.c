@@ -269,7 +269,16 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         uint64_t anchor = HALFUS(rx_hs, rx_fine) - 2u * US_PREAMBLE_AA;
         uint64_t nominal = anchor + 2u * (interval_us - US_ENTRY_BEFORE_ANCHOR);
         uint16_t dur = US_DUR_STEADY;
-        /* MEASURED hardware constraint (E101b): an entry whose fine lands in
+#ifdef CONN_FINE_GUARD
+        /* E101b guard, DEFAULT OFF -- not a resting-state constant. Forced
+         * fine 624 never starts (2/2, e101a1/e101a4) and natural fails sat at
+         * 616, 63 and 3, but forced 600, 592, 560, 96, 64 and 32 all started,
+         * so "a band of fine values" does not fit the data; and every probe run
+         * that shifted the entry earlier by more than a few tens of us lost
+         * reception from event 2 on even with dur widened by the shift, so
+         * moving an entry earlier is not neutral either (the RX window is not
+         * simply entry..entry+dur). Kept for the next experiment only. */
+        /* Original note: an entry whose fine lands in
          * [608..624] never starts (entry status 0x0a then 0x02 forever) --
          * forced fails at exactly 624, 2/2, e101a1/e101a4; natural fails at
          * 616 (e97a) and 3/63 (e98d-a/e98d-c, low side, not reproduced by
@@ -290,6 +299,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
                 c->fine_guard_hits++;
             }
         }
+#endif
 #ifdef CONN_FINE_PROBE
         /* E101b probe (default off): does an entry whose fine time is near the
          * half-slot edge start, and how wide is the no-start band? Shift the

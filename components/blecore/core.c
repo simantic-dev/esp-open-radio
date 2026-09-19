@@ -33,6 +33,17 @@ void blecore_core_init(void)
     blecore_wr(0x130u, 0x000c0c00u);
     blecore_wr(0x024u, 0x00001000u);            /* E74: without it a third of the packets arrive (11 vs 35 reports in 12 s): one channel of three */
     BB(0x04cu)   = 0xc3390214u;
+#ifdef CORE_E99B   /* E99b: five writes E99's B3 table found the vendor makes here that this function did not */
+    blecore_wr(0x178u, 0x801d6fc6u);   /* blob-trace.md already has 0x178/0x17c here as "(random seeds)" */
+    blecore_wr(0x17cu, 0x802a0c8au);
+#endif
     blecore_wr(BLECORE_O_RWBLECNTL, 0x8010070fu);   /* bit 31: the vendor's master reset strobe, then 0x0010070f */
+#ifdef CORE_E99B
+    blecore_wr(0x150u, 0x00000013u);   /* vendor's order: this precedes the 0xf3 below */
+    blecore_wr(0x0f8u, 0x00000331u);
+#endif
     blecore_wr(0x150u, 0x000000f3u);
+#ifdef CORE_E99B
+    blecore_wr(0x048u, 0x0003fff7u);
+#endif
 }

@@ -6129,3 +6129,65 @@ same two outcomes at the extremes it targeted.
 `CONN_FINE_PROBE` is left undefined (off) in the committed default; the
 default `build-conn` rebuild in the Finish step below was confirmed to
 compile and run unaffected.
+
+### E99b -- the five missing advertising-enable writes (2026-09-18)
+
+Follow-up to E99's B3 table (five core-window writes the vendor makes between
+its enable strobe and the first advertising event that `blecore_core_init()`
+and the E94 groups don't): `+0x178 = 0x801d6fc6`, `+0x17c = 0x802a0c8a`,
+`+0x048 = 0x0003fff7`, `+0x0f8 = 0x00000331`, and `+0x150 = 0x00000013`
+written before the existing `0xf3`.
+
+**Checked `docs/blob-trace.md` first, as required, before touching
+`core.c`:** `0x178`/`0x17c` are not new -- the `esp_bt_controller_enable` row
+already lists "`0x178/0x17c` (random seeds)" at this exact point in the
+vendor's own enable-time write stream, and the `LE Set Adv Data` row uses the
+same pair of offsets again for a different HCI command. Neither role is
+reconciled with the other in blob-trace.md, and "(random seeds)" is itself
+an unverified label there, not a spec name -- but it is the existing
+hypothesis, and it does not suggest these two registers are what limits the
+SCAN_RSP rate (a seed value, if that is what it is, has no reason to affect
+whether the hardware answers a SCAN_REQ). `+0x048`, `+0x0f8`, `+0x150` are
+not mentioned anywhere in blob-trace.md outside this enable-time occurrence.
+
+**Change (`components/blecore/core.c`, `CORE_E99B`, default off):** the five
+writes added in the vendor's order from E99's B3 table, split around the
+existing `RWBLECNTL` strobe and the existing `+0x150 = 0xf3` write exactly as
+the vendor's trace orders them (`+0x178`, `+0x17c` before the strobe;
+`+0x150 = 0x013` and `+0x0f8` after the strobe but before the existing
+`+0x150 = 0xf3`; `+0x048` after that). All other lines in `core.c` are
+unchanged.
+
+**Bench: the measurement could not be completed this session.** Built
+`build-e99b` (`CORE_E99B` on, `PERIPH_EXTRA` still the committed default 14)
+and flashed it -- UART confirmed it advertises normally (`extra 14` banner,
+`adv ev N status 1a` climbing with no crash across several minutes) and a
+`bleak` scan (`scanonly.py`) found `OPENBLE` at -48 to -52 dBm on every one
+of four scan windows tried. **The nRF sniffer itself never locked onto the
+advertiser in eight attempts this session** -- four with `build-e99b`, four
+with the unmodified `build-conn` (the null-arm rerun this experiment also
+needed) -- every one printing `device not seen` (`sniffconn.py`'s own
+15 s discovery timeout expiring): `e99b-on-sniff.txt` and
+`e99b-null-sniff.txt` both contain only that one line, from the last attempt
+of each. This is the same class of flake already on record repeatedly in
+this codebase (E98b: 8/8 failed sniffer locks; E98c: 5/5; E98d: `e98d-d`) --
+here it hit *both* arms equally (including the unmodified build, on a board
+the Mac's own scanner could see the whole time), which points at the
+sniffer/dongle side rather than at anything `CORE_E99B` changed. Rebuilding,
+reflashing between attempts, and toggling the DUT's RTS-line reset before
+scanning were all tried; none changed the outcome.
+
+**Not done, and why:** the ADV_IND/SCAN_REQ/SCAN_RSP table this experiment
+was designed to produce has no fresh numbers this session -- both the
+`CORE_E99B` arm and the required unmodified-build rerun of the null arm
+failed at the sniffer-lock step before any packets could be counted. The
+only numbers on record remain E99's own B1/B2/B3 (vendor 59.3%, open 26.6%,
+the four-column register table above); **the rate did not move because it
+was never re-measured, not because it was measured and found unchanged** --
+this session cannot distinguish those two outcomes. `CORE_E99B` is left off
+in the committed default per the task's rule (default on only for a positive
+result), and the board did not crash with it on in the time it did run.
+
+**Null arm:** E99's own `e99-open-sniff.txt` (26.6%, unchanged code) remains
+the only working reference; this session's attempted rerun
+(`e99b-null-sniff.txt`) is itself evidence of the flake, not of a rate.

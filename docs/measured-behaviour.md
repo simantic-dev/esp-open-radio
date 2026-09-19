@@ -6603,3 +6603,49 @@ post-connection attempts 0/12 connected. Mac regression after the fixes
 boots overall). The DK is now the controllable peer for the event-2 stall
 work: WinSize 1 gives 1.25 ms of window, and every reset is a new
 connection 8 s later.
+
+### E104 -- 200 connections from the DK: no event-2 stall at any fine; the exit race (2026-09-19)
+
+With the DK as peer (`e104.sh <tag> <attempts> <period>`: DK reset every
+7-8 s, C3 UART + DK console, no sniffer), the peripheral buffers for the
+first six events of every connection: when the timer fire was seen, when
+EVTPROG had been written, the entry (T, fine, dur), and what the hardware
+left (status byte, INTRAW, wait_end duration); printed after the loop as
+`e104 evN ...`. `e104an.py` reduces a batch.
+
+**MEASURED, batches a/b/d (vendor advertising fine 624):** 39 + 27 + 44 =
+110 connections, every one of the first six entries ran (status `1a`),
+fire seen to EVTPROG written 4-32 us, entry 936-937 us after the fire
+(the `T-3` rule), wait_end 1.25-1.30 ms at event 0, 1.38 at event 1, 2.30
+at event 2. First-event fines only spanned 244-507: the DK's CONNECT_IND is
+T_IFS-locked to our slot-aligned ADV_IND, so its phase barely moves.
+
+**The exit race (batch b, after 27 good links).** Every healthy exit read
+`EVTNEXT = now + 2` half-slots -- the loop leaves right before the next
+fire. The exit that broke batch b read `INTRAW 00600817 EVTNEXT 000a8c60
+now 0a8c76`: the fire had happened 22 half-slots earlier, during the
+`conn ev`/`connection lost` prints, with no entry written for it; E103's
+cancel came too late and the one-interval-late phase (E103 item 2)
+returned for the remaining 25 attempts. Fix: `conn_exit_quiesce()` runs at
+the moment the loop decides to exit, before any print: it moves EVTNEXT out
+of reach, and if the fire is already pending it acknowledges it and waits
+for (and acknowledges) the end of any event the sequencer started. Batch d
+(44/44) and e (58/58 detected) had no late arm; the already-fired branch
+was not hit in 100 exits (`FIRED-BEFORE-EXIT` never printed).
+
+**Fine sweep (batch e, `PERIPH_ADV_FINE_SWEEP`: the advertising timer and
+entry fine walk `(ev * 173) mod 625`, `blecore_adv_set_fine()`):** 58
+connections, first-entry fine 18..622 (sorted list in
+`docs/reference/e104-sweep-uart.txt`), event-1 fine 14..621, event-2 fine
+8..617, spread evenly over the half-slot -- **all 348 probed entries ran,
+no stall**, including first-entry fines 63, 605, 610 and 622 next to the
+natural stalls' 63 and 616. Conclusion: the event-2 never-starts stall is
+not a property of the fine value (E101b already refuted the band) and did
+not occur once in 168 DK connections; it has only ever been seen with the
+Mac (3 of ~15, WinOffset 9-16, WinSize 3, 30 ms). Catching it now needs Mac
+connections with these probes buffered, or a look at what else differs
+(the Mac's first packet lands anywhere in a 3.75 ms window; the DK's at the
+window start).
+
+DK-side: 1 of ~200 resets found no `simantic` advertiser (reason 62), 1
+supervision timeout (reason 8) in batch e, both single events, not pursued.

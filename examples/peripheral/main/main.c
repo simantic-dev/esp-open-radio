@@ -171,6 +171,28 @@ static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
 /* poll INTRAW until the event ends (bit 5) or `us` pass; returns the bits seen */
 /* E103 probe: what the last few advertising events looked like at drain time (printed only in the too-late branch) */
 static struct { unsigned ev; uint32_t seen; uint32_t wait_us; uint16_t stop_own; unsigned n; uint32_t hs; } s_probe[4]; static unsigned s_probe_i;
+/* E103/E104: leaving a connection. The loop decides to exit right after blecore_conn_end() armed the next
+ * event's timer; nothing will write an entry for it. If we print first, the fire can happen meanwhile (E104
+ * batch b: EVTNEXT 22 half-slots in the past, INTRAW 0x800 pending, at the exit) and the sequencer fetches a
+ * stale entry, which leaves EVTEND out of phase with the advertising loop for good. So, before any print: move
+ * the fire out of reach; if it has already happened, acknowledge it as the fire handler would and let any
+ * event it started run to its end, acknowledging that too. Records what it found for the post-loop print. */
+static struct { uint32_t intraw, evtnext, now, seen, waited_us; } s_exit;
+static uint32_t wait_end(uint32_t us);
+static void conn_exit_quiesce(uint16_t dur_us)
+{
+    blecore_time_t tx; blecore_time_now(&tx);
+    s_exit.intraw = CORE(O_INTRAWSTAT); s_exit.evtnext = CORE(O_EVTNEXT); s_exit.now = tx.halfslot; s_exit.seen = 0; s_exit.waited_us = 0;
+    CORE(O_EVTNEXT) = (tx.halfslot + 0x100000u) & 0x07ffffffu;
+    if (s_exit.intraw & 0x800u) {
+        int64_t t0 = esp_timer_get_time();
+        CORE(O_INTACK) = 0x800u;
+        s_exit.seen = wait_end(dur_us + 5000u);
+        if (s_exit.seen & INT_EVTEND) { CORE(O_INTACK) = INT_EVTEND; }
+        s_exit.waited_us = (uint32_t)(esp_timer_get_time() - t0);
+    }
+}
+
 static uint32_t wait_end(uint32_t us)
 {
     uint32_t seen = 0; int64_t t0 = esp_timer_get_time();
@@ -240,6 +262,9 @@ void app_main(void)
                 continue;
             }
 #endif
+#ifdef PERIPH_ADV_FINE_SWEEP   /* E104: walk the advertising fine phase so the central's CONNECT_IND lands at every fine */
+            blecore_adv_set_fine((uint16_t)((ev * 173u) % 625u));
+#endif
             fire = blecore_adv_end(fire, cfg.interval_hs);
             if (ev % 100 == 0) { const unsigned j = (s_probe_i + 3u) & 3u; printf("adv ev %u status %02x wait_end %lu us s_desc %u\n", ev, blecore_adv_last_status(), (unsigned long)s_probe[j].wait_us, s_desc); }
         }
@@ -250,12 +275,19 @@ void app_main(void)
 #ifdef CONN_FINE_PROBE
         unsigned fine_hist_n = 0; uint16_t fine_hist[5];
 #endif
+        /* E104: per-event timing of the first events, buffered, printed after the loop: when the timer fire was
+         * seen, when EVTPROG had been written (blecore_conn_fire returned), the entry (T, fine, dur) and what the
+         * hardware left (status byte, INTRAW, wait_end duration) -- for catching the event-2 never-starts stall. */
+        struct { uint32_t fire_hs, prog_hs, T; uint16_t fire_fine, prog_fine, fine, dur; uint8_t status; uint32_t seen, wait_us; } e104[6]; unsigned e104_n = 0;
         for (;;) {
             if (!blecore_adv_wait_fire(2u * 1250u * conn.interval + 20000u)) {
-                printf("conn timer never fired: ev %u T %06lx EVTNEXT %08lx\n", cev, (unsigned long)conn.T, (unsigned long)CORE(O_EVTNEXT)); break;
+                uint32_t en = CORE(O_EVTNEXT); conn_exit_quiesce(conn.dur_us);
+                printf("conn timer never fired: ev %u T %06lx EVTNEXT %08lx\n", cev, (unsigned long)conn.T, (unsigned long)en); break;
             }
+            blecore_time_t t_fire; blecore_time_now(&t_fire);
             bool chmap_was_pending = conn.chmap_pending;
             blecore_conn_fire(&conn);
+            blecore_time_t t_prog; blecore_time_now(&t_prog); int64_t t_we = esp_timer_get_time();
             if (chmap_was_pending && !conn.chmap_pending && !chmap_logged) {   /* E100: record for post-loop print */
                 chmap_logged = true; chmap_ev = cev; memcpy(chmap_bytes, conn.chmap, 5);
             }
@@ -266,11 +298,14 @@ void app_main(void)
             if (cev >= 1u && cev <= 5u && s_nfire < SNAP_N) { take_snap(&s_snap_fire[s_nfire++], conn.slot); }
             uint32_t seen = wait_end(conn.dur_us + 2000u);   /* an event that never runs must not eat the next fire */
             if (cev <= 5u && s_npre < SNAP_N) { take_snap(&s_snap_pre[s_npre++], conn.slot); }
+            if (e104_n < 6u) { e104[e104_n].fire_hs = t_fire.halfslot; e104[e104_n].fire_fine = t_fire.fine; e104[e104_n].prog_hs = t_prog.halfslot; e104[e104_n].prog_fine = t_prog.fine;
+                e104[e104_n].T = T0; e104[e104_n].fine = fine0; e104[e104_n].dur = dur0; e104[e104_n].status = blecore_em_ptr(conn.slot * 16u)[0]; e104[e104_n].seen = seen;
+                e104[e104_n].wait_us = (uint32_t)(esp_timer_get_time() - t_we); e104_n++; }
             bool terminated = drain_rx(&rx, cev, cev < 8u, &conn);
             blecore_conn_end(&conn, rx.anchor_valid, rx.hs, rx.fine);   /* E98b: anchor only on a real reception */
             if (rx.anchor_valid) { got++; missed = 0; } else { missed++; }   /* E100: count real receptions, not the miss descriptor (status 0x0001, E98b) */
             cev++;
-            if (terminated) { printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
+            if (terminated) { conn_exit_quiesce(conn.dur_us); printf("terminated reason 0x%02x after %u events (%u with rx)\n", conn.term_reason, cev, got); break; }
             if (cev == 1u) {
                 printf("CONNECT_IND at %06lx.%03u: AA %08lx CRC %06lx WinSize %u WinOffset %u Interval %u Timeout %u map %02x%02x%02x%02x%02x hop %u sca %u -> first entry T %06lx fine %u dur %u\n",
                        (unsigned long)rx0_hs, rx0_fine, (unsigned long)conn.aa, (unsigned long)conn.crcinit, conn.winsize, conn.winoffset, conn.interval, conn.timeout,
@@ -280,21 +315,19 @@ void app_main(void)
                 printf("conn ev %u rx %u (got %u) intraw %08lx status %02x next T %06lx fine %u dur %u\n", cev, rx.n, got, (unsigned long)seen,
                        blecore_em_ptr(conn.slot * 16u)[0], (unsigned long)conn.T, conn.fine, conn.dur_us);
             }
-            if (missed >= 40u) { printf("connection lost after %u events (%u with rx)\n", cev, got); break; }
+            if (missed >= 40u) { conn_exit_quiesce(conn.dur_us); printf("connection lost after %u events (%u with rx)\n", cev, got); break; }
+        }
+        for (unsigned k = 0; k < e104_n; k++) {   /* E104: after the loop */
+            printf("e104 ev%u fire %06lx.%03u prog %06lx.%03u T %06lx fine %u dur %u status %02x seen %08lx wait %lu us\n", k,
+                   (unsigned long)e104[k].fire_hs, e104[k].fire_fine, (unsigned long)e104[k].prog_hs, e104[k].prog_fine, (unsigned long)e104[k].T, e104[k].fine, e104[k].dur,
+                   e104[k].status, (unsigned long)e104[k].seen, (unsigned long)e104[k].wait_us);
         }
         if (chmap_logged) {   /* E100: printed after the loop, not inside it (bench rule) */
             printf("chmap applied at ev %u: %02x%02x%02x%02x%02x\n", chmap_ev,
                    chmap_bytes[0], chmap_bytes[1], chmap_bytes[2], chmap_bytes[3], chmap_bytes[4]);
         }
-        {   /* E103: the loop breaks out with the next event's timer still armed and no entry to be written
-             * for it (INTRAW showed the fire pending, 0x800, at this point). The post-mortem prints below take
-             * longer than an interval, so that fire hit a stale entry and left EVTEND out of phase with the
-             * advertising loop: every later event was drained one interval late and a WinOffset-0 CONNECT_IND
-             * could never be armed in time. Move the fire out of reach first; blecore_adv_arm() re-aims it. */
-            uint32_t intraw_exit = CORE(O_INTRAWSTAT), evtnext_exit = CORE(O_EVTNEXT); blecore_time_t tx; blecore_time_now(&tx);
-            CORE(O_EVTNEXT) = (tx.halfslot + 0x100000u) & 0x07ffffffu;
-            printf("conn exit: INTRAW %08lx EVTNEXT %08lx now %06lx\n", (unsigned long)intraw_exit, (unsigned long)evtnext_exit, (unsigned long)tx.halfslot);
-        }
+        printf("conn exit: INTRAW %08lx EVTNEXT %08lx now %06lx%s seen %08lx waited %lu us\n", (unsigned long)s_exit.intraw, (unsigned long)s_exit.evtnext,
+               (unsigned long)s_exit.now, (s_exit.intraw & 0x800u) ? " FIRED-BEFORE-EXIT" : "", (unsigned long)s_exit.seen, (unsigned long)s_exit.waited_us);
 #ifdef CONN_FINE_PROBE   /* E101: printed after the loop, not inside it (bench rule) */
         printf("fine probe target %d, fine[0..%u]:", (int)conn.fine_probe_target, fine_hist_n);
         for (unsigned i = 0; i < fine_hist_n; i++) { printf(" %u", fine_hist[i]); }

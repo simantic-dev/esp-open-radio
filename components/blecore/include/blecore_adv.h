@@ -37,3 +37,6 @@ uint32_t blecore_adv_end(uint32_t prev_fire_hs, uint32_t interval_hs);
 
 /* Status byte of the last slot STARTed: 0x02 written, 0x0a fetched, 0x12 running, 0x1a complete. */
 uint8_t blecore_adv_last_status(void);
+
+/* E104 probe: fine time (0..624) used for the next advertising timer fire and entry; default 0x270 (624). */
+void blecore_adv_set_fine(uint16_t fine);

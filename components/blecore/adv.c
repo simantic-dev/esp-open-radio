@@ -15,6 +15,11 @@ static unsigned s_slot;
 /* Exchange-table entry template, silicon (E67): bytes 2..5 carry the start
  * time (27-bit half-slot), the rest is the ADV_IND event descriptor. */
 static const uint8_t ET_TEMPLATE[16] = { 0x02, 0x28, 0, 0, 0, 0, 0x70, 0x02, 0x00, 0x02, 0xf7, 0x0a, 0x00, 0x0c, 0x00, 0x0f };
+/* E104: the fine time (0..624, counting down) of the advertising timer fire and of the entry; the vendor's is
+ * 0x270 = 624 (the start of the half-slot). A probe may move it so that a central's CONNECT_IND, which is
+ * T_IFS-locked to our ADV_IND, arrives at a different fine phase on each event. */
+static uint16_t s_fine = 0x270u;
+void blecore_adv_set_fine(uint16_t fine) { s_fine = fine; }
 
 /* Control structure 0 as the vendor leaves it at Adv Enable (E67): own
  * address at +6, access address d6be898e at +0xc, CRC init 555555 at +0x10,
@@ -76,7 +81,7 @@ uint32_t blecore_adv_arm(uint32_t delay_hs)
 {
     uint32_t fire = (now_hs() + delay_hs) & BLECORE_BASETIME_MASK;
     blecore_wr(BLECORE_O_EVTNEXT, fire);
-    blecore_wr(BLECORE_O_EVTNEXTCFG, 0x270u);
+    blecore_wr(BLECORE_O_EVTNEXTCFG, s_fine);
     blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | BLECORE_INT_EVT);
     return fire;
 }
@@ -106,6 +111,7 @@ unsigned blecore_adv_fire(uint32_t fire_hs)
     blecore_em_w16(off + 2u, (uint16_t)(T & 0xffffu));
     blecore_em_w16(off + 4u, (uint16_t)((T >> 16) & 0x0fffu));
     for (unsigned k = 6; k < 16u; k += 2u) { blecore_em_w16(off + k, (uint16_t)(ET_TEMPLATE[k] | ((uint16_t)ET_TEMPLATE[k + 1] << 8))); }
+    blecore_em_w16(off + 6u, s_fine);   /* E104: the entry's fine time, same as the timer's */
     blecore_em_w16(off, (uint16_t)(ET_TEMPLATE[0] | ((uint16_t)ET_TEMPLATE[1] << 8)));
     blecore_em_publish();
     (void)now_hs();
@@ -122,7 +128,7 @@ uint32_t blecore_adv_end(uint32_t prev_fire_hs, uint32_t interval_hs)
     blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVTEND);
     uint32_t fire = (prev_fire_hs + interval_hs) & BLECORE_BASETIME_MASK;
     blecore_wr(BLECORE_O_EVTNEXT, fire);
-    blecore_wr(BLECORE_O_EVTNEXTCFG, 0x270u);
+    blecore_wr(BLECORE_O_EVTNEXTCFG, s_fine);
     blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT);
     blecore_wr(BLECORE_O_INTACK2, 0x800u);
     blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | BLECORE_INT_EVT);

@@ -6191,3 +6191,109 @@ result), and the board did not crash with it on in the time it did run.
 **Null arm:** E99's own `e99-open-sniff.txt` (26.6%, unchanged code) remains
 the only working reference; this session's attempted rerun
 (`e99b-null-sniff.txt`) is itself evidence of the flake, not of a rate.
+
+### E101b -- how wide is the band of fine values at which an entry never starts? (2026-09-18)
+
+Follow-up to E101: arm A (target fine 624) reproduced the never-start stall
+2/2 on demand; the natural E98d failures at fine 3, 63, 616 were unforced.
+This pass generalises `PERIPH_FINE_PROBE`/`CONN_FINE_PROBE` to carry the
+target fine value itself (0..624, `-1` off) instead of a fixed arm, and
+sweeps specific targets to find the band's edges. `components/blecore/conn.c`,
+`blecore_conn.h`, `examples/peripheral/main/main.c`.
+
+**Bench: twelve launches used (the session's full cap), six counted.** The
+Mac central's scanner missed the device on the other six (`found None`,
+bench-side flake already on record E94/E98b-d/E99b), none of which produced
+a `CONNECT_IND` and none count. `e101.sh` (a copy of `e96.sh` skipping
+the flaky nRF sniffer step, per this session's instructions) was used for
+every attempt; only UART evidence was collected.
+
+**MEASURED, forced sweep (all six counted attempts connected, `e101.sh
+build-fNNN fTAG 20`):**
+
+| target fine | run | status ev1..8 | outcome |
+|---|---|---|---|
+| 600 | `e101-f600.txt` | `1a 1a 1a 1a 1a 1a 1a 1a` | PASS |
+| 560 | `e101-f560.txt` | `1a 1a 1a 1a 1a 1a 1a 1a` | PASS |
+| 96  | `e101-f96.txt`  | `1a 1a 1a 1a 1a 1a 1a 1a` | PASS |
+| 592 | `e101-f592b.txt`| `1a 1a 1a 1a 1a 1a 1a 1a` | PASS |
+| 32  | `e101-f32e.txt` | `1a 1a 1a 1a 1a 1a 1a 1a` | PASS |
+| 64  | `e101-f64b.txt` | `1a 1a 1a 1a 1a 1a 1a 1a` | PASS |
+
+Evidence lines (`fine probe target N, fine[0..5]: <unprobed first fine> N N N N`
+confirms the requested target actually loaded; `status` is the exchange-table
+entry byte read at `blecore_em_ptr(slot*16)[0]`, printed each event 1..8):
+
+```
+f600: fine probe target 600, fine[0..5]: 260 600 600 600 600
+      conn ev 1..8 status 1a every time, connection lost after 41 events (1 with rx)
+f560: fine probe target 560, fine[0..5]: 469 560 560 560 560
+      conn ev 1..8 status 1a every time, connection lost after 65 events (25 with rx)
+f96:  fine probe target 96,  fine[0..5]: 261 96 96 96 96
+      conn ev 1..8 status 1a every time, connection lost after 41 events (1 with rx)
+f592: fine probe target 592, fine[0..5]: 468 592 592 592 592
+      conn ev 1..8 status 1a every time, connection lost after 41 events (1 with rx)
+f32:  fine probe target 32,  fine[0..5]: 276 32 32 32 32
+      conn ev 1..8 status 1a every time, connection lost after 109 events (69 with rx)
+f64:  fine probe target 64,  fine[0..5]: 261 64 64 64 64
+      conn ev 1..8 status 1a every time, connection lost after 41 events (1 with rx)
+```
+
+Every one of the six forced targets ran cleanly (status `1a` throughout,
+several with real reception well past event 1 -- f560 to event 65/25 with rx,
+f32 to event 109/69 with rx). None reproduced the `0x0a`/`0x02` never-start
+signature. `connection lost after 41 events (1 with rx)` on four of the six
+is the same reception-loss-without-anchor shape E101 arm B already logged
+(fine frozen, `dur` growing, sniffer/bench-side, not an entry failing to
+start) -- counted PASS per this experiment's rule (all-`1a` counts as PASS
+even if reception is later lost for other reasons).
+
+**Band edges, as tightly as the budget allowed:**
+
+- **High side:** 600 (this session) is the highest forced PASS; 616
+  (`e97a`, natural fail, cited in E101/E98d) and 624 (E101 arm A, forced,
+  2/2) are the lowest and highest known FAILs above it. So the band's lower
+  edge sits in **(600, 616]** -- not narrowed further within budget (592, 600
+  both measured PASS; 601-615 not measured).
+- **Low side: not resolved, and the data does not fit a single contiguous
+  band.** E98d's natural fails at fine 3 and 63 bracket this session's forced
+  PASSes at fine 32 and 64: FAIL(3), PASS(32), FAIL(63), PASS(64) in
+  ascending order. A contiguous "low edge" band cannot be fit to that
+  sequence -- either 3 and 63 are not caused by fine value the way 616/624
+  are (unconfirmed by force, unlike the high side), or the low-side
+  mechanism is not a simple distance-from-edge threshold. This session's
+  budget was exhausted by the six-target sweep (only 6 of 12 launches found
+  the device) before a forced retest of fine 3 or 63, or a probe of the
+  untested 4-31/33-62 gaps, could be run. **Open.**
+
+**Null arm:** the mid-band PASS runs from this pass (32, 64, 96, 560, 592,
+600, all far from either edge) plus E101's own `e101b1` (target 312, arm B,
+all `1a`) -- entries away from the high-side band and away from fine 3/63
+run normally, the same shape as every one of this pass's sweep points.
+
+**Guard added (`components/blecore/conn.c`, `blecore_conn_end`'s re-anchor
+branch, default ON, not behind `CONN_FINE_PROBE`):** when the nominal
+re-anchored entry's fine is >= 608 (616, the lowest known-bad point on the
+measured high side, minus 8 counts of margin; 624 is the confirmed top), the
+entry is moved EARLIER to fine 0 (the nearest value outside the measured
+band, immediately past the half-slot wrap) and the same shift is added to
+`dur_us` (E92: dur widens only the end). Commented
+`MEASURED hardware constraint (E101b)` with the run tags above. **No
+low-side guard was added** -- the low-side data above does not support a
+band, so guarding it would mean picking an unmeasured constant, against this
+project's rule.
+
+**MEASURED, plain connection with the guard in (`build-conn`, probe off,
+`CONN_FINE_PROBE` undefined):** compiles and links cleanly (verified,
+`idf.py -B build-conn build`). **The two confirmation runs and the final
+reflash in step 6 could not be run this session: the twelve-launch budget
+was already spent by the sweep above** (six of the twelve launches were the
+Mac central failing to find the device at all, `found None`, and did not
+count against the sweep, but did count against the budget). The board's last
+flashed image is `build-f64b` (`CONN_FINE_PROBE` on, target 64) -- a probe
+build, not the plain default; it advertises and connects normally (see the
+f64 evidence above) but is not the intended resting state. **Open: a
+follow-up session needs two fresh launches to run `build-conn` twice with
+the guard, report event-1 fine / guard-hit count and nominal fines / `dur`
+flatness / termination reason, and reflash `build-conn` at the end to leave
+the board on the default image.**

@@ -269,17 +269,38 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         uint64_t anchor = HALFUS(rx_hs, rx_fine) - 2u * US_PREAMBLE_AA;
         uint64_t nominal = anchor + 2u * (interval_us - US_ENTRY_BEFORE_ANCHOR);
         uint16_t dur = US_DUR_STEADY;
-#ifdef CONN_FINE_PROBE
-        /* E101 probe (default off): does an entry whose fine time is near the
-         * half-slot edge start? Shift the entry EARLIER by s half-microseconds
-         * (window end untouched -- dur widens only the end, E92 -- so
-         * reception must be unaffected unless the hardware objects to the
-         * fine value itself) so the resulting fine lands in a target band.
-         * Arm A (1): edge, target fine 624. Arm B (2, null): middle, target
-         * fine 312. Not a resting-state constant, a probe only. */
-        if (c->fine_probe_arm == 1u || c->fine_probe_arm == 2u) {
+        /* MEASURED hardware constraint (E101b): an entry whose fine lands in
+         * [608..624] never starts (entry status 0x0a then 0x02 forever) --
+         * forced fails at exactly 624, 2/2, e101a1/e101a4; natural fails at
+         * 616 (e97a) and 3/63 (e98d-a/e98d-c, low side, not reproduced by
+         * force here and not covered by this guard, see docs/measured-
+         * behaviour.md E101b); this session's forced sweep passed cleanly at
+         * 32, 64, 96, 560, 592, 600 -- 608 = 616 - 8 counts margin. Move the
+         * entry EARLIER to fine 0, just past the half-slot wrap (E92: dur
+         * widens only the end), and record it for the post-loop report. */
+        {
             uint16_t fine_nominal = (uint16_t)(624u - (uint16_t)(nominal % 625u));
-            uint16_t target = (c->fine_probe_arm == 1u) ? 624u : 312u;
+            if (fine_nominal >= 608u) {
+                uint16_t s = (uint16_t)(625u - fine_nominal);
+                nominal -= s;
+                dur = (uint16_t)(dur + s / 2u);
+                if (c->fine_guard_hits < sizeof c->fine_guard_hist / sizeof c->fine_guard_hist[0]) {
+                    c->fine_guard_hist[c->fine_guard_hits] = fine_nominal;
+                }
+                c->fine_guard_hits++;
+            }
+        }
+#ifdef CONN_FINE_PROBE
+        /* E101b probe (default off): does an entry whose fine time is near the
+         * half-slot edge start, and how wide is the no-start band? Shift the
+         * entry EARLIER by s half-microseconds (window end untouched -- dur
+         * widens only the end, E92 -- so reception must be unaffected unless
+         * the hardware objects to the fine value itself) so the resulting
+         * fine lands on the requested target (0..624). Not a resting-state
+         * constant, a probe only. */
+        if (c->fine_probe_target >= 0) {
+            uint16_t fine_nominal = (uint16_t)(624u - (uint16_t)(nominal % 625u));
+            uint16_t target = (uint16_t)c->fine_probe_target;
             uint16_t s = (uint16_t)(((int32_t)target - (int32_t)fine_nominal + 625) % 625);   /* <= 625, one half-slot */
             nominal -= s;
             dur = (uint16_t)(dur + s / 2u);

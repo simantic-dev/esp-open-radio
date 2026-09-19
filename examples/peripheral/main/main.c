@@ -37,7 +37,7 @@
 #define PERIPH_EXTRA 14
 #endif
 #ifndef PERIPH_FINE_PROBE
-#define PERIPH_FINE_PROBE 0   /* E101: 0 off, 1 arm A (edge), 2 arm B (middle, null); needs CONN_FINE_PROBE too */
+#define PERIPH_FINE_PROBE -1   /* E101b: -1 off, 0..624 = target fine value; needs CONN_FINE_PROBE too */
 #endif
 
 static unsigned s_desc, s_empty = N_DESC - 1u;
@@ -227,7 +227,7 @@ void app_main(void)
             if (ev % 100 == 0) { printf("adv ev %u status %02x\n", ev, blecore_adv_last_status()); }
         }
         /* ---- connection ---- */
-        conn.fine_probe_arm = PERIPH_FINE_PROBE;
+        conn.fine_probe_target = PERIPH_FINE_PROBE;
         unsigned cev = 0, got = 0, missed = 0; uint32_t rx0_hs = rx.hs; uint16_t rx0_fine = rx.fine;
         bool chmap_logged = false; unsigned chmap_ev = 0; uint8_t chmap_bytes[5];
 #ifdef CONN_FINE_PROBE
@@ -270,10 +270,15 @@ void app_main(void)
                    chmap_bytes[0], chmap_bytes[1], chmap_bytes[2], chmap_bytes[3], chmap_bytes[4]);
         }
 #ifdef CONN_FINE_PROBE   /* E101: printed after the loop, not inside it (bench rule) */
-        printf("fine probe arm %d, fine[0..%u]:", (int)conn.fine_probe_arm, fine_hist_n);
+        printf("fine probe target %d, fine[0..%u]:", (int)conn.fine_probe_target, fine_hist_n);
         for (unsigned i = 0; i < fine_hist_n; i++) { printf(" %u", fine_hist[i]); }
         printf("\n");
 #endif
+        /* E101b: the no-start-band guard is always on; report how often it fired */
+        printf("fine guard hits %u, nominal fine[0..%u]:", conn.fine_guard_hits,
+               conn.fine_guard_hits < 8u ? conn.fine_guard_hits : 8u);
+        for (unsigned i = 0; i < conn.fine_guard_hits && i < 8u; i++) { printf(" %u", conn.fine_guard_hist[i]); }
+        printf("\n");
         dump_snaps();   /* E98c: only after the link is down -- the 11-line dump killed the connection while alive (E98b) */
         printf("back to advertising\n");
         blecore_adv_program(&cfg);

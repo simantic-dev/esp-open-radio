@@ -5757,3 +5757,74 @@ timer never fired: ev 13` after `dump_snaps()` printed 11 UART lines mid-link
 at event 12, stalling the loop long enough to lose the connection timer,
 even though the anchor fix alone (no dump-move) had already stopped the
 reception-death bug.
+
+### E98d -- the replies on air (2026-09-18)
+
+`examples/peripheral/build-conn` rebuilt from HEAD (`42239d8`), C3 DUT at
+`/dev/cu.usbmodem113301`, Mac central, nRF sniffer following `14:63:93:c8:90:02`.
+Four attempts (`e96.sh build-conn e98d-{a,b,c,d}`), the session's four-try
+bench limit: `e98d-a` and `e98d-c` reproduced a *new* signature -- one real
+reception at event 1 (our `LL_VERSION_IND` queued in response), then zero
+RX every event from event 2 on, `conn.fine` frozen (`3`/`63`) and `dur_us`
+growing every event (`1359 -> 1404 -> 1449 ...`), `connection lost after 41
+events (1 with rx)`. This is not the E98b multi-descriptor anchor bug (RX
+count is 0, not 3, from event 2 on) -- it looks like a fresh instance of
+E98's still-open "something the TX/`queue_tx` path does" reception death,
+happening in 2 of 4 attempts; `e98d-d` failed even earlier (Mac's scanner
+never found `OPENBLE`, a bench-side flake matching E94's SCAN_RSP-rate
+problem, not a firmware regression). `e98d-b` connected cleanly and is the
+arm reported below.
+
+**MEASURED (`e98d-b`, CONNECT_IND at 00e46f.398, AA `50654c9e`), all
+timestamps raw sniffer microseconds, `aa50654c9e` filter:**
+
+- Mac's `LL_VERSION_IND` at **327830227** (dir1, `0c 0d 0f 00 e0 00`); our
+  `LL_VERSION_IND` **`0c 09 e5 02 16 00`** at **327860919** (dir0) -- 30692 us
+  later, one connection interval, queued at event 0 and sent at event 1 as
+  E97 designed.
+- Mac's `LL_FEATURE_REQ` at **327890230** (dir1, `08 ff 79 01 f7 f9 01 00
+  02`); our `LL_FEATURE_RSP` **`09 00 00 00 00 00 00 00 00`** at **327920923**
+  (dir0) -- 30693 us later, same one-interval pattern (matches the E96
+  279/230 us intra-event T_IFS timing for the empty-PDU acks either side of
+  it; the reply itself lands a full interval after the request, at the next
+  event, not inside the same event's T_IFS gap).
+- Mac's ATT MTU request `03 00 04 00 02 b9 00` (LLID 2, header not in the
+  log) at **327950235** (dir1) -- unanswered, as designed (ATT not
+  implemented).
+- Mac's LL control PDU opcode `01` (`LL_CHANNEL_MAP_REQ`, `01 40 d8 0b 00 00
+  0e 00`, ChM + 2-byte instant) at **328010237** (dir1); our
+  **`LL_UNKNOWN_RSP` `07 01`** at **328040932** (dir0) -- 30695 us later,
+  same one-interval pattern. No `LL_LENGTH_REQ`/`LL_PHY_REQ` appeared this
+  run, so this is the on-air `LL_UNKNOWN_RSP` instance instead: same
+  dispatch path (E97), confirmed on air.
+- A second opcode-`01` PDU appeared later at **330530835** (dir1, `01 75 00
+  03 00 10 71 00`) with *different* ChM/instant bytes -- not a byte-for-byte
+  retransmit of the first one. Not chased further; noted, not explained.
+- **The Mac's `LL_FEATURE_REQ` was sent once**, not retransmitted: the only
+  other two `08`-leading payload matches in the log are 3-byte empty-PDU CRC
+  coincidences (`08 43 63`, 6 hex chars = pure CRC, no LL content), not
+  additional requests.
+- **No `LL_TERMINATE_IND` on air.** The sniffer's own capture window ran
+  only 22.46 s (309718468 -> 332180457 us) of its requested 50 s and stopped
+  cleanly (no error/traceback in the log) while the link was still up on
+  both UART (`conn ev 1220`, still receiving every event) and the sniffer's
+  last lines (empty PDUs each way); this is the same sniffer-side flake
+  E98b/E98c already logged (8/8 and 5/5 failed locks respectively), not a
+  link failure. Link duration on data channels within the truncated window:
+  first packet 327830227 to last 332180457 = 4,350,230 us (~4.35 s) of a
+  connection that (per UART) was still healthy past 1220 events (~36.6 s)
+  when the UART capture itself ran out.
+- Data-channel packet count in `e98d-b`'s sniff log: 211 total (154 dir1,
+  57 dir0) -- both directions transmitting throughout, consistent with the
+  UART's per-event queued-TX/real-RX lines.
+
+**Null arm:** `e96-conn5-sniff.txt` (E96, connection program compiled out /
+no replies) -- 658 data-channel dir0 packets, every one a 3-byte empty PDU;
+no `LL_VERSION_IND`, `LL_FEATURE_RSP`, or `LL_UNKNOWN_RSP` content from us at
+any point in that capture.
+
+**Open:** the `e98d-a`/`e98d-c` 41-event reception-death recurrence (2 of 4
+attempts) needs its own readback pass like E98's step 2 -- E98b's anchor fix
+does not appear to cover this case, since RX count is 0 (not 3) from event 2
+on. `LL_TERMINATE_IND` still not seen on air (sniffer-side truncation, not
+firmware). The second, differently-valued opcode-`01` PDU is unexplained.

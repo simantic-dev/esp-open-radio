@@ -1,0 +1,567 @@
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x40389f5e
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fcd5820,len:0x158c
+load:0x403cc710,len:0xc84
+load:0x403ce710,len:0x2f64
+entry 0x403cc71a
+I (24) boot: ESP-IDF v5.4.4 2nd stage bootloader
+I (24) boot: compile time Sep 18 2026 07:51:07
+I (24) boot: chip revision: v0.4
+I (25) boot: efuse block revision: v1.3
+I (28) boot.esp32c3: SPI Speed      : 80MHz
+I (32) boot.esp32c3: SPI Mode       : DIO
+I (36) boot.esp32c3: SPI Flash Size : 2MB
+I (39) boot: Enabling RNG early entropy source...
+I (44) boot: Partition Table:
+I (46) boot: ## Label            Usage          Type ST Offset   Length
+I (53) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (59) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (66) boot:  2 factory          factory app      00 00 00010000 00100000
+I (72) boot: End of partition table
+I (76) esp_image: segment 0: paddr=00010020 vaddr=3c030020 size=0a2f8h ( 41720) map
+I (90) esp_image: segment 1: paddr=0001a320 vaddr=3fc8dc00 size=0207ch (  8316) load
+I (92) esp_image: segment 2: paddr=0001c3a4 vaddr=40380000 size=03c74h ( 15476) load
+I (101) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=251c0h (152000) map
+I (130) esp_image: segment 4: paddr=000451e8 vaddr=40383c74 size=09f68h ( 40808) load
+I (137) esp_image: segment 5: paddr=0004f158 vaddr=50000000 size=0001ch (    28) load
+I (142) boot: Loaded app from partition at offset 0x10000
+I (142) boot: Disabling RNG early entropy source...
+I (155) cpu_start: Unicore app
+I (163) cpu_start: GPIO 20 and 21 are used as console UART I/O pins
+I (163) cpu_start: Pro cpu start user code
+I (163) cpu_start: cpu freq: 160000000 Hz
+I (165) app_init: Application information:
+I (169) app_init: Project name:     peripheral
+I (173) app_init: App version:      73e4624-dirty
+I (178) app_init: Compile time:     Sep 19 2026 23:28:54
+I (183) app_init: ELF file SHA256:  c645b5ef6...
+I (187) app_init: ESP-IDF:          v5.4.4
+I (191) efuse_init: Min chip rev:     v0.3
+I (195) efuse_init: Max chip rev:     v1.99 
+I (199) efuse_init: Chip rev:         v0.4
+I (203) heap_init: Initializing. RAM available for dynamic allocation:
+I (209) heap_init: At 3FC91670 len 0002E990 (186 KiB): RAM
+I (214) heap_init: At 3FCC0000 len 0001C710 (113 KiB): Retention RAM
+I (220) heap_init: At 3FCDC710 len 00002950 (10 KiB): Retention RAM
+I (226) heap_init: At 5000001C len 00001FCC (7 KiB): RTCRAM
+I (232) spi_flash: detected chip: generic
+I (235) spi_flash: flash io: dio
+W (238) spi_flash: Detected size(4096k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+I (250) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (256) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (263) main_task: Started on CPU0
+I (263) main_task: Calling app_main()
+=== open-ble peripheral: 14:63:93:c8:90:02 extra 14 ===
+I (273) blecore: bring-up: cpu on PLL
+I (273) blecore: VERSION before bring-up: 0x00000000
+I (273) blecore: bring-up: version read done
+I (283) blecore: VERSION after clocks: 0x09001b00
+I (283) blecore: RW-BLE core up: TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00
+I (293) blecore.em: EM at 0x3fc95400, 56 pages of 1024 B, mapped
+I (303) phy_init: phy_version 1232,d493f299,Aug 25 2025,19:01:20
+RX ev0 desc3: 9050 00c0 0603 09cb 2804 0000 0a18 0000 0000 8405 |0c0d0f00e000
+conn ev 0 RX hdr 03 len 6: 0c 0d 0f 00 e0 00
+conn ev 0 queued TX (reply to opcode 0c)
+CONNECT_IND at 0027e6.190: AA 506565e8 CRC 2b4602 WinSize 3 WinOffset 6 Interval 24 Timeout 72 map ff0f0d0010 hop 8 sca 1 -> first entry T 002803 fine 261 dur 5084
+conn ev 1 rx 1 (got 1) intraw 00600035 status 1a next T 002863 fine 87 dur 1359
+RX ev1 desc4: 9064 00c0 000d 06cb 2864 0000 0a18 0000 0000 8805 |
+RX ev1 desc5: 9078 0000 0001 06cb 2865 0000 08ef 0000 0000 8c05 |
+RX ev1 desc6: 908c 0000 000d 06cb 2867 0000 09d7 0000 0000 9005 |
+conn ev 2 rx 3 (got 2) intraw 00600037 status 1a next T 0028c3 fine 87 dur 1359
+RX ev2 desc7: 90a0 00c0 0903 01ca 28c4 0000 0a14 0000 0000 9405 |08ff7901f7f9010002
+conn ev 2 RX hdr 03 len 9: 08 ff 79 01 f7 f9 01 00 02
+conn ev 2 queued TX (reply to opcode 08)
+conn ev 3 rx 1 (got 3) intraw 00600037 status 1a next T 002923 fine 83 dur 1359
+RX ev3 desc8: 90b4 00c0 000d 03ca 2924 0000 0a15 0000 0000 9805 |
+RX ev3 desc9: 9000 0000 0001 03ca 2925 0000 08ec 0000 0000 7805 |
+RX ev3 desc0: 9014 0000 000d 03ca 2927 0000 09a4 0000 0000 7c05 |
+conn ev 4 rx 3 (got 4) intraw 00600037 status 1a next T 002983 fine 84 dur 1359
+RX ev4 desc1: 9028 00c0 0702 10cc 2984 0000 0a11 0000 0000 8005 |0300040002b900
+conn ev 4 RX hdr 02 len 7: 03 00 04 00 02 b9 00
+conn ev 4 queued TX (reply to opcode 03)
+conn ev 5 rx 1 (got 5) intraw 00600037 status 1a next T 0029e3 fine 80 dur 1359
+RX ev5 desc2: 903c 00c0 000d 00ca 29e4 0000 0a0b 0000 0000 8405 |
+RX ev5 desc3: 9050 0000 0001 00ca 29e5 0000 08e2 0000 0000 8805 |
+RX ev5 desc4: 9064 0000 000d 00ca 29e7 0000 09ba 0000 0000 8c05 |
+conn ev 6 rx 3 (got 6) intraw 00600037 status 1a next T 002a43 fine 74 dur 1359
+RX ev6 desc5: 9078 00c0 0b02 08cb 2a44 0000 0a08 0000 0000 9005 |07000400100100ffff0028
+conn ev 6 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 6 queued TX (reply to opcode 07)
+conn ev 7 rx 1 (got 7) intraw 00600037 status 1a next T 002aa3 fine 71 dur 1359
+RX ev7 desc6: 908c 00c0 000d 09cc 2aa4 0000 0a06 0000 0000 9405 |
+RX ev7 desc7: 90a0 0000 0001 09cb 2aa5 0000 08df 0000 0000 9805 |
+RX ev7 desc8: 90b4 0000 000d 09cb 2aa7 0000 0999 0000 0000 7805 |
+conn ev 8 rx 3 (got 8) intraw 00600037 status 1a next T 002b03 fine 69 dur 1359
+conn ev 8 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 8 queued TX (reply to opcode 07)
+conn ev 20 rx 1 (got 20) intraw 00600037 status 1a next T 002f83 fine 38 dur 1359
+conn ev 40 rx 1 (got 40) intraw 00600037 status 1a next T 003704 fine 611 dur 1359
+conn ev 60 rx 1 (got 60) intraw 00600037 status 1a next T 003e84 fine 562 dur 1359
+conn ev 80 rx 1 (got 80) intraw 00600037 status 1a next T 004604 fine 515 dur 1359
+conn ev 100 rx 1 (got 100) intraw 00600037 status 1a next T 004d84 fine 466 dur 1359
+conn ev 120 rx 1 (got 120) intraw 00600037 status 1a next T 005504 fine 416 dur 1359
+conn ev 140 rx 1 (got 140) intraw 00600037 status 1a next T 005c84 fine 373 dur 1359
+conn ev 160 rx 1 (got 160) intraw 00600037 status 1a next T 006404 fine 327 dur 1359
+conn ev 180 rx 1 (got 180) intraw 00600037 status 1a next T 006b84 fine 277 dur 1359
+conn ev 200 rx 1 (got 200) intraw 00600037 status 1a next T 007304 fine 231 dur 1359
+conn ev 220 rx 1 (got 220) intraw 00600037 status 1a next T 007a84 fine 191 dur 1359
+conn ev 240 rx 1 (got 240) intraw 00600037 status 1a next T 008204 fine 143 dur 1359
+conn ev 260 rx 1 (got 260) intraw 00600037 status 1a next T 008984 fine 93 dur 1359
+conn ev 280 rx 1 (got 280) intraw 00600037 status 1a next T 009104 fine 40 dur 1359
+conn ev 300 rx 1 (got 300) intraw 00600037 status 1a next T 009885 fine 616 dur 1359
+conn ev 320 rx 1 (got 320) intraw 00600037 status 1a next T 00a005 fine 574 dur 1359
+conn ev 340 rx 1 (got 340) intraw 00600037 status 1a next T 00a785 fine 523 dur 1359
+conn ev 360 rx 1 (got 360) intraw 00600037 status 1a next T 00af05 fine 473 dur 1359
+conn ev 380 rx 1 (got 380) intraw 00600037 status 1a next T 00b685 fine 417 dur 1359
+conn ev 400 rx 1 (got 400) intraw 00600037 status 1a next T 00be05 fine 368 dur 1359
+conn ev 420 rx 1 (got 420) intraw 00600037 status 1a next T 00c585 fine 317 dur 1359
+conn ev 440 rx 1 (got 440) intraw 00600037 status 1a next T 00cd05 fine 269 dur 1359
+conn ev 460 rx 1 (got 460) intraw 00600037 status 1a next T 00d485 fine 220 dur 1359
+conn ev 480 rx 1 (got 480) intraw 00600037 status 1a next T 00dc05 fine 178 dur 1359
+conn ev 500 rx 1 (got 500) intraw 00600037 status 1a next T 00e385 fine 133 dur 1359
+conn ev 520 rx 1 (got 520) intraw 00600037 status 1a next T 00eb05 fine 89 dur 1359
+conn ev 540 rx 1 (got 540) intraw 00600037 status 1a next T 00f285 fine 41 dur 1359
+conn ev 560 rx 1 (got 560) intraw 00600037 status 1a next T 00fa06 fine 613 dur 1359
+conn ev 580 rx 1 (got 580) intraw 00600037 status 1a next T 010186 fine 566 dur 1359
+conn ev 600 rx 1 (got 600) intraw 00600037 status 1a next T 010906 fine 511 dur 1359
+conn ev 620 rx 1 (got 620) intraw 00600037 status 1a next T 011086 fine 467 dur 1359
+conn ev 640 rx 1 (got 640) intraw 00600037 status 1a next T 011806 fine 426 dur 1359
+conn ev 660 rx 1 (got 660) intraw 00600037 status 1a next T 011f86 fine 367 dur 1359
+conn ev 680 rx 1 (got 680) intraw 00600037 status 1a next T 012706 fine 313 dur 1359
+conn ev 700 rx 1 (got 700) intraw 00600037 status 1a next T 012e86 fine 263 dur 1359
+conn ev 720 rx 1 (got 720) intraw 00600037 status 1a next T 013606 fine 204 dur 1359
+conn ev 740 rx 1 (got 740) intraw 00600037 status 1a next T 013d86 fine 155 dur 1359
+conn ev 760 rx 1 (got 760) intraw 00600037 status 1a next T 014506 fine 102 dur 1359
+conn ev 780 rx 1 (got 780) intraw 00600037 status 1a next T 014c86 fine 47 dur 1359
+conn ev 800 rx 1 (got 800) intraw 00600037 status 1a next T 015407 fine 624 dur 1359
+conn ev 820 rx 1 (got 820) intraw 00600037 status 1a next T 015b87 fine 574 dur 1359
+conn ev 840 rx 1 (got 840) intraw 00600037 status 1a next T 016307 fine 524 dur 1359
+conn ev 860 rx 1 (got 860) intraw 00600037 status 1a next T 016a87 fine 467 dur 1359
+conn ev 880 rx 1 (got 880) intraw 00600037 status 1a next T 017207 fine 414 dur 1359
+conn ev 900 rx 1 (got 900) intraw 00600037 status 1a next T 017987 fine 360 dur 1359
+conn ev 920 rx 1 (got 920) intraw 00600037 status 1a next T 018107 fine 305 dur 1359
+conn ev 940 rx 1 (got 940) intraw 00600037 status 1a next T 018887 fine 252 dur 1359
+conn ev 960 rx 1 (got 960) intraw 00600037 status 1a next T 019007 fine 200 dur 1359
+conn ev 980 rx 1 (got 980) intraw 00600037 status 1a next T 019787 fine 145 dur 1359
+conn ev 1000 rx 1 (got 1000) intraw 00600037 status 1a next T 019f07 fine 92 dur 1359
+conn ev 1020 rx 1 (got 1020) intraw 00600037 status 1a next T 01a687 fine 48 dur 1359
+conn ev 1040 rx 1 (got 1040) intraw 00600037 status 1a next T 01ae08 fine 623 dur 1359
+conn ev 1060 rx 1 (got 1060) intraw 00600037 status 1a next T 01b588 fine 577 dur 1359
+conn ev 1080 rx 1 (got 1080) intraw 00600037 status 1a next T 01bd08 fine 521 dur 1359
+conn ev 1100 rx 1 (got 1100) intraw 00600037 status 1a next T 01c488 fine 463 dur 1359
+conn ev 1120 rx 1 (got 1120) intraw 00600037 status 1a next T 01cc08 fine 424 dur 1359
+conn ev 1140 rx 1 (got 1140) intraw 00600037 status 1a next T 01d388 fine 374 dur 1359
+conn ev 1160 rx 1 (got 1160) intraw 00600037 status 1a next T 01db08 fine 308 dur 1359
+conn ev 1180 rx 1 (got 1180) intraw 00600037 status 1a next T 01e288 fine 251 dur 1359
+conn ev 1200 rx 1 (got 1200) intraw 00600037 status 1a next T 01ea08 fine 201 dur 1359
+conn ev 1220 rx 1 (got 1220) intraw 00600037 status 1a next T 01f188 fine 141 dur 1359
+conn ev 1240 rx 1 (got 1240) intraw 00600037 status 1a next T 01f908 fine 91 dur 1359
+conn ev 1260 rx 1 (got 1260) intraw 00600037 status 1a next T 020088 fine 47 dur 1359
+conn ev 1280 rx 1 (got 1280) intraw 00600037 status 1a next T 020809 fine 623 dur 1359
+conn ev 1300 rx 1 (got 1300) intraw 00600037 status 1a next T 020f89 fine 569 dur 1359
+conn ev 1320 rx 1 (got 1320) intraw 00600037 status 1a next T 021709 fine 517 dur 1359
+conn ev 1340 rx 1 (got 1340) intraw 00600037 status 1a next T 021e89 fine 472 dur 1359
+terminated reason 0x13 after 1344 events (1344 with rx)
+e104 ev0 fire 002800.258 prog 002800.194 T 002803 fine 261 dur 5084 status 1a seen 00600035 wait 1437 us
+e104 ev1 fire 002860.084 prog 002860.077 T 002863 fine 87 dur 1359 status 1a seen 00600037 wait 2275 us
+e104 ev2 fire 0028c0.086 prog 0028c0.078 T 0028c3 fine 87 dur 1359 status 1a seen 00600037 wait 1379 us
+e104 ev3 fire 002920.082 prog 002920.074 T 002923 fine 83 dur 1359 status 1a seen 00600037 wait 2300 us
+e104 ev4 fire 002980.082 prog 002980.074 T 002983 fine 84 dur 1359 status 1a seen 00600037 wait 1363 us
+e104 ev5 fire 0029e0.078 prog 0029e0.071 T 0029e3 fine 80 dur 1359 status 1a seen 00600037 wait 2287 us
+chmap applied at ev 349: ff0f0d0000
+conn exit: INTRAW 00600017 EVTNEXT 00022006 now 021faa seen 00000000 waited 0 us
+e108 ll ops: 01:4 02:1 08:1 0c:1 | att ops: 02:1 10:2 | first: 0c0d0f 08ff79 01ff0f 021300
+fine guard hits 0, nominal fine[0..0]:
+snap pre ev0 txA 948c 0000 0000 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce23 500b 0787 147e 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 rx [1014 9000 0c43 7c05] [1028 9000 0c43 8005] [903c 9000 2225 0000] [9050 00c0 0603 8405] [1064 8000 0000 8805] [1078 8000 0000 8c05] [108c 8000 0000 9005] [10a0 8000 0000 9405] [10b4 8000 0000 9805] [1000 8000 0000 7805] intraw 00600035 entry0 f81a
+snap pre ev1 txA 948c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce11 600b 0045 148c 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [1014 9000 0c43 7c05] [1028 9000 0c43 8005] [103c 9000 2225 8405] [9050 9000 0603 0000] [9064 00c0 000d 8805] [9078 0000 0001 8c05] [908c 0000 000d 9005] [10a0 8000 0000 9405] [10b4 8000 0000 9805] [1000 8000 0000 7805] intraw 00600037 entry0 701a
+snap pre ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce1b 500b 0046 148c 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0c43 7c05] [1028 9000 0c43 8005] [103c 9000 2225 8405] [1050 9000 0603 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [908c 9000 000d 0000] [90a0 00c0 0903 9405] [10b4 8000 0000 9805] [1000 8000 0000 7805] intraw 00600037 entry0 701a
+snap pre ev3 txA 948c 0603 1c00 txB 947e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce18 600b 0045 147e 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [9014 0000 000d 7c05] [1028 9000 0c43 8005] [103c 9000 2225 8405] [1050 9000 0603 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 000d 9405] [90a0 9000 0903 0000] [90b4 00c0 000d 9805] [9000 0000 0001 7805] intraw 00600037 entry0 701a
+snap pre ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce10 500b 0046 147e 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [9014 9000 000d 0000] [9028 00c0 0702 8005] [103c 9000 2225 8405] [1050 9000 0603 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 000d 9405] [10a0 9000 0903 9805] [10b4 9000 000d 7805] [1000 9000 0001 7c05] intraw 00600037 entry0 701a
+snap pre ev5 txA 948c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce1c 600b 0045 148c 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [1014 9000 000d 8005] [9028 9000 0702 0000] [903c 00c0 000d 8405] [9050 0000 0001 8805] [9064 0000 000d 8c05] [1078 9000 0001 9005] [108c 9000 000d 9405] [10a0 9000 0903 9805] [10b4 9000 000d 7805] [1000 9000 0001 7c05] intraw 00600037 entry0 701a
+snap fire ev1 txA 148c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce23 600b 0045 147e 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [1014 9000 0c43 7c05] [1028 9000 0c43 8005] [103c 9000 2225 8405] [9050 9000 0603 0000] [1064 8000 0000 8805] [1078 8000 0000 8c05] [108c 8000 0000 9005] [10a0 8000 0000 9405] [10b4 8000 0000 9805] [1000 8000 0000 7805] intraw 00600015 entry0 700a
+snap fire ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce11 500b 0046 148c 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0c43 7c05] [1028 9000 0c43 8005] [103c 9000 2225 8405] [1050 9000 0603 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [908c 9000 000d 0000] [10a0 8000 0000 9405] [10b4 8000 0000 9805] [1000 8000 0000 7805] intraw 00600017 entry0 700a
+snap fire ev3 txA 948c 0603 1c00 txB 147e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce1b 600b 0045 148c 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [1014 9000 0c43 7c05] [1028 9000 0c43 8005] [103c 9000 2225 8405] [1050 9000 0603 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 000d 9405] [90a0 9000 0903 0000] [10b4 8000 0000 9805] [1000 8000 0000 7805] intraw 00600017 entry0 700a
+snap fire ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce18 500b 0046 147e 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [9014 9000 000d 0000] [1028 9000 0c43 8005] [103c 9000 2225 8405] [1050 9000 0603 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 000d 9405] [10a0 9000 0903 9805] [10b4 9000 000d 7805] [1000 9000 0001 7c05] intraw 00600017 entry0 700a
+snap fire ev5 txA 148c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 65e8 5065 4602 002b 0000 ce10 600b 0045 147e 002c 002c 0fff 000d 0810 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [1014 9000 000d 8005] [9028 9000 0702 0000] [103c 9000 2225 8405] [1050 9000 0603 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 000d 9405] [10a0 9000 0903 9805] [10b4 9000 000d 7805] [1000 9000 0001 7c05] intraw 00600017 entry0 700a
+back to advertising (rx ring at 7)
+RX ev0 desc0: 9014 00c0 0603 00c8 5a2a 0002 0a50 0000 0000 7c05 |0c0d0f00e000
+conn ev 0 RX hdr 03 len 6: 0c 0d 0f 00 e0 00
+conn ev 0 queued TX (reply to opcode 0c)
+CONNECT_IND at 025a06.396: AA 50655d1d CRC ada0a5 WinSize 3 WinOffset 7 Interval 24 Timeout 72 map ff7f0d0000 hop 10 sca 1 -> first entry T 025a27 fine 467 dur 5084
+conn ev 1 rx 1 (got 1) intraw 00600037 status 1a next T 025a89 fine 143 dur 1359
+RX ev1 desc1: 9028 00c0 000d 05c9 5a8a 0002 0a4c 0000 0000 8005 |
+RX ev1 desc2: 903c 0000 0001 05c9 5a8b 0002 0925 0000 0000 8405 |
+RX ev1 desc3: 9050 0000 000d 05c9 5a8d 0002 0a0f 0000 0000 8805 |
+conn ev 2 rx 3 (got 2) intraw 00600037 status 1a next T 025ae9 fine 139 dur 1359
+RX ev2 desc4: 9064 00c0 0903 13cb 5aea 0002 0a4c 0000 0000 8c05 |08ff7901f7f9010002
+conn ev 2 RX hdr 03 len 9: 08 ff 79 01 f7 f9 01 00 02
+conn ev 2 queued TX (reply to opcode 08)
+conn ev 3 rx 1 (got 3) intraw 00600037 status 1a next T 025b49 fine 139 dur 1359
+RX ev3 desc5: 9078 00c0 000d 06c9 5b4a 0002 0a4a 0000 0000 9005 |
+RX ev3 desc6: 908c 0000 0001 06c9 5b4b 0002 0923 0000 0000 9405 |
+RX ev3 desc7: 90a0 0000 000d 06c9 5b4d 0002 09db 0000 0000 9805 |
+conn ev 4 rx 3 (got 4) intraw 00600037 status 1a next T 025ba9 fine 137 dur 1359
+RX ev4 desc8: 90b4 00c0 0702 0dcb 5baa 0002 0a47 0000 0000 7805 |0300040002b900
+conn ev 4 RX hdr 02 len 7: 03 00 04 00 02 b9 00
+conn ev 4 queued TX (reply to opcode 03)
+conn ev 5 rx 1 (got 5) intraw 00600037 status 1a next T 025c09 fine 134 dur 1359
+RX ev5 desc9: 9000 00c0 000d 08ca 5c0a 0002 0a46 0000 0000 7c05 |
+RX ev5 desc0: 9014 0000 0001 08ca 5c0b 0002 091f 0000 0000 8005 |
+RX ev5 desc1: 9028 0000 000d 08ca 5c0d 0002 09f7 0000 0000 8405 |
+conn ev 6 rx 3 (got 6) intraw 00600037 status 1a next T 025c69 fine 133 dur 1359
+RX ev6 desc2: 903c 00c0 0b02 13ca 5c6a 0002 0a42 0000 0000 8805 |07000400100100ffff0028
+conn ev 6 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 6 queued TX (reply to opcode 07)
+conn ev 7 rx 1 (got 7) intraw 00600037 status 1a next T 025cc9 fine 129 dur 1359
+RX ev7 desc3: 9050 00c0 000d 0dcb 5cca 0002 0a3e 0000 0000 8c05 |
+RX ev7 desc4: 9064 0000 0001 0dcb 5ccb 0002 0917 0000 0000 9005 |
+RX ev7 desc5: 9078 0000 000d 0dcb 5ccd 0002 09d1 0000 0000 9405 |
+conn ev 8 rx 3 (got 8) intraw 00600037 status 1a next T 025d29 fine 125 dur 1359
+conn ev 8 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 8 queued TX (reply to opcode 07)
+conn ev 20 rx 1 (got 20) intraw 00600037 status 1a next T 0261a9 fine 95 dur 1359
+conn ev 40 rx 1 (got 40) intraw 00600037 status 1a next T 026929 fine 39 dur 1359
+conn ev 60 rx 1 (got 60) intraw 00600037 status 1a next T 0270aa fine 614 dur 1359
+conn ev 80 rx 1 (got 80) intraw 00600037 status 1a next T 02782a fine 569 dur 1359
+conn ev 100 rx 1 (got 100) intraw 00600037 status 1a next T 027faa fine 525 dur 1359
+conn ev 120 rx 1 (got 120) intraw 00600037 status 1a next T 02872a fine 494 dur 1359
+conn ev 140 rx 1 (got 140) intraw 00600037 status 1a next T 028eaa fine 457 dur 1359
+conn ev 160 rx 1 (got 160) intraw 00600037 status 1a next T 02962a fine 419 dur 1359
+conn ev 180 rx 1 (got 180) intraw 00600037 status 1a next T 029daa fine 379 dur 1359
+conn ev 200 rx 1 (got 200) intraw 00600037 status 1a next T 02a52a fine 329 dur 1359
+conn ev 220 rx 1 (got 220) intraw 00600037 status 1a next T 02acaa fine 271 dur 1359
+conn ev 240 rx 1 (got 240) intraw 00600037 status 1a next T 02b42a fine 223 dur 1359
+conn ev 260 rx 1 (got 260) intraw 00600037 status 1a next T 02bbaa fine 178 dur 1359
+conn ev 280 rx 1 (got 280) intraw 00600037 status 1a next T 02c32a fine 132 dur 1359
+conn ev 300 rx 1 (got 300) intraw 00600037 status 1a next T 02caaa fine 83 dur 1359
+conn ev 320 rx 1 (got 320) intraw 00600037 status 1a next T 02d22a fine 34 dur 1359
+conn ev 340 rx 1 (got 340) intraw 00600037 status 1a next T 02d9ab fine 612 dur 1359
+conn ev 360 rx 1 (got 360) intraw 00600037 status 1a next T 02e12b fine 568 dur 1359
+conn ev 380 rx 1 (got 380) intraw 00600037 status 1a next T 02e8ab fine 519 dur 1359
+conn ev 400 rx 1 (got 400) intraw 00600037 status 1a next T 02f02b fine 480 dur 1359
+conn ev 420 rx 1 (got 420) intraw 00600037 status 1a next T 02f7ab fine 430 dur 1359
+conn ev 440 rx 1 (got 440) intraw 00600037 status 1a next T 02ff2b fine 389 dur 1359
+conn ev 460 rx 1 (got 460) intraw 00600037 status 1a next T 0306ab fine 340 dur 1359
+conn ev 480 rx 1 (got 480) intraw 00600037 status 1a next T 030e2b fine 292 dur 1359
+conn ev 500 rx 1 (got 500) intraw 00600037 status 1a next T 0315ab fine 242 dur 1359
+conn ev 520 rx 1 (got 519) intraw 00600037 status 1a next T 031d2b fine 188 dur 1359
+conn ev 540 rx 1 (got 539) intraw 00600037 status 1a next T 0324ab fine 144 dur 1359
+conn ev 560 rx 1 (got 559) intraw 00600037 status 1a next T 032c2b fine 102 dur 1359
+conn ev 580 rx 1 (got 579) intraw 00600037 status 1a next T 0333ab fine 57 dur 1359
+conn ev 600 rx 1 (got 599) intraw 00600037 status 1a next T 033b2b fine 10 dur 1359
+conn ev 620 rx 1 (got 619) intraw 00600037 status 1a next T 0342ac fine 584 dur 1359
+conn ev 640 rx 1 (got 639) intraw 00600037 status 1a next T 034a2c fine 552 dur 1359
+conn ev 660 rx 1 (got 659) intraw 00600037 status 1a next T 0351ac fine 503 dur 1359
+conn ev 680 rx 1 (got 679) intraw 00600037 status 1a next T 03592c fine 453 dur 1359
+conn ev 700 rx 1 (got 699) intraw 00600037 status 1a next T 0360ac fine 406 dur 1359
+conn ev 720 rx 1 (got 719) intraw 00600037 status 1a next T 03682c fine 357 dur 1359
+conn ev 740 rx 1 (got 739) intraw 00600037 status 1a next T 036fac fine 310 dur 1359
+conn ev 760 rx 1 (got 759) intraw 00600037 status 1a next T 03772c fine 264 dur 1359
+conn ev 780 rx 1 (got 779) intraw 00600037 status 1a next T 037eac fine 217 dur 1359
+conn ev 800 rx 1 (got 799) intraw 00600037 status 1a next T 03862c fine 169 dur 1359
+conn ev 820 rx 1 (got 819) intraw 00600037 status 1a next T 038dac fine 124 dur 1359
+conn ev 840 rx 1 (got 839) intraw 00600037 status 1a next T 03952c fine 84 dur 1359
+conn ev 860 rx 1 (got 859) intraw 00600037 status 1a next T 039cac fine 38 dur 1359
+conn ev 880 rx 1 (got 879) intraw 00600037 status 1a next T 03a42d fine 622 dur 1359
+conn ev 900 rx 1 (got 899) intraw 00600037 status 1a next T 03abad fine 570 dur 1359
+conn ev 920 rx 1 (got 919) intraw 00600037 status 1a next T 03b32d fine 533 dur 1359
+conn ev 940 rx 1 (got 939) intraw 00600037 status 1a next T 03baad fine 482 dur 1359
+conn ev 960 rx 1 (got 959) intraw 00600037 status 1a next T 03c22d fine 431 dur 1359
+conn ev 980 rx 1 (got 979) intraw 00600037 status 1a next T 03c9ad fine 396 dur 1359
+conn ev 1000 rx 1 (got 999) intraw 00600037 status 1a next T 03d12d fine 348 dur 1359
+conn ev 1020 rx 1 (got 1019) intraw 00600037 status 1a next T 03d8ad fine 299 dur 1359
+conn ev 1040 rx 1 (got 1039) intraw 00600037 status 1a next T 03e02d fine 240 dur 1359
+conn ev 1060 rx 1 (got 1059) intraw 00600037 status 1a next T 03e7ad fine 198 dur 1359
+conn ev 1080 rx 1 (got 1079) intraw 00600037 status 1a next T 03ef2d fine 146 dur 1359
+conn ev 1100 rx 1 (got 1099) intraw 00600037 status 1a next T 03f6ad fine 98 dur 1359
+conn ev 1120 rx 1 (got 1119) intraw 00600037 status 1a next T 03fe2d fine 51 dur 1359
+conn ev 1140 rx 1 (got 1139) intraw 00600037 status 1a next T 0405ae fine 621 dur 1359
+conn ev 1160 rx 1 (got 1159) intraw 00600037 status 1a next T 040d2e fine 576 dur 1359
+conn ev 1180 rx 1 (got 1179) intraw 00600037 status 1a next T 0414ae fine 536 dur 1359
+conn ev 1200 rx 1 (got 1199) intraw 00600037 status 1a next T 041c2e fine 482 dur 1359
+conn ev 1220 rx 1 (got 1219) intraw 00600037 status 1a next T 0423ae fine 425 dur 1359
+conn ev 1240 rx 1 (got 1239) intraw 00600037 status 1a next T 042b2e fine 377 dur 1359
+conn ev 1260 rx 1 (got 1259) intraw 00600037 status 1a next T 0432ae fine 330 dur 1359
+conn ev 1280 rx 1 (got 1279) intraw 00600037 status 1a next T 043a2e fine 283 dur 1359
+conn ev 1300 rx 1 (got 1299) intraw 00600037 status 1a next T 0441ae fine 224 dur 1359
+conn ev 1320 rx 1 (got 1319) intraw 00600037 status 1a next T 04492e fine 176 dur 1359
+conn ev 1340 rx 1 (got 1339) intraw 00600037 status 1a next T 0450ae fine 121 dur 1359
+terminated reason 0x13 after 1344 events (1343 with rx)
+e104 ev0 fire 025a24.464 prog 025a24.452 T 025a27 fine 467 dur 5084 status 1a seen 00600037 wait 2141 us
+e104 ev1 fire 025a86.141 prog 025a86.134 T 025a89 fine 143 dur 1359 status 1a seen 00600037 wait 2275 us
+e104 ev2 fire 025ae6.137 prog 025ae6.130 T 025ae9 fine 139 dur 1359 status 1a seen 00600037 wait 1378 us
+e104 ev3 fire 025b46.138 prog 025b46.130 T 025b49 fine 139 dur 1359 status 1a seen 00600037 wait 2300 us
+e104 ev4 fire 025ba6.134 prog 025ba6.126 T 025ba9 fine 137 dur 1359 status 1a seen 00600037 wait 1363 us
+e104 ev5 fire 025c06.132 prog 025c06.124 T 025c09 fine 134 dur 1359 status 1a seen 00600037 wait 2283 us
+chmap applied at ev 349: ffff0d0000
+conn exit: INTRAW 00600017 EVTNEXT 0004522b now 0451d0 seen 00000000 waited 0 us
+e108 ll ops: 01:11 02:1 08:1 0c:1 | att ops: 02:1 10:2 | first: 0c0d0f 08ff79 01ffff 021300
+fine guard hits 0, nominal fine[0..0]:
+snap pre ev0 txA 948c 0000 0000 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce17 500b 0787 147e 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 rx [9014 00c0 0603 7c05] [1028 9000 0001 8005] [103c 9000 000d 8405] [1050 9000 0001 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 020f 9405] [10a0 9000 0c43 9805] [10b4 9000 0c43 7805] [9000 9000 2225 0000] intraw 00600037 entry0 f81a
+snap pre ev1 txA 948c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce1b 600b 0045 148c 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [9014 9000 0603 0000] [9028 00c0 000d 8005] [903c 0000 0001 8405] [9050 0000 000d 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 020f 9405] [10a0 9000 0c43 9805] [10b4 9000 0c43 7805] [1000 9000 2225 7c05] intraw 00600037 entry0 701a
+snap pre ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce23 500b 0046 148c 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0603 8005] [1028 9000 000d 8405] [103c 9000 0001 8805] [9050 9000 000d 0000] [9064 00c0 0903 8c05] [1078 9000 0001 9005] [108c 9000 020f 9405] [10a0 9000 0c43 9805] [10b4 9000 0c43 7805] [1000 9000 2225 7c05] intraw 00600037 entry0 701a
+snap pre ev3 txA 948c 0603 1c00 txB 947e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce06 600b 0045 147e 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [1014 9000 0603 8005] [1028 9000 000d 8405] [103c 9000 0001 8805] [1050 9000 000d 8c05] [9064 9000 0903 0000] [9078 00c0 000d 9005] [908c 0000 0001 9405] [90a0 0000 000d 9805] [10b4 9000 0c43 7805] [1000 9000 2225 7c05] intraw 00600037 entry0 701a
+snap pre ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce0d 500b 0046 147e 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [1014 9000 0603 8005] [1028 9000 000d 8405] [103c 9000 0001 8805] [1050 9000 000d 8c05] [1064 9000 0903 9005] [1078 9000 000d 9405] [108c 9000 0001 9805] [90a0 9000 000d 0000] [90b4 00c0 0702 7805] [1000 9000 2225 7c05] intraw 00600037 entry0 701a
+snap pre ev5 txA 948c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce08 600b 0045 148c 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [9014 0000 0001 8005] [9028 0000 000d 8405] [103c 9000 0001 8805] [1050 9000 000d 8c05] [1064 9000 0903 9005] [1078 9000 000d 9405] [108c 9000 0001 9805] [10a0 9000 000d 7805] [90b4 9000 0702 0000] [9000 00c0 000d 7c05] intraw 00600037 entry0 701a
+snap fire ev1 txA 148c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce17 600b 0045 147e 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [9014 9000 0603 0000] [1028 9000 0001 8005] [103c 9000 000d 8405] [1050 9000 0001 8805] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 020f 9405] [10a0 9000 0c43 9805] [10b4 9000 0c43 7805] [1000 9000 2225 7c05] intraw 00600017 entry0 700a
+snap fire ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce1b 500b 0046 148c 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0603 8005] [1028 9000 000d 8405] [103c 9000 0001 8805] [9050 9000 000d 0000] [1064 9000 000d 8c05] [1078 9000 0001 9005] [108c 9000 020f 9405] [10a0 9000 0c43 9805] [10b4 9000 0c43 7805] [1000 9000 2225 7c05] intraw 00600017 entry0 700a
+snap fire ev3 txA 948c 0603 1c00 txB 147e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce23 600b 0045 148c 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [1014 9000 0603 8005] [1028 9000 000d 8405] [103c 9000 0001 8805] [1050 9000 000d 8c05] [9064 9000 0903 0000] [1078 9000 0001 9005] [108c 9000 020f 9405] [10a0 9000 0c43 9805] [10b4 9000 0c43 7805] [1000 9000 2225 7c05] intraw 00600017 entry0 700a
+snap fire ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce06 500b 0046 147e 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [1014 9000 0603 8005] [1028 9000 000d 8405] [103c 9000 0001 8805] [1050 9000 000d 8c05] [1064 9000 0903 9005] [1078 9000 000d 9405] [108c 9000 0001 9805] [90a0 9000 000d 0000] [10b4 9000 0c43 7805] [1000 9000 2225 7c05] intraw 00600017 entry0 700a
+snap fire ev5 txA 148c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 5d1d 5065 a0a5 00ad 0000 ce0d 600b 0045 147e 002c 002c 7fff 000d 0a00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [1014 9000 0603 8005] [1028 9000 000d 8405] [103c 9000 0001 8805] [1050 9000 000d 8c05] [1064 9000 0903 9005] [1078 9000 000d 9405] [108c 9000 0001 9805] [10a0 9000 000d 7805] [90b4 9000 0702 0000] [1000 9000 2225 7c05] intraw 00600017 entry0 700a
+back to advertising (rx ring at 5)
+adv ev 100 status 1a wait_end 2832 us s_desc 5
+RX ev0 desc8: 90b4 00c0 0603 03c9 8c4f 0004 08e8 0000 0000 7805 |0c0d0f00e000
+conn ev 0 RX hdr 03 len 6: 0c 0d 0f 00 e0 00
+conn ev 0 queued TX (reply to opcode 0c)
+CONNECT_IND at 048c2e.397: AA 5065755e CRC 8b5954 WinSize 3 WinOffset 6 Interval 24 Timeout 72 map ed02000010 hop 9 sca 1 -> first entry T 048c4b fine 468 dur 5084
+conn ev 1 rx 1 (got 1) intraw 00600037 status 1a next T 048caf fine 408 dur 1359
+RX ev1 desc9: 9000 00c0 000d 03c9 8caf 0004 08e6 0000 0000 7c05 |
+RX ev1 desc0: 9014 0000 0001 03c9 8cb1 0004 0a2e 0000 0000 8005 |
+RX ev1 desc1: 9028 0000 000d 03c9 8cb2 0004 08a5 0000 0000 8405 |
+conn ev 2 rx 3 (got 2) intraw 00600037 status 1a next T 048d0f fine 406 dur 1359
+RX ev2 desc2: 903c 00c0 0903 02c9 8d0f 0004 08e2 0000 0000 8805 |08ff7901f7f9010002
+conn ev 2 RX hdr 03 len 9: 08 ff 79 01 f7 f9 01 00 02
+conn ev 2 queued TX (reply to opcode 08)
+conn ev 3 rx 1 (got 3) intraw 00600037 status 1a next T 048d6f fine 402 dur 1359
+RX ev3 desc3: 9050 00c0 000d 09ca 8d6f 0004 08df 0000 0000 8c05 |
+RX ev3 desc4: 9064 0000 0001 09ca 8d71 0004 0a27 0000 0000 9005 |
+RX ev3 desc5: 9078 0000 000d 09ca 8d72 0004 086e 0000 0000 9405 |
+conn ev 4 rx 3 (got 4) intraw 00600037 status 1a next T 048dcf fine 399 dur 1359
+RX ev4 desc6: 908c 00c0 0702 09ca 8dcf 0004 08db 0000 0000 9805 |0300040002b900
+conn ev 4 RX hdr 02 len 7: 03 00 04 00 02 b9 00
+conn ev 4 queued TX (reply to opcode 03)
+conn ev 5 rx 1 (got 5) intraw 00600037 status 1a next T 048e2f fine 395 dur 1359
+RX ev5 desc7: 90a0 00c0 080f 06ca 8e2f 0004 08db 0000 0000 7805 |01a5070000100d00
+conn ev 5 RX hdr 0f len 8: 01 a5 07 00 00 10 0d 00
+RX ev5 desc8: 90b4 0000 0001 06ca 8e31 0004 09a3 0000 0000 7c05 |
+RX ev5 desc9: 9000 0000 000d 06ca 8e32 0004 080a 0000 0000 8005 |
+conn ev 6 rx 3 (got 6) intraw 00600037 status 1a next T 048e8f fine 395 dur 1359
+RX ev6 desc0: 9014 00c0 0b02 05c9 8e8f 0004 08d9 0000 0000 8405 |07000400100100ffff0028
+conn ev 6 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 6 queued TX (reply to opcode 07)
+conn ev 7 rx 1 (got 7) intraw 00600037 status 1a next T 048eef fine 393 dur 1359
+RX ev7 desc1: 9028 00c0 000d 24c7 8eef 0004 08d5 0000 0000 8805 |
+RX ev7 desc2: 903c 0000 0001 24c7 8ef1 0004 0a1f 0000 0000 8c05 |
+RX ev7 desc3: 9050 0000 000d 24c7 8ef2 0004 0868 0000 0000 9005 |
+conn ev 8 rx 3 (got 8) intraw 00600037 status 1a next T 048f4f fine 389 dur 1359
+conn ev 8 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 8 queued TX (reply to opcode 07)
+conn ev 20 rx 1 (got 20) intraw 00600037 status 1a next T 0493cf fine 357 dur 1359
+conn ev 40 rx 1 (got 40) intraw 00600037 status 1a next T 049b4f fine 312 dur 1359
+conn ev 60 rx 1 (got 60) intraw 00600037 status 1a next T 04a2cf fine 259 dur 1359
+conn ev 80 rx 1 (got 80) intraw 00600037 status 1a next T 04aa4f fine 205 dur 1359
+conn ev 100 rx 1 (got 100) intraw 00600037 status 1a next T 04b1cf fine 157 dur 1359
+conn ev 120 rx 1 (got 120) intraw 00600037 status 1a next T 04b94f fine 103 dur 1359
+conn ev 140 rx 1 (got 140) intraw 00600037 status 1a next T 04c0cf fine 48 dur 1359
+conn ev 160 rx 1 (got 160) intraw 00600037 status 1a next T 04c850 fine 614 dur 1359
+conn ev 180 rx 1 (got 180) intraw 00600037 status 1a next T 04cfd0 fine 569 dur 1359
+conn ev 200 rx 1 (got 200) intraw 00600037 status 1a next T 04d750 fine 512 dur 1359
+conn ev 220 rx 1 (got 220) intraw 00600037 status 1a next T 04ded0 fine 471 dur 1359
+conn ev 240 rx 1 (got 240) intraw 00600037 status 1a next T 04e650 fine 419 dur 1359
+conn ev 260 rx 1 (got 260) intraw 00600037 status 1a next T 04edd0 fine 385 dur 1359
+conn ev 280 rx 1 (got 280) intraw 00600037 status 1a next T 04f550 fine 332 dur 1359
+conn ev 300 rx 1 (got 300) intraw 00600037 status 1a next T 04fcd0 fine 279 dur 1359
+conn ev 320 rx 1 (got 320) intraw 00600037 status 1a next T 050450 fine 230 dur 1359
+conn ev 340 rx 1 (got 340) intraw 00600037 status 1a next T 050bd0 fine 179 dur 1359
+conn ev 360 rx 1 (got 360) intraw 00600037 status 1a next T 051350 fine 126 dur 1359
+conn ev 380 rx 1 (got 380) intraw 00600037 status 1a next T 051ad0 fine 80 dur 1359
+conn ev 400 rx 1 (got 400) intraw 00600037 status 1a next T 052250 fine 25 dur 1359
+conn ev 420 rx 1 (got 420) intraw 00600037 status 1a next T 0529d1 fine 595 dur 1359
+conn ev 440 rx 1 (got 440) intraw 00600037 status 1a next T 053151 fine 537 dur 1359
+conn ev 460 rx 1 (got 460) intraw 00600037 status 1a next T 0538d1 fine 480 dur 1359
+conn ev 480 rx 1 (got 480) intraw 00600037 status 1a next T 054051 fine 425 dur 1359
+conn ev 500 rx 1 (got 500) intraw 00600037 status 1a next T 0547d1 fine 374 dur 1359
+conn ev 520 rx 1 (got 520) intraw 00600037 status 1a next T 054f51 fine 319 dur 1359
+conn ev 540 rx 1 (got 540) intraw 00600037 status 1a next T 0556d1 fine 259 dur 1359
+conn ev 560 rx 1 (got 560) intraw 00600037 status 1a next T 055e51 fine 207 dur 1359
+conn ev 580 rx 1 (got 580) intraw 00600037 status 1a next T 0565d1 fine 149 dur 1359
+conn ev 600 rx 1 (got 600) intraw 00600037 status 1a next T 056d51 fine 89 dur 1359
+conn ev 620 rx 1 (got 620) intraw 00600037 status 1a next T 0574d1 fine 40 dur 1359
+conn ev 640 rx 1 (got 640) intraw 00600037 status 1a next T 057c52 fine 613 dur 1359
+conn ev 660 rx 1 (got 660) intraw 00600037 status 1a next T 0583d2 fine 547 dur 1359
+conn ev 680 rx 1 (got 680) intraw 00600037 status 1a next T 058b52 fine 483 dur 1359
+conn ev 700 rx 1 (got 700) intraw 00600037 status 1a next T 0592d2 fine 423 dur 1359
+conn ev 720 rx 1 (got 720) intraw 00600037 status 1a next T 059a52 fine 372 dur 1359
+conn ev 740 rx 1 (got 740) intraw 00600037 status 1a next T 05a1d2 fine 331 dur 1359
+conn ev 760 rx 1 (got 760) intraw 00600037 status 1a next T 05a952 fine 288 dur 1359
+conn ev 780 rx 1 (got 780) intraw 00600037 status 1a next T 05b0d2 fine 239 dur 1359
+conn ev 800 rx 1 (got 800) intraw 00600037 status 1a next T 05b852 fine 188 dur 1359
+conn ev 820 rx 1 (got 820) intraw 00600037 status 1a next T 05bfd2 fine 141 dur 1359
+conn ev 840 rx 1 (got 840) intraw 00600037 status 1a next T 05c752 fine 85 dur 1359
+conn ev 860 rx 1 (got 860) intraw 00600037 status 1a next T 05ced2 fine 40 dur 1359
+conn ev 880 rx 1 (got 880) intraw 00600037 status 1a next T 05d653 fine 616 dur 1359
+conn ev 900 rx 1 (got 900) intraw 00600037 status 1a next T 05ddd3 fine 575 dur 1359
+conn ev 920 rx 1 (got 920) intraw 00600037 status 1a next T 05e553 fine 522 dur 1359
+conn ev 940 rx 1 (got 940) intraw 00600037 status 1a next T 05ecd3 fine 483 dur 1359
+conn ev 960 rx 1 (got 960) intraw 00600037 status 1a next T 05f453 fine 430 dur 1359
+conn ev 980 rx 1 (got 980) intraw 00600037 status 1a next T 05fbd3 fine 386 dur 1359
+conn ev 1000 rx 1 (got 1000) intraw 00600037 status 1a next T 060353 fine 339 dur 1359
+conn ev 1020 rx 1 (got 1020) intraw 00600037 status 1a next T 060ad3 fine 292 dur 1359
+conn ev 1040 rx 1 (got 1040) intraw 00600037 status 1a next T 061253 fine 243 dur 1359
+conn ev 1060 rx 1 (got 1060) intraw 00600037 status 1a next T 0619d3 fine 190 dur 1359
+conn ev 1080 rx 1 (got 1080) intraw 00600037 status 1a next T 062153 fine 149 dur 1359
+conn ev 1100 rx 1 (got 1100) intraw 00600037 status 1a next T 0628d3 fine 106 dur 1359
+conn ev 1120 rx 1 (got 1120) intraw 00600037 status 1a next T 063053 fine 47 dur 1359
+conn ev 1140 rx 1 (got 1140) intraw 00600037 status 1a next T 0637d4 fine 623 dur 1359
+conn ev 1160 rx 1 (got 1160) intraw 00600037 status 1a next T 063f54 fine 564 dur 1359
+conn ev 1180 rx 1 (got 1180) intraw 00600037 status 1a next T 0646d4 fine 519 dur 1359
+conn ev 1200 rx 1 (got 1200) intraw 00600037 status 1a next T 064e54 fine 462 dur 1359
+conn ev 1220 rx 1 (got 1220) intraw 00600037 status 1a next T 0655d4 fine 414 dur 1359
+conn ev 1240 rx 1 (got 1240) intraw 00600037 status 1a next T 065d54 fine 363 dur 1359
+conn ev 1260 rx 1 (got 1260) intraw 00600037 status 1a next T 0664d4 fine 308 dur 1359
+conn ev 1280 rx 1 (got 1280) intraw 00600037 status 1a next T 066c54 fine 265 dur 1359
+conn ev 1300 rx 1 (got 1300) intraw 00600037 status 1a next T 0673d4 fine 203 dur 1359
+conn ev 1320 rx 1 (got 1320) intraw 00600037 status 1a next T 067b54 fine 154 dur 1359
+conn ev 1340 rx 1 (got 1340) intraw 00600037 status 1a next T 0682d4 fine 108 dur 1359
+terminated reason 0x13 after 1344 events (1344 with rx)
+e104 ev0 fire 048c48.466 prog 048c48.450 T 048c4b fine 468 dur 5084 status 1a seen 00600037 wait 2632 us
+e104 ev1 fire 048cac.406 prog 048cac.399 T 048caf fine 408 dur 1359 status 1a seen 00600037 wait 2277 us
+e104 ev2 fire 048d0c.404 prog 048d0c.396 T 048d0f fine 406 dur 1359 status 1a seen 00600037 wait 1380 us
+e104 ev3 fire 048d6c.401 prog 048d6c.393 T 048d6f fine 402 dur 1359 status 1a seen 00600037 wait 2301 us
+e104 ev4 fire 048dcc.396 prog 048dcc.389 T 048dcf fine 399 dur 1359 status 1a seen 00600037 wait 1363 us
+e104 ev5 fire 048e2c.393 prog 048e2c.386 T 048e2f fine 395 dur 1359 status 1a seen 00600037 wait 2347 us
+chmap applied at ev 13: a507000010
+conn exit: INTRAW 00600017 EVTNEXT 00068451 now 0683f6 seen 00000000 waited 0 us
+e108 ll ops: 01:15 02:1 08:1 0c:1 | att ops: 02:1 10:2 | first: 0c0d0f 08ff79 01a507 021300
+fine guard hits 0, nominal fine[0..0]:
+snap pre ev0 txA 948c 0000 0000 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce03 500b 0787 147e 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 rx [1014 9000 000d 8005] [1028 9000 0001 8405] [103c 9000 000d 8805] [1050 9000 0001 8c05] [1064 9000 020f 9005] [1078 9000 0c43 9405] [108c 9000 0c43 9805] [90a0 9000 2225 0000] [90b4 00c0 0603 7805] [1000 9000 0001 7c05] intraw 00600037 entry0 f81a
+snap pre ev1 txA 948c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce03 600b 0045 148c 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [9014 0000 0001 8005] [9028 0000 000d 8405] [103c 9000 000d 8805] [1050 9000 0001 8c05] [1064 9000 020f 9005] [1078 9000 0c43 9405] [108c 9000 0c43 9805] [10a0 9000 2225 7805] [90b4 9000 0603 0000] [9000 00c0 000d 7c05] intraw 00600037 entry0 701a
+snap pre ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce02 500b 0046 148c 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0001 8405] [9028 9000 000d 0000] [903c 00c0 0903 8805] [1050 9000 0001 8c05] [1064 9000 020f 9005] [1078 9000 0c43 9405] [108c 9000 0c43 9805] [10a0 9000 2225 7805] [10b4 9000 0603 7c05] [1000 9000 000d 8005] intraw 00600037 entry0 701a
+snap pre ev3 txA 948c 0603 1c00 txB 947e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce09 600b 0045 147e 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [1014 9000 0001 8405] [1028 9000 000d 8805] [903c 9000 0903 0000] [9050 00c0 000d 8c05] [9064 0000 0001 9005] [9078 0000 000d 9405] [108c 9000 0c43 9805] [10a0 9000 2225 7805] [10b4 9000 0603 7c05] [1000 9000 000d 8005] intraw 00600037 entry0 701a
+snap pre ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce15 500b 0046 147e 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [1014 9000 0001 8405] [1028 9000 000d 8805] [103c 9000 0903 8c05] [1050 9000 000d 9005] [1064 9000 0001 9405] [9078 9000 000d 0000] [908c 00c0 0702 9805] [10a0 9000 2225 7805] [10b4 9000 0603 7c05] [1000 9000 000d 8005] intraw 00600037 entry0 701a
+snap pre ev5 txA 948c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce21 600b 0045 148c 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [1014 9000 0001 8405] [1028 9000 000d 8805] [103c 9000 0903 8c05] [1050 9000 000d 9005] [1064 9000 0001 9405] [1078 9000 000d 9805] [908c 9000 0702 0000] [90a0 00c0 080f 7805] [90b4 0000 0001 7c05] [9000 0000 000d 8005] intraw 00600037 entry0 701a
+snap fire ev1 txA 148c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce03 600b 0045 147e 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [1014 9000 000d 8005] [1028 9000 0001 8405] [103c 9000 000d 8805] [1050 9000 0001 8c05] [1064 9000 020f 9005] [1078 9000 0c43 9405] [108c 9000 0c43 9805] [10a0 9000 2225 7805] [90b4 9000 0603 0000] [1000 9000 0001 7c05] intraw 00600017 entry0 700a
+snap fire ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce03 500b 0046 148c 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0001 8405] [9028 9000 000d 0000] [103c 9000 000d 8805] [1050 9000 0001 8c05] [1064 9000 020f 9005] [1078 9000 0c43 9405] [108c 9000 0c43 9805] [10a0 9000 2225 7805] [10b4 9000 0603 7c05] [1000 9000 000d 8005] intraw 00600017 entry0 700a
+snap fire ev3 txA 948c 0603 1c00 txB 147e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce02 600b 0045 148c 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [1014 9000 0001 8405] [1028 9000 000d 8805] [903c 9000 0903 0000] [1050 9000 0001 8c05] [1064 9000 020f 9005] [1078 9000 0c43 9405] [108c 9000 0c43 9805] [10a0 9000 2225 7805] [10b4 9000 0603 7c05] [1000 9000 000d 8005] intraw 00600017 entry0 700a
+snap fire ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce09 500b 0046 147e 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [1014 9000 0001 8405] [1028 9000 000d 8805] [103c 9000 0903 8c05] [1050 9000 000d 9005] [1064 9000 0001 9405] [9078 9000 000d 0000] [108c 9000 0c43 9805] [10a0 9000 2225 7805] [10b4 9000 0603 7c05] [1000 9000 000d 8005] intraw 00600017 entry0 700a
+snap fire ev5 txA 148c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 755e 5065 5954 008b 0000 ce15 600b 0045 147e 002c 002c 02ed 0000 0910 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [1014 9000 0001 8405] [1028 9000 000d 8805] [103c 9000 0903 8c05] [1050 9000 000d 9005] [1064 9000 0001 9405] [1078 9000 000d 9805] [908c 9000 0702 0000] [10a0 9000 2225 7805] [10b4 9000 0603 7c05] [1000 9000 000d 8005] intraw 00600017 entry0 700a
+back to advertising (rx ring at 2)
+RX ev0 desc4: 9064 00c0 0603 16cb be75 0006 08e1 0000 0000 9005 |0c0d0f00e000
+conn ev 0 RX hdr 03 len 6: 0c 0d 0f 00 e0 00
+conn ev 0 queued TX (reply to opcode 0c)
+CONNECT_IND at 06be53.397: AA af9a93d7 CRC 4db574 WinSize 3 WinOffset 7 Interval 24 Timeout 72 map 0f007d0000 hop 14 sca 1 -> first entry T 06be74 fine 468 dur 5084
+conn ev 1 rx 1 (got 1) intraw 00600037 status 1a next T 06bed5 fine 401 dur 1359
+RX ev1 desc5: 9078 00c0 000d 02ca bed5 0006 08dd 0000 0000 9405 |
+RX ev1 desc6: 908c 0000 0001 02ca bed7 0006 0a27 0000 0000 9805 |
+RX ev1 desc7: 90a0 0000 000d 02ca bed8 0006 08a0 0000 0000 7805 |
+conn ev 2 rx 3 (got 2) intraw 00600037 status 1a next T 06bf35 fine 397 dur 1359
+RX ev2 desc8: 90b4 00c0 0903 12cb bf35 0006 08db 0000 0000 7c05 |08ff7901f7f9010002
+conn ev 2 RX hdr 03 len 9: 08 ff 79 01 f7 f9 01 00 02
+conn ev 2 queued TX (reply to opcode 08)
+conn ev 3 rx 1 (got 3) intraw 00600037 status 1a next T 06bf95 fine 395 dur 1359
+RX ev3 desc9: 9000 00c0 000d 10cb bf95 0006 08da 0000 0000 8005 |
+RX ev3 desc0: 9014 0000 0001 10cb bf97 0006 0a22 0000 0000 8405 |
+RX ev3 desc1: 9028 0000 000d 10cb bf98 0006 0869 0000 0000 8805 |
+conn ev 4 rx 3 (got 4) intraw 00600037 status 1a next T 06bff5 fine 394 dur 1359
+RX ev4 desc2: 903c 00c0 0702 14cb bff5 0006 08d5 0000 0000 8c05 |0300040002b900
+conn ev 4 RX hdr 02 len 7: 03 00 04 00 02 b9 00
+conn ev 4 queued TX (reply to opcode 03)
+conn ev 5 rx 1 (got 5) intraw 00600037 status 1a next T 06c055 fine 389 dur 1359
+RX ev5 desc3: 9050 00c0 000d 00c9 c055 0006 08d6 0000 0000 9005 |
+RX ev5 desc4: 9064 0000 0001 00c9 c057 0006 0a1e 0000 0000 9405 |
+RX ev5 desc5: 9078 0000 000d 00ca c058 0006 0885 0000 0000 9805 |
+conn ev 6 rx 3 (got 6) intraw 00600037 status 1a next T 06c0b5 fine 390 dur 1359
+RX ev6 desc6: 908c 00c0 0b02 03ca c0b5 0006 08d1 0000 0000 7805 |07000400100100ffff0028
+conn ev 6 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 6 queued TX (reply to opcode 07)
+conn ev 7 rx 1 (got 7) intraw 00600037 status 1a next T 06c115 fine 385 dur 1359
+RX ev7 desc7: 90a0 00c0 000d 02ca c115 0006 08cf 0000 0000 7c05 |
+RX ev7 desc8: 90b4 0000 0001 02ca c117 0006 0a19 0000 0000 8005 |
+RX ev7 desc9: 9000 0000 000d 02ca c118 0006 0862 0000 0000 8405 |
+conn ev 8 rx 3 (got 8) intraw 00600037 status 1a next T 06c175 fine 383 dur 1359
+conn ev 8 RX hdr 02 len 11: 07 00 04 00 10 01 00 ff ff 00 28
+conn ev 8 queued TX (reply to opcode 07)
+conn ev 20 rx 1 (got 20) intraw 00600037 status 1a next T 06c5f5 fine 359 dur 1359
+conn ev 40 rx 1 (got 40) intraw 00600037 status 1a next T 06cd75 fine 320 dur 1359
+conn ev 60 rx 1 (got 60) intraw 00600037 status 1a next T 06d4f5 fine 292 dur 1359
+conn ev 80 rx 1 (got 80) intraw 00600037 status 1a next T 06dc75 fine 255 dur 1359
+conn ev 100 rx 1 (got 100) intraw 00600037 status 1a next T 06e3f5 fine 219 dur 1359
+conn ev 120 rx 1 (got 120) intraw 00600037 status 1a next T 06eb75 fine 177 dur 1359
+conn ev 140 rx 1 (got 140) intraw 00600037 status 1a next T 06f2f5 fine 118 dur 1359
+conn ev 160 rx 1 (got 160) intraw 00600037 status 1a next T 06fa75 fine 71 dur 1359
+conn ev 180 rx 1 (got 180) intraw 00600037 status 1a next T 0701f5 fine 18 dur 1359
+conn ev 200 rx 1 (got 200) intraw 00600037 status 1a next T 070976 fine 588 dur 1359
+conn ev 220 rx 1 (got 220) intraw 00600037 status 1a next T 0710f6 fine 533 dur 1359
+conn ev 240 rx 1 (got 240) intraw 00600037 status 1a next T 071876 fine 479 dur 1359
+conn ev 260 rx 1 (got 260) intraw 00600037 status 1a next T 071ff6 fine 424 dur 1359
+conn ev 280 rx 1 (got 280) intraw 00600037 status 1a next T 072776 fine 365 dur 1359
+conn ev 300 rx 1 (got 300) intraw 00600037 status 1a next T 072ef6 fine 314 dur 1359
+conn ev 320 rx 1 (got 320) intraw 00600037 status 1a next T 073676 fine 267 dur 1359
+conn ev 340 rx 1 (got 340) intraw 00600037 status 1a next T 073df6 fine 218 dur 1359
+conn ev 360 rx 1 (got 360) intraw 00600037 status 1a next T 074576 fine 169 dur 1359
+conn ev 380 rx 1 (got 380) intraw 00600037 status 1a next T 074cf6 fine 119 dur 1359
+conn ev 400 rx 1 (got 400) intraw 00600037 status 1a next T 075476 fine 63 dur 1359
+conn ev 420 rx 1 (got 420) intraw 00600037 status 1a next T 075bf6 fine 10 dur 1359
+conn ev 440 rx 1 (got 440) intraw 00600037 status 1a next T 076377 fine 576 dur 1359
+conn ev 460 rx 1 (got 460) intraw 00600037 status 1a next T 076af7 fine 525 dur 1359
+conn ev 480 rx 1 (got 479) intraw 00600037 status 1a next T 077277 fine 476 dur 1359
+conn ev 500 rx 1 (got 499) intraw 00600037 status 1a next T 0779f7 fine 423 dur 1359
+conn ev 520 rx 1 (got 519) intraw 00600037 status 1a next T 078177 fine 368 dur 1359
+conn ev 540 rx 1 (got 539) intraw 00600037 status 1a next T 0788f7 fine 317 dur 1359
+conn ev 560 rx 1 (got 559) intraw 00600037 status 1a next T 079077 fine 260 dur 1359
+conn ev 580 rx 1 (got 579) intraw 00600037 status 1a next T 0797f7 fine 206 dur 1359
+conn ev 600 rx 1 (got 599) intraw 00600037 status 1a next T 079f77 fine 158 dur 1359
+conn ev 620 rx 1 (got 619) intraw 00600037 status 1a next T 07a6f7 fine 106 dur 1359
+conn ev 640 rx 1 (got 639) intraw 00600037 status 1a next T 07ae77 fine 53 dur 1359
+conn ev 660 rx 1 (got 659) intraw 00600037 status 1a next T 07b5f7 fine 7 dur 1359
+conn ev 680 rx 1 (got 679) intraw 00600037 status 1a next T 07bd78 fine 586 dur 1359
+conn ev 700 rx 1 (got 699) intraw 00600037 status 1a next T 07c4f8 fine 535 dur 1359
+conn ev 720 rx 1 (got 719) intraw 00600037 status 1a next T 07cc78 fine 490 dur 1359
+conn ev 740 rx 1 (got 739) intraw 00600037 status 1a next T 07d3f8 fine 432 dur 1359
+conn ev 760 rx 1 (got 759) intraw 00600037 status 1a next T 07db78 fine 388 dur 1359
+conn ev 780 rx 1 (got 779) intraw 00600037 status 1a next T 07e2f8 fine 340 dur 1359
+conn ev 800 rx 1 (got 799) intraw 00600037 status 1a next T 07ea78 fine 286 dur 1359
+conn ev 820 rx 1 (got 819) intraw 00600037 status 1a next T 07f1f8 fine 235 dur 1359
+conn ev 840 rx 1 (got 839) intraw 00600037 status 1a next T 07f978 fine 186 dur 1359
+conn ev 860 rx 1 (got 859) intraw 00600037 status 1a next T 0800f8 fine 131 dur 1359
+conn ev 880 rx 1 (got 879) intraw 00600037 status 1a next T 080878 fine 80 dur 1359
+conn ev 900 rx 1 (got 899) intraw 00600037 status 1a next T 080ff8 fine 22 dur 1359
+conn ev 920 rx 1 (got 919) intraw 00600037 status 1a next T 081779 fine 596 dur 1359
+conn ev 940 rx 1 (got 939) intraw 00600037 status 1a next T 081ef9 fine 543 dur 1359
+conn ev 960 rx 1 (got 959) intraw 00600037 status 1a next T 082679 fine 488 dur 1359
+conn ev 980 rx 1 (got 979) intraw 00600037 status 1a next T 082df9 fine 439 dur 1359
+conn ev 1000 rx 1 (got 999) intraw 00600037 status 1a next T 083579 fine 389 dur 1359
+conn ev 1020 rx 1 (got 1019) intraw 00600037 status 1a next T 083cf9 fine 337 dur 1359
+conn ev 1040 rx 1 (got 1039) intraw 00600037 status 1a next T 084479 fine 290 dur 1359
+conn ev 1060 rx 1 (got 1059) intraw 00600037 status 1a next T 084bf9 fine 242 dur 1359
+conn ev 1080 rx 1 (got 1079) intraw 00600037 status 1a next T 085379 fine 196 dur 1359
+conn ev 1100 rx 1 (got 1099) intraw 00600037 status 1a next T 085af9 fine 141 dur 1359
+conn ev 1120 rx 1 (got 1119) intraw 00600037 status 1a next T 086279 fine 91 dur 1359
+conn ev 1140 rx 1 (got 1139) intraw 00600037 status 1a next T 0869f9 fine 38 dur 1359
+conn ev 1160 rx 1 (got 1159) intraw 00600037 status 1a next T 08717a fine 615 dur 1359
+conn ev 1180 rx 1 (got 1179) intraw 00600037 status 1a next T 0878fa fine 566 dur 1359
+conn ev 1200 rx 1 (got 1199) intraw 00600037 status 1a next T 08807a fine 527 dur 1359
+conn ev 1220 rx 1 (got 1219) intraw 00600037 status 1a next T 0887fa fine 470 dur 1359
+conn ev 1240 rx 1 (got 1239) intraw 00600037 status 1a next T 088f7a fine 415 dur 1359
+conn ev 1260 rx 1 (got 1259) intraw 00600037 status 1a next T 0896fa fine 361 dur 1359
+conn ev 1280 rx 1 (got 1279) intraw 00600037 status 1a next T 089e7a fine 302 dur 1359
+conn ev 1300 rx 1 (got 1299) intraw 00600037 status 1a next T 08a5fa fine 255 dur 1359
+conn ev 1320 rx 1 (got 1319) intraw 00600037 status 1a next T 08ad7a fine 200 dur 1359
+conn ev 1340 rx 1 (got 1339) intraw 00600037 status 1a next T 08b4fa fine 151 dur 1359
+terminated reason 0x13 after 1344 events (1343 with rx)
+e104 ev0 fire 06be71.466 prog 06be71.454 T 06be74 fine 468 dur 5084 status 1a seen 00600037 wait 1699 us
+e104 ev1 fire 06bed2.399 prog 06bed2.391 T 06bed5 fine 401 dur 1359 status 1a seen 00600037 wait 2276 us
+e104 ev2 fire 06bf32.395 prog 06bf32.388 T 06bf35 fine 397 dur 1359 status 1a seen 00600037 wait 1379 us
+e104 ev3 fire 06bf92.393 prog 06bf92.385 T 06bf95 fine 395 dur 1359 status 1a seen 00600037 wait 2300 us
+e104 ev4 fire 06bff2.393 prog 06bff2.385 T 06bff5 fine 394 dur 1359 status 1a seen 00600037 wait 1364 us
+e104 ev5 fire 06c052.388 prog 06c052.380 T 06c055 fine 389 dur 1359 status 1a seen 00600037 wait 2284 us
+chmap applied at ev 181: ffbf7d0000
+conn exit: INTRAW 00600017 EVTNEXT 0008b677 now 08b61c seen 00000000 waited 0 us
+e108 ll ops: 01:2 02:1 08:1 0c:1 | att ops: 02:1 10:2 | first: 0c0d0f 08ff79 01ffbf 021300
+fine guard hits 0, nominal fine[0..0]:
+snap pre ev0 txA 948c 0000 0000 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce06 500b 0787 147e 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 rx [1014 9000 0803 8405] [1028 9000 020f 8805] [103c 9000 0c43 8c05] [9050 9000 2225 0000] [9064 00c0 0603 9005] [1078 9000 000d 9405] [108c 9000 0001 9805] [10a0 9000 000d 7805] [10b4 9000 0001 7c05] [1000 9000 000d 8005] intraw 00600037 entry0 f81a
+snap pre ev1 txA 948c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce02 600b 0045 148c 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [1014 9000 0803 8405] [1028 9000 020f 8805] [103c 9000 0c43 8c05] [1050 9000 2225 9005] [9064 9000 0603 0000] [9078 00c0 000d 9405] [908c 0000 0001 9805] [90a0 0000 000d 7805] [10b4 9000 0001 7c05] [1000 9000 000d 8005] intraw 00600037 entry0 701a
+snap pre ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce08 500b 0046 148c 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0803 8405] [1028 9000 020f 8805] [103c 9000 0c43 8c05] [1050 9000 2225 9005] [1064 9000 0603 9405] [1078 9000 000d 9805] [108c 9000 0001 7805] [90a0 9000 000d 0000] [90b4 00c0 0903 7c05] [1000 9000 000d 8005] intraw 00600037 entry0 701a
+snap pre ev3 txA 948c 0603 1c00 txB 947e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce08 600b 0045 147e 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [9014 0000 0001 8405] [9028 0000 000d 8805] [103c 9000 0c43 8c05] [1050 9000 2225 9005] [1064 9000 0603 9405] [1078 9000 000d 9805] [108c 9000 0001 7805] [10a0 9000 000d 7c05] [90b4 9000 0903 0000] [9000 00c0 000d 8005] intraw 00600037 entry0 701a
+snap pre ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce14 500b 0046 147e 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [1014 9000 0001 8805] [9028 9000 000d 0000] [903c 00c0 0702 8c05] [1050 9000 2225 9005] [1064 9000 0603 9405] [1078 9000 000d 9805] [108c 9000 0001 7805] [10a0 9000 000d 7c05] [10b4 9000 0903 8005] [1000 9000 000d 8405] intraw 00600037 entry0 701a
+snap pre ev5 txA 948c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce18 600b 0045 148c 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [1014 9000 0001 8805] [1028 9000 000d 8c05] [903c 9000 0702 0000] [9050 00c0 000d 9005] [9064 0000 0001 9405] [9078 0000 000d 9805] [108c 9000 0001 7805] [10a0 9000 000d 7c05] [10b4 9000 0903 8005] [1000 9000 000d 8405] intraw 00600037 entry0 701a
+snap fire ev1 txA 148c 0613 1c00 txB 947e 0000 0000 cs1 0603 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce06 600b 0045 147e 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 rx [1014 9000 0803 8405] [1028 9000 020f 8805] [103c 9000 0c43 8c05] [1050 9000 2225 9005] [9064 9000 0603 0000] [1078 9000 000d 9405] [108c 9000 0001 9805] [10a0 9000 000d 7805] [10b4 9000 0001 7c05] [1000 9000 000d 8005] intraw 00600017 entry0 700a
+snap fire ev2 txA 948c 0603 1c00 txB 947e 0000 0000 cs1 0003 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce02 500b 0046 148c 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0002 0000 rx [1014 9000 0803 8405] [1028 9000 020f 8805] [103c 9000 0c43 8c05] [1050 9000 2225 9005] [1064 9000 0603 9405] [1078 9000 000d 9805] [108c 9000 0001 7805] [90a0 9000 000d 0000] [10b4 9000 0001 7c05] [1000 9000 000d 8005] intraw 00600017 entry0 700a
+snap fire ev3 txA 948c 0603 1c00 txB 147e 0913 1c1b cs1 0603 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce08 600b 0045 148c 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0003 0000 rx [1014 9000 0803 8405] [1028 9000 020f 8805] [103c 9000 0c43 8c05] [1050 9000 2225 9005] [1064 9000 0603 9405] [1078 9000 000d 9805] [108c 9000 0001 7805] [10a0 9000 000d 7c05] [90b4 9000 0903 0000] [1000 9000 000d 8005] intraw 00600017 entry0 700a
+snap fire ev4 txA 948c 0603 1c00 txB 947e 0903 1c1b cs1 0003 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce08 500b 0046 147e 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0004 0000 rx [1014 9000 0001 8805] [9028 9000 000d 0000] [103c 9000 0c43 8c05] [1050 9000 2225 9005] [1064 9000 0603 9405] [1078 9000 000d 9805] [108c 9000 0001 7805] [10a0 9000 000d 7c05] [10b4 9000 0903 8005] [1000 9000 000d 8405] intraw 00600017 entry0 700a
+snap fire ev5 txA 148c 0712 1c36 txB 947e 0903 1c1b cs1 0603 0801 1100 0000 0000 0000 93d7 af9a b574 004d 0000 ce14 600b 0045 147e 002c 002c 000f 007d 0e00 00fb 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0005 0000 rx [1014 9000 0001 8805] [1028 9000 000d 8c05] [903c 9000 0702 0000] [1050 9000 2225 9005] [1064 9000 0603 9405] [1078 9000 000d 9805] [108c 9000 0001 7805] [10a0 9000 000d 7c05] [10b4 9000 0903 8005] [1000 9000 000d 8405] intraw 00600017 entry0 700a
+back to advertising (rx ring at 8)

@@ -107,6 +107,7 @@ typedef struct {
     bool connect_ind; uint8_t pdu[40]; uint8_t hdr_lo, len;   /* last descriptor's data-PDU header/payload (E97) */
 } rx_t;
 
+static unsigned s_llop[32], s_attop[32], s_llfirst_n; static uint8_t s_llfirst[8][3];   /* E108 */
 /* `conn` is NULL while advertising. E97: blecore_conn_rx is called for EVERY
  * descriptor here, not just the last -- an event can deliver more than one
  * (observed on the bench), and only looking at the last one silently drops
@@ -150,6 +151,9 @@ static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
                 printf("\n");
             }
             bool queued_before = conn->armed_next;
+            /* E108: what the peer sends over the whole link -- LL control opcodes, ATT opcodes (CID 4), first 3 bytes of each new LL opcode */
+            if ((r->hdr_lo & 3u) == 3u) { unsigned op = em[ptr] & 0x1fu; if (s_llop[op]++ == 0u && s_llfirst_n < 8u) { s_llfirst[s_llfirst_n][0] = em[ptr]; s_llfirst[s_llfirst_n][1] = len > 1 ? em[ptr+1] : 0; s_llfirst[s_llfirst_n][2] = len > 2 ? em[ptr+2] : 0; s_llfirst_n++; } }
+            else if ((r->hdr_lo & 3u) == 2u && len >= 5u && em[ptr+2] == 4u && em[ptr+3] == 0u) { s_attop[em[ptr+4] & 0x1fu]++; }
             if (blecore_conn_rx(conn, em + ptr, r->hdr_lo, len)) { terminated = true; }
             if (!queued_before && conn->armed_next && ev < 40u) {
                 printf("conn ev %u queued TX (reply to opcode %02x)\n", ev, em[ptr]);
@@ -341,6 +345,10 @@ void app_main(void)
         printf("\n");
 #endif
         /* E101b: the no-start-band guard is always on; report how often it fired */
+        printf("e108 ll ops:"); for (unsigned k = 0; k < 32u; k++) if (s_llop[k]) printf(" %02x:%u", k, s_llop[k]);
+        printf(" | att ops:"); for (unsigned k = 0; k < 32u; k++) if (s_attop[k]) printf(" %02x:%u", k, s_attop[k]);
+        printf(" | first:"); for (unsigned k = 0; k < s_llfirst_n; k++) printf(" %02x%02x%02x", s_llfirst[k][0], s_llfirst[k][1], s_llfirst[k][2]); printf("\n");
+        memset(s_llop, 0, sizeof s_llop); memset(s_attop, 0, sizeof s_attop); s_llfirst_n = 0;
         printf("fine guard hits %u, nominal fine[0..%u]:", conn.fine_guard_hits,
                conn.fine_guard_hits < 8u ? conn.fine_guard_hits : 8u);
         for (unsigned i = 0; i < conn.fine_guard_hits && i < 8u; i++) { printf(" %u", conn.fine_guard_hist[i]); }

@@ -6768,3 +6768,38 @@ cancelled at the exit decision, still-running event waited out). Which of
 those removed it -- or whether it was the RX ring being rebuilt under the
 hardware's chain -- is not separated; the stall has to reappear before it
 can be. It is no longer a live defect in the resting build.
+
+### E108 -- what the Mac asks of the link layer over a 40 s link: nothing we do not already answer (2026-09-19)
+
+Question: the UART shows the peer's PDUs only for the first 40 events, so
+whatever the Mac sends later (a connection-parameter update, LL_LENGTH_REQ,
+LL_PHY_REQ, encryption) was never seen. Which LL control and ATT opcodes
+arrive over a whole link?
+
+Setup: `build-conn` plus a buffered histogram in the peripheral example
+(`e108 ll ops ... | att ops ... | first ...`, printed after the loop: count
+per LL control opcode, count per ATT opcode on CID 4, first three bytes of
+each new LL opcode). Four Mac connections, 40 s hold each (`e107.sh c 4 40`,
+log `docs/reference/e108-mac-40s-uart.txt`).
+
+**MEASURED, 4/4 links, 1344 events each (1343-1344 with rx):**
+
+| LL opcode | count per link | note |
+|---|---|---|
+| 0x0c LL_VERSION_IND | 1 | `0c 0d 0f 00 e0 00`: version 0x0d (5.4), company 0x000f (Broadcom), subversion 0x00e0 |
+| 0x08 LL_FEATURE_REQ | 1 | `ff 79 01 f7 f9 01 00 02` |
+| 0x01 LL_CHANNEL_MAP_IND | 4, 11, 15, 2 | the Mac re-maps every few seconds; each applied at its instant (E100) with no rx lost |
+| 0x02 LL_TERMINATE_IND | 1 | reason 0x13 at the end of the hold |
+
+ATT: `0x02` EXCHANGE_MTU_REQ once, `0x10` READ_BY_GROUP_TYPE_REQ twice, then
+nothing for the rest of the link -- the Mac gives up discovery after two
+Attribute-Not-Found replies and holds the link idle. No
+LL_CONNECTION_UPDATE_IND, LL_CONNECTION_PARAM_REQ, LL_LENGTH_REQ,
+LL_PHY_REQ, LL_ENC_REQ or LL_PING_REQ in 4 x 40 s.
+
+Consequences: every LL procedure this peer uses is implemented and
+measured (E97, E100, E102); 32 channel-map instants passed in these four
+links, on maps as sparse as `ed02000010` and `0f007d0000`, without a
+missed event. What the Mac is waiting for is the attribute table (M5),
+not the controller. The histogram stays in the example (one buffered line
+after the loop, no cost during the link).

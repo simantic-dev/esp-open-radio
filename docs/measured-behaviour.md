@@ -6723,3 +6723,48 @@ the previous boot (`bootloop2.py`), 8 app-only flashes and 10 full flashes
 each followed by the same RTS reset the bench scripts use. Not reproduced;
 the two occurrences (2 of ~40 first boots after a full flash during the
 E103-E105 runs) stand as recorded. The markers will place the next one.
+
+### E107 -- 16 Mac connections with the event probes buffered: no event-2 stall (2026-09-19)
+
+Question: the event-2 never-starts stall (`status 0a` at event 2, `02`
+after, E97a/E98d-a/E98d-c: 3 of ~15 Mac connections) was never seen from the
+DK (E104, 200 connections). Does it still occur with the Mac, and if so what
+do the buffered per-event probes (timer fire, EVTPROG write, T/fine/dur,
+entry status, INTRAW) show at event 2?
+
+Setup: resting `build-conn` (probes off, E104 buffering in), Mac central
+(`central.py OPENBLE 8`, bleak) in a loop of 20 attempts, UART captured
+throughout (`e107.sh`, log `docs/reference/e107-mac-uart.txt`). No sniffer.
+Before the run the C3 was found running an unrelated project's image
+(`htn_os`, compiled 15:41 that day) and was reflashed; the banner's
+`Project name: peripheral` is now part of the pre-run check.
+
+**MEASURED:** 16 CONNECT_INDs (4 attempts: the Mac's scan never found the
+device, E99c), 16 connections, 16 `terminated reason 0x13` (the Mac's
+disconnect at the end of the hold). Every one of the 96 probed entries
+(events 0..5 of each link) has `status 1a`: **0 stalls in 16**. The
+Mac's CONNECT_INDs had WinOffset 2..21 and WinSize 3, so the first event's
+fine was 468..470 every time (the Mac's first packet lands at the same
+place in its 3.75 ms window) and the re-anchored event-1/2 fines covered
+2, 3, 5, 69..91, 128..220, 374..479, 569..571 -- including 2/3/5 at the
+half-slot edge where the timer fire (`.000`) and the EVTPROG write
+(`.617`/`.618` of the previous half-slot) straddle a boundary, and 3, one
+of the natural stalls' own values. Fire-to-EVTPROG stayed 7-9 fine counts
+(11-14 us). No exit was late (`conn exit ... waited 0 us`, no
+`FIRED-BEFORE-EXIT`/`EVENT-STILL-RUNNING`), and the next connection was
+accepted after every link.
+
+One link differed: 665 events, 558 with rx, misses spread evenly (~16%)
+from event 2 on, `dur` 1404 once (the unsynced widening) and 1359 again
+after; the Mac held that link 20 s instead of 8 because bleak's connect
+timed out waiting for service discovery under that loss. RF, not the
+controller: the same map (`ff0f0d0010`, the Mac excluding most of the
+2.4 GHz band) carried the clean link before it.
+
+Against the record: 3 stalls in ~15 Mac connections on the E97/E98 builds,
+0 in 16 on this one (binomial, same rate: p ~ 0.03). The builds differ by
+E103 (RX ring built once, lead check allows lead 0) and E104 (timer
+cancelled at the exit decision, still-running event waited out). Which of
+those removed it -- or whether it was the RX ring being rebuilt under the
+hardware's chain -- is not separated; the stall has to reappear before it
+can be. It is no longer a live defect in the resting build.

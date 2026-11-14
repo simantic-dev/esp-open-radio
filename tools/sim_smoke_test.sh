@@ -27,10 +27,8 @@ else
     exit 1
 fi
 
-if ! command -v sim >/dev/null 2>&1; then
-    echo "sim not on PATH" >&2
-    exit 1
-fi
+SIM="${SIM:-sim}"   # the simulator
+command -v "$SIM" >/dev/null 2>&1 || { echo "$SIM not found (set SIM)" >&2; exit 1; }
 
 echo "==> idf.py build"
 "${IDF_PY[@]}" build
@@ -38,14 +36,12 @@ echo "==> idf.py build"
 echo "==> verifying no vendor BT/BLE code linked in"
 tools/verify_no_bt_link.sh build/openble.map
 
-echo "==> idf.py merge-bin"
-"${IDF_PY[@]}" merge-bin -o merged.bin
-
 OUT="$(mktemp)"
 trap 'rm -f "$OUT"' EXIT
 
-echo "==> sim --mcu ESP32-C3 --flash build/merged.bin"
-sim --mcu ESP32-C3 --flash build/merged.bin --timeout 15 --ascii --only-messages --output "$OUT"
+# the simulator has the C3 mask ROM built in and lays out flash from the build dir.
+echo "==> $SIM ESP32-C3 run --elf build/openble.elf"
+"$SIM" ESP32-C3 run --elf build/openble.elf --timeout 15 --ascii --only-messages --output "$OUT" >/dev/null
 
 if ! grep -q "openble: app_main" "$OUT"; then
     echo "FAIL: app_main was not reached under sim" >&2

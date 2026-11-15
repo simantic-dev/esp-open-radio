@@ -76,7 +76,7 @@ idf.py build
 for any object actually pulled in from Espressif's `libbtdm_app.a`/`libbt.a`/
 `libbtbb.a` or a reachable `esp_bt_controller_*` entry point — map-file
 inspection only, never the library contents. `tools/sim_smoke_test.sh` builds,
-runs that check, and boots the result under `sim` as a pre-flight before
+runs that check, and boots the result under `sim` (the simulator) as a pre-flight before
 flashing real hardware.
 
 `components/regprobe/` is a register-probe harness: it reads a small,

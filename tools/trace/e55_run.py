@@ -1,8 +1,8 @@
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
-PY = "esp32c3_bleprph"
-FW = "$HOME/dev/simantic/.worktrees/esp32-open-ble-e55-7d3a/fw/e55"
-T = "$HOME/.claude/jobs/2eaef1a7/tmp"
+PY = os.environ["PYRITE_BLEPRPH"]
+FW = os.environ.get("FW_DIR", "fw/e55")
+T = os.environ.get("E55_DIR", "out/e55")
 ROM = os.path.expanduser("~/.sim_cache/roms/esp32c3-rom.bin")
 def run(v, env_extra, cap, tag):
     env = dict(os.environ, PYRITE_BLE_ACCESS="1", PYRITE_UART_TS="1", ESP32C3_ROM=ROM,

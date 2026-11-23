@@ -156,8 +156,8 @@ Same the simulator `esp32c3_ble_m3` two-machine test as E95, this time watching
 
 ```
 ESP32C3_ROM=$HOME/.sim_cache/roms/esp32c3-rom.bin \
-ESP32C3_BLEPRPH_FLASH=$HOME/dev/simantic/hil-setups/c3-ble/bleprph-flash.bin \
-ESP32C3_BLECENT_FLASH=$HOME/dev/simantic/hil-setups/c3-ble/blecent-flash.bin \
+ESP32C3_BLEPRPH_FLASH=$HIL_DIR/bleprph-flash.bin \
+ESP32C3_BLECENT_FLASH=$HIL_DIR/blecent-flash.bin \
 PYRITE_BLE_ACCESS=1 PYRITE_UART_TS=1 \
 PYRITE_ET_WATCH=3fca0e84:1d00,60031000:400 \
 timeout 540 esp32c3_ble_m3-<hash> --nocapture > e95c-run.log

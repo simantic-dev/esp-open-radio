@@ -7,7 +7,7 @@ space, not the heap's. Input: e55_v<n>_p2_log.txt from e55_run.py.
 Usage: e56_diff.py summary | dump | diff
 """
 import re, sys, os
-T = os.environ.get("E55_DIR", "$HOME/.claude/jobs/2eaef1a7/tmp")
+T = os.environ.get("E55_DIR", "out/e55")
 NAMES = {1: 'random addr', 2: 'adv data bytes', 3: 'adv data -3 len',
          4: 'interval 200ms', 5: 'chmap 37 only', 6: 'ADV_NONCONN_IND'}
 

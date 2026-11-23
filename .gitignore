@@ -12,3 +12,6 @@ docs/reference/rw-ble/*.txt
 docs/reference/esp32c3/*.pdf
 docs/reference/esp32c3/*.txt
 __pycache__/
+
+# vendor flash images are never committed
+merged.bin

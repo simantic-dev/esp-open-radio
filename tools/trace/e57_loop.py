@@ -4,8 +4,8 @@ Usage: e57_loop.py <the simulator esp32c3_bleprph binary> <C3 port for arm 1> <C
 Env: EXTRA_CFLAGS is passed as an ENVIRONMENT variable (not -D)."""
 import os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-IDF = "$IDF_PATH"; PYV = "$HOME/.espressif/python_env/idf5.4_py3.14_env/bin/python"
-T = os.environ.get("E55_DIR", "$HOME/.claude/jobs/2eaef1a7/tmp")
+IDF = os.environ["IDF_PATH"]; PYV = os.environ.get("IDF_PYTHON", "python3")
+T = os.environ.get("E55_DIR", "out/e55")
 the simulator, p1, p0 = sys.argv[1:4]
 env = dict(os.environ, PYRITE_BLE_ACCESS="1", PYRITE_UART_TS="1", ESP32C3_ROM=os.path.expanduser("~/.sim_cache/roms/esp32c3-rom.bin"),
            ESP32C3_FLASH_IMAGE=f"{ROOT}/fw/e55/merged-v0.bin")

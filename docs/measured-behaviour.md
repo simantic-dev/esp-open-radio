@@ -238,7 +238,7 @@ in this broad range faults except addresses entirely outside the crossbar.
 ## Experiment: coarse peripheral-space survey (0x60000000-0x6004FFFF, 0x600C0000-0x600CFFFF)
 
 Reused the sim lane's own `components/regprobe/` harness (copied verbatim
-from `$HOME/dev/simantic/.worktrees/openble-sim-b2/components/regprobe/`
+from `components/regprobe/` (sim branch)
 — our own tooling, not RE output) into `fw/survey-baseline/components/regprobe/`,
 `fw/survey-powerdomain/...`, `fw/survey-phy/...`. It reads a fixed address
 list at boot, and if a read faults, the panic-triggered reboot is detected

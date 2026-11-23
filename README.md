@@ -16,7 +16,10 @@ M2's gate (a phone sees the device) has not been tried. For M4 the vendor
 controller's connection as a peripheral is measured on air and in exchange
 memory (E88-E92): control structure, exchange-table entries, per-event
 program. The connection code and the emulator-side model are not there yet.
-This repository is private while the milestones are proven out.
+**Provenance.** The implementation rests on our own silicon measurements, each
+recorded with its experiment in `docs/measured-behaviour.md`, and on public
+documentation. Vendor libraries that still run (PHY/RF calibration) are
+called only through their published APIs (see `CONTRIBUTING.md`).
 
 ## Scope
 

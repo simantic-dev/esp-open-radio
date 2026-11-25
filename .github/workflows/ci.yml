@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, simantic-linux-x64]
     container: espressif/idf:v5.4.4
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,7 @@ jobs:
           exit $rc
 
   simulate:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, simantic-linux-x64]
     container: espressif/idf:v5.4.4
     # The C3 mask ROM is Espressif's and is not redistributable, so this job
     # only runs where a cached copy is available.

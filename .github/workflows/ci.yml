@@ -26,7 +26,7 @@ jobs:
             if [ "$(basename "$d")" = "e69" ]; then target=esp32s3; else target=esp32c3; fi
             # Experiment apps refuse to build without a variant switch (#error "E53_ARM not set"); build variant 0 of it.
             var=$(sed -n 's/^#error "\([A-Z0-9_]*\) not set.*/\1/p' "$d"main/main.c 2>/dev/null | head -1)
-            ( cd "$d" && idf.py set-target $target >/dev/null && EXTRA_CFLAGS="${var:+-D$var=0}" idf.py build >/dev/null )
+            ( cd "$d" && export EXTRA_CFLAGS="${var:+-D$var=0}" && idf.py set-target $target >/dev/null && idf.py build >/dev/null )
             echo "::endgroup::"
           done
 

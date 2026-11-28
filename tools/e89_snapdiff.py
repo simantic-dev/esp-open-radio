@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 import re, sys
 snaps = {}; cur = None; kind = None
 for line in open('e89-c3.txt', errors='replace'):

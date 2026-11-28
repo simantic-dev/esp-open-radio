@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E55/E56: the vendor blob's enable-time and per-parameter footprint,
  * recorded under emulation (the simulator, PYRITE_BLE_ACCESS + PYRITE_ET_WATCH over
  * the whole exchange memory + PYRITE_UART_TS).

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
+menu "BLE central exerciser"
+config EX_PEER_ADDR
+    string "Peer public address"
+    default "02:b2:00:00:00:22"
+config EX_CYCLES
+    int "Connect/disconnect cycles (the first pairs, the others use the bond)"
+    default 3
+config EX_NOTIFY_MS
+    int "Time to receive notifications per phase (ms)"
+    default 4000
+endmenu

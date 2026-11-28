@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E48: a clean instrument. Does a START in the vendor's own order run the event?
  *
  * WHY. E45 (fw/e18, PYRITE_BLE_ACCESS trace of the vendor blob) found the

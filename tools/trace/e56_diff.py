@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 """E56 differential: diff each variant's pre-START EM/register state against v0.
 
 EM addresses are resolved to EM OFFSETS through the mapping table the firmware
@@ -7,7 +9,7 @@ space, not the heap's. Input: e55_v<n>_p2_log.txt from e55_run.py.
 Usage: e56_diff.py summary | dump | diff
 """
 import re, sys, os
-T = os.environ.get("E55_DIR", "out/e55")
+T = os.environ.get("E55_DIR", "/tmp")
 NAMES = {1: 'random addr', 2: 'adv data bytes', 3: 'adv data -3 len',
          4: 'interval 200ms', 5: 'chmap 37 only', 6: 'ADV_NONCONN_IND'}
 

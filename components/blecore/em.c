@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L1: Exchange Memory.
  *
  * On a stock RW-BLE core, Exchange Memory is dedicated SRAM at a fixed base and

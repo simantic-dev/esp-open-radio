@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 """E58: diff two whole-chip dumps (fw/e58v vendor vs fw/e58o ours).
 Lines are 'addr value' (stable) or 'addr ~value' (volatile, ignored)."""
 import re, sys

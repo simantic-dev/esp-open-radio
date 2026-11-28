@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E18: what status byte does the vendor hand the hardware for a PENDING entry?
  *
  * WHY. E16/E17 (fw/e14, ALSO_INDEX 0/1) programmed a correctly formatted entry

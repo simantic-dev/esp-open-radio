@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* Is RWBLECNTL bit 30 the thing that arms the Exchange Memory fetch?
  *
  * The sweep in fw/emhunt found exactly one signal in 32 control bits and 96

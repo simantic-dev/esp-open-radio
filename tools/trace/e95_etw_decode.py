@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 import sys, re
 # prph EM map (the simulator, bleprph-flash.bin): logical -> RAM
 blocks = [(0x0000,0x3fca2144,0x154),(0x0400,0x3fca2298,0x444),(0x0c00,0x3fca26dc,0x284),(0x1000,0x3fca2960,0xcc),

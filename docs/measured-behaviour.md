@@ -238,7 +238,7 @@ in this broad range faults except addresses entirely outside the crossbar.
 ## Experiment: coarse peripheral-space survey (0x60000000-0x6004FFFF, 0x600C0000-0x600CFFFF)
 
 Reused the sim lane's own `components/regprobe/` harness (copied verbatim
-from `components/regprobe/` (sim branch)
+from the sim lane's `components/regprobe/`
 — our own tooling, not RE output) into `fw/survey-baseline/components/regprobe/`,
 `fw/survey-powerdomain/...`, `fw/survey-phy/...`. It reads a fixed address
 list at boot, and if a read faults, the panic-triggered reboot is detected
@@ -499,8 +499,8 @@ positions (`+0x01c`/`+0x020`) and their "-0x10 shift" counterparts
 - `esp_bt_controller_init()` and `esp_bt_controller_enable(ESP_BT_MODE_BLE)`
   both returned `0` (`ESP_OK`); the controller logged
   `BT_INIT: BT controller compile version [b7de11e]` and
-  `Bluetooth MAC: 14:63:93:c8:90:02` (device's own base MAC
-  `14:63:93:c8:90:00` plus the vendor's usual BT offset).
+  `Bluetooth MAC: 14:63:93:xx:xx:xx` (device's own base MAC
+  `14:63:93:xx:xx:xx` plus the vendor's usual BT offset).
 - **Post-init**, `0x60031004` read `0x09001b00` on every pass (5+ passes,
   across two separate flash/reset cycles), stable, no fault. Decoded:
   `TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00`.
@@ -576,7 +576,7 @@ positions (`+0x01c`/`+0x020`) and their "-0x10 shift" counterparts
   scanning/advertising to re-test under an active radio state; left open.
 - `MEASURED`: `0x024` (public `BDADDRL`) read `0x00001000`, constant, and
   does **not** contain any recognisable encoding of the controller's own
-  reported Bluetooth MAC (`14:63:93:c8:90:02`, logged by `BLE_INIT` at
+  reported Bluetooth MAC (`14:63:93:xx:xx:xx`, logged by `BLE_INIT` at
   bring-up) in either byte order, at `0x024` or `0x028` (which read `0`).
   This corroborates the public map document's own flagged disagreement at
   `0x024` — whatever public `BDADDRL` maps to on this core revision, it is
@@ -1227,8 +1227,8 @@ CS[0], at EM `0x0400`:
 - `MEASURED`: **`+0x0c` holds `0x8E89BED6`**, the fixed advertising access
   address, confirming the inherited `+0x0c` session-access-address field.
 - `MEASURED`: **`+0x06` holds the BD address** little-endian
-  `02 90 c8 93 63 14` = `14:63:93:c8:90:02`, which is this board's base MAC
-  `14:63:93:c8:90:00` plus 2, the usual BLE offset.
+  `xx xx xx 93 63 14` = `14:63:93:xx:xx:xx`, which is this board's base MAC
+  `14:63:93:xx:xx:xx` plus 2, the usual BLE offset.
 - `MEASURED`: **`+0x10` holds `55 55 55`**, the advertising CRC init `0x555555`.
 
 ### Other structure
@@ -1278,15 +1278,15 @@ body        : d6 be 89 8e 22 12 00 02 90 c8 93 63 14 02 01 06 08 09 4f 50 45 4e 
 **The cross-validation, which is the real result.**
 
 ```
-ch37  -46 dBm  AA=8e89bed6  ADV_NONCONN_IND 14:63:93:c8:90:02  flags=0x06 name='OPENBLE'
+ch37  -46 dBm  AA=8e89bed6  ADV_NONCONN_IND 14:63:93:xx:xx:xx  flags=0x06 name='OPENBLE'
 ch38  -45 dBm  ...
 ch39  -43 dBm  ...
 836 of 5220 adv PDUs matched, across 124 distinct advertisers in the room
 ```
 
 - `MEASURED`: **the BD address on air is byte-for-byte the value read out of the
-  CS structure at EM `0x0406`** -- `02 90 c8 93 63 14` in memory,
-  `14:63:93:c8:90:02` on air.
+  CS structure at EM `0x0406`** -- `xx xx xx 93 63 14` in memory,
+  `14:63:93:xx:xx:xx` on air.
 - `MEASURED`: **the access address on air matches CS `+0x0c` and register
   `+0x370`**, both `0x8E89BED6`.
 - `MEASURED`: the PDU type on air is `ADV_NONCONN_IND`, matching the `0x03` we
@@ -4362,7 +4362,7 @@ pending.
 ### E66/E67 -- the tracer made ISR-aware; the vendor's per-event work and its exchange memory, on silicon; the replay launches an event that dies going on air (2026-09-10)
 
 **Arms 10/11 (E57, silicon core/BB/coex/RF table, model EM), one C3
-(`14:63:93:c8:90:00`), 4 boots each.** `MEASURED`:
+(`14:63:93:xx:xx:xx`), 4 boots each.** `MEASURED`:
 
 ```
 arm 10 (START): fired INTRAW 00000801; ERRORTYPESTAT after START 00000000, +20us 00000000, end 00200200
@@ -4574,11 +4574,11 @@ failed, ERRORTYPESTAT 0 throughout.**
 `MEASURED`, receiver log `docs/reference/e69-receiver-scan.txt`:
 
 ```
-E69 REPORT #1: type 0 addr_type 0 14:63:93:c8:90:02 rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
+E69 REPORT #1: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -47 len 12 data: 02 01 06 08 09 45 36 35 52 55 4e 00  |.....E65RUN.|
 ... (one report per ~1-2 s with the scanner's 10 ms window at a 100 ms interval; 23 reports in 20 s)
 ```
 
-**Event type 0 (ADV_IND), public address `14:63:93:c8:90:02`, the 12-byte
+**Event type 0 (ADV_IND), public address `14:63:93:xx:xx:xx`, the 12-byte
 payload byte for byte, RSSI -47 dBm, CRC-valid (the scanner reports only
 those): the open controller's advertising packets are on air and decoded
 by an independent receiver. M1.**
@@ -4664,7 +4664,7 @@ present via `libphy.a`, see the queue). `MEASURED` on air
 (`docs/reference/e73-example-receiver-scan.txt`):
 
 ```
-E69 REPORT #1: type 0 addr_type 0 14:63:93:c8:90:02 rssi -53 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+E69 REPORT #1: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -53 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
 === E69 RESULT: 15 reports from the target, 442 from others ===
 ```
 
@@ -4970,7 +4970,7 @@ three advertising channels at the vendor's rate**, null arm 0.
 
 Receiver: nRF52840 dongle running nRF Sniffer 4.1.1 in scan mode, driven
 from `SnifferAPI` (count of CRC-good packets whose AdvA is the C3's
-`14:63:93:c8:90:02`, per channel, 30 s each). Transmitter: the same C3 for
+`14:63:93:xx:xx:xx`, per channel, 30 s each). Transmitter: the same C3 for
 every arm. The C5 was not used (no antenna).
 
 | arm | build | packets | 37 / 38 / 39 |
@@ -4999,7 +4999,7 @@ init, where `examples/scan` does it.
 
 ### E88-E89 -- the vendor controller as a connection peripheral, sniffed and snapshotted (2026-09-15)
 
-Bench: the C3 (`14:63:93:c8:90:02`) runs the vendor controller over raw
+Bench: the C3 (`14:63:93:xx:xx:xx`) runs the vendor controller over raw
 VHCI, advertising ADV_IND "S3PEER" (`fw/e81` for E88, `fw/e89` for E89). The
 central is the Mac (CoreBluetooth, via bleak). The nRF Sniffer 4.1.1 follows
 the connection from CONNECT_IND. No host runs on the C3, so the Mac's ATT
@@ -5219,8 +5219,7 @@ this connection had WinOffset 14 (E91's is unknown). Both still unexplained.
 empty PDUs, VERSION_IND, FEATURE_RSP ...) -- neither window covered it. Also
 which of +a/+0 the hardware reads and which it ignores.
 
-Tools: `tools/e92_et_decode.py` (records -> per-slot fields, ROM ELF symbols
-from `~/.espressif/tools/esp-rom-elfs`), `tools/e89_csa2_check.py`.
+Tools: `tools/e89_csa2_check.py`.
 
 ### E93 -- the peripheral's TX path: two descriptors, a buffer pool, four stores per PDU (2026-09-17)
 
@@ -5699,7 +5698,7 @@ advertising"`. The per-event one-liners (`cev <= 8` or every 20th, and the
 `ev < 40` connection-RX/queued-TX lines) are unchanged.
 
 **MEASURED (bench session, C3 DUT confirmed at `/dev/cu.usbmodem113301` by
-its USB serial `14:63:93:C8:90:00` via `ioreg` before flashing): the link now
+its USB serial `14:63:93:xx:xx:xx` via `ioreg` before flashing): the link now
 runs until the Mac ends it, with our replies queued and no early death.**
 `examples/peripheral/build-conn` (HEAD `34a016c`), Mac central, nRF sniffer,
 `e96.sh build-conn e98c 35`, five attempts (the bench limit): the nRF
@@ -5761,7 +5760,7 @@ reception-death bug.
 ### E98d -- the replies on air (2026-09-18)
 
 `examples/peripheral/build-conn` rebuilt from HEAD (`42239d8`), C3 DUT at
-`/dev/cu.usbmodem113301`, Mac central, nRF sniffer following `14:63:93:c8:90:02`.
+`/dev/cu.usbmodem113301`, Mac central, nRF sniffer following `14:63:93:xx:xx:xx`.
 Four attempts (`e96.sh build-conn e98d-{a,b,c,d}`), the session's four-try
 bench limit: `e98d-a` and `e98d-c` reproduced a *new* signature -- one real
 reception at event 1 (our `LL_VERSION_IND` queued in response), then zero
@@ -5894,7 +5893,7 @@ packet of the other image's content. Not a firmware effect either way.
 
 **B1, MEASURED (vendor, `bleprph-flash.bin` flashed whole-image, `esptool.py
 --chip esp32c3 -p /dev/cu.usbmodem113301 write_flash 0x0 <file>`; same
-address `14:63:93:c8:90:02`, confirmed by a `bleak` scan finding
+address `14:63:93:xx:xx:xx`, confirmed by a `bleak` scan finding
 `nimble-bleprph` at -54 dBm; `e99-vendor-sniff.txt`, clean window
 774832789..821022387 us = 46.19 s):**
 
@@ -6332,7 +6331,7 @@ The nRF sniffer came back after a replug (392 packets in a 15 s follow,
 first try), so E99b's table could finally be filled. Bench per arm
 (`e99b.sh <build> <tag> [cflags]`): `idf.py reconfigure flash` with
 `EXTRA_CFLAGS` given explicitly, a 5 s throwaway follow to drain the
-dongle's backlog, then a 50 s follow of `14:63:93:c8:90:02` while the Mac
+dongle's backlog, then a 50 s follow of `14:63:93:xx:xx:xx` while the Mac
 runs a 45 s `bleak` scan. "Answered" = the very next sniffed packet is our
 SCAN_RSP on the same channel within 400 us (`e99rate.py`).
 
@@ -6803,3 +6802,1103 @@ links, on maps as sparse as `ed02000010` and `0f007d0000`, without a
 missed event. What the Mac is waiting for is the attribute table (M5),
 not the controller. The histogram stays in the example (one buffered line
 after the loop, no cost during the link).
+
+### E109 -- M7 on the bench: an ESP32-S3 with stock NimBLE as the central; update, features, length, channel map, pairing, AES-CCM, ping; two core anomalies found and worked around (2026-11-15)
+
+Setup: ESP32-C3 under test (`examples/nimble-peripheral`, stock NimBLE host on `blecore_nimble`), ESP32-S3 central
+(`tools/bench-central`, stock Espressif NimBLE host and controller), on the bench, no sniffer. Logs:
+`esp32-open-ble-silicon-kit-2026-11-14/logs/run<N>-{c3,s3}.log`; the full staged run is run302/303/304. The C3 images for
+these runs are built with `OPENBLE_TRACE=1` (per-event record, LL opcode counts); the kit images are not.
+
+**GATT read error 0x0E was not the controller.** Stock NimBLE's ATT server answers Read By Type with Unlikely Error
+(0x0e) for any value over 19 bytes (`ble_att_svr_build_read_type_rsp`: `uint8_t buf[19]`; the value
+"hello from the open controller" is 30). The bench central now discovers the characteristic and uses plain reads after an
+MTU exchange; the 30-byte value then travels as two ACL fragments (27 + 8 octets, LLID 2 then 1). 20/20 reads (run302,
+303, 304, and 19 consecutive 20-read runs 250-268).
+
+**Link-layer procedures, central = S3** (opcode counts from the C3, run303):
+
+| procedure | on air | result |
+|---|---|---|
+| LL_CONNECTION_UPDATE_IND | r00 x1 | 50 ms to 30 ms, timeout 4 s; link held 30 s, reads fine afterwards; HCI LE Connection Update Complete `00 01 00 18 00 00 00 90 01` |
+| LL_FEATURE_REQ / LL_PERIPHERAL_FEATURE_REQ | r08 x1, t09 x1 | LE Read Remote Features Complete: `00 01 00 ff f9 01 00 00 00 00 00` (the S3's set) |
+| LL_LENGTH_REQ | r14 x2, t15 x2 | answered 27 octets / 328 us; no Data Length Change (nothing changed) |
+| LL_CHANNEL_MAP_IND | r01 | channels 0-3 off at its instant, no rx lost, reads fine |
+| LL_ENC_REQ ... LL_START_ENC_RSP | r03, t04, t05, r06, t06 | Just Works pairing, then Encryption Change (on); 20/20 encrypted reads; `key_size=16` |
+| LL_PAUSE_ENC_REQ + restart | r0a, t0b, r0b, then r03... | Encryption Key Refresh Complete; 5/5 reads; encrypted again |
+| LL_PING_REQ | r12 x2, t13 x2 | the S3 pings after 30 s encrypted |
+
+Not on air: LL_PHY_REQ (the S3 refuses to ask, `ble_gap_set_prefered_le_phy` returns 538 = 0x21a Unsupported Remote Feature,
+because we do not claim LE 2M PHY), LL_REJECT_EXT_IND, the 40 s procedure timeout, LL_CONNECTION_PARAM_REQ (feature not
+claimed). Those are covered by `tests/host/test_conn.c` only.
+
+**Encryption is software.** SK = e(LTK, SKD) with SKD = SKDm || SKDs and IV = IVm || IVs (both as received, least
+significant octet first; the AES wants them reversed), nonce = 39-bit packetCounter (direction bit 7 of the fifth octet,
+1 = central to peripheral) || IV, AAD = header & 0xe3, MIC 4 octets (`ll_ccm_nonce`, `blecore_conn_ltk`, `crypto.c`). The
+guess for the byte orders was right the first time: the S3 accepted every PDU, and so did we. Cost per call, mbedTLS CCM
+with key setup, 160 MHz: average 407 us, worst 551 us over 92 calls (run304). TX payloads are encrypted when queued,
+about 940 us ahead of the event they go out in; RX payloads are decrypted after the event ends. Nothing runs inside the
+inter-frame space. Margin: 0.4 ms of 0.94 ms before the event on the TX side; below an interval of 7.5 ms with a busy host
+this would need the hardware CCM or a pre-computed counter-based schedule. The EM TX buffer stride grew from 0x1b to 0x20
+octets (a 27-octet payload plus MIC), 12 slots end at EM 0x1d80.
+
+**Two core anomalies, both seen only in events with four or more RX descriptors, both worked around in software.**
+About one run in four stalled (reads time out, link stays up) before the fix; 19 consecutive runs and the full staged runs
+302-304 after it.
+1. *The queued TX PDU is not sent.* In an event that ran its exchange twice (two descriptors with status `0x00c0`, the
+   "first packet in this event" marker, in one event; n = 4 or 5) the TX descriptor was left as queued: its `+0` word did not
+   get bit 15 (the hardware's "sent" mark, E98), `CS1 +0x1c` stayed on it. Left alone the ring stayed wedged for the rest of
+   the link (a later PDU in the other descriptor never went out either). `blecore_conn_end` now checks the mark and, if
+   absent, announces the same descriptor again next event; run201 event 30 shows it go out one event later.
+2. *The central's PDU is delivered twice.* In run202 three consecutive events carried the same LL data PDU (same SN bit,
+   LLID, length) as separate RX descriptors, and the host answered each. The SN bit of consecutive new PDUs alternates, so
+   `drain_rx` drops a data PDU whose SN equals that of the previous one delivered in this or the previous event (counted;
+   run300 `dups 1`).
+Neither is understood. Descriptor status `0x0000` instead of `0x00c0` on the first packet of an event also appears for
+stretches and does not by itself lose data (run82 events 9-22).
+
+**HCI at start.** After M7 the C3 boot log has one NimBLE `hci_err` line: LE Add Device To Resolving List returns Memory
+Capacity Exceeded (0x07), which is what a controller with a resolving list of size 0 must say; NimBLE does it "best effort"
+when restoring a stored peer IRK. LE Set Address Resolution Enable is accepted (the list is empty, so on resolves nothing).
+
+**Open.** Both anomalies' causes; the TX encryption margin at short intervals; PHY update and Coded; LL_REJECT_EXT_IND and
+the 40 s timeout on air; a sniffer capture of the encrypted exchange.
+
+### E110 -- Data Length Extension to 251 octets on the bench (ESP32-S3 central, 2026-11-15)
+
+Setup as E109. Logs: `esp32-open-ble-silicon-kit-2026-11-14/logs/m8-run<N>-{c3,s3}.log`, the run800-808 series
+(m8-run801: first DLE image, m8-run803 to m8-run808: after the queue move below; the runs quoted in E111-E113 have the same prefix).
+
+- **The S3 negotiates 251 at connection start** (its host default): LL_LENGTH_REQ r14, our LL_LENGTH_RSP t15 with 251 / 2120 us both ways,
+  `hci ev le-07: 01 00 fb 00 48 08 fb 00 48 08` (LE Data Length Change). The RX descriptor buffers (0x400 each) took 255-octet payloads
+  with no change; CS1 +0x28 was already 0x00fb and was left alone.
+- **TX buffers moved.** The 0x1c00 pool (stride 0x20) cannot hold 255 octets; the pool is now EM 0x3000, stride 0x100, 12 slots. Nothing else
+  uses that range (RX buffers 0x7800+, advertising data 0x2400). A 245-octet ATT Read Response (240-octet value) went out unencrypted and encrypted.
+- **Entry window**: `dur` gets 8 us per extra octet in each direction (3584 us at 251/251). Not varied; no failure seen at 30 ms and 50 ms intervals.
+- **Long write + read back**, 240 octets, ATT MTU 256: MATCH in 7 of 7 unencrypted runs (802-808); encrypted: run802 (before the queue move) wedged the core, run803 MIC failure (below), 804-808 5 of 5 MATCH.
+- **CCM time** (software mbedtls CCM, `ccm max` / `avg` lines of the C3 log): average 0.87-0.95 ms over the calls of a run that includes
+  240-octet PDUs, worst call 1.35 ms (1.33-1.35 ms in every long run). The queue-and-encrypt step sat between the timer fire (T-3 half-slots, 0.94 ms before
+  the entry) and the entry in run802; the first encrypted 245-octet response then ran 2 half-slots late and the core stopped
+  hearing the central for good (every later event `n0 a0`, link lost by timeout, 0x208). That is the past-due-event
+  failure of architecture.md again. **Fix: host data is now queued (and encrypted) before waiting for the event**, off the critical path.
+  Cost: one more event of latency.
+- **One unexplained failure**: run803, first encrypted 240-octet write from the S3: MIC failure (0x3d) on our side, link dropped.
+  5 runs since (804-808) passed. The failing PDU was not captured (the MIC-fail record was added after);
+  suspects are the duplicate filter (`dups 2` in that run) and an rx counter slip. Open.
+- **Throughput**, C3 notifies 60 x 240 octets, 30 ms connection interval: 14400 bytes in 5.34-5.40 s = 21.3-21.6 kbit/s, unencrypted and encrypted
+  alike. The limit is not air time (240 octets are 2.1 ms): it is one ACL buffer and the NumCompletedPackets proxy, one PDU per three events (90 ms).
+  Before the queue move it was two events per PDU (run802: 3569 ms, 32.3 kbit/s). Multiple PDUs per event would need a deeper TX ring and is not done.
+- Not measured: DLE at 7.5 ms interval (an event holding 2 x 2.1 ms packets does not fit), DLE with the S3 asking for less than 251.
+
+### E111 -- LE 2M PHY: the C3 can be made to receive a 2M packet; transmitting one was not found. Feature left off (2026-11-15)
+
+Method: the S3 central (stock NimBLE) asks for 2M right after connecting (`ble_gap_set_prefered_le_phy`); the C3 build `OPENBLE_PHY_PROBE=1`
+claims the feature bit, answers LL_PHY_REQ with 1M|2M, accepts the S3's LL_PHY_UPDATE_IND and at its instant flips ONE bit of one CS1 word
+(`BLECORE_PHY_PROBE`, `conn.c`), then reboots (RTC counter names the next candidate). The S3 reports `PHY_UPDATE status=0 tx=2 rx=2`
+every time and drops the link by supervision timeout (0x208) every time. The metric on the C3 is `rx_after_2M`: events after the instant in
+which a real packet from the S3 was received. Logs `run811`-`run819`, `run833`.
+
+- **CS1 +0x04 bit 2 (0x1100 -> 0x1104) makes the C3 receive 2M packets.** A/B, same build, 15 connections each (run816): bit set at the
+  instant, `rx_after_2M` = 2 in 15 of 15; bit cleared again (a 1M C3 against the 2M S3), 0 in 15 of 15. The first sweep (run813,
+  single-bit XOR on the 1M-timed link) had that bit as the only one of 0x00-0x04 that kept receiving at all.
+- **The RX timestamp moves.** With the 1M assumption (timestamp = end of access address, 40 us after the packet start) the reception lasts
+  2 events; the timestamp offset used to re-anchor was swept (run817, run818): 8, 16, 24, 32 us give 1-3 events, 48 us 22, 56 us 34, and 64 to 112 us
+  34 each (34 is where the S3 gives up: it hears nothing from us, see below), 128 us 1. `conn.c` uses 88 us for 2M, mid-range; that is a fit, not a measurement
+  of where the core stamps a 2M packet.
+- **Transmit: not found.** The S3 never heard the C3 at 2M. Single-bit XOR sweep with the RX bit and the offset in place (run819, 103 candidates
+  of CS1 +0x04, +0x00, +0x16, +0x02 (part), +0x1a (part)): no candidate kept the link (`link ALIVE` 0 of 103). Untried: CS1 +0x18, +0x28, +0x2a, +0x1a above
+  bit 6, multi-bit combinations, the exchange table entry's words, the TX descriptor's header and its +0x0a word (0x0d00), and whatever the vendor PHY library
+  needs when the rate changes (a public call that selects it was not looked for). Not claimed: no 2M feature bit, 1M-only LL_PHY_RSP, `LE Set PHY` for 2M returns
+  an error, no throughput number at 2M.
+- Side effects found: several single-bit flips wedge the core after the link is lost (the C3 keeps "advertising" and nothing is heard), which is why the probe reboots
+  between candidates. The LL procedure code (LL_PHY_REQ/RSP/UPDATE_IND at its instant, LE Set PHY / Read PHY / PHY Update Complete) is in and host-tested for both builds
+  (`tests/host/run.sh` compiles `test_conn.c` with and without `BLECORE_PHY_2M`); it is only reachable with 1M in the default build.
+- Coded PHY (S=8, S=2) was not started: it needs the same CS rate fields and a PHY library setup, and 2M transmit is the prerequisite.
+
+### E112 -- privacy: resolving list, own RPA, and the TxAdd bit is CS0 +0x02 bit 7 (2026-11-15)
+
+- **TxAdd.** An RPA needs TxAdd = 1 in the advertising PDU header. Setting bit 6 of the TX descriptor's header word does nothing (the S3 still
+  reports a public address, run825). One bit of CS0 at a time was flipped, 112 candidates over CS0 +0x00, +0x04, +0x14, +0x16, +0x18, +0x1a, +0x02,
+  each advertised for 4 s with its index in manufacturer data so the S3 could name it (`advtype k=N type=T` lines, run833): **only k=103, CS0 +0x02 bit 7
+  (0x0800 -> 0x0880), made the S3 report a random address**; the 111 others and the control (k >= 112, nothing flipped) reported public. Used in `adv.c`
+  (`blecore_adv_cfg_t.txadd`). Single run per candidate; the end-to-end privacy run below used it again (run836) and the S3 saw `peer ota addr type 1`.
+- **Controller privacy** (`hci.c`, `blecore_priv.h`, host-tested with real AES against the spec's ah() sample, `tests/host/test_priv.c`): resolving list of 8,
+  Add/Remove/Clear/Read Size, Read Peer/Local RPA, Set Address Resolution Enable, Set RPA Timeout (1..0xA1B8 s, default 900), Set Privacy Mode (stored only),
+  LE Set Random Address; LE Set Advertising Parameters accepts own type 0-3; LE Enhanced Connection Complete (when the host enables it) with the resolved identity (type 2/3),
+  the local RPA and the peer RPA. Feature bit 6 (Privacy) is claimed. The own RPA is regenerated when its timeout runs out (advertising is left and re-entered).
+  Shortcut: for undirected advertising with an RPA own type, the entry used is the one named by the advertising parameters' peer address if there is one, else the
+  first with a nonzero local IRK (NimBLE passes no peer); with no such entry the public (type 2) or random (type 3) address is used. Not enforced: Command Disallowed for
+  list changes while advertising with resolution on; Privacy Mode (network/device) has no effect; the commands are not in the supported-commands bitmap (octets not checked).
+- **Bench (run836, S3 stock NimBLE central, both sides distribute identity keys):** pairing as before, then the S3 terminates, scans and connects with its own RPA
+  (`BLE_OWN_ADDR_RPA_PUBLIC_DEFAULT`) to the C3's identity address. The C3 advertised from an RPA (`adv from 58:52:be:bf:a9:91 txadd 1`), the S3's controller resolved it
+  (`peer id type 0`), the C3 resolved the S3's RPA from the IRK its host stored (`hci ev le-0a ... 02 ...`: peer type 2, local RPA, peer RPA present), the host found the bond
+  and asked for the LTK: `ENC_CHANGE status=0`, `encryption restored from the stored key, bonded=1`, 5 of 5 reads. Without the TxAdd bit the same sequence did not
+  work (run826/run830: `connect failed 13`).
+- Pairing with identity keys failed (`ENC_CHANGE status=1291`, DHKey check failed) when the C3 host advertised with own type 2 from the first connection (run822), with no
+  bond yet; the example now uses the public address until a bond exists and the RPA type afterwards. Cause not found; the controller reported local RPA zeros as it should.
+
+### E113 -- Connection Parameters Request, and a LL_LENGTH_REQ the S3 does not answer (2026-11-15)
+
+- Feature bit 1 is claimed. The S3 then moves a link with LL_CONNECTION_PARAM_REQ instead of LL_CONNECTION_UPDATE_IND (run836: `r0f`, our `t10` LL_CONNECTION_PARAM_RSP,
+  then `r00` the update at its instant). With the event enabled, the host gets LE Remote Connection Parameter Request (`hci ev le-06 ... 18 00 18 00 00 00 90 01`, 30 ms,
+  latency 0, timeout 4 s), replies, and LE Connection Update Complete follows; link held 30 s, reads fine. Without the event enabled the controller accepts by itself (code
+  path host-tested only). Invalid parameters are refused with LL_REJECT_EXT_IND 0x1e, a second request while one is open with 0x23.
+- Peripheral-initiated (HCI LE Connection Update -> LL_CONNECTION_PARAM_REQ; REJECT_EXT / UNKNOWN_RSP / the update itself end it): **host-tested only**, never on air (the example does not ask).
+- LL_MIN_USED_CHANNELS_IND and the other LL PDUs we do not claim are still answered with LL_UNKNOWN_RSP.
+- Found on the way (run821): after LE Write Suggested Default Data Length the controller opened every connection with its own LL_LENGTH_REQ; the S3 had already sent one and never
+  answered ours, so the 40 s procedure timeout ended the link (0x22). Now skipped when the peer's exchange already gave the suggested length.
+- Found on the way (run827): a MIC failure (0x3d) on a 128-octet LLID 1 PDU with header bit 5 set, in a descriptor with the miss marker (status bit 0). Such descriptors are no longer
+  handed to the LL (`ctrl.c`); 4 full staged runs since (run828, 830, 835, 836) without a recurrence. This is probably also the E110 run803 failure, not shown.
+
+### Not done in M8
+
+- Extended advertising (AUX_ADV_IND on a secondary channel with AuxPtr timing, ADV_EXT_IND, AUX_CONNECT_REQ/RSP): not attempted. It needs a second timed event per advertising event on a data
+  channel and the S3 as the only observer; nothing in this session could see a data channel packet, and the 2M/Coded variants depend on E111.
+- Multiple connections / central role: the scheduler (one exchange-table stream, CS1 only, one TX ring, one 251-octet host buffer, `s_conn` global) is single-connection by construction;
+  a second link needs a second CS, a second TX ring, per-link anchors in one event schedule, and event arbitration, none of which exists. Not started.
+
+## M9: several PDUs per connection event
+
+Setup as E109/E110: C3 under test running `examples/nimble-peripheral` on our controller (built with `OPENBLE_TRACE=1`), ESP32-S3 running the stock NimBLE central of `tools/bench-central`,
+30 ms interval, DLE 251, ATT MTU 256, notify 60 x 240 octets (`tput-dle`, unencrypted; `tput-enc`, encrypted). Logs: `esp32-open-ble-silicon-kit-2026-11-14/logs/run<N>-{c3,s3}.log`.
+Every image prints its build conditions at the start of each connection (`cfg: md_policy .. txq_max .. txq_n .. dur_widen ..`); the compile definitions come from
+`OPENBLE_DEFS` in the build environment and were checked in `compile_commands.json` (an image built without the CMake re-run silently ran the old arm once, run904). The trace column
+`txQS` of each event is Q = descriptors queued when the event started, S = descriptors the hardware had marked sent (bit 15 of word 0) at its end.
+
+### E114 -- the core walks a ring of six TX descriptors and sends several in one event (2026-11-15)
+
+The vendor's ring has two descriptors at EM 0x147e (E93). Ours is six 14-byte descriptors at EM 0x3c00 (`next | 0x8000` = empty, as E93), CS1 +0x1c pointing at the first,
+a PDU queued at the tail with the E93 steps (buffer, header, data pointer, next without bit 15), and a PDU's buffer taken from the 12-slot pool of E110.
+
+- **Depth = PDUs queued at once** (`BLECORE_TXQ_MAX`; everything else identical, all descriptors with bit 4 set, see E115), host side 8 buffers, 30 ms interval, 60 x 240 octets:
+
+  | depth | `tput-dle` | `tput-enc` | runs |
+  |---|---|---|---|
+  | 1, before M9 (one ACL buffer, NOCP proxy) | 21.2 kbit/s | 21.7 kbit/s | run900 |
+  | 1, with the new queue | 61.9-65.1 | 65.1 | run904, run906 |
+  | 2 | 128-132 | -- | run907, run911, run912 |
+  | 6 | 237.9-240.5 | 226.1-236.9 | run916, run917, run918 |
+
+  Depth 1 is one PDU per event (the host side no longer waits three events per buffer: the queue is filled while the task sleeps for the event, and a credit comes back two events after the
+  PDU was sent). Depth 2 doubles it; depth 6 is limited by the 8 host credits and their two-event return (8 / 2 events x 240 octets / 30 ms = 256 kbit/s), not by air time.
+- **Histogram of (queued -> sent) per event** at depth 6 (run917, events with something queued): 107 x (1 -> 1), 2 x (2 -> 2), 9 x (3 -> 3), 22 x (4 -> 4), 1 x (6 -> 6), and one each of
+  (1 -> 0) and (4 -> 0) (queued but not sent: announced again, sent in the next event). Everything queued goes out in the event, in order; the ring wraps (descriptors 0..5 are all used).
+- Every PDU is a normal one: S3 `tput-dle` counted 60 of 60 notifications, and the long write/read match (240 octets) in run916-918, encrypted and not. CCM runs per PDU at queue time, in order
+  (the nonce counter is taken when a PDU is queued).
+- Not measured: the on-air MD bit of our PDUs (no sniffer in this session). The event ended after the last queued PDU in every histogram row (S3 packet count equals ours, `n` in the trace), so the
+  core does not keep an event open with empty PDUs after the queue is empty whatever the descriptor's MD bit says.
+
+### E115 -- header bit 4 of a TX descriptor is required for the core to send it (2026-11-15)
+
+M4-M8 set bit 4 on every queued PDU (E93: "MD"). Arm: set it only on a PDU that has another queued behind it (`BLECORE_MD_POLICY=1`), so a lone PDU has it clear. Same image otherwise
+(depth 6, same ring, same queue code); control arm: bit 4 set on all (`BLECORE_MD_POLICY=0`).
+
+- Arm (bit 4 clear on the last or only PDU, run920, 734 events): every event with a PDU queued is `1 queued -> 0 sent`. The first LL_FEATURE_RSP-sized control PDU (header 0x0903) stays in descriptor 0
+  for the whole run, the core keeps sending empty PDUs, no descriptor is ever marked sent, and the connection never gets past the procedures that wait for the reply.
+- Control (bit 4 set, header 0x0913 ... 0x0903 after sending, as E93): sent in the event it is queued for, in every run (run902 on).
+- So bit 4 of the descriptor header is not just "MD for the peer"; with it clear the core does not transmit the descriptor. **Open:** whether the on-air MD bit is this bit, or computed by the core;
+  whether a descriptor with bit 4 clear *behind* one with it set is sent (the lone-PDU arm cannot ask that).
+
+### E116 -- the entry's duration (+a) bounds how many queued PDUs go out in an event (2026-11-15)
+
+M4-M8 write `dur` = 0x54f + 8 us x (extra octets each way) per entry (E92, E110): one exchange. Arm: leave it at that whatever is queued (`BLECORE_DUR_WIDEN=0`). Control: add for every PDU queued
+behind the first (its air time `(len + 14) x 8`, two inter-frame spaces of 150 us, the central's longest reply `(rx octets + 10) x 8`), capped at the interval minus 2.5 ms (`BLECORE_DUR_WIDEN=1`).
+
+- Control (run917): every row of the histogram has queued = sent, up to 6.
+- Arm (run921, same rows): 48 x (1 -> 1), 2 x (3 -> 3), 5 x (4 -> 4), 2 x (5 -> 5), but 2 x (4 -> 3), 3 x (5 -> 4), 1 x (5 -> 3), 1 x (6 -> 3): the event stops when the window is used up and the PDUs that did not fit stay queued
+  for the next event (nothing is lost; they are marked sent later). The window is therefore a real bound on the exchanges the core starts, not only on the receive window.
+- This arm's run also lost the link in `tput-enc` and later stages (`fails: 8`); not examined further, the arm is only a measurement.
+
+### E117 -- waiting for EVTEND: the wait must use the widened window (2026-11-15)
+
+First deep-queue image (dur widened, but the task still waited `dur_us + 2 ms` for EVTEND, i.e. the single-PDU length). Symptom, 7 of 7 runs at depth >= 2 (run902, 903, 905, 907, 908, 913, 914):
+all stages up to `tput` pass, then the link is lost 10-20 events after the instant of the next LL_CHANNEL_MAP_IND (`chan-map`, supervision timeout 0x208 on both sides; the C3 hears the central once more
+and then only miss markers, the S3 never hears the C3 again). The event the wait gave up on shows in the trace as `E0` (event end not seen): one per run, always a multi-queued event (run902, run913:
+1 of 17-18 events with 2 or more queued). Fix: the wait uses the length written to the entry (`fire_dur`). After it, 3 of 3 full staged runs (run916-918) pass every stage, `E0` count 0 of 35-36 multi-queued events.
+Same class as the "past-due event" and "ack EVTEND early" failures of E103-E105 (EVTEND out of phase); the same wait with a too-short window is the cause here only by that correlation (before/after
+fix, same image otherwise), not by anything read from the core.
+- Depth 1 never had the symptom (run904 chan-map, run906 all stages), consistent with it: its event is never longer than the single-PDU window.
+- Found on the way (run904, depth 1): queueing a PDU in the sleep loop and then sleeping for the *old* remaining time woke the task a CCM time (1.4 ms) too late; the encrypted long write wedged the core
+  (`tx10 n0 a0 E0` for every later event), the E110 failure again. The clock is now read again after queueing, and the queue loop stops 3 ms before the event.
+
+### Host side (not silicon)
+LE Read Buffer Size reports 8 buffers of 251 octets; Number of Completed Packets is sent once per batch of buffers acknowledged (the peer's packet in an event after the one that carried the last fragment).
+Control PDUs are queued alone into an empty ring (they start procedures that change how later PDUs are sent: encryption, PHY, parameters), host data waits while LL control replies are queued.
+
+## M10: extended advertising on 1M
+
+Instruments (all in this repo): `tools/bench-extscan` is an ESP32-S3 running stock NimBLE with `BLE_EXT_ADV`, scanning passively on 1M with `ble_gap_ext_disc` and printing every LE Extended Advertising Report
+from the C3 (`XR addr= type= props= legacy= len= prim= sec= sid= data=`). `tools/stock-extadv` is the vendor controller under stock NimBLE on the C3 (a source for the instrument check only, never linked into the open
+controller). `fw/extem` is `fw/vendorem` with the extended advertising HCI commands: state of the vendor's exchange memory, read after its events (the same tier as E67/E93). C3 probes are compile definitions of the example
+(`OPENBLE_DEFS`, `BLECORE_XADV_*`), printed in the `xadv probe:` line. No sniffer was available; the S3 is the only air observer and hears the three advertising channels and what it can follow from them.
+
+### E118 -- the instrument, and the first half of an extended advertisement from the open controller (2026-11-15)
+
+- **The S3 scanner certifies itself** (run on 2026-11-15, `/tmp/xs*.log` captures, not kept): (a) it reports the C3's legacy ADV_IND as extended reports (`props=0013 legacy=1 len=19`, `sid=255`); (b) the vendor controller on the C3
+  (`tools/stock-extadv`, non-connectable non-scannable, 1M/1M, SID 3, 100 octets) is reported as `len=100 prim=1 sec=1 sid=3` with the whole payload: the S3 follows AuxPtr to AUX_ADV_IND and delivers the data. So a missing payload
+  from the open controller is the open controller's, not the instrument's.
+- **ADV_EXT_IND from CS0 works.** With the TX descriptor header 0x0707 (type 7, length 7), the data pointer at one payload octet, and CS0 +6..+11 (the six octets the core puts first in the payload, the "AdvA" of E67) holding
+  `06 18 ADI(2) AuxPtr(2)`, the AuxPtr's third octet being the payload octet: the S3 reports the C3's address, `sid` = the SID in the ADI, `prim=1`, and (aux not received) `len=0`. Changing the SID in the program changes the SID
+  reported (5 -> 9). Control: the same image with the SID written to CS0 +8 *every event* (the ADI) kept reporting the programmed value: **CS0 +6..+11 is taken once per programming, not per event**; programming the whole set again
+  before each event does change it (SIDs 0..15 cycled, all reported). A new DID per event therefore costs a full re-program.
+- Primary channel map CS0 +0x26 = 0x20 (channel 37 only) sends on 37 only; the primary event ends 1.08 ms after its timer fires (entry at fire + 3 half-slots, one packet), not at the entry's +a.
+
+### E119 -- the auxiliary packet from a second exchange-table entry: runs, built from its own CS, not received on a data channel (2026-11-15)
+
+Design tried: after the primary event ends, arm the timer for fire + 12 half-slots (3.75 ms = 125 AuxPtr units of 30 us exactly), write a second entry that points at CS2 (EM 0x4b4, a copy of CS0 with its own +6..+11,
+channel map and TX descriptor at EM 0x3d00), START it; the AuxPtr names the channel and 125.
+- **The entry runs and completes**: slot status 0x1a, EVTEND seen in every event (660 of 660). Without the entry (control, `BLECORE_XADV_NOAUX`) the C3 sends no primaries the S3 reports (`ext=0` over 20 s) although the primary
+  slots complete; with it the S3 reports one primary per event. Why the reports depend on it is not understood.
+- **CS2 is honoured and a distinct PDU comes out of it.** Control: only the auxiliary entry, CS2 channel map = channel 37, no AuxPtr, AdvA + ADI in the extended header, no data (`BLECORE_XADV_AUXONLY|AUXPRI|LEN=0`): the S3
+  reports `14:63:93:xx:xx:xx`, `sid=5` as an ordinary ADV_EXT_IND. (With CS0's bytes the address would be `06 18 ...`.) So CS2's +6..+11, descriptor pointer and channel map take effect from a second entry.
+- **No AUX_ADV_IND was ever received on a data channel.** `len>0` appeared in none of: AuxPtr channel = CS2 map bit for channels 0..15 at 125 units (run x17-x20 style, SID names the channel), channel 12 with the offset
+  swept -32..+28 units in steps of 4 (SID names it), 16 combinations of CS2 +0 = 0x0406, +0x18 bit 9, +0x27 = channel x 4, +0x34 = descriptor pointer (variants with CS2 +0 = 0x0406 stopped the primary reports altogether).
+  Earlier sweeps that wrote the AuxPtr/channel/table per event without re-programming (channels 0..36 x offsets +-30 at 7.5 ms; the channel-table value for channel 12, 0..79) are **void**: runtime CS0 writes are ignored (E118).
+- **Not measured**: whether anything is transmitted on the data channel at all (nothing hears data channels but a connection); whether the AuxPtr offset needs the core's own value (below); channels 16..36.
+
+### E120 -- what the vendor leaves in exchange memory for an extended advertisement (state, `fw/extem`, 2026-11-15)
+
+Vendor controller, `LE Set Extended Advertising Parameters` (props 0, 1M/1M, SID 3, 100 ms), 100-octet data, enable; three snapshots 53 ms apart. The S3 receives it (`len=100 sec=1`).
+- Exchange table: the usual advertising entries (+0 0x2800 | status 0x1a, CS pointer 0x0200, `+a` = 0x091a = 2330 us, `+c` 0x0c00), one per advertising event, 14 identical in kind: **no separate entry for the auxiliary packet** is ever in the table.
+- CS0 compared with the legacy image: +0 = **0x0406** (legacy 0x0404), +0x18 = **0x020b** (legacy 0x000b), +0x26 = 0xe0 and **+0x27 = 0x1c, 0x24, 0x3c, 0x70** in four snapshots (changes every event), **+0x34 = 0x140e** (zero in legacy).
+- TX descriptors: A at 0x1400 `next 0, header 0x0727 (length 7, type 7, bit 5), pointer 0` with the seven extended-header octets *inside the descriptor* (`06 18 ADI AuxPtr(00 0f 00)`): a primary whose header the core does not take from CS0 +6; B at 0x140e
+  `next 0, header 0x6e27 (length 110), pointer 0x2400` (the 100 data octets) with `09 09 ..` in the descriptor (extended header length 9, flags AdvA + ADI). The AuxPtr octets stay `00 0f 00` between events.
+- INFERRED: the core runs primary and auxiliary packets of one set inside one entry, from CS0 +0x34 (the second descriptor) and a channel/offset it picks itself. **Trying to impose that layout failed**: setting any of CS0 +0/+0x18/+0x27/+0x34 or the
+  descriptors one at a time (masks 8, 15, 24, 28 of `BLECORE_XADV_INT`) left the S3 with no reports; the combination of all (31) left EVTEND unseen. Not resolved.
+
+### E121 -- extended advertising commands with legacy PDUs (2026-11-15)
+
+Fallback shipped: NimBLE built with `BLE_EXT_ADV` (`OPENBLE_EXTADV=1`, `sdkconfig.extadv`) drives the controller through LE Set Extended Advertising Parameters/Data/Scan Response Data/Enable, Read Maximum Advertising Data Length
+(31), Read Number of Supported Advertising Sets (1), Remove/Clear Advertising Sets, Set Advertising Set Random Address. One set, handle 0; accepted: props 0x0013 (legacy ADV_IND), 3 channels, 1M, data in one fragment of at most 31 octets.
+Everything else is refused (0x11 unsupported, 0x12 invalid, 0x42 unknown set). On a connection the controller sends LE Advertising Set Terminated (status 0, set 0, the handle) after the connection event; **without it the host never
+reports the connection** (run944/946: the S3 connected, the C3's host stayed silent and the staged run failed 15 of 15 reads). A first version of the event had a wrong length byte (7 for 6) and was equally ignored.
+Bench (S3 central unchanged, C3 on the extended-HCI image, run950): every stage passes, `tput-dle` 253.8, `tput-enc` 239.1 kbit/s. The S3 extended scanner reports the advertisement as `legacy=1 props=0x0013` with the programmed data.
+
+### E122 -- what the vendor controller changes in exchange memory when it scans actively instead of passively (state, `fw/escan`, runs 1006/1007, 2026-11-15)
+
+Method as E120: the vendor controller is driven through the public HCI API (`HCI Reset`, `LE Set Scan Parameters` interval = window = 0x30 with type 0 or 1, `LE Set Scan Enable`), exchange memory is read back 1 s later (three snapshots 53 ms apart). No register write order is recorded. The firmware prints `ESCAN_ACTIVE=n` and fails to compile without it; `compile_commands.json` carries the flag (1156 hits each). Peer: the S3 with the stock NimBLE controller, advertising ADV_IND with a scan response (`tools/bench-s3-periph`).
+
+- **Control (type 0, run 1006).** Passive: the vendor scanner reports ADV_IND only; no HCI report of type 4.
+- **Active (type 1, run 1007).** `LE Advertising Report` with event type 4 (SCAN_RSP) from the S3, 75 responses to 99 ADV_INDs from it (76 %).
+- **Exchange memory, active minus passive.** CS0 +0x00 is **0x0209** (passive 0x0208): bit 0 is the active-scan bit. CS0 **+0x1c = 0x1400** and **+0x34 = 0x1400** (both zero when passive). The page at EM 0x1400 holds **`00 00 03 0c 00 ..`**: a TX descriptor, next 0, header **0x0c03** (type 3 = SCAN_REQ, length 12), pointer 0. The remaining differences are the exchange-table status byte (0x12 vs 0x1a, an entry in flight) and the received SCAN_RSP in the RX buffers.
+- INFERRED: the core fills ScanA (CS0 +6, own address) and AdvA (from the packet it just received) itself, as it does for a SCAN_RSP on the advertiser side.
+
+### E123 -- the open scanner scans actively with those fields (runs 1000-1008, 2026-11-15)
+
+`blecore_scan_program` with `.active`: CS0 +0 = 0x0209 (at program time and in the per-window callback), CS0 +0x1c and +0x34 = 0x1400, a descriptor `00 00 03 0c` at EM 0x1400. Nothing else changed. Bench: C3 `examples/nimble-central` (stock NimBLE host, `ble_gap_disc`) against the S3 `tools/bench-s3-periph` (ADV_IND "S3-PERIPH", scan response manufacturer data `11 22 33 44`). The firmware prints `active= dup= fal= ext=` at boot.
+
+| run | arm | reports | S3 ADV_IND | S3 SCAN_RSP (`05ff11223344`) |
+|---|---|---|---|---|
+| 1000 | passive (control for 1008) | 805 | 165 in 20 s | **0** |
+| 1008 | active (`-DSCAN_ACTIVE=1`) | 1226 | 160 | **103** (64 %; vendor 76 %, E122) |
+
+Addresses (`e8:3d:c1:xx:xx:xx`), RSSI (-41..-43 dBm, the boards are 20 cm apart) and data (`0201060a0953332d504552495048`, flags + name) match what the S3 advertises. All three advertising channels are covered by the window cycling (the E86 channel table; see E87).
+
+Host-side filters, no hardware involved, bench as above:
+
+| run | arm | result |
+|---|---|---|
+| 1000 | duplicate filter off | S3 reported 165 times in 20 s |
+| 1004 | `LE Set Scan Enable` filter_dup = 1 | S3 reported **once**, 24 distinct sources in 30 s (run 1001 used a 16-entry table: 7 reports, the room evicted the S3; now 64) |
+| 1002 | filter policy 1, accept list = the S3's public address | 161 reports, all from the S3 |
+| 1003 | same, accept list = the S3's address with the last octet changed (control) | **0** reports |
+| 1005 | `OPENBLE_EXTADV=1`: host uses `LE Set Extended Scan Parameters/Enable`, reports are `LE Extended Advertising Report`, event type 0x13 (legacy ADV_IND) | 128 S3 reports in 20 s (a first build with the data length at the wrong offset delivered 0: the host silently drops a malformed report) |
+
+### E124 -- what the vendor controller leaves in exchange memory while initiating, and once connected as central (state, `fw/escan`, runs 1009/1010, 2026-11-15)
+
+Method as E120/E122: `HCI Reset`, `LE Create Connection` (interval = window = 0x30, no filter, 30 ms interval, latency 0, timeout 720 ms), memory read back 1 s later. Build flag `ESCAN_INIT=2` (peer address 00:11:22:33:44:55, which does not exist: the core keeps initiating) or `=3` (the S3, `e8:3d:c1:xx:xx:xx`, connectable: connects). The firmware prints the flag; the passive and active images of E122 are the control (same instrument, scan commands instead). Run 1010 ended in `LE Connection Complete` (status 0) with the S3.
+
+**Initiating (run 1009), CS0 at EM 0x400:** +0x00 **0x060e** (scan 0x0208), +0x04 **0x2000** (scan 0x1000), +0x1c **0x1400** and +0x34 **0x1400** (as active scan), +0x20 0x0030 and +0x22 0x0018 (scan window; the connection interval), **+0x2c..0x31 the peer address** (`55 44 33 22 11 00`), +0x36 0x0002, +0x38 0x0018, +0x3a 0x0002, +0x3c 0x0018 (window size, interval, again). **TX descriptor at EM 0x1400:** next 0, header **0x2225** (type 5 = CONNECT_IND, length 34), pointer **0x7400**. **EM 0x7400 holds the 22 octets of LLData** (no addresses: the core prepends InitA and AdvA): access address (random, `c9c5c02b`), CRCInit (3), WinSize 2, WinOffset 0, Interval 0x18, Latency 0, Timeout 0x48, ChM `ff ff ff ff 1f`, Hop|SCA 0x10. The same bytes repeat at 0x7420 and 0x7440 (a ring of LLData buffers).
+
+**Connected as central (run 1010), CS0 at EM 0x400:** +0x00 **0x0002**, +0x02 0x0800, +0x04 **0x1100**, +0x0c access address, +0x10 CRCInit, +0x16 0xc60e, +0x18 0x000b, +0x1a 0x001e, +0x1c 0x140e, +0x1e/+0x20 0x0029, +0x22 channel map, +0x27 hop (6), +0x28 0x00fb (251), **+0x2c the peer address (`xx xx xx c1 3d e8`)**, +0x34 0x1400, +0x36/+0x3a 0x000b, +0x38/+0x3c 0x0018, +0x44 0x000e. The exchange table holds 16 entries `1a 70 <time> ...`, +0 = 0x701a (a slave connection's entries, E92, are 0x2800|status).
+
+INFERRED, not tried: the central's CONNECT_IND is a TX descriptor (as the SCAN_REQ of E122) whose LLData we write at EM 0x7400, with the peer address in CS0 +0x2c; after the exchange the master CS0 is the 0x0002 image above. The anchor of the first master event, and whether the core transmits first from ET entry bits alone, are open. Not implemented: `LE Create Connection` still answers `Command Not Supported`.
+
+### E130 -- the connection-RX duplicate filter: does the core drop repeats itself, and which rule catches them (2026-11-15)
+
+Question (from E109 anomaly 2): the core delivered the central's PDU twice, and `drain_rx` dropped a data PDU whose SN equalled that of the
+previous delivered data PDU. That rule ignores empty PDUs, which also flip SN, so it can drop a legitimate PDU (data SN 0, empty SN 1, data SN
+0 is legal and was dropped) depending on how many PDUs the central sends per event. The Core rule (Vol 6 Part B 4.5.9) is: a received PDU is new
+iff its SN equals our NESN, accepting it flips NESN, empty PDUs count.
+
+Instrument: commit `0d93809`, `BLECORE_DUPMODE` selects what is *delivered* (0 every reception, 1 the old rule, 2 the NESN rule); in every arm
+the trace counts what the other rules would drop (`tr dup:` line: receptions, empty ones, NESN-rule repeats, old-rule drops, disagreements). The
+firmware prints the compiled arm in its `cfg:` line. Same image otherwise (`examples/nimble-peripheral`, `OPENBLE_TRACE=1`), the full staged bench
+of `tools/bench-central` on the ESP32-S3, 125 s per run, 30 ms interval; the boards were reflashed for each arm.
+
+**MEASURED**, receptions are RX descriptors with a reception in them (own bit 0 clear) per run, `repeats` are PDUs whose SN is not our NESN:
+
+| arm | runs | receptions / run | of them empty | repeats / run (all / data PDUs) | MIC failure in the trace | bench |
+|---|---|---|---|---|---|---|
+| 0 deliver everything (the control: no filter) | 1201-1203 | 3616, 3617, 3627 | 3495, 3504, 3514 | 43 / 2, 50 / 2, 20 / 0 | **2 of 3 runs** (hdr 0e len 11, an encrypted data PDU decrypted twice) | 19 results, all reads ok |
+| 1 old rule | 1204-1206 | 3634, 3630, 3629 | 3515, 3510, 3516 | 37 / 2, 48 / 0, 13 / 0 | 0 | 19 results, all reads ok |
+| 2 NESN rule | 1200, 1207, 1208 | 3634, 3636, 3626 | 3519, 3523, 3510 | 31 / 0, 39 / 0, 37 / 1 | 0 | 19 results, all reads ok |
+
+- **The core does not drop repeats.** In every arm 13-50 receptions per run (0.4-1.4 %) are repeats of the PDU just before, almost all empty
+  ones; 0-2 per run carry data. With nothing filtering them (arm 0) a repeated encrypted data PDU is decrypted a second time with the next
+  packet counter and fails its MIC (2 of 3 runs); the link and the reads survive it, which is why E109 saw only a repeated host answer.
+- **The two rules agree on this traffic**: `disagree 0` in all nine runs, i.e. every old-rule drop was also a NESN repeat and no NESN repeat
+  that carried data was missed. This bench cannot tell them apart; the host test (`tests/host/test_rx.c`) shows the old rule dropping legitimate
+  PDUs when the central sends 2 or 3 PDUs per event with empties in between. It is kept as the only rule because it is the specified one, and
+  because a software mirror of NESN that disagreed with the core's would show up as the central retransmitting forever: it did not, in 9 runs and
+  about 32000 receptions.
+- **Control for the mirror**: arm 0 keeps delivering through the same descriptors, so the mirror's counts there are not an effect of filtering.
+- **Not measured**: whether the repeats are retransmissions by the central (it did not see our acknowledgement) or the core re-delivering a PDU it
+  already received; both are repeats under the rule. No CRC-failure descriptor was identified, so none is treated specially.
+
+Kept: the NESN rule (`blecore_rx_is_new`, `components/blecore/include/blecore_conn.h`, used by `ctrl.c` `drain_rx`), for empty and data PDUs alike;
+the three-arm instrument is gone from the code (it is commit `0d93809`). `tests/host/test_rx.c` covers 1..6 PDUs per event with and without
+repeats.
+
+### E131 -- advertising types, scan response data and the connect filter policy, seen by a stock S3 central (2026-11-15)
+
+Method: `examples/nimble-peripheral` (OPENBLE_TRACE build) is told its next advertising mode by a 2-octet write `'A' n` to the bench characteristic; after the
+link ends it advertises in that mode (14 s at most, then back to ADV_IND). `tools/bench-central` (stock NimBLE on the ESP32-S3) sets the mode, drops the link,
+then counts the advertising reports of the C3's address (passive or active scan) and tries to connect, per mode. The verdicts are in the `RESULT adv-*` lines.
+The controller side: TX descriptor header low byte = PDU type (0 ADV_IND, 1 ADV_DIRECT_IND, 6 ADV_SCAN_IND, 2 ADV_NONCONN_IND) | 0x20 ChSel on the two
+connectable types (the existing 0x20); a directed event has length 12 with the TargetA as the descriptor payload (the core still prepends AdvA from CS0) and RxAdd in
+bit 7; the chained second descriptor is the SCAN_RSP (type 4) and now points at ScanRspData instead of an empty payload (EM 0x2440). Exchange table and CS0 are unchanged.
+**Every mode is the control for the others** (same instrument, same trigger, same readout; only the mode differs), and the mode-0 default advertising before and after each stage
+is ADV_IND.
+
+**MEASURED, run 1211** (run 1209/1210 earlier builds of the same instrument; 1210 first showed the high-duty rate below):
+
+| mode | what the central saw | verdict |
+|---|---|---|
+| 1 ADV_SCAN_IND + scan response | 23 ADV_SCAN_IND, 0 ADV_IND; active scan got 19 SCAN_RSP, all with the configured data; connect timed out (status 13) | PASS |
+| 2 ADV_NONCONN_IND | 24 ADV_NONCONN_IND, nothing else; **0 SCAN_RSP to an active scan** (the core does not answer a SCAN_REQ for this type); connect timed out | PASS |
+| 3 ADV_DIRECT_IND high duty | 366 ADV_DIRECT_IND reports in the first 1.28 s, then ADV_IND again (43 reports): the host got the timeout event and restarted | PASS |
+| 4 ADV_DIRECT_IND low duty, aimed at the central | 23 ADV_DIRECT_IND; connect accepted, read ok | PASS |
+| 5 low duty aimed at another address | 0 reports, connect timed out (the central's own controller drops a directed event not addressed to it, so this shows only that nothing connectable was on air) | PASS |
+| 6 ADV_IND, connect filter policy, accept list = another address | no connection on the C3 (no `gap: connect` in the C3 log), central's connect never completed | PASS |
+| 7 same, accept list = the central | connect accepted, read ok | PASS |
+| 8 ADV_IND + scan response | 82 ADV_IND, 75 SCAN_RSP with the data | PASS |
+
+- **High duty cycle interval is 6.25 ms, not 3.75 ms.** With the spec's 3.75 ms (6 half-slots) the event loop re-armed in the past after the first event and advertising stopped
+  (run 1209: 1 report); 10 half-slots works (366 reports). A deviation from Vol 6 Part B 4.4.3.2, kept in `hci.c` with this reference.
+- **Scan filter policy (1, 3) is refused (HCI 0x11).** The core answers SCAN_REQ without software (mode 1, 8), and the core's own accept-list registers (WLPUBADDPTR, WLPRIVADDPTR) were not tried for it; only the connect
+  filter (policy 2) is enforced, in software on the CONNECT_IND's InitA. Mode 6 shows the effect: the central's initiator believes it is connected (it sent CONNECT_IND) but the
+  C3 never starts a connection.
+- The scan response data replaces the empty (AdvA only) response the open advertiser sent before; no earlier E-entry depended on its length.
+- Scan responses to SCAN_REQ from devices outside an accept list cannot be refused by this code (see above).
+
+### E132 -- LE Secure Connections and a resolvable private address on the first connection (2026-11-15)
+
+- **SC pairing needs no controller help.** Stock NimBLE does Secure Connections entirely in the host (its own P-256 and AES-CMAC); the C3 controller answers Unknown Command to LE Read Local P-256
+  Public Key (0x2025) and LE Generate DHKey (0x2026) and does not claim them, and `RESULT sc-pairing: PASS` shows the bond the S3 stored is an LE Secure Connections one (`value_sec.sc`), run 1211. The
+  encrypted reads of the bench follow it (20 of 20). No mbedtls P-256 code was written.
+- **Central RPA on the first connection: pairing works.** `RESULT rpa-first` (S3 puts the C3 in its resolving list with a zero peer IRK and an IRK of its own, connects with own type RPA, the C3 has no
+  bond and no IRK of the S3's): own address type 1 (random, form 01), LE Secure Connections Just Works without bonding, then an encrypted read: PASS in runs 1209-1211. The earlier failure
+  (E112, run 822, DHKey check failed) was recorded for the *C3's* own RPA from the first connection; that case is not reproduced by this stage and stays open (the open controller advertises its RPA only with a
+  resolving-list entry, so with no bond it uses the public address as the HCI specification says).
+
+### E133 -- reliability soak of the peripheral: interval x encryption, silicon and sim (2026-11-15)
+
+Instrument: the default (non-trace) `examples/nimble-peripheral` image against `tools/bench-central` variants built with `BENCH_ITVL` (6 / 12 / 24 / 40 = 7.5 / 15 / 30 / 50 ms), `BENCH_ENC` (0 skips encryption, re-encryption and privacy) and `BENCH_ADV=0` (no advertising stages); the central prints `bench cfg: itvl=.. enc=.. adv=..` at boot and every run starts with both boards reset. A silicon run passes when no `LINK LOST` / `MISMATCH` / `NOT encrypted` / `bad=` appears and `RESULT final` (and, with encryption, `RESULT privacy: ... ok=5`) is reached. Scripts: `tools/soak_sil.sh`, `tools/soak_sim.sh`. Logs `run1300`-`run1355`.
+
+**MEASURED, silicon (default image):**
+
+| interval | encryption | runs | passed | failure |
+|---|---|---|---|---|
+| 7.5 ms | on | 1300-1307 (8) | **0** | Disconnect 0x3d (MIC failure, sent by the S3) in the encrypted notification burst after 3 of 60 notifications; before it everything passed, including the pairing and 20 encrypted reads |
+| 15 ms | on | 1310-1315 (6) | 4 | the same, after 26 and 37 notifications (runs 1311, 1313) |
+| 30 ms | on | 1316, 1330-1334 (6) | 6 | none (full bench 1211/1212 with the advertising stages also passed) |
+| 50 ms | on | 1340-1344 (5) | 5 | none |
+| 7.5 ms | off | 1335-1339 (5) | 5 | none |
+| 15 / 30 / 50 ms | off | not run | | |
+
+30 silicon runs, not the 100 asked for: the bench takes 2.5-3 minutes a run and the sim had to share the machine.
+
+- **At 7.5 ms with a 6-deep TX queue the unencrypted burst already delivers duplicates**: `tput-dle` reports 75-76 of 60 notifications (runs 1300-1302; 60 of 60 at 30 ms). With encryption a duplicate decrypts with the next packet
+  counter and fails its MIC, which is the 0x3d above. So the failure is a PDU sent twice with a new SN, not an encryption fault as such.
+- **Control: `BLECORE_TXQ_MAX=1`** (EXTRA_CFLAGS in the environment, 986 hits in compile_commands.json; one PDU queued per event, the M4-M8 depth), runs 1350-1355: the unencrypted burst is exact again (60 of 60, runs 1350, 1352 at 7.5 ms), but the encrypted burst still fails at 7.5 ms (2 of 4 passed: 1351, 1353 passed, 1350, 1352 failed after 10 and 25 notifications)
+  and passed 2 of 2 at 15 ms. So two effects: more than one PDU queued per event duplicates PDUs at 7.5 ms, and something else breaks the encrypted burst at 7.5 ms (the TX encryption margin of E110 is the candidate, unmeasured here).
+  The queue depth stays at 6: depth 1 is not a fix, and 15 ms with depth 6 fails 2 of 6.
+- **Not found**: where a PDU is sent twice (the E109 anomaly-1 re-announce of a descriptor whose "sent" mark was missing is the first suspect; a trace build at 7.5 ms through the burst would show it).
+
+**Sim (the simulator, stage outcomes only):** 30 ms with encryption 19 passes in 22 runs, 15 ms with encryption 16 in 22; every one of the 9 non-passes is the harness's wall-clock budget (300 s) running out on a loaded machine, no stage failed. The 7.5 ms variants never finished inside that budget (not run to a verdict), the 50 ms and the unencrypted variants were not run. The sim does not show the 7.5 ms / 15 ms failure of the silicon: 44 runs, 35 passes, 0 firmware failures, not the 500 asked for.
+
+### E134 -- the 7.5 ms burst: why PDUs went out twice, what removes most of it, and the failure that is left (2026-11-15/16)
+
+Question (from E133): where is a PDU sent twice at 7.5 ms, and is it the E109 re-announce of a descriptor that lacks the "sent" mark (a re-send with a new packet counter, a re-encryption, or two sends under one SN)?
+No vendor code was read; the simulator BLE model source was not opened. Everything below is the C3's own exchange memory and RX descriptors, plus what the S3 host reports.
+
+**Instrument** (trace build, `OPENBLE_TRACE=1`; the default image has none of it). `blecore_trace_dump` prints one `tr P` line per connection event that had a PDU queued or a real reception, at a disconnect or after 2 s without events:
+`P<event> <announced>/<queued>/<marked sent> E<EVTEND seen>/<wait us> <CS1+0x1c before>><after>/<CS1+0x00 before> | <six TX descriptor +0 words> | <slot>:<header word>:<notification index>:<packet counter> ... | rx <header byte>[m = miss marker]/<length>/<status word>/<us since the previous RX>`.
+Printing every 500 ms while events run at 7.5 ms drops the link (run1400, 1401: "link LOST" at the connection update), so it is dumped only when the link is quiet. `tools/bench-central` now logs, when a burst is not exactly 0..59 in order, the notification index and arrival time (0.1 ms) of every notification (`NOTIFY ... idx: k@t`). Every image prints `cfg: ...` (queue depth, MD policy, quota, margin) at each connection.
+
+**MEASURED, before any change (E133 image plus the trace, 7.5 ms, encryption on, burst of 60 x 240 octets).**
+- `tput-dle` delivers 75, 67, 75, 70 of 60 (run1402, 1403, 1405, 1408); 30 ms control run1407 and 1460-1464: 60 of 60.
+- The log has 6 PDUs queued every event but exactly one marked sent per event, CS1 +0x1c moving by one descriptor, and three RX descriptors per event; at 30 ms every event has 3-4 PDUs queued, all marked, one more RX descriptor than PDUs.
+- The S3 hears each index twice: at 0.1 ms resolution the arrivals sit on a 7.5 ms grid at two phases 2.4 ms apart, `.. 4@519 5@543 5@594 6@618 6@669 7@693 7@744 8@894 ..`, i.e. the PDU that closes an event is delivered again at the start of the next event, with a new SN (a repeat under one SN would be dropped by the S3).
+- **Not the cause.** The slot, header, notification index and packet counter of a re-announced PDU are identical across its announcements (`3:fb12:19:45` in events 6676-6678 of run1471): the counter advances once per PDU, at queue time, and nothing is re-encrypted. The descriptor mark is not late either: a check at the start of the next event for a mark set after EVTEND was read found none in 13 runs (field `L`, removed again). `BLECORE_DUR_WIDEN=0` (run1408, 70 of 60) and a window of the whole interval (`FULL_WINDOW`, runs 1424-1425, 1446-1447, 1480-1481) change nothing: EVTEND arrives 4.33-4.36 ms after the fire whatever the entry's duration is (+a = 0x0c4f, 0x1388, 0x1964), so the window is not what ends these events.
+- Event shape at 7.5 ms (all events with a PDU): central packet, our *empty* reply (next central packet 461 us later), central packet, **our data PDU** (next central packet 2437 us later; 2469 us with the MIC), central packet, our empty reply, then a listen with no reception (RX descriptor with the miss marker). The first packet carries status 0x00c0, the others 0. At 30 ms, from the second event of the burst on, the shape is data PDU first (status 0 on the first packet, 2437 us gaps, one data PDU per exchange).
+- The core therefore sends two PDUs per event whenever two are announced: 7.5 ms leaves room for one exchange pair and the second PDU's acknowledgement does not arrive inside the event.
+
+**Change: `BLECORE_COMMIT_QUOTA` (default 1).** `queue_tx` no longer clears bit 15 of the descriptor's +0 word (E93 step 4); `blecore_conn_fire` does it for the PDUs whose exchanges fit the entry's duration (`dur_us` plus, per further PDU, its air time, two inter-frame spaces and the central's longest reply; at most `interval - BLECORE_ROOM_MARGIN_US`, 2.5 ms). The others stay queued, encrypted ahead, with +0 empty, so the core cannot start them. At 7.5 ms with 251-octet PDUs that is one PDU per event; at 15 ms and longer, all of them.
+
+**MEASURED, default (non-trace) image with the change, `tools/soak_sil.sh`, S3 `bench-central` variants (`bench cfg:` in every log), pass = no failure token, `RESULT final` and `privacy`, and exactly 60 of 60 in `tput-dle` and `tput-enc`:**
+
+| interval | encryption | runs | passed | non-passes |
+|---|---|---|---|---|
+| 7.5 ms | on | 1600-1619 (20) | **13** | 5 x MIC failure (S3 disconnects 0x3d) in the encrypted burst, 2 x one duplicate in the unencrypted burst |
+| 15 ms | on | 1640-1659 (20) | **20** | none (E133 image: 4 of 6) |
+| 30 ms | on | 1660-1679 (20) | **20** | none |
+| 50 ms | on | 1680-1699 (20) | **20** | none |
+| 7.5 ms | on, **control: Espressif's controller** (`tools/stock-bench-periph`, stock NimBLE, same GATT service) | 1900-1919 (20) | **20** | none; 60 of 60 in 449 ms (7.5 ms per PDU) |
+| 7.5 ms | off | 1700-1719 (20) | **18** | 2 x one duplicate (run1703, 1709) |
+| 15 / 30 / 50 ms | off | 1820-1849 (10 each) | **30 of 30** | none |
+
+E133 image, same pass rule except the 60-of-60 check: 7.5 ms with encryption 0 of 8, 15 ms 4 of 6.
+
+Full staged bench (`bench-central` full, 30 ms, advertising stages included), default image: 5 of 5 (run1850-1854), every stage, `tput-dle` and `tput-enc` 60 of 60. Gates: `tests/host/run.sh` (a quota case added to `test_conn.c`) and `tools/sim_regress.sh` (the default image against the stock central on the simulator, run with the simulator build of another worktree) 1 of 1 passed. The simulator showed no failure at 7.5 ms in E133 either, so it does not exercise this.
+
+**What is left, and what it looks like in the log.** At 7.5 ms about a third of the encrypted runs (and one in ten unencrypted ones) still fail, always the same way. In one event the S3 repeats a packet bit for bit (RX headers `0d 01 01`, `01 0d 0d`, `0d 0d 01` in runs 1443, 1420, 1422) and the repeat carries the 0x00c0 "first packet" status again, usually 2437/2469 us after the previous packet, i.e. after our data PDU; the descriptor is not marked and the next event sends it again, as a new PDU for the S3 (a plain duplicate, or under encryption the same ciphertext under the next packet counter: MIC failure, disconnect 0x3d, the core then hears only miss markers). Events with a repeated S3 packet and an unmarked descriptor also occur without harm (run1440 event 6656, run1446 events 4960, 4971, 6645, run1442 event 4970: presumably the S3 never had the first copy and the second is the first delivery), and 30 ms bursts have them too (run1460 events 1298, 1755, 1758, run1461 event 1302), so the pattern alone does not tell which case it is. In the harmful cases the first event after it has status 0 on its first packet and sends the PDU first instead of an empty one. The C3 cannot see, before the next event, whether the S3 already holds the PDU: the S3's repeated header is stale in both cases.
+Arms that did **not** remove it (62 s trace bench, 7.5 ms, encryption on; harmful = `tput-dle` or `tput-enc` not exactly 60):
+
+| arm | runs | outcome |
+|---|---|---|
+| the default (quota 1, margin 2.5 ms) with the trace | 1409-1411, 1427-1431, 1440-1445 | clean: 1410, 1427-1430, 1440-1442; encrypted failure 1409, 1411, 1431, 1444; plain duplicate 1443, 1445 |
+| margin 1 ms (up to two PDUs per event) | 1412-1421 | clean 1412-1416; plain duplicate 1417-1421; encrypted failure 1421 |
+| entry duration = the whole room (`FULL_WINDOW`), margin 2.5 ms / 1 ms | 1446-1447 / 1424-1425, 1480-1481 | clean 1446; harmful 1447, 1425, 1480, 1481 |
+| entry duration just long enough for the exchange (`TIGHT_SLACK_US`) | 1436-1437 | link lost during the first reads |
+| depth 1, descriptor cleared when queued (the M4-M8 way) | 1470-1471 | 1470 plain duplicate, 1471 encrypted failure |
+| an empty descriptor queued behind every data PDU, so an exchange follows the data PDU | 1800-1803 | clean 1800-1802, encrypted failure 1803; 130 / 155 kbit/s instead of 220 / 190 |
+| no register reads for the first 3 ms of the event / a 200 us gap between EVTEND polls | 1490-1491 / 1438 | harmful / plain duplicate |
+| scheduler suspended during the event | 1500-1501 | link lost in the encrypted pairing |
+| data PDUs capped at 100 octets | 1510 | link lost in the encrypted stage |
+| retire an unmarked PDU when the S3's NESN toggled in the event, and replace it by an empty PDU | 1426, 1433, 1435 | PDUs lost (19 of 20 reads, a burst that never completed): the toggle can be the acknowledgement of our empty reply, not of the data PDU |
+
+**Verdict.** The E133 hypothesis (re-announce with a new packet counter or re-encryption) is false; the doubled PDUs come from announcing more PDUs than an event can complete. Removing that makes 15, 30 and 50 ms clean (60 of 60 in each of 20 runs, encrypted) and 7.5 ms about two thirds clean. **The control arm shows the rest is ours:** Espressif's own controller on the same C3, under stock NimBLE and against the same S3 variant, passed 20 of 20 at 7.5 ms with encryption (run1900-1919), so the repeated-packet case is not an S3 quirk and the core can carry this traffic. What differs is how our software sets up an event around a data PDU; nothing tried in software above (windows, polling, scheduling, queue depth, trailing empty PDU, retiring by NESN) reached it. Open: the difference between the vendor's and our exchange-memory state around an event that carries a data PDU at 7.5 ms (the E93 tier: read the vendor's CS1, the TX descriptors and the entry after each event, `fw/vendorem`; an air capture would also settle whether the S3 received the first copy).
+
+### E135 -- first silicon run of an unmodified NimBLE host: Mac discovers the service and reads the characteristic, 10/10 (2026-11-14)
+
+Run on the M6-only branch agent/acl-b4d1 (superseded); measured against a Mac (CoreBluetooth/bleak), not the S3 central; not a measurement of m9 code.
+
+Question: does the NimBLE host (IDF v5.4.4, `examples/nimble_peripheral`, `BLECORE_ATT_STUB=0`, no vendor controller linked) on our controller advertise, accept a Mac connection, serve GATT discovery and a read?
+
+Setup: ESP32-C3 (QFN32), **silicon_rev v0.4**, single RISC-V core, 40 MHz crystal, 4 MB embedded flash (XMC), MAC 14:63:93:xx:xx:xx, USB-Serial/JTAG (esptool v4.11.0). RW-BLE core VERSION 0x09001b00 (TYP 0x09 REL 0x00 UPG 0x1b), read by the firmware at boot. **core_rev** = that VERSION word. Full flash backed up before flashing to `bench-backups/esp32-open-ble-<mac>-2026-11-14.bin`. Mac side: `tools/mac_gatt_read.py` (bleak): scan for "open-ble", connect, enumerate services, read characteristic `0e0b106a-5b3d-0a9b-394d-217e4f6ca002`, disconnect.
+
+Three defects found on first contact, each from the UART (`NimBLE: ogf= ocf= ... UNKNOWN_HCI_CMD`, `connect status=`):
+
+1. The host issues HCI Read Remote Version Information (0x041D) right after the connection event; we answered Command Status "Unknown HCI Command", which NimBLE reports as `connect status=1` (the link was up and a read still worked once, but the host's connect state was wrong and its later Disconnection Complete was ignored). Fix: Command Status OK, then Read Remote Version Information Complete carrying the peer's own LL_VERSION_IND values (stored from the received PDU).
+2. The same for LE Read Remote Features (0x2016): Command Status OK, then LE Read Remote Features Complete carrying the peer's LL_FEATURE_REQ feature set. After 1+2: `connect status=0`.
+3. After a disconnect only the first attempt ever succeeded: attempts 2.. found no advertisement though the UART printed `adv start rc=0`. The controller task cleared its busy flag only after returning from the connection, so LE Set Advertising Enable issued by the host from the Disconnection Complete event hit `s_busy` and was dropped silently. Fix: release the flag before emitting the Disconnection Complete.
+
+Not implemented, left as the host sees it (UART: `ogf=0x08 ocf=0x0022` LE Set Data Length, plus 0x0018/0x002d at init for local IRK generation, all `Unknown HCI Command`, none affects connect/read).
+
+**MEASURED, final build (silicon, this Mac, 1 board):**
+
+| run | attempts | connects | discovers | reads OK | failures |
+|---|---|---|---|---|---|
+| pre-fix 1 (defects 1) | 10 | 1 | 1 | 1 | no-adv after the first link (defect 3) |
+| mid-fix (defects 1-3) | 9 of 10 (script cut by a timeout) | 9 | 8 | 8 | attempt 5 `BleakError: disconnected`, cause not identified |
+| final, 10 attempts | 10 | 10 | 10 | 10 | none |
+| final, 30 s hold | 1 | 1 | 1 | 1 (value `open-ble`) | link still connected after 30 s |
+
+UART on the final run: 11 `connect status=0` / 11 `disconnect reason=531` (0x213, remote user terminated), `adv start rc=0` after each. The one mid-fix `disconnected` was not reproduced in 11 further links; **unverified** whether it is a controller fault or Mac-side (not captured on the sniffer). Not run: the nRF sniffer capture, repeats of the 10 beyond one pass, encryption, MTU>23. Single board, single Mac, single silicon revision.
+
+### E136 -- 230 Mac cycles and three 30 s holds on the NimBLE build: 218/230 reads, 12 failed links, cause not yet separated (2026-11-14)
+
+Run on the M6-only branch agent/acl-b4d1 (superseded); measured against a Mac (CoreBluetooth/bleak), not the S3 central; not a measurement of m9 code.
+
+Question: how reliable is the E135 build over many cycles, does the one `BleakError: disconnected` reproduce, and which side ends the failing link?
+
+Setup: same board and build as E135 (ESP32-C3 silicon_rev v0.4, MAC 14:63:93:xx:xx:xx, VERSION 0x09001b00), plus low-rate diagnostics added in `ctl.c`/`hci.c` (one line per connection, printed after it ends): CONNECT_IND window, end reason, event count, `synced`, and per link ACL counters (PDUs received from the peer, dropped, taken from the host, refused, left queued, completed by the controller). Serial captured with a bounded reader that resets the board and timestamps each line; Mac side `tools/mac_gatt_read.py` (bleak).
+
+**MEASURED:**
+
+| pass | cycles | reads OK | failures |
+|---|---|---|---|
+| 1 (counters not yet in) | 50 | 49 | #35 `BleakError: disconnected` |
+| 2 | 50 | 45 | #8, #32 `TimeoutError`; #9, #26, #28 `BleakError: disconnected` |
+| 3 (ACL counters) | 50 | 48 | #15, #25 `BleakError: disconnected` |
+| 4 (+ completed count) | 80 | 76 | #13, #39, #52 `disconnected`; #78 `TimeoutError` |
+| 30 s holds | 3 | 3 | none: 1025 events each (30.75 s at 30 ms), 11-12 ACL PDUs each, ended by the Mac with 0x13 |
+
+Total 218 of 230 cycle reads (12 failed); 3 of 3 holds.
+
+- `BleakError: disconnected` **reproduces**, about 1 cycle in 20 on this build (E135's 10/10 and 10/10 were a lucky run).
+- Serial context of the failed links, where the pass keeps the per-link line: (a) pass 1 #35: the controller ended the link itself with **reason 0x08** (supervision timeout) after about 3 s; NimBLE logged `Reattempt advertising; reason: 0x8`; the link never carried a connect event to the app. (b) Passes 2-4: failed cycles end with the **Mac's LL_TERMINATE_IND (0x13)** after long links of 667, 690, 1004, 1012, 1016 and 1023 events (20-31 s: the Mac's 30 s ATT timeout), `synced=1`, so the controller still heard the Mac's empty packets for the whole time. In those links the host answered everything it was given (e.g. ACL rx=7/host_tx=7, rx=5/5, rx=1/1, rx=0/0; dropped 0, refused 0, nothing left queued, all counted completed) while good links show 10-12 PDUs. Not every failed cycle can be paired with its link line (passes 2 and 4 have more failures than long links; the other failures are `TimeoutError`/short links).
+- So the failure is not a host-side stall or an ACL queue overflow. What is **not** established: whether the Mac's next ATT request was never received by the controller, or one of our responses (counted completed, not acknowledged) was lost on air. That needs an on-air capture.
+
+**Unverified / not done:**
+- On-air capture: the nRF Sniffer was driven through its follow mode (`REQ_FOLLOW`); it logged advertising and one CRC-failed CONNECT_IND but never a data PDU, and then its serial port started returning "device reports readiness to read but returned no data". No sniffer summary was produced, and `docs/reference/e110-nimble-gatt-read-sniff.txt` does not exist. ADV_IND for `open-ble` at 14:63:93:xx:xx:xx on channels 37/38/39 was seen with `tools/sniff.py` (public address = MAC + 2).
+- Fragmentation: every good link carries only single-fragment PDUs (MTU 23); L2CAP fragmentation was not exercised.
+- No controller fix was made: no measurement points at a controller cause.
+
+### E137 -- 107 timestamped cycles with serial log and advertising check: 1 failed link with zero ACL data, then the board left the USB bus and stopped advertising (2026-11-14)
+
+Run on the M6-only branch agent/acl-b4d1 (superseded); measured against a Mac (CoreBluetooth/bleak), not the S3 central; not a measurement of m9 code.
+
+Question: with a continuous serial log, what does a failed Mac cycle look like on the controller, and what is the "no longer advertising" state?
+
+Setup: as E135/E136 (ESP32-C3 silicon_rev v0.4, MAC 14:63:93:xx:xx:xx, core VERSION 0x09001b00), HEAD 7c2fc8a plus a temporary print in `ctl.c` (`ctl: adv_enable busy= conn=` on every LE Set Advertising Enable and Disable; reverted, not committed). Harness (`tools/run_cycles.py`): bounded pyserial reader that resets the board and timestamps every line, run in the same process as `mac_gatt_read.py`'s cycle (scan, connect, discover, read), then 1 s later a 5 s bleak scan for `open-ble` (a second 10 s scan if the first misses).
+
+**MEASURED:**
+
+| item | result |
+|---|---|
+| cycles started / reads OK | 107 / 106 |
+| failed cycle | #19 `TimeoutError` (20 s) |
+| serial coverage | links 1-97 (see below) |
+| `LE Set Advertising Enable` dropped (`busy=1`) | 0 of 98 |
+| `adv wait_fire timed out` | 0 |
+| advertising seen again within 1 s + 5 s after each cycle | 106 of 107 |
+
+- Cycle #19: `connect status=0` 0.3 s after the cycle start, then nothing; the Mac ended the link with LL_TERMINATE_IND 0x13 at 20 s (666 events, `synced=1`); the link line reads `acl rx=0 rxdrop=0 host_tx=0 refused=0 queued_left=0`. The controller received **no ACL data PDU from the Mac at all** (good links: rx=10, 95 times; rx=12 once), while it stayed connection-synced for the whole link. The host had nothing to answer, so the host and the ACL queues are not the cause. Same shape as the E136 `rx=0/0` links. Advertising restarted normally afterwards (`adv_enable busy=0 conn=0`, `adv start rc=0`).
+- Not-advertising state: it appeared after cycle #107 (read OK), and the Mac saw no `open-ble` for the following 15 s. **No controller evidence was captured for it:** the serial reader died with `Device not configured` at t=349 s (after cycle #97) because the C3 had left the USB bus; cycles 98-107 still connected and read, so the radio ran for about 37 s after the console vanished. After the run the board is absent from `ioreg -p IOUSB` and `/dev/cu.usbmodem3101` does not exist. So the state coincides with the board dropping off USB, not with an advertising-enable fault: in the 97 logged links the host re-enabled advertising every time and the controller accepted it.
+- Cause of the USB loss (cable or hub contact, brown-out, firmware fault that takes the USB-Serial/JTAG block down): **unverified**. A firmware cause is not excluded.
+
+**Unverified / not done:** whether the not-advertising state in the E136-era sniffer runs is this same event; the controller state at the moment advertising stopped; a controller fix (none made, nothing in the log points at one) and any before/after rate; the second 100-cycle run (the board is off the bus and was not re-plugged by the agent). 1 failure in 107 here against about 1 in 20 in E136: single run, same Mac and board, so no conclusion on a change of rate.
+
+### E138 -- strict spec check of the 7.5 ms encrypted burst: the only violations are an empty PDU after an unacknowledged data PDU (2026-11-21)
+
+Setup: C3 silicon_rev v0.4 (MAC 14:63:93:xx:xx:xx), core VERSION 0x09001b00 (E135), S3 rev v0.2 central `tools/bench-central` BENCH_ITVL=6 BENCH_ENC=1, nRF sniffer a few cm from the C3, `tools/sniff_follow.py` captures, judged by `tools/spec_check.py` (Core Spec Vol 6 Part B 4.5.9 and T_IFS; a rule is evaluated only when every frame involved was heard: consecutive packet counter, CRC good). 3 runs each of our controller and Espressif's (`tools/stock-bench-periph`). Source: issue #16 comment of 2026-11-21T15:01, commit 26ba150.
+
+**MEASURED.**
+- R1 (after an unacknowledged PDU the next PDU repeats SN and content): Espressif 1 violation in 98 checks, ours 4 in 87. R2 (SN toggles after an acknowledgement): 0 in 25345 and 0 in 21525. R3 (plain notification delivered twice under two SNs): 0/119 and 1/178. R4 (T_IFS 150 us +-3): ours 0 of 21787 outside; Espressif's controller answers at about 114 us in 7792 of 12824 exchanges (an observation about their controller).
+- Every R1 violation has one shape: an unacknowledged data PDU is answered by an **empty PDU at the same SN** (len 247->0, 39->0, 35->0): ours at events 206 and 4947 (run 2) and 6156 (run 1), Espressif's once (event 326, a passing run). The event-4947 case is also the R3 duplicate: the 247-octet notification goes out again under the other SN.
+- **Across an event boundary.** The unacknowledged data PDU ends one event and the first PDU of the next event is the empty one that reuses the old SN. The event-boundary reading rests on the issue text; the capture files were not re-read for this entry: unverified.
+- Failing encrypted bursts (disconnect 0x3d) cannot be checked for content, only length.
+- Earlier cmp_retx.py counts (35/44 vs 6/39) were withdrawn: it paired non-adjacent frames.
+- Rare per event (about 1-2 per 125 s run); one is enough to fail a run. Judging a change by R1 needs 20+ runs.
+
+### E139 -- event shape: Espressif sends the data PDU first, ours sends an empty PDU first (2026-11-21)
+
+Setup as E138 (3 runs per controller, encrypted burst, 7.5 ms). Source: issue #16, comment 2026-11-21T06:11.
+
+**MEASURED.** In events carrying a burst-size data PDU: Espressif (3/3 runs pass) 199 events, data PDU first slave reply in 194 (97.5%), mostly 2 slave packets (data, empty). Ours (1/3 pass) 340 events, data first in 27 (about 8%), second reply in 311, 3 slave packets per event (empty, data, empty). These counts do not depend on frame pairing; the retransmission counts in that comment are superseded by E138.
+**Refuted:** announcing the queued PDUs (clearing descriptor bit 15) also at the end of the previous event and after host data is queued did not move the data position (first reply in 57 of 418 events); 0 of 4 staged runs passed. Not committed.
+**CS1 +0x1c pointer experiment** (move the pointer to the data descriptor at fire; remove empty descriptors ahead of it): no result is recorded in the repo or issue #16, which lists it as "still to try". That it had no effect is **unverified** here.
+
+### E140 -- the TX descriptor carries no acknowledgement field; the sent mark is bit 15 of word 0 (2026-11-20/21)
+
+Setup: C3 v0.4 trace build (`OPENBLE_TRACE=1`), S3 7.5 ms encrypted, 4 runs, 968 events. Source: issue #16 comments.
+
+**MEASURED.** Of the descriptor's 7 words, 3-6 are always 0, word 1 is the header, word 2 the buffer pointer, word 0 differs between marked and unmarked descriptors only in bit 15 (16 unmarked vs 1095 marked first-descriptor samples). 22 unmarked-then-resent events in 6 runs; in 19 the sniffer missed the first copy. In 3 pairs heard on air the second copy has the opposite SN, while a later 8-pair test found the master's NESN equal to the hardware SN (not acknowledged): the two disagree and were not reconciled.
+**Withdrawn:** CS1 +0x18 bits 13/12 are our own write of the event-counter parity (0x600b/0x500b), not hardware SN/NESN.
+**Not established:** that hardware marks a descriptor sent *at the acknowledgement* rather than at transmission or event end. **Unverified.**
+
+### E141 -- simulator reproduction of the duplicate, not a measurement (2026-11-22)
+
+A simulator observation; per CONTRIBUTING.md a model is not evidence about silicon.
+
+Tooling (commits 30e7f1c, d61cd9a): `tools/sim_frames_to_capture.py` turns a simulator `--record` frame log into a sniff_follow capture so `spec_check.py` judges the simulator's air; master frames lost by an impairment are left out (the slave never saw their NESN).
+- Ideal link: E134 states the simulator showed no failure at 7.5 ms, so it is too clean to show shape B (E134 duplicates). spec_check output on an ideal link is not in the repo: unverified.
+- Under 3% loss the brief states 62-63 notifications of 60 (shape B), R3 violations on seeds 1 and 3, none on seed 2. **Unverified: not in the repo or git log**; d61cd9a records only that loss handling was added. Re-run and record the command line before citing.
+- Model silicon/core revision: not applicable; the model source is not read.
+
+### E143 -- the exchange memory's parity word at CS1 +0x18 is rewritten by the hardware; not overwriting it removes the duplicate (2026-11-23)
+
+Setup: C3 peripheral (OPENBLE_EVCAP on in both images), S3 central, itvl=6 (7.5 ms), enc=1, nRF sniffer; 20 interleaved cycles per image. Commits 08f8761 (flag), 61f6e2e (default on); the flag is `OPENBLE_KEEP_PARITY=0` to restore the old behaviour. The change: at event fire the firmware reads CS1 +0x18 and writes the event-counter parity word (0x500b / 0x600b) only if the value is still the one it wrote last time.
+
+**MEASURED** (commit 61f6e2e message):
+
+| | tput-dle 60 | tput-enc 60 | R1 | R2 | R3 | R4 | runs with R3 | disconnects |
+|---|---|---|---|---|---|---|---|---|
+| baseline | 17/20 | 12/20 | 42 | 0 | 7 | 0 | 6/20 | 0x23d x8 |
+| KEEP_PARITY | 20/20 | 19/20 | 10 | 0 | 0 | 0 | 0/20 | 0x208 x1 |
+
+`evcap_decode.py --classify`: "previous data unanswered, cs18 hardware-changed, first reply EMPTY at old SN" went 67 to 0; the duplicate-at-new-SN class is gone.
+
+**INFERRED, not measured:** that the hardware keeps SN/NESN retransmit state in that word, so that our overwrite reverted its state. The data show only that the word changes during events and that leaving it alone removes the R3 class; no register meaning was read from documentation. Silicon/core revision of the C3 used: not recorded in this entry (unverified).
+
+**Residual, offline analysis of the 20 KEEP_PARITY captures (keep3, A-1..A-20):**
+- The sniffer captured no data frames in 3 of the 20 runs (A-4, A-7, A-9: raw records only), so R1 counts cover 17 runs.
+- 10 R1 violations in 17 runs. Every one with a sniffer-adjacent, CRC-valid previous frame has one shape: our last frame of the previous event was an EMPTY PDU, the master's first frame of the next event did not acknowledge it (NESN equal to our SN), and our reply carried the next queued DATA PDU at the same SN. In 9 of the 10 the EVCAP record shows our own receive path flagged the master's first frame as a repeat (DUP), so the master really did resend. Across the 17 captures, adjacent events where the master did not acknowledge our empty last frame: 295 with an identical empty reply, 15 with data at the same SN (sniffer CRC not filtered in this count). One case (A-8 event 89) follows an event with no recorded frame on either side: inconclusive.
+- Reading: the hardware repeats "the PDU at the descriptor pointer" and has no memory that the last frame was the built-in empty one, so a data descriptor queued in between goes out in its place. The master accepts it (the SN it wants), so no data is lost, but the retransmit content differs (spec R1). This reading is **inferred**. No firmware write that would prevent it was identified; no fix was attempted.
+- 0x208 in A-7 (S3 central, supervision timeout 4 s) coincides with 0x23d on the C3 (MIC failure) 0.26 s after the encryption-change event, in the first encrypted events (descriptor counters c0..c2 in the EVCAP tail). The sniffer saw nothing in that run, the EVCAP tail shows no DUP or empty-NAK in its last 8 events, and the master frame that failed its MIC is not in the ring. Cause **not established**; tput-enc 0/60 is the same event (the 19/20 is this one miss).
+
+### E144 -- silicon soak of the default image (KEEP_PARITY on, EVCAP off), 4 intervals x encryption on/off (2026-11-23)
+
+Setup: C3 (14:63:93:xx:xx:xx) running the default `nimble-peripheral` image of commit 61f6e2e; S3 `tools/bench-central` built per configuration (`BENCH_ITVL=6|12|24|40 BENCH_ENC=0|1 BENCH_ADV=0`, reconfigured each time, boot line `bench cfg: itvl=.. enc=.. adv=0` confirmed in every run); driven by `tools/soak_sil.sh`, 10 runs per configuration, capture 118 s (enc) / 102 s (no enc), nRF sniffer on every run in pass 2. Two passes of 80 runs (pass 1: sniffer mostly blind, 8 of 80 runs sniffed; pass 2: sniffer started 4 s before the C3). Silicon/core revision of the boards: not recorded here (unverified).
+
+**MEASURED, pass counts** (pass criteria of `soak_sil.sh`: tput-dle exactly 60 of 60, final reads ok, no link loss/mismatch; with encryption also tput-enc 60 of 60 and privacy reads):
+
+| interval | enc | pass 1 (full criteria) | pass 2 (privacy step ignored, see below) |
+|---|---|---|---|
+| 7.5 ms | on | 6/10 | 7/10 |
+| 15 ms | on | 10/10 | 10/10 |
+| 30 ms | on | 9/10 | 10/10 |
+| 50 ms | on | 10/10 | 10/10 |
+| 7.5 ms | off | 10/10 | 10/10 |
+| 15 ms | off | 10/10 | 10/10 |
+| 30 ms | off | 9/10 | 10/10 |
+| 50 ms | off | 9/10 | 10/10 |
+
+**Disconnects.** Every passing run ends with the scripted 0x216 (S3) / 0x213 (C3). Unscripted, pass 1: 7.5 ms enc 4x (S3 0x208, C3 0x23d, at 58-80 s); 30 ms enc 1x (S3 0x208 at 95 s, C3 0x208 then 0x23d); 30 ms no-enc 1x (S3 0x222 at 44 s, tput-dle short); 50 ms no-enc 1x (run 73, notification MISMATCH, link lost, S3 0x216 at 34 s: first dle burst failed). Pass 2: 7.5 ms enc 3x (S3 0x208, C3 0x23d, at 66, 72, 92 s); none elsewhere. Combined 7.5 ms enc: 7 link losses in 20 runs, all S3 0x208 / C3 0x23d.
+
+**spec_check, pass 2 (sniffed runs: 10 per configuration, 9 for 7.5 ms and 15 ms no-enc):** R1 / R2 / R3 / R4 violations per configuration:
+
+| interval | enc | R1 | R2 | R3 | R4 |
+|---|---|---|---|---|---|
+| 7.5 ms | on | 9 | 0 | 0 | 0 |
+| 15 ms | on | 4 | 0 | 0 | 0 |
+| 30 ms | on | 4 | 0 | 0 | 0 |
+| 50 ms | on | 1 | 0 | 0 | 0 |
+| 7.5 ms | off | 9 | 0 | 0 | 0 |
+| 15 ms | off | 5 | 0 | 0 | 0 |
+| 30 ms | off | 6 | 0 | 0 | 0 |
+| 50 ms | off | 6 | 1 | 0 | 0 |
+
+R3 is 0 in all 80 sniffed runs. R1 is present at every interval, with and without encryption (the E143 class: an unacknowledged empty PDU answered by data at the same SN); it does not scale with the interval. One R2 (toggle) violation, 50 ms no-enc run 79: not examined.
+
+**The 7.5 ms encrypted link losses (pass 2 runs 1-3, sniffed).** In all three the link is idle (empty PDUs in both directions, encrypted flag set) and the C3 stops answering in the middle of a stream of normal exchanges (last slave frame at events 11206, 7433, 8374; the master's empty frames continue for 533 events, 4.0 s, until the S3's 4 s supervision timeout). No R1/R3 violation precedes it (in runs 1 and 3 none within 500 events of the stall; run 2 has R1 at events 167, 6645, 6676, far earlier) and no bad-CRC frame. The C3 reports 0x23d (MIC failure) itself. Cause **not established**; the same signature (C3 0x23d, S3 0x208) is the keep3 A-7 miss of E143, so the residual 0x23d is an idle-link stall in the encrypted receive path, not the duplicate class that KEEP_PARITY removed. EVCAP was off in these images, so no event ring exists for these three runs.
+
+**Harness caveat (privacy step).** In pass 2 the privacy reconnect step did not complete within the capture in 36 of 40 encrypted runs; a control of 3 runs on the same image, no sniffer, original timing (S3 reset 1 s after the C3, not 5 s), passed 3/3 with privacy. In pass 2 the C3 was started 5 s before the S3 and the sniffer ran, so the cause (sniffer, the 5 s offset, or both) is **not separated**. Pass-2 counts therefore ignore the privacy criterion. In pass 1 (1 s offset) privacy passed in every run that did not lose the link.
+
+Captures of the failing and the sniffed 7.5 ms runs, and the per-run summaries, are kept in the job directory `keep4` (not in the repository).
+
+### E145 -- the 7.5 ms encrypted link loss: the hardware flags a bad reception in RX status bit 3 and we decrypt it (2026-11-23)
+
+Setup: C3 default image + OPENBLE_EVCAP=1 (KEEP_PARITY on), S3 central BENCH_ITVL=6 BENCH_ENC=1 BENCH_ADV=0, nRF sniffer, 30 cycles (E-1..E-30). New EVCAP tail: `blecore_evcap_rxt` keeps the last 64 RX descriptors (status word, header word, buffer pointer, our rx/tx packet counters, last 8 octets of the buffer, fl bit 7 = MIC failed) for idle events as well; printed as `RT ...` lines after `RXT begin`. Captures: keep5/E-{6,7,15,20,26,30}.
+
+**MEASURED:** 6 failures in 30 cycles (0x208 on the S3, 0x23d on the C3). In all 6 the last RX descriptor before the C3 stops answering is the one that failed its MIC, and in all 6 its status word has bit 3 set:
+
+| run | cev | own | hdr word (len) | rx_ctr = tx_ctr |
+|---|---|---|---|---|
+| E-6 | 6380 | 00c8 | f442 (244) | 23 |
+| E-7 | 8345 | 00c8 | 800d (128) | 6 |
+| E-15 | 8336 | 00c8 | 4001 (64) | 6 |
+| E-20 | 6713 | 00c8 | 30cd (48) | 2 |
+| E-26 | 6921 | 00c8 | 800d (128) | 6 |
+| E-30 | 5991 | 0008 | 02a1 (2) | 3 |
+
+Every other descriptor in the tails has own = 00c0 (reception), 00c1 (miss marker) or 0000. On an idle link every genuine frame is 0x0001 / 0x000d (empty PDU, length 0); the flagged ones have lengths 244, 128, 64, 48 with arbitrary header bytes, i.e. noise, not a PDU. rx_ctr equals tx_ctr at every failure and never diverges earlier in the tails, so the packet counters, the descriptors and the retransmit handling are not involved. The earlier hypothesis (retransmit re-encryption / counter increment on NAK) is not supported. The sniffer's pass2 captures (keep4) agree: the master's frame at the last event before the stall (11207 in run 1) is missing from the sniffer and the master's next frames are plain empty PDUs.
+
+`drain_rx` tests only bit 0 (miss) and bit 15 (owned) of the status word, so a flagged reception is delivered; under encryption `blecore_conn_rx` decrypts it, the MIC fails, and the link is terminated with 0x3d. After that we send nothing; the master's empty frames run until its supervision timeout. Without encryption the same garbage would be passed up unchecked.
+
+**INFERRED, not measured:** that bit 3 means "reception error (CRC or similar)". Six of six correlate and no other descriptor has it; no register documentation was read. Silicon / core revision of the C3: not recorded here (unverified).
+
+**Fix (flag, default OFF):** `OPENBLE_DROP_BADRX=1` (BLECORE_DROP_BADRX) skips a descriptor with status bit 3 set: not delivered, not counted as SN state. **MEASURED, 20 interleaved cycles per image, EVCAP on in both:** base 0/20 failures, fix 0/20 failures. The baseline rate in the 30 cycles before was 6/30, but the 20 baseline cycles of the A/B (each begins with a reflash) had none, so the A/B does not show an improvement; the flag is not made default. The evidence for the cause is the 6/6 signature above, not the A/B.
+
+**E147 revision, full matrix (2026-11-23, 90 EVCAP runs + sniffer; captures under esp32-open-ble-captures/2026-11-23, see its README; build commit 4ee2005 + analysis fixes).** `tools/e147_analyze.py q1`, descriptors with CRC-ok frame heard, master's next frame heard: marked and master replied in the same event: 13094 ACK, 1 NAK; unmarked and master replied in the same event: 3 ACK, 30 NAK. No master frame in the same event (next frame only in the next event): marked 37 (15 ACK / 22 NAK), unmarked 89 (11 ACK / 78 NAK). So P(marked | reply in event) = 13094/13128 = 99.7 %; P(marked | no reply in event) = 37/126 = 29 %: the mark is **not** purely "set at the ack"; it follows the in-event master reply nearly always but is also set in about a third of the cases with no reply. **Inferred**, not established; the "ack" in the 6-run version above is withdrawn as a rule, the correlation stands. Unmarked-and-not-heard 230, marked-and-not-heard 193. Pointer CS1+0x1c moved in 9010+1181+248+109+67 = 10615 events with sent_n >= 1 and in 227 of the events with sent_n 6 and 3 announced (a sent_n above the announced count is our own accounting of earlier unmarked descriptors; not examined) and in none of the 267 events with sent_n 0.
+
+### E148 -- RX descriptor status word, every pattern seen (2026-11-23)
+
+Silicon: ESP32-C3, core VERSION 0x09001b00 (rev v0.4); board rev not read. Method: RT ring of all 90 EVCAP runs (last 64 descriptors per dump) against the sniffer; count over all RT rows of the 90 runs: 0x00c0 4507, 0x0000 4044, 0x00c1 13, 0x0001 5, 0x0008 3, 0x00c8 2, 0x0028 1.
+**MEASURED:**
+- 0x00c0 and 0x0000 are both ordinary receptions: both occur with CRC-ok master frames of length 0 and >0, plain and encrypted, hdr low byte 0x01/0x0d/0x05/0x09 alike (len0 enc: 0xc0 2477 vs 0x0 1972). They come in bursts: consecutive pairs 0xc0->0xc0 691, 0x0->0x0 323, switches 112 in one 10-run sample; in a run the status flips to 0x0000 for 1-2 descriptors about every 13 events. What bits 6,7 mean is **unknown**: they do not follow SN, NESN, length, encryption or sniffer CRC.
+- Bit 0 (0x00c1, 0x0001): the miss marker; 18 rows, no sniffer match possible (the descriptor holds the previous packet).
+- Bit 3 (0x0008, 0x00c8, 0x0028; bit 5 also set in the last): 6 rows, all len > 0 with arbitrary header bytes (no len-0 row has bit 3: 0 of 8100+ len-0 rows). Each of the 6 is the last RX descriptor before a link loss, one per link loss: ev-i6-e1-10,15,17,18 and ev-i12-e1-2,7 (see E150); no other EVCAP run (84) has a bit-3 row. None of the 6 has a matching sniffer frame.
+- Sniffer-matched rows with a CRC-bad sniffer frame: 2 of ~9000, status 0x0000 and 0x00c0 (no bit distinguishes them).
+**Unknown:** bits 1,2,4,6,7 and 5; encrypted vs duplicate/retransmitted master PDUs show no status difference (a master retransmit is visible only through our SN rule, 11 DUP data receptions in 90 runs). Counts are of rows in the RT ring, not of events.
+
+### E149 -- CS1 +0x18 encodes the slave's SN and NESN; event end (2026-11-23)
+
+Method: RS snapshot ring (E151) joined to the sniffer on (cev + offset), runs ev-i6-e1, ev-i12-e1, ev-i6-e0 (30 runs), pairs where the last M and S frames of the event were CRC-ok.
+**MEASURED, CS1+0x18 at the end of the event, 22775 events:** bit 14 set in all but 6; bits 13:12 = (SN, NESN) of the slave's last transmitted header in 21650 (95.1 %): 0x600b = SN1 NESN0 (9844), 0x500b = SN0 NESN1 (9842), 0x700b = SN1 NESN1 (989), 0x400b = SN0 NESN0 (975); 1096 events (4.9 %) hold 0x500b/0x600b contradicting the sniffer (the word still holds our parity write). Bit 15 is never set at the end of an event and is set at fire start in 586 events of the q1 sample (0xc00b-0xf00b at fire start, with bits 13:12 again = the previous event's slave SN/NESN: 0xc=00, 0xd=01 (sn0 nesn1), 0xe=10, 0xf=11).
+This supersedes the E140/E143 reading that the word held only our parity: 0x700b/0x400b cannot be our write. **Inferred:** the hardware keeps its SN/NESN in bits 13:12 and rewrites them when it receives/acknowledges; our 0x500b/0x600b write is consistent with the state in idle links, which is why it looked like parity. Bit 15 at fire start: meaning unknown.
+**Event end, sniffer view (all 90 runs, CRC-ok events):** events with 1 slave/master exchange 503012, 2: 1918, 3: 7714, 4: 153, 5: 206, 6+: 222. Final pair: slave MD 0 in 99.9 % of single-pair events; 3-pair events end with slave MD 1 in 1737 of 7714, i.e. the last frame still has MD 1 although no further exchange follows. In non-final exchanges: slave MD 1 in 21598 of 22196 (97.3 %), master MD 1 (slave MD 0) 427. So the continuation is driven by the slave's MD bit; the end by an MD 0 or by the window ending (the master's MD 1 alone does not appear sufficient to say). Window length and master-silence timing are not measured here (fire_dur is not in the ring): **unknown**.
+**Next-event frame, four cases (504 k adjacent pairs, CRC-ok, all 90 runs):** last slave frame data + master NAK: 86 data at the same SN and length, 23 empty at the same SN (R1 violation); data + master ACK: 5 data new SN same length, 16 empty new SN; empty + NAK: 2357 empty same SN, 69 data same SN (R1), data length differs; empty + ACK: 504651 empty new SN, 3202 data new SN. (One 'empty + ACK, same SN' row is a sniffer artefact.)
+
+### E150 -- encrypted case, link-loss rate, capture build vs default (2026-11-23)
+
+Matrix: 7.5/15/30/50 ms x enc off/on, 20 runs 7.5 ms enc (capture build) + 20 runs 7.5 ms enc default build, 10 runs for every other cell (110 runs, S3 boot line "bench cfg:" confirmed per run, summary file in the capture dir). Notification payload axis: not run (docs/experiment-queue.md Q-payload).
+**MEASURED, link losses (S3 0x208):** 7.5 ms enc: capture build 4/20, default build 4/20 (so the capture build does not change the rate); 15 ms enc 2/10 (new: E144 had 0/10 and 0/20); 30 ms enc 0/10, 50 ms enc 0/10; all four no-enc cells 0/10. tput-dle and tput-enc both 60 of 60 in 18/20 (capture 7.5 ms) and 20/20 (default; a run that lost the link after the tput stages still counts as 60/60).
+In all 6 capture-build link losses (4 at 7.5 ms, 2 at 15 ms) the C3 reports 0x23d, the last RX descriptor has status bit 3 (E148), and the MIC-failed mark is on that descriptor; no loss without it. The default-build losses (4) have no ring (not examined beyond the 0x208).
+**Encryption is software CCM** (components/blecore/crypto.c, mbedtls): the core never computes a MIC, the RX status word has no MIC bit, and the packet counters are ours (tx_ctr assigned when a PDU is queued, rx_ctr incremented per accepted new PDU). Therefore the hardware does not "keep" a counter on NAK: **MEASURED** 107 of 107 unmarked encrypted descriptors re-announced at the next event kept the same counter and header (the ciphertext sits in the descriptor and is sent again as is); 11 master data retransmissions (DUP) were seen in the ring, none decrypted twice (rx counter rows did not advance on DUP rows). The Dialog TXMICVAL/RXMICVAL (0x0D8/0x0DC) read 0 in all 53137 snapshots, as do ERRORTYPESTAT, DIAGSTAT, CURRENTRXDESCPTR.
+**Unverified:** the cause of the bit-3 receptions (noise vs a hardware error); that 15 ms is really affected (2/10, one batch).
+
+### E151 -- per-event register snapshot (RS lines), what reads as what (2026-11-23)
+
+Method: `blecore_evcap_snap` at the start of `blecore_conn_end` (plain loads of 10 registers + CS1 words, 512-event ring incl. idle events, printed with the EVCAP dump); 53137 snapshots, 90 runs. Registers chosen as read-only in the Dialog map (R type; not verified for the C3). Core rev v0.4, VERSION 0x09001b00.
+**MEASURED (value counts):** 0x010 INTSTAT = 0x00600037 in all, 0x014 INTRAWSTAT = 0x00600037 in all (masked equals raw; bits 0,1,2,4,5,21,22 set at event end, never varying); 0x020 reads a count 0..0x270 (625 distinct values: consistent with the 0.5 us down-counter 624..0 of the timebase entries, unshifted position); 0x02C, 0x054, 0x060, 0x0D8, 0x0DC = 0 in all; 0x2CC SEQSTATE 16 distinct values (0x00080008, 0x000c000c, 0x00140014... step 4, same pattern in both halves); 0x2D8 EVTHANDSHAKE 0x00008000 in 50502, 0x00000400 in 2635. No snapshot shows a bit 4 (0x16 or 0x1b) error flag in ERRORTYPESTAT, including the 6 link-loss runs.
+**The "constant 0x10 offset shift" claim:** not supported for the registers we read: 0x010/0x014/0x020 sit at the documented offsets (INTSTAT/RAW show interrupt-like words, 0x020 a fine counter). Registers above 0x0B0 that we read (0x0D8, 0x0DC) read 0 and are uninformative, 0x2CC/0x2D8 are measured behaviour from E67/E68, not from the Dialog map. So the claim is neither confirmed nor refuted above 0x0B0. **Unknown:** what 0x02C (always 0) is on this core; whether INTSTAT clears on read (not tested; none of these reads changed the failure rate, E150).
+
+### E152 -- logic-analyser timing of the connection event, 7.5 ms, enc on (2026-11-23)
+
+Silicon: ESP32-C3 14:63:93:xx:xx:xx, core VERSION 0x09001b00 (rev v0.4); board rev not read. Method: `OPENBLE_EVCAP=1 OPENBLE_GPIO_MARK=1` image (pin map: docs/silicon-test-plan.md, components/blecore/blecore_mark.h) on GPIO3/10/4 -> Saleae Logic Pro 8 CH7/6/5, 100 MS/s, `tools/saleae_capture.py`; S3 central BENCH_ITVL=6 BENCH_ENC=1 BENCH_ADV=0 (boot line "bench cfg: itvl=6 (x1.25 ms) enc=1 adv=0" in all 60 runs); nRF sniffer for cross-check. 30 mark runs (29 with a Saleae export; run 5's capture failed on a stale Logic session) interleaved with 30 default-image runs. Analysis: `tools/saleae_agg.py`; output `saleae-agg-29-runs.txt` in the capture dir.
+**Count:** 277706 events (29 runs). **MEASURED** (all in us, min / median / max):
+- Event window (fire entry to end exit): 997.5 / 1311.5 / 6419.4. An event with 2 sniffed frames and no MD bit (182603 events): 1282.4 / 1311.5 / 6165.7; slave MD=1 events (4 to 8 frames, 4177 events): medians 3366 to 4550, max 6419. A master MD=1 event (4 frames, 38): 2835 median. The window ends 7.0 / 8.3 / 172.3 after the end of the RX drain. Only the 7.5 ms interval was run: the window is always shorter than the interval (max 6.42 ms) and starts 7499.8 median after the previous start (fire-to-fire 7421.3 / 7499.8 / 1671083; the large value is the link start).
+- Time from window end to the next fire: 1075.4 / 6188.5 / 6432.2.
+- Handler runtime: the announce loop in fire 0.3 / 0.3 / 126.8; `drain_rx` 3.7 / 6.5 / 1484.6; the drain starts 977.2 / 1296.6 / 6237.6 after fire entry.
+- Window minus the air activity (sniffer, offset-free, 1 run `mark-1`, 9517 events): 769 / 1001 / 3406. **Inferred** (not measured): this is the 3 half-slots (937.5 us) the fire runs before the entry plus the 48 us the entry sits before the anchor, so a fire to first slave TX of about 1.0 ms + master frame + 150 us; the absolute offset between Saleae and sniffer clocks is not known, so the fire-to-TX time itself is **unknown** (no pin on the TX).
+- Master silence at event end: not measured (no pin on the master's last frame; the sniffer-vs-Saleae offset is unknown).
+- `sent_n` above the announced count: by the code sent_n counts at most q_act (loop bound); EVCAP rows: sent > q_act 0 of 6117, q_act > 3 0 of 6117. The "announced 3" of E147 is the record cap (3 descriptors per record), **Inferred**; not seen in these runs.
+**Unverified:** the 100 ns marker pulses may be longer than 2 stores on silicon (not measured on a scope).
+
+### E153 -- GPIO markers vs failure rate (2026-11-23)
+
+**Count:** link losses (S3 0x208), 7.5 ms enc=1: mark build 5/30 (runs 11, 12, 13, 16, 22), default build 1/30 (def-29, C3 0x23d). Earlier (E150): capture build 4/20, default 4/20. Fisher exact two-sided on 5/30 vs 1/30: p = 0.19. The markers are **not shown** to change the rate, nor shown to leave it unchanged. tput-enc 60 of 60: mark 27/30, default 30/30.
+Seven mark runs ended with C3 reason 0x23d (2, 11, 12, 13, 22, 25, 26); runs 2, 25, 26 ended after the stages (S3 saw no loss).
+
+### E154 -- anomaly pulses and link ends (2026-11-23)
+
+**MEASURED, 277706 events:** pulses: 177 "unmarked from the event before" (at fire) and 177 "first descriptor not marked sent" (at end), one-for-one (EVCAP ring: 171 unmarked events of 6117 in the retained ring, same cause); 41 RX status bit 3 pulses, all 41 also in the BX lines of the C3 log (32 before encryption, 9 encrypted). 393 events carry a pulse. Of 5 S3-detected losses and 7 C3 0x23d link ends: all 7 0x23d link ends have a bit-3 pulse in the last event, 1.9 to 4.1 ms before the link-end marker (marker 1936 to 4109 us after the pulse), each with a MIC-failed RT row. 34 earlier bit-3 receptions (32 plain, 2 encrypted: runs 27 and 30) did not end the link. In the 100 ms window before the last master event of the 5 S3-detected losses: 4 pulses in 67 events (the final bit-3 in runs 11, 12, 13, 22; none in 16); in 24 non-loss links: 2 in 438 (the final bit-3 of runs 25 and 26); no unmarked/empty-PDU pulse in any of these windows. Run 16 (S3 loss, C3 0x208): no pulse of any kind in the last 100 ms before the master vanished (49.3 s).
+**Inferred:** unmarked-descriptor and empty-PDU pulses do not cluster before losses; the bit-3 reception in an encrypted link precedes every 0x23d. **Unknown:** why a bit-3 reception happens (2 encrypted ones survived).
+
+### E155 -- window length and a missing master (2026-11-23)
+
+With the master heard the window is 1311.5 us (idle); an event with no master frame (supervision phase after the S3 reset) runs about 1133 to 1136 us, and the windows widen to about 1500 to 1550 us in the 1 s before run 16's timeout. Run 16: the windows are 1500/1550 from 49.3 s, then 533 events of 1150 us until the C3 timeout at 54.3 s. **MEASURED** from the CH7/CH6 edges of mark-16; the cause of that master loss is unknown.
+
+### E156 -- Espressif's controller vs ours on the same C3, S3 and sniffer (2026-11-24)
+
+Silicon: C3 14:63:93:xx:xx:xx core 0x09001b00; S3 BENCH_ITVL=6 BENCH_ENC=1 BENCH_ADV=0 (boot line confirmed every run); nRF sniffer. 22 interleaved runs each: vendor image `tools/stock-bench-periph` (control arm) and our default image. Data: esp32-open-ble-captures/2026-11-23/e156 (`tools/air_profile.py`).
+**MEASURED, air (sniffer, ~199k vs ~193k clean events; min/median/max):** link ends (S3 0x208): vendor 0/22, ours 3/22 (runs 1, 8, 16; run 16 lost during tput-enc). Data PDU is the first slave frame in 3795 of 3815 events with a slave data PDU (99.5 %) for the vendor, 527 of 4279 (12 %) for ours (E139 reproduced). Slave MD=1 on the last frame of an event: vendor 322, ours 1662 (events with MD=1 on a non-last frame: 3792 / 4288). Frames per event max 10 vs 14; slave frames per event max 5 vs 7. Event on air 80/310/6459 vs 80/311/5249 us; anchor to anchor 7499/7500/13751 vs 7500/7500/7501. T_IFS after an empty master PDU: vendor 114 us in 93311 of 196k exchanges (48 %), 150/151 in the rest; ours 149-152 in all 199762 (E138 R4 reproduced as an observation about their controller). Same-event pattern: vendor data PDU + ACK then empty 3495, ours 4234; vendor "empty first, then data" 20, ours 3759. R1-type (NAK then other length) next-event: vendor 22, ours 14. Unexplained: for vendor frames with len 251 the master's next frame starts about 890 us earlier than header length implies (1089 of the cases); not investigated (sniffer artefact vs real).
+**MEASURED, vendor exchange memory (VENDOR_OBS, plain loads, 1 kHz, 20000 samples, 6048 changed records, link 60/60):** same logical layout as ours: ET entry +8 = 0x022d -> CS1 at 0x45a (+0x00 0x0003, +0x18 alternates 0x600b/0x500b per event, +0x1c = 0x147e fixed TX descriptor; ours uses 0x3c00); RX list at 0x1000, 10 descriptors stride 0x14, 9 buffers (0x7805..0x9805 step 0x400), the buffer-less descriptor trails one descriptor per event; armed count (bit 15 set and buffer) 9 in 20000 of 20000 samples; status word 0x8000 in all 60480 slots (never 0x9000, 0x00c0, bit 3); CURRENTRXDESCPTR 0x02C = 0, INTSTAT 0x010 = 0 whenever my task ran. Descriptor timestamps step 0x18 half-slots (7.5 ms). 
+**Could not measure:** single core, the vendor ISR/task preempts my sampler, so the transient between reception and its re-arm is invisible (a status of 0xc0 or bit 3 would have to live for the sampler to see it); no GPIO marks on the vendor, so the vendor's window length / fire-to-TX timing is not measured (our side: E152). Whether the vendor ever receives a bit-3 descriptor is therefore **unknown** (0 seen, not excluded).
+**Code reading, ours (ctrl.c drain_rx):** we drain once per event after the window (E152: drain starts 0.98-6.2 ms after fire, median 1.3 ms, drain 3.7/6.5/1485 us), 10 descriptors / 9 buffers, free = ptr 0, word0 |= 0x8000, status 0x9000, refill the previous end; same scheme as the vendor's E85 stores. Ours writes 0x9000 on the end descriptor, the vendor idle ring reads 0x8000 everywhere (not reconciled with E85). Per event we consume 1 descriptor in 95 % of events (max 7 frames < 9 buffers), so an overrun/no-descriptor reading of bit 3 is not supported: bit-3 rows are len>0 noise with no sniffer frame (E148), not clustered with multi-frame events.
+**Hypotheses, ranked (all INFERRED):** (1) bit 3 = a reception the core flags bad (CRC/aborted), the vendor drops it, we decrypt it and kill the link with MIC failure: 22/22 evA drops below; (2) the longer, MD=1-terminated, empty-first events (1662 vs 322 last-frame MD=1) widen the exposure to a collision/corrupt master frame, not tested; (3) descriptor re-arm timing or the 0x9000 vs 0x8000 word: no evidence for or against (not tested).
+**Flagged experiment (default OFF):** `OPENBLE_DROP_BADRX_LEN=1` drops RX status bit 3 receptions with length > 0 only (BLECORE_DROP_BADRX_LEN; extension of E145). Both arms EVCAP builds, 22 interleaved runs each, 7.5 ms enc=1: link ends (S3 0x208, C3 0x23d) base 5/22 (runs 1, 2, 11, 18, 20), flag 0/21 (run 14 of the flag arm has no S3 data, excluded); Fisher exact two-sided p about 0.05. The flag dropped 24 bit-3 receptions in 22 runs (base saw bit-3 in 15 of 22 runs, delivered). **Not made default:** 15/30/50 ms regression runs (10 each) were not run; one batch only. EVCAP baseline rate 5/22 is higher than the default image's 3/22 here and the 1/30 of E153: rates vary between batches.
+
+### E157 -- four ideas against the 7.5 ms encrypted link loss, interleaved, default images (2026-11-24)
+
+Silicon: C3 14:63:93:xx:xx:xx core VERSION 0x09001b00 (rev v0.4); S3 BENCH_ITVL=6 BENCH_ENC=1 BENCH_ADV=0 (boot line checked in every run); nRF sniffer started 3 s before the C3. Images are the default build (no EVCAP, no TRACE) plus one flag each; the C3 is reflashed before every run, arms alternate base, A, B, C. Link end = S3 0x208 or C3 0x23d. Violations = `tools/spec_check.py` R1..R4 (violations / checks, summed over sniffed runs). Data: esp32-open-ble-captures/2026-11-24 (README there). Fisher exact, two-sided, arm vs the baseline of the same batch.
+Flags (all default OFF, in components/blecore): A `OPENBLE_DROP_BADRX_LEN` (E156); B `OPENBLE_DATA_FIRST` (CS1 +0x1c := head of the announced PDUs at fire, E139's "still to try" pointer experiment); C `OPENBLE_RXSTAT8000` (freed RX descriptors get status 0x8000, the vendor idle value of E156, not 0x9000).
+**MEASURED, 25 runs for base and A (r1 20 + r2 5), 20 runs for B and C:**
+
+| arm | runs | link ends | p vs base | R1 | R2 | R3 | R4 | data PDU first / events with slave data PDU |
+|---|---|---|---|---|---|---|---|---|
+| base | 25 | 4 (runs 16,18,19,20) | -- | 20/2081 | 1/247800 | 0/1246 | 0/251077 | 579/4428 (13 %) |
+| A | 25 | 0 | 0.110 | 23/2553 | 0/243706 | 0/1121 | 0/247446 | 713/4024 (18 %) |
+| B | 20 | 2 (runs 14, 18) | 0.678 | 16/1823 | 0/217481 | 0/1001 | 0/220384 | 484/3594 (13.5 %) |
+| C | 20 | 2 (runs 17, 20) | 0.678 | 35/2324 | 2/229614 | 0/1121 | 0/234255 | 646/3970 (16 %) |
+
+(B and C p are against base 4/25; the B and C rows are r1 only, so the base r1 figure 4/20 gives the same 2 vs 4.) On r1 alone (20 runs, all four arms): base 4/20, A 0/20 (p 0.106); first-slave-data 500/4008 (12.5 %), 693/3813, 484/3594, 646/3970; slave MD=1 on the last frame 1584 / 1393 / 1385 / 1549; T_IFS after a master frame median 151 us in every arm (149-152), no 114 us reply in any arm.
+**Reading (INFERRED).** B moves nothing: the data-first share is 13.5 % against 12.5 %, so the pointer already points at the head descriptor at fire and E139's position is not decided there. C moves nothing either (16 % and 18 % are run-to-run spread; A does not touch that code). Neither is made default; both stay as flags. A: 0 link ends in 25 here; with E156 (0/21 against base 5/22) the pooled counts are 0/46 against 9/47, Fisher p = 0.0026, but that pools two batches whose base rates differ (4/25 here, 5/22 there; E153 had 1/30), so read with care; within this batch p = 0.11. No new violation: R1 23/2553 (0.9 %) against base 20/2081 (1.0 %), R2 0, R3 0, R4 0; the air profile of A equals base (frames per event, event length, gaps).
+**Not run:** idea D (MD only when more is queued): `BLECORE_MD_POLICY=1` already exists and E115 measured that a descriptor with bit 4 clear is not sent (1 queued -> 0 sent, the connection never gets past the first control PDU), so the bit is not an MD bit alone; no safe change from that evidence. Idea E (reply at 114 us after an empty master PDU): no register or descriptor field that the core reads for it is known; the nearest candidates (CS1 +0x1a, entry words) are E91-E105 constants of unknown meaning, so any edit would be a guess. The 40-run extension and the regression cells (10 each at 15/30/50 ms, enc on and off) were **not run**: the C3 left the USB bus (/dev/cu.usbmodem3101 gone, no Espressif device in `system_profiler`) during pair 26 and needs a physical replug, as E137. Run base-26 ended as an S3 0x208 at the start because of that and is excluded. The default image was therefore **not** reflashed on the C3 (it still holds whatever was last written; unverified).
+
+### E158 -- OPENBLE_DROP_BADRX_LEN (idea A): 40 more interleaved pairs at 7.5 ms and regression cells at 15/30/50 ms (2026-11-24)
+
+Silicon: C3 14:63:93:xx:xx:xx (rev v0.4), S3 `tools/bench-central` (boot line `bench cfg: itvl=.. enc=.. adv=0` checked by the runner in every run, abort on mismatch), nRF sniffer. Same method as E157: default images (no EVCAP, no TRACE), base = default, A = default + `OPENBLE_DROP_BADRX_LEN=1`; C3 reflashed before every run; arms alternate base, A. Link end = S3 0x208 or C3 0x23d. Data and runner: esp32-open-ble-captures/2026-11-24/r3 (`run3.py`, `an.py`, `new/`, `reg/`). Fisher exact two-sided.
+
+**MEASURED, 7.5 ms, encryption on:** new batch alone: base 5/40, A 0/40, p = 0.055 (tput complete 38/40 vs 40/40). Pooled with E157 r1+r2 (base 4/25, A 0/25): base 9/65, A 0/65, p = 0.0029. Baseline loss rates: 16 % (E157) and 12.5 % (this batch), consistent (E153 had 1/30, E156 5/22).
+
+**MEASURED, regression cells (10 pairs each; link ends base vs A, Fisher p; tput = runs with every tput stage 60 of 60):**
+| cell | base ends | A ends | p | tput base / A |
+|---|---|---|---|---|
+| 15 ms enc | 10/10 | 2/10 | 0.001 | 8 / 9 |
+| 15 ms no enc | 2/10 | 2/10 | 1.0 | 9 / 7 |
+| 30 ms enc | 7/10 | 4/10 | 0.37 | 7 / 7 |
+| 30 ms no enc | 0/10 | 0/10 | 1.0 | 10 / 10 |
+| 50 ms enc | 1/10 | 0/10 | 1.0 | 10 / 10 |
+| 50 ms no enc | 0/10 | 0/10 | 1.0 | 10 / 10 |
+No cell has more link ends under A than base.
+
+**spec_check (sniffed runs with at least 5000 lines only; the rest are listed as low coverage):** coverage was poor this session: 7.5 ms batch base 20 of 40 and A 16 of 40 usable; the cells range from 0 to 9 of 10. 7.5 ms batch: R1 base 15/2481, A 20/3119; R2 base 12/208040, A 11/191825; R3 0, R4 0 in both arms. Cells: R2 violations in both arms at 15 ms (base 15, A 14 enc; base 67, A 50 no enc) and 30 ms enc (14 vs 10); R1 at most 4; R3 0 and R4 0 everywhere. Rates are equal between arms.
+
+**Unexplained / caveats (INFERRED, not investigated):** (1) E157 reported R2 0 in both arms; here R2 is non-zero in both arms (about 0.006 %), so the sniffer or the build differs from E157, not arm A. (2) Sniffer coverage was low in roughly half the runs (events with only 600 lines of 26000); link-end counts do not use the sniffer. (3) 15 ms with encryption lost the link in 10/10 base runs; I did not compare it to earlier soak results. (4) The first start of the batch used a python without esptool/pyserial and wrote nothing; it was discarded and restarted with the IDF python.
+
+**Decision rule (default-on only if pooled p<0.05 over at least 60 runs per arm AND no regression in any cell AND no new violations):** pooled p = 0.0029 over 65 per arm: met. No cell regresses on link ends; tput completion at 15 ms no enc is 7 vs 9 of 10 with equal link ends (noise at this n). Violations: no arm-specific increase, but R2 is non-zero in both arms (caveat 1). The default is NOT changed here; the flag stays off.
+
+### E159 -- OPENBLE_DROP_BADRX_LEN made the default: the 7.5 ms encrypted loss pooled, and the 8-cell matrix on the default image (2026-11-24 and 25)
+
+Silicon: C3 (14:63:93:xx:xx:xx, rev v0.4, RW-BLE VERSION 0x09001b00), S3 `tools/bench-central`, nRF sniffer in the base-versus-A stages. Raw captures: `2026-11-24/r4` (kept on the bench machine, not in this repository).
+
+**MEASURED, stage 3 (same-session interleaved pairs, link ends = S3 0x208 or C3 0x23d):**
+| cell | pairs | base ends | A ends | Fisher p |
+|---|---|---|---|---|
+| 7.5 ms enc | 20 | 19 | 0 | 3.0e-10 |
+| 15 ms enc | 10 | 1 | 0 | 1.0 |
+| 30 ms enc | 10 | 0 | 0 | 1.0 |
+| 50 ms enc | 10 | 0 | 0 | 1.0 |
+| 7.5, 15, 30, 50 ms no enc | 6 each | 0 | 0 | 1.0 |
+Pooled with E157 and E158 at 7.5 ms enc: base 28/85, A 0/85. No cell has more ends under A. Sizes are smaller than planned (see the overnight record); the 15/30/50 ms cells cannot show a difference either way and serve only as the "no cell worse" check.
+
+**MEASURED, stage 4 (A made the default, new image, full matrix once, 10 runs per cell, no sniffer):** 0 link ends in all 8 cells (7.5, 15, 30, 50 ms, each with and without encryption). One run at 7.5 ms enc failed to deliver any ATT result (S3 0x222 at 40.5 s, C3 0x208 at 45.7 s): a link that was dead from the start, a different class from the idle-wait losses, cause not investigated (1 of 10).
+
+**Spec check (sniffed runs of at least 5000 lines):** R3 0 and R4 0 everywhere; R1 similar in both arms; one R2 under A (a slave that did not take a master frame the sniffer heard, 1 in 101,913 checks; E158 saw R2 about 0.006 % in both arms). INFERRED: consistent with A dropping a hardware-flagged reception; one instance.
+
+**Caveats (not explained):** the base arm's 7.5 ms encrypted loss rate was 95 % in this session against 12 to 16 % in E157/E158, so rates from different sessions are not comparable; only same-session interleaved pairs are. The sniffer usually heard the advertiser but not the CONNECT_IND, so few runs have data frames. **Not measured:** long runs, bonded reconnect cycles, advertising restart, slave latency, phones (see E160 for one phone).
+
+### E160 -- an iPhone as central: connect, read and reconnect against the default image (2026-11-26)
+
+Setup: C3 (14:63:93:xx:xx:xx, rev v0.4, RW-BLE VERSION 0x09001b00) running `examples/nimble-peripheral` of the public tree built with KEEP_PARITY on and **DROP_BADRX_LEN off** (a build-script slip: the public tree's CMake left it off; the default is now on and the phone runs below are to be repeated on it), advertising `OPENBLE-NIMBLE`; an iPhone 17 on iOS 26.6 as central, driven by hand; nRF sniffer following the C3. Run 6 used an image with a CONNECT_IND counter (`connind:` lines, `components/blecore/ctrl.c`).
+
+*(spec_check totals in E160 and E161 were recomputed on 2026-11-26 with the checker of E166, which pairs frames only from consecutive connection events; it judges fewer pairs, and none of these captures gained a violation.)*
+
+**MEASURED:** run 4 (3 deliberate cycles): 3 of 3 connected, MTU 256, ended by the iPhone (0x213), advertising resumed each time; sniffer: R1 0/1, R2 0/91, R4 0/99. Run 6 (3 cycles, counter build): the board counted 3 CONNECT_INDs, 3 started, 0 rejected, 0 late; sniffer decoded 3 links (472, 1349 and 582 data frames, each ended by the central's TERMINATE_IND) with R1 0/3, R2 0/1134, R4 0/1187. The sniffer also logged 5 more CONNECT_INDs in run 6 at -86 to -89 dBm with CRC errors and no data; the board's counter shows none of them reached it, so they are read as sniffer noise (INFERRED).
+
+**MEASURED, one failure:** in an earlier run the iPhone could not make a second connection, and the board dropped out of the Mac's scan for about the same time. A sniffer capture of the second attempt shows a CONNECT_IND at -81 dBm (14 dB weaker than the first, CRC error at the sniffer), no data frames, and ADV_IND resuming 3.7 s later. After a reset the same sequence connected 3 of 3 (runs 4 and 6). The cause is **not established**: the board had no connection counter then, so whether it saw the CONNECT_IND is unknown; the failure did not recur in 6 later cycles.
+
+**Not measured:** the iPhone's connection parameters and LL procedures were not decoded for this entry; Android; long holds; bonding.
+
+### E161 -- Espressif's own `blehr` (NimBLE Heart Rate sensor) on the open controller, with an iPhone (2026-11-26)
+
+Setup: C3 (14:63:93:xx:xx:xx, rev v0.4, RW-BLE VERSION 0x09001b00); `examples/bluetooth/nimble/blehr` from ESP-IDF v5.4.4 built against this repository's components (stock NimBLE host, `CONFIG_BT_CONTROLLER_DISABLED`); controller defaults KEEP_PARITY and DROP_BADRX_LEN on; an iPhone 17 on iOS 26.6 as central, driven by hand.
+
+**Changes the example needed (none in NimBLE):** (1) one call, `blecore_nimble_init()`, before `nimble_port_init()`, because in stock IDF the `bt` component starts the controller; (2) a CMake requirements line. Without (1) every HCI request times out ("controller unresponsive").
+**A controller gap the example found:** NimBLE sent `LE Read Advertising Channel TX Power` (0x2007) and got "Unknown HCI Command", so advertising data could not be set. The command is now answered. The value, 0 dBm, is a placeholder: the real transmit level is set by Espressif's libphy and was not measured.
+
+**MEASURED (first session, reported by the person at the phone, no capture):** the iPhone connected to `blehr_sensor_1.0` and showed the Heart Rate service with a changing value. **Not captured:** no sniffer capture or console log of that session (the sniffer was restarted during it), so notification count, interval and any dropped packets are not recorded. A Mac (bleak) connect attempt made while the phone was probably connected timed out; the board allows one connection, so this is expected and not treated as a failure.
+
+**MEASURED (second session, same day, build with the PHY logging changes; sniffer and console both recording):** the board recorded 2 connections (`connection established; status=0`, then reason 531 = 0x213, ended by the iPhone), counter seen 2, started 2, rejected 0, late 0. The sniffer decoded both links: 1274 and 272 data frames, each ended by the central's TERMINATE_IND; spec_check over the capture: R1 0 of 3, R2 0 of 670, R3 0 of 12, R4 0 of 740. In the first link 12 Heart Rate notifications were decoded in the clear (the link lasted about 18 s, so about one per second was expected; the sniffer's coverage is not complete, so this is not a loss measure). The console shows 21,330 ms and then 27,811 ms of RF-on time at the two link ends, equal to the time since boot: the RF is never switched off (issue on power). 4 more CONNECT_INDs in the capture at -81 to -82 dBm had CRC errors and no data; the board's counter shows none of them reached it (sniffer noise, INFERRED).
+
+**Not measured:** how long the phone can hold the link, Android, a second iPhone or iOS version.
+
+### E162 -- the ESP32-S3's BLE core answers at the C3's address with the C3's VERSION (2026-11-26)
+
+Setup: ESP32-S3 (QFN56), **silicon revision v0.2**, 8 MB flash, 2 MB PSRAM (esptool), board MAC 48:ca:43:xx:xx:xx; ESP-IDF v5.4.4; `fw/s3-core-probe`: it reads 8 words at `0x60031000` (the C3's BLE core base) and at `0x60011000` (the S3's `DR_REG_BT_BASE` in ESP-IDF), before and after the same steps `components/blecore/bringup.c` takes on the C3: clear `BT_FORCE_PD`, `WIFI_FORCE_PD`, `BT_FORCE_ISO`, `WIFI_FORCE_ISO` in `RTC_CNTL_DIG_PWC/ISO`, then `periph_module_enable` for the WIFI/BT common, BT, baseband and LC modules.
+
+**MEASURED:**
+- Before: both bases read all zero. `DIG_PWC 0x00020000`, `DIG_ISO 0x10000080` (the WIFI force-PD and force-ISO bits set, as on the C3).
+- After the steps: `DIG_PWC 0x00000000`, `DIG_ISO 0x00000080`; base `0x60031000` words: `00000000 09001b00 0f22d0b0 00e0003f 00000000 ...`, so **+4 = `0x09001b00`, the C3's VERSION**; base `0x60011000` words non-zero (`321e0f00 f5787000 ...`), not interpreted.
+- A first probe that only enabled two modules and left the power domains alone read all zero at both bases. The domain and module steps are needed, as on the C3.
+
+**What it does and does not show:** the S3's BLE core is at the same address, with the same VERSION at the same offset, as the C3's. The same VERSION means the same core design generation as far as that register tells. It does **not** show the same behaviour: the link layer, the exchange-memory base and layout, the interrupt wiring, the low-power clock registers and the quirks found on the C3 (the parity word, the bit-3 receptions) are all unmeasured on the S3. Our controller has not been run on the S3.
+
+**Not measured:** the exchange-memory base on the S3, interrupt routing, what `+8` and `+0xC` hold on either chip, other S3 silicon revisions.
+
+### E163 -- central role, stage 1: the initiating image of E124 reproduced in our scanner; no CONNECT_IND on the air yet (2026-11-26)
+
+Setup: our C3 (14:63:93:xx:xx:xx, rev v0.4, core `0x09001b00`) running `fw/einit` (a mode of `components/blecore/scan.c`, `cfg.initiate`), against an ESP32-S3 (rev v0.2) running Espressif's NimBLE peripheral (`tools/bench-s3-periph`, ADV_IND every 100 ms, address 48:ca:43:xx:xx:d2); nRF sniffer following the S3. Phase A: active scan finds the S3. Phase B: initiating for 20 s.
+
+**MEASURED, the vendor as reference (`fw/escan`, `ESCAN_INIT=3` against the same S3):** the vendor controller connects (S3: `connect status 0`; sniffer: one CONNECT_IND, 34 octets, CRC good, -65 dBm, then 3469 data frames). Exchange memory while it initiates with a peer that does not exist (`ESCAN_INIT=2`): exchange-table entries `1a 50 <time> 00 00 70 02 00 02 f2 2b 00 0c 00 0f` (type 0x50, window word 0x2bf2); CS0 `+0x00 0x060e, +0x04 0x2000, +0x16 0x8026/7, +0x18 0x000b, +0x1a 0x8030, +0x1c 0x1400, +0x1e 0x0002, +0x20 0x0030, +0x22 0x0018, +0x2c` peer address, `+0x34 0x1400, +0x36..0x3c` 0x0002/0x0018; the TX descriptor at 0x1400 `0000 2225 7400`; LLData at 0x7400 (22 octets). The channel table is the scanner's (index i holds 2i).
+
+**MEASURED, ours, over 10 runs of 20 s:** with CS0 `+0x1a` left at the scanner's `0x8010` the entry completes in about 0.5 ms and the core never listens; with `+0x1a = 0x8030` (0x8000 plus the window in `+0x20`) the first windows last 30 ms, as the vendor's. Entry status: `0x02` as the scanner's works (type byte 0x50); `0x0a` makes the core raise an error (`err060 0x00400010`) and the window never ends. Applying the core values the vendor holds while initiating (the E86 set: `+0x084..+0x09c`, `+0x0e0`, `+0x134..+0x13c`, `+0x170`, `+0x174`; and `+0x078`, `+0x2c4`, `+0x2cc`, `+0x2d4`, `+0x2d8`) changed nothing visible. In every run: **zero receptions during phase B** (the counter stays at its phase-A value), **no CONNECT_IND heard by the sniffer** (the sniffer hears the vendor's), the S3 never connects. In some runs the core sets bit 15 of our CONNECT_IND descriptor's `+0` within 50 to 200 ms of phase B (E98 calls that the sent mark); with nothing on the air, **that bit is not evidence of transmission**.
+
+**INFERRED:** the core is not hearing the S3 while initiating, so the receive side of the initiating state is still missing something. The first window length is not stable between runs (0.5 ms in some, 30 ms in others) with identical code, which suggests state outside what we write.
+**Not tried:** the vendor's per-window sequence while initiating (what it writes at each window start and end, as E83/E84 did for the scanner), a time-resolved comparison at the instant the vendor sends CONNECT_IND, the peer address type bit, the accept-list path.
+
+### E164 -- central role, stage 1: our CONNECT_IND is on the air; the cause was our own mapping-valid mask, not the initiating image (2026-11-26)
+
+Setup as E163 (C3 rev v0.4 running `fw/einit`, S3 rev v0.2 running Espressif's NimBLE peripheral, nRF sniffer following the S3). Instruments: `fw/escan` built with `-DESCAN_SAMPLE` and `fw/einit` built with `-DEINIT_SAMPLE`, a time-resolved sampler (poll loop, cycle counter, `esp_cpu_get_cycle_count`, change log in RAM, dumped after the run; reads only): the core register block `+0x000..+0x3fc`, CS0 `0x400..0x45b`, the exchange table `0x000..0x0ff`, the RX descriptor ring `0x1000..0x10c7`, the CONNECT_IND descriptor `0x1400` and LLData `0x7400`. Vendor runs: 743 changes in 0.5 s (peer = the S3), 2303 in 1.5 s and 5109 in 4 s (peer that does not exist), no sample lost. The sampler did not stop the vendor connecting: it connected to the S3 in every sampled run (sniffer: CONNECT_IND, 922-1080 connection events). Captures: `escan-vendor-init-sampler-c3.log`, `escan-vendor-init-nopeer-sampler-c3.log`, `escan-vendor-init-sampler-sniff.jsonl`, `einit-sampler-pre-fix-c3.log`, `einit-sampler-fixed-c3.log`, `einit-fixed-run*`.
+
+**MEASURED, the vendor while initiating (time from sampler start; `LE Create Connection` sent at 50.07 ms):**
+- 50.4-50.5 ms: the HCI command writes CS0 (`0x060e`, `0x2000`, window `0x0030`/`0x0018`, peer in `+0x2c`), the CONNECT_IND descriptor (`0x1402 = 0x2225`, `0x1404 = 0x7400`) and LLData, in one burst. Our image matches word for word.
+- Each window: the exchange-table entry is written in one burst (`500a`, time, `0270`, `0200`, window `2bf2`, `0c00`, `0f00`), 15 us later CS0 `+0x1e`, `+0x36`, `+0x3a` are written, 30 us later `+0x100` is rung. The core then changes the entry to `5012` (0.4-0.7 ms later) and, at the end of the 30 ms window, to `501a`. `500a` is what the core shows after pickup of our `5002` (our own timeline shows the same), so the status the firmware writes is `0x02`.
+- At each window end the vendor writes CS0 `+0x16` (`0x8025/6/7`, the next channel), `+0x44` and the entry's `501a` is set by the core.
+- CS0 `+0x1e/+0x36/+0x3a` and `+0x44` count down by 1, and by 2 every fourth window (1.25 per window on average), wrap at 25 and repeat with a period of 600 ms (19 windows of 31.56 ms = 20 connection intervals of 30 ms). **INFERRED**: the number of 1.25 ms units from now to the next point of a 30 ms grid. The vendor's CONNECT_IND carried `win_off 13`, LLData in EM holds WinOffset 0, so the on-air WinOffset is not the LLData field.
+- The reception: ring descriptor 0 filled at 109.5 ms (ADV_IND, window 2), `+0x374 = 10001000`; HCI `LE Connection Complete` 0.7 ms later; descriptor `0x1400` `+0 = 0x940e` and CS0 rewritten to the connected image (`0x0002`, new AA) 0.8 ms later.
+
+**MEASURED, our `fw/einit` before the fix, same sampler:** the first window lasted about 20 ms (not 30), and ended with `+0x014 = 0x600111` and `ERRORTYPESTAT (+0x060) = 0x00200000` (bit 21), after which the entry stayed `0x5012` or `0x5002` and no later window started in the core (E163's "first window varies, nothing received"). In the register snapshot taken at the moment the core latches the entry (`+0x104`), the only differences from the vendor that are not time or mapping values were `+0x2c8` (ours `0x00ffffff`, vendor 0) and `+0x2c4` (ours `0x07fe007f` written by `fw/einit`, the "E86 value").
+
+**Cause, MEASURED by the change below.** E68: a mapping entry is used only if its bit is set in `+0x2c4/+0x2c8`, and a TX payload page that is not valid ends the window with ERRORTYPESTAT bit 21. `0x07fe007f` is the vendor's mask for the vendor's own entry order. Our mapping is the identity (entry i maps EM page i), so the mask marked our pages 7-16 and 27-31 invalid, which includes EM `0x7400` (page 29, the CONNECT_IND LLData) and `0x7800+` (the RX buffers). The E163 "core values the vendor holds" table applied that word to a machine whose mapping is not the vendor's.
+
+**Change.** `fw/einit/main/main.c`: `+0x2c4` removed from the applied E86 set (comment names E68/E164); the sampler under `EINIT_SAMPLE` added. `fw/escan/main/main.c`: sampler under `ESCAN_SAMPLE` (`ESCAN_MS`, `ESCAN_SKIP`). **`components/blecore/scan.c` is unchanged**: the default scanner path and the initiating image are byte-identical to E163.
+
+**MEASURED result, `fw/einit` rebuilt without sampler, 5 runs of 40 s:** the sniffer heard our CONNECT_IND in 3 runs (34 octets, CRC good, from 14:63:93:xx:xx:xx to 48:ca:43:xx:xx:xx, AA `2bc0c5c9`, CRCInit `112233`, interval 24, timeout 72, hop 16; WinOffset 21, 6, 18 on air) and in 4 runs of the intermediate variants below (WinOffset 7, 8, 23, 2). In the same runs the S3 console printed `Reattempt advertising; reason: 0x3e` about 9.9 s after the S3's reset (its controller took the CONNECT_IND and the connection then failed to be established because we send no first connection event); in the 2 runs without a sniffer CONNECT_IND the S3 printed no such line. **The S3 never printed `connect status 0` and the sniffer saw 0 data frames: stage 1 (CONNECT_IND) works, the master's first event is stage 2 and is not implemented.** Failing runs: 2 of 5 (no CONNECT_IND, S3 unchanged), cause not examined.
+
+**Ablations (3 intermediate variants, 1-3 runs each, so counts are small):** also writing `+0x024 = 0x1000` when the initiating ring is re-programmed, and also writing the vendor's per-window `+0x1e/+0x36/+0x3a/+0x44` grid counter, were each tried with the `+0x2c4` fix and then removed. Both: 1 of 2 runs heard (plus the sampler run); `+0x024` only: 1 of 2; neither (the final code): 1 of 2 (plus 1 run lost to a sniffer capture failure) and then 3 of 5. So neither is shown to be needed, and the counts are too small to show either helps. Before the `+0x2c4` fix, 0 good CONNECT_INDs in 3 sampler runs (no other change; with `+0x024`; with `+0x024` and the grid counter).
+**Stale ring pointer, MEASURED but not fixed:** after phase A the core's `+0x024` stays at the descriptor it last filled (desc 8 in one sampler run) while `scan_program` restarts our ring at desc 0, so a reception in phase B lands in a descriptor our drain does not read first (E163's "zero receptions" counter). It does not stop the CONNECT_IND.
+
+**Not tried / open:** why 2 of 5 runs send nothing; what sets the on-air WinOffset (varies 6-23 with CS0 `+0x1e` constant 2); stage 2 (our master's first event at anchor + WinOffset, the connected CS0 image the vendor writes 0.8 ms after the TX: `0x0002`, `0x1100`, new AA, `+0x16 0xc60e`..., E124); the peer address type bit; the accept-list path; silicon revision other than rev v0.4 C3 / rev v0.2 S3.
+
+### E165 -- central role, stage 2: our C3 runs the master's connection events; the sniffer sees a held link, the S3 controller answers every event, but the S3 host did not print `connect status 0` (2026-11-26)
+
+Setup as E164 (C3 rev v0.4 running `fw/einit`, S3 rev v0.2 running Espressif's NimBLE peripheral from `tools/bench-s3-periph`, nRF sniffer following the S3). New code: `components/blecore/master.c` + `include/blecore_master.h` (`blecore_master_start`, `blecore_master_run`); in `scan.c` only two things that do not change the default scan path: the init-mode write `+0x024 = 0x1000` (restart the core's RX ring pointer at our descriptor 0, the stale pointer of E164; guarded by `cfg.initiate`) and read-only exports of the last drained descriptor's timestamp and header (`blecore_scan_rx_hs/_fine/_hdr`). `fw/einit` now ends phase B by starting the master. Structures come from: E124 (initiating and connected-as-central CS0, the TX descriptor), E164 (vendor sampler log, `escan-vendor-init-sampler-c3.log`), E92/E93 (entry layout, TX descriptor protocol, +0 type bytes), E85/E84 (RX ring recycling, reused through `blecore_scan_rx`), E94c (RX timestamp at the end of the access address).
+
+**MEASURED, vendor reference (E164 sampler, re-read for the first master events):** at the end of the CONNECT_IND (15 us after the initiating entry reads `501a`) the vendor writes CS0 `+0x00 0x0002, +0x04 0x1100`, AA, CRCInit, `+0x16 0xca00` (later `0xca<channel>`, written after each event, the core's), `+0x1a 0x001e`, `+0x1e = +0x20 = 2 x interval - 4`, channel map, `+0x26 = chmap[4] | hop << 8`, `+0x28 0x00fb`, `+0x56 0x0101`, and turns the CONNECT_IND descriptor into two empty TX descriptors (`0x1400: 0x940e 0 0`, `0x140e: 0x9400 0 0`). About 1 ms before the first anchor it writes one exchange-table entry `f80a`/`f802`-type: `+2` time, `+6 0x0270`, `+8 0x0200` (CS0), `+0xa 0x04e2`, `+0xc 0`, `+0xe 0x0f00`, `+0` last (`0xf8` first event, `0x70`/`0x80` after); CS0 `+0x50` = event counter before each event; the next entries are `+96` half-slots (30 ms). The channel comes from the core (CSA#2, the sniffer's 599-event match of E92 applies; the vendor never writes it before the event). Sniffer: first master frame 2.0 ms into a 2.5 ms transmit window (WinOffset 13).
+
+**MEASURED, what was missing (the WinOffset question of E164):** the on-air WinOffset is computed by the core and written back to **CS0 `+0x44`** (the LLData field in EM stays 0). In 6 of 6 runs `+0x44` read after the CONNECT_IND equalled the sniffer's `win_off` (22, 18, 6, 14, 19, 10; also 6, 20, 2 in three earlier debug runs). The vendor's `+0x44 = 0xd` is that write-back too. The first master anchor is then computed from the ADV_IND's RX timestamp (the core stamps the end of the access address, E94c), the ADV length, T_IFS 150 us and the CONNECT_IND air time, plus 1.25 ms + WinOffset x 1.25 ms. Two more facts that were missing: (1) while initiating the core does not raise INTRAW bit 2 for the received ADV_IND (intraw `0x00600031`), the descriptor is only seen if drained at window end; (2) the core ends the initiating window at the CONNECT_IND's end (EVTEND), which is the moment to rewrite CS0, so detection is "EVTEND and TX descriptor `0x1400` bit 15 set".
+
+**MEASURED result, `fw/einit` (700 empty-PDU events at 30 ms = 21 s, then LL_TERMINATE_IND 0x13), 6 runs (m1-m6; the 5-run count asked for is exceeded by one):** CONNECT_IND sent and heard in 6 of 6; `blecore_master_start` accepted the window in 6 of 6; the first master frame in all 6 lies inside the transmit window the on-air LLData declares (offsets from the CONNECT_IND access address 30540, 25517, 10646, 20520, 26766, 15465 us against windows of 2.5 ms starting 29062, 24062, 9062, 19062, 25312, 14062 us); the master counted a reception in 701 of 701 events in every run (longest miss run 0); the sniffer decoded 1386-1408 data frames per run; TERMINATE_IND sent in 6 of 6 (descriptor marked sent); the S3 resumed advertising within 10 ms of the end in 6 of 6 (`disc_mode=2` at about 30.9 s after its reset). The earlier stage-1 "nothing sent in 2 of 5 runs" did not recur in 9 runs of this session (3 debug + 6); its cause was **not** found (not investigated further: the `+0x024` write is the only change that touches the receive side and the 2 of 5 count was small).
+**spec_check over the six captures (E166 correction: R3 was never printed, it had 0 checks, because the link carries no ATT notification; "R3 clean" in the issue was wrong, R3 is not evaluated by an empty-PDU link):** R1 0 of 7, 6, 3, 1, 4, 2; R4 0 of about 690 in each; **R2 (toggle) 2, 4, 4, 7, 1, 4 violations of about 680-693 checks**. So criterion (b) "no R1..R4 violations" is **not met**: R2 is not zero. Not investigated (no capture of the C3's SN/NESN state); candidates, INFERRED only: the S3 not taking a master frame the sniffer heard (E158 saw this ~0.006 % for the open slave), or our master's NESN handling when a reception is flagged bad.
+**Not met: the S3 never printed `connect status 0`.** In all 6 runs its console printed `gap: connect status 1 handle 1` once, at the end of the link (about 30.87 s after its reset, together with `hci_err 0x202 BLE_ERR_UNK_CONN_ID` for an LE command on the already-ended link), and no `gap: disconnect` line. So its host learned of the connection only when the link ended, with a status other than 0, although its controller answered 701 of 701 events. Cause not found. **Next experiment:** capture what the stock controller sends the host and when (HCI trace on the S3, or NimBLE log level debug), and compare the vendor-master run (E163's vendor reference printed `connect status 0` after 0.7 ms of the first reception); candidates: the first-event entry type (`0xf802` used, the vendor's was `0xf80a`-class), the CS0 `+0x32c` write the vendor does on the first event (value `0x80850050`, sampled at the first event; not written here, the slave writes `+0x330` the same way), or the data-PDU content of the first exchanges (the vendor's first frame was followed by the slave's LL_VERSION_IND within the first event, ours by an empty PDU).
+**MODELED SIMPLIFICATIONS:** first anchor in the middle of the transmit window (any point is allowed; the vendor used 2.0 of 2.5 ms); exchange-table `+0xa = 0x04e2` copied from the vendor for empty-PDU events (what it carries is unknown); the event period is `interval x 4` half-slots with no re-anchoring (we are the master); supervision is a count of events without reception. **Not tried:** LL procedures, data PDUs, multiple links, HCI, other silicon revisions, interval other than 24, WinSize other than 2.
+Captures: `esp32-open-ble-captures/2026-11-26/einit-master-run{1..6}-{c3,s3}.log`, `-sniff.jsonl`; `einit-ci-ringdump-c3.log` (RX ring after the CONNECT_IND: descriptor 0 filled, `+0x2` 0x1000, status register `+0x024 = 0x1014`).
+
+### E166 -- central role, stage 2: the S3 reports `connect status 0` once our master answers LL_VERSION_IND and LL_FEATURE_REQ; the R2 violations are the S3 not taking master frames on data channel 17, as with the vendor master (2026-11-26)
+
+Setup as E165 (C3 rev v0.4, `fw/einit`, 700 empty-PDU events at 30 ms then LL_TERMINATE_IND 0x13; S3 rev v0.2, stock NimBLE peripheral `tools/bench-s3-periph`, unchanged; nRF sniffer following the S3). The vendor master for the A/B is `fw/escan` built with `-DESCAN_INIT=3 -DESCAN_PEER=...`. Run script: sniffer first, then both consoles opened (the open resets both boards), consoles stamped in seconds.
+
+**Problem 2, the host never saying `connect status 0`. MEASURED.**
+- The first frames of the vendor run (`escan-vendor-init-sniff.jsonl`): the S3 sends LL_VERSION_IND in its first event, the vendor master answers with its own LL_VERSION_IND, the S3 then sends LL_PERIPHERAL_FEATURE_REQ, then LL_LENGTH_REQ (answered by LL_LENGTH_RSP). In our E165 runs the S3 sent LL_VERSION_IND in event 0 and **nothing else for 700 events**: we never answered it.
+- Ablation, all with the S3's console and the sniffer (captures `einit-master-ver-only-*`, `einit-master-feat-only-b1/b2-*`): (a) answer LL_VERSION_IND only: the S3 sends LL_PERIPHERAL_FEATURE_REQ in event 2, gets no answer, the host prints `connect status 19` at the end of the link (1 run); (b) answer LL_FEATURE_REQ but not VERSION (VERSION answer disabled): the S3 sends **no** FEATURE_REQ, `connect status 1` at the end (2 runs); (c) answer both: the S3 prints `gap: connect status 0 handle 1` 3.6 to 3.7 s after its reset, that is at connection time, then `gap: disconnect reason 0x213` at the end of the link. The S3's host learns of the connection only when its controller has finished its connect-time LL procedures (VERSION exchange, then the feature exchange); with either unanswered, the host heard of the link only when it ended. **INFERRED**: the stock controller delays the LE Connection Complete event until those two procedures complete; the HCI log was not captured (no NimBLE debug build was made; the A/B above answered the question without it).
+- Change: `components/blecore/master.c`/`blecore_master.h`: one pending-reply slot and the two TX descriptors used alternately (E93) for any PDU, not only TERMINATE_IND; the RX callback reads the LL control opcode (the scan drain's addr field holds payload octets 0-5 reversed) and queues LL_VERSION_IND (BT 5.0 = 0x09, company 0xFFFF, subversion 0) on LL_VERSION_IND, and LL_FEATURE_RSP with all feature bits zero (we implement none) on LL_PERIPHERAL_FEATURE_REQ / LL_FEATURE_REQ. **MODELED SIMPLIFICATIONS:** version number and company id are placeholders (the S3 does not check them, not tested with other values); zero feature set. LL_LENGTH_REQ is not handled: the S3 did not send one in any run with the zero feature set (the vendor sent it because it advertised data length).
+- Result, `fw/einit` rebuilt, 6 consecutive runs (f1-f6; the same code with an LL_LENGTH_RSP handler that never fired, 2 runs, also gave `connect status 0`): `connect status 0` in 6 of 6 (3.6-3.7 s after the S3 reset), link held 701 of 701 events in 6 of 6, TERMINATE sent 6 of 6, `gap: disconnect reason 0x213` at the end 6 of 6 and the S3 advertising again (no `hci_err 0x202` line any more). Captures `einit-master-v2-run{1..6}-{c3,s3}.log`, `-sniff.jsonl`.
+
+**Problem 1, R2 toggle violations. MEASURED, with 4061 R2 checks over the 6 runs.**
+- spec_check R2 judges the S3 (its SN after our NESN acknowledged its PDU). Result for the 6 runs: **R1 0 of 3, R2 32 of 4061, R3 not evaluated (0 checks, no ATT notification on an empty-PDU link), R4 0 of 4153.** 31 of the 32 violations are on **data channel 17** (2440 MHz), 1 on channel 0 (f1, event 115). In E165's 6 runs all 22 are on channel 17 as well.
+- What a violation is, on air (example run 1 event 371): master SN0/NESN0 heard by the sniffer with good CRC, the S3's reply is SN1/NESN0 again, identical to its previous frame, i.e. **the S3 did not take our master frame** (it treated the event as a failed reception); our next master frame (event 372) repeats SN0 as it must. In 5 more events on channel 17 (6 runs) the S3 stays silent. Our master's own SN/NESN, checked per consecutive pair of heard events in the 6 runs (4061 pairs, event counters consecutive): 4 pairs where our next frame repeats the previous SN/NESN although the S3's reply was heard and acknowledged; all 4 are the case "the master did not receive the S3's frame" (the sniffer heard it, our core did not, a retransmission is the correct reaction); **0 pairs where our SN or NESN is wrong for what the master received (INFERRED for the 4: the C3's reception of those frames is not observable here).**
+- The sniffer-missed-event case is not a violation and the old tool counted it: the sniffer's packet counter does not count an event it missed entirely, so two frames of different events looked adjacent. `tools/spec_check.py` R1/R2 now also require consecutive event counters (it removed one false R2 in the E165 captures: run 4 event 486).
+- **A/B against the vendor master, same S3, same bench, 2 runs (`escan-vendor-init-ab-v1/v2`, about 1000 events each):** vendor R2 3 and 3 of about 2100 checks, **all on channel 17**; events on channel 17 where the S3 stays silent: 9 of 51 and 9 of 43 (other channels: 3 of about 1050 each). Ours (6 runs): channel 17 events 109, S3 stale reply 31, S3 silent 5, so 33 % of channel 17 events against the vendor's 24 % (6 + 18 of 94); the other channels: 1 stale + 7 silent of about 4000. The master frames on channel 17 are as strong as on any other (sniffer RSSI -66 against -64 average) and have good CRC at the sniffer. Same events repeat across runs because the channel sequence is the same (fixed access address).
+- **INFERRED:** a receive problem at the S3 on 2440 MHz (61 x the 40 MHz crystal; a spur or local interference), not our master's descriptors or SN/NESN: the vendor master shows the same signature on the same channel in the same fraction. Not shown: whether the sniffer or the C3 hear the S3's receive problem on other S3 units; whether channel 17 is bad in the other direction (our master receives the S3's frames on channel 17 in every event: 701 of 701). The channel-0 violation (1 of 4061) is not explained beyond having the same signature.
+- **Not done:** NimBLE debug / HCI log on the S3 (not needed for the answer); another S3 unit or another channel-17 neighbour to test the 2440 MHz hypothesis; E143-style parity word on the master's CS0 (nothing pointed at it: the master's SN/NESN are right where they can be judged).
+Rule check (criterion): `connect status 0` 6 of 6; link holds 6 of 6; R1 0 of 3, R4 0 of 4153 clean; R2 32 violations, each individually the S3 not taking a heard master frame (31 on channel 17, 1 on channel 0), none our SN/NESN; the S3 resumes advertising after TERMINATE 6 of 6.
+
+### E167 -- A simulator observation; per CONTRIBUTING.md a model is not evidence about silicon: our central on the simulator, and where the model differs from E163 to E166 (2026-11-26)
+
+Nothing here is silicon. Silicon is the authority (E163 to E166: C3 rev v0.4, core `0x09001b00`; S3 rev v0.2); this entry records what the simulator does with our code, so what silicon taught us is kept and robustness bugs can be found. Simulator: `sim 0.10.8 (build 64f89c38)` (`~/.local/bin/sim`). The binary at `pyrite/target/release/sim` is `sim 0.9.1 (build b577f89e)`, a checkout of 2026-11-11 that has no usable C3 BLE core: it was run too (below) and not used further. No simulator build was made. The BLE model source was not read.
+
+**Baseline, sim-fixtures at `90cd41723`, `run_smoke.py <sim> --engine pyrite tests/esp/esp32c3/openble-<name>`, one fixture per call.** With 0.10.8: `advertise-scan`, `nimble-peripheral-central`, `peripheral-adv`, `scan-nimble-adv`, `irq`, `powerdomain`, `sched`, `selftest`, `timebase`, `bench` pass (10 of 11); `peripheral-central` fails on one expectation (`conn ev 200 rx 1 (got 200)`: the run reaches `ev 200 ... (got 196)`, the first 4 events are received 0 times; the fixture's image is the m6-hci build, not this tree). `tools/sim_regress.sh` (builds the default `examples/nimble-peripheral`, no vendor BT controller linked, runs it against the stock S3 central as `openble-bench-regress`): pass, 1 of 1. With 0.9.1: only `peripheral-adv`, `irq`, `powerdomain`, `selftest` pass; `advertise-scan`, `peripheral-central`, `nimble-peripheral-central`, `scan-nimble-adv`, `sched`, `timebase`, `bench` fail (the missing lines are the BLE core's registers and frames), `openble-central` is a resource directory, not a test.
+
+**Our central in the simulator (`tools/sim_central.sh`).** `cent` = `fw/einit` built for esp32c3 unchanged except `-DTARGET="nimble-bleprph"` (the scan target name, an existing macro); `periph` = the stock ESP-IDF NimBLE bleprph on the vendor controller, the existing sim-fixtures image `ble-pair-sc/bleprph-sc-sim.elf` (BT address 02:b2:00:00:00:12), advertising connectably. `media: type: ble`. 8 s of wall time for a 40 s run. MEASURED, no impairment, seeds 1 to 6 (identical): phase A finds the target (`target 02:b2:00:00:00:12 public`, 418 windows, 63 receptions); phase B sends a CONNECT_IND (1 frame, 40 octets, from 02:b2:00:00:00:32, t = 3.495575 s) and the stock peripheral takes it (`Reattempt advertising; reason: 0x3e`, as the S3 did on silicon in E164 when we sent no first event). **The master never starts: `blecore_master_start` refuses its anchor (`first anchor hs 10591; start FAILED (window past)`), 0 data frames, 0 master events.** `spec_check` has nothing to judge. The link never exists, so the S3-side LL procedure behaviour of E166 (VERSION, FEATURE, `connect status 0`) could not be compared. Kept: `esp32-open-ble-captures/sim-2026-11-26/central-loss0/`.
+Tried and not kept (so not reproducible from this tree, not evidence): a build that wrote CS0 `+0x44` and the LLData WinOffset by hand and rebuilt the ADV_IND stamp from "now" still sent its frames outside the peer's window and got no answer in the one run examined; the simulator's on-air WinOffset ignores the LLData field (it stayed 0 or 1 with 4 written there; silicon also keeps it 0 in EM, E164).
+
+**Divergences from E163 to E166, one issue each in the simulator tracker (fidelity level; home: the shared RW-BLE core model).**
+- simulator issue 4931 (L1): E165 CS0 `+0x44` is the core's write-back of the on-air WinOffset (6 of 6 equal); the model never writes it (reads 0) and puts 0 or 1 on air (21 in 3 of the lossy runs), against silicon's 2 to 23.
+- simulator issue 4932 (L2): E165 the window ends at the CONNECT_IND's end; in the model the end-of-window status reaches the firmware 5.4 ms after the CONNECT_IND starts (seed 1; trace-symbol on `blecore_master_start` against the frame record), too late for the peer's window. Whether the firmware's poll loop adds to it was not separated.
+- simulator issue 4933 (L1): E164/E165 the answered ADV_IND fills RX descriptor 0 (timestamp used for the anchor); in the model the drain at the window end gets no report (last `on_report` 190 ms earlier), hence the refused anchor.
+- simulator issue 4934 (L4): E164 with `+0x2c4 = 0x07fe007f` on our identity mapping silicon sends no CONNECT_IND (0 of 3) and sets ERRORTYPESTAT bit 21; the model sends a CONNECT_IND with all-zero LLData (the stock peripheral ignores it) and sets no error. Variant image kept in `central-2c4-variant/`.
+Not filed: the SN/NESN word (simulator issue 4732, exists) and the 7.5 ms encrypted loss (not reproduced). Not testable here: the S3-side LL procedure, `connect status 0`, channel-17 behaviour (no link).
+
+**Robustness under loss (`impairment: rules: kind: loss, probability: p`, all frames, `seed:` 1 to 6; each run bounded by `--timeout`, none near the 5 minute limit; all 60 runs exited 0, no `Guru Meditation`, no hang).**
+Central scenario above, 40 s, 6 seeds per rate (30 runs): CONNECT_IND sent 30 of 30; taken by the peripheral (`Reattempt ... 0x3e`) 26 of 30 (the 4 others are p 0.05 seed 2 and p 0.3 seeds 2, 3, 5; the frame record shows the CONNECT_IND itself dropped in the two examined, p 0.05 seed 2 and p 0.3 seed 2; `fw/einit` cannot tell, it marks the CONNECT_IND sent from the descriptor); master started 0 of 30 (the divergences above).
+Existing `openble-peripheral-central` (our `examples/peripheral` + stock blecent), 20 s, 6 seeds per rate (30 runs including p 0):
+| p | link up at the central by 20 s | service discovery done | our peripheral's link ended | spec_check R1/R2/R4 on sampled runs |
+|---|---|---|---|---|
+| 0 | 6/6 | 6/6 | 0 | 0/0/0 |
+| 0.01 | 5/6 | 4/6 | 0 | 0/0/0 (seed 6) |
+| 0.05 | 4/6 | 1/6 | 0 | 0/0/0 (seeds 2, 4) |
+| 0.1 | 3/6 | 0/6 | 0 | R1 1 of 29 (seed 1) |
+| 0.3 | 0/6 | 0/6 | 2 of 6 (the central reattempted, a second CONNECT_IND followed) | not run |
+Findings: our peripheral never hung or crashed and kept its events running under every rate (events counted 300 to 380 in 20 s). At p >= 0.01 the stock central often does not finish connecting or discovery within 20 s although the peripheral counts events (example seed 0.05/2: after our LL_FEATURE_RSP in event 6 the capture holds 360 events of empty PDUs only, spec_check R1 0 of 17, R2 0 of 330). **Cause not found**: ours, the vendor central, or a model artefact (the SN/NESN word of simulator issue 4732 is not modelled, which can change what a loss does) cannot be told apart from these captures. One R1 violation (p 0.1 seed 1, event 7: our reply repeated SN 1 with length 0 where the previous PDU of that SN had length 9) is in `loss-sweep/pc-0.1-1-frame.jsonl`; not analysed further, so it is a lead and not a finding about our code. **Not done:** the central-side recovery (supervision timeout, retransmission of our master frames), because our master cannot start; the 7.5 ms encrypted case; more than 6 seeds; encryption under loss. Kept: `esp32-open-ble-captures/sim-2026-11-26/loss-sweep/` (summaries, runner scripts, two frame logs).
+
+**Re-run on `sim` 0.10.11 (build 63254866), 2026-11-26, seed 1, no impairment, `tools/sim_central.sh`:** the same result as with 0.10.8: `connect_ind=1 on_air_winoffset=0 data_frames=0 periph_reattempt_0x3e=1 master_started=0`. The four model gaps of this entry still reproduce on 0.10.11.
+
+### E168 -- A simulator observation; per CONTRIBUTING.md a model is not evidence about silicon: eleven stock NimBLE peripheral examples on our controller, and the HCI commands they send (2026-11-26)
+
+Nothing here is silicon. The question: which HCI commands do Espressif's stock NimBLE peripheral examples need from our controller that we answer wrongly or not at all (E161 found `LE Read Advertising Channel TX Power`, 0x2007, answered "Unknown HCI Command" on silicon with an earlier image; this tree now answers it with the labelled 0 dBm placeholder of issue #20)?
+
+**Versions and commands.** `sim --version`: `sim 0.10.11 (build 63254866)` (every run below; no run used 0.10.8). ESP-IDF v5.4.4, esp32c3. Controller: this tree. Central: sim-fixtures `90cd41723`, `tests/esp/esp32c3/openble-central/blecent-openble.elf` (stock blecent patched to connect to `02:b2:00:00:00:22`, see its README), efuse overlays `openble-central/{periph,central}.board`. Each example: a scratch copy of the ESP-IDF original (never modified) with only the changes of `examples/blehr`: `#include "esp_mac.h"`/`"blecore_nimble.h"` and the `esp_read_mac` + `blecore_nimble_init(bt_addr)` block before `nimble_port_init()`, `EXTRA_COMPONENT_DIRS` to `components/`, `PRIV_REQUIRES ... blecore_nimble`, and `sdkconfig.defaults` plus `CONFIG_BT_ENABLED=y`, `CONFIG_BT_NIMBLE_ENABLED=y`, `CONFIG_BT_CONTROLLER_DISABLED=y`, `CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1`, `CONFIG_FREERTOS_HZ=1000`, `CONFIG_ESP_TASK_WDT_INIT=n`. Two additions that are not in blehr: `driver` (ble_spp: `driver/uart.h`) and `esp_pm` (power_save: `esp_pm.h`) in `PRIV_REQUIRES`, because those examples include those headers; and, to see every command the host sends, `CONFIG_LOG_DEFAULT_LEVEL_DEBUG=y`, `CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y`, `CONFIG_BT_NIMBLE_LOG_LEVEL_DEBUG=y` (NimBLE then prints `ble_hs_hci_cmd_send: ogf=.. ocf=.. len=..` for each command; without it a command is logged only when it fails, as `ogf=.., ocf=.., hci_err=..`). Build: `idf.py -B <dir> set-target esp32c3 && idf.py -B <dir> build`, `esptool merge_bin`, `scripts/esp32c3_build_image.py` with the ROM wrapped by `scripts/esp_rom_bin.py`. Run, one scenario per example (`periph` = the example, `cent` = blecent, `media: ble`): `sim run --scenario S.yaml --ascii --only-messages --timeout 20 --record R --output uart.txt` (20 s guest time, 4 to 5 s wall each, all rc 0). Before the debug-log build, the same nine of these examples that were built then (all but ble_spp, power_save): a 20 s run each with the default log level, 0 `hci_err` / `core_err` lines.
+
+| example | outcome (periph) | failing opcodes | notes |
+|---|---|---|---|
+| blehr | host synced, advertised, connected, MTU 256 | none | |
+| bleprph | same | none | `CONFIG_EXAMPLE_EXTENDED_ADV` left at its default (off) |
+| ble_spp (spp_server) | same | none | needs `driver` in PRIV_REQUIRES |
+| ble_htp (htp_prph) | same | none | |
+| ble_proximity_sensor (prph) | same | none | |
+| ble_cts (cts_prph) | same | none | |
+| blecsc | same | none | |
+| ble_enc_adv_data (prph) | same | none | does not send 0x2007 (no TX power field in its advertising data) |
+| ble_dynamic_service | same | none | |
+| power_save | same | none | needs `esp_pm`; `CONFIG_PM_ENABLE` and tickless idle are in its defaults; sleep behaviour with our controller is not judged here (issues #21 to #23) |
+| throughput_app/bleprph_throughput | same | none | start-up took 1.2 s instead of 0.26 s of guest time with the verbose log; link formed at 1.7 s |
+
+For all 11: 0 lines with `hci_err` or `core_err` on `periph`, no NimBLE `E` line, no assertion, no Guru Meditation, no host timeout waiting for an HCI response, `connection established; status=0` on `periph` and `Connection established` on `cent`. The central then discovered services and found no open-ble custom characteristic, as the fixture's patch allows ("OPENBLE: peer has no custom characteristic"), and kept the link.
+
+**The commands the host sent** (identical in 10 runs; ble_enc_adv_data lacks 0x2007): `Reset` 0x0c03, `Read Local Version` 0x1001, `Read Local Supported Commands` 0x1002, `Read Local Supported Features` 0x1003, `Set Event Mask` 0x0c01, `Set Event Mask Page 2` 0x0c63, `LE Set Event Mask` 0x2001, `LE Read Buffer Size` 0x2002, `LE Read Local Supported Features` 0x2003, `Read BD_ADDR` 0x1009, `LE Rand` 0x2018, `LE Set Address Resolution Enable` 0x202d, `LE Clear Resolving List` 0x2029, `LE Set Advertising Enable` 0x200a, `LE Add Device To Resolving List` 0x2027, `LE Set Privacy Mode` 0x204e, `LE Read Advertising Channel TX Power` 0x2007, `LE Set Advertising Data` 0x2008, `LE Set Advertising Parameters` 0x2006, then once connected `Read Remote Version Information` 0x041d, `LE Read Remote Features` 0x2016, `LE Set Data Length` 0x2022. All are in `hci.c`; none returned an error. (Order as first seen in the log, which lists the repeated lines once.)
+
+**Result.** In this simulator, against this central, no stock peripheral example hits a missing or wrong HCI command. Only one command in the list is not backed by a measurement: 0x2007 (placeholder, issue #20), and it is not claimed in the Supported Commands bitmap (octet 25 bit 6 is absent from `SUPPORTED[]`), which the host did not check.
+
+**Found by listing, not by running** (the NimBLE v5.4.4 host builders in `ble_hs_hci_cmd.c` and `ble_hs_hci_util.c`, against the `case` list in `hci.c`; `default:` returns Command Status 0x01): `Read RSSI` 0x1405 (`ble_gap_conn_rssi`; issue #31), `LE Set Host Channel Classification` 0x2014 (`ble_gap_set_chan_class`; #30), `LE Read Channel Map` 0x2015 (#29), and `LE Read Supported States` 0x201c (not sent by the host; #32). No stock example calls these APIs (a grep of the 11 examples' `ble_gap_*` calls shows advertising, `ble_gap_conn_find`/`conn_desc`, security I/O injection and store utilities only). Also absent, not filed: the LE test commands (0x201d to 0x201f, 0x2033, 0x2034), the monitor-advertising vendor commands, and `Set Host Feature` (0x2074), because they need an ISO/test/vendor feature we do not claim. Only #29 and #32 have a value fully determined by what the controller does (#29: the link's applied channel map, needs a `ctrl_` accessor; #32: the encoding, but the list of combinations we really run is not settled); #31 needs an RSSI measurement; #30 needs the spec's role rule. Nothing was implemented in `hci.c`: no command was both fully determined and reachable with a host-only change. The spec section numbers in the issues are from memory (the local spec copy was not present in the session) and are to be checked.
+
+**Not run.** Pairing, bonding, encryption, connection-parameter updates, PHY or data-length requests from the central, notifications and indications (the patched blecent does none of them; the host's LTK, `LE Encrypt`, `LE Long Term Key Request` paths are covered by `tools/sim_regress.sh`, not by this sweep); `CONFIG_EXAMPLE_EXTENDED_ADV`, random address, and other example Kconfig variants; the examples skipped on purpose: blecent, ble_multi_conn, ble_multi_adv, ble_l2cap_coc, ble_gattc_gatts_coex and ble_ancs (central role or both roles), ble_phy (2M and Coded PHY), ble_periodic_adv / ble_periodic_sync / ble_pawr_adv / ble_pawr_adv_conn (periodic advertising), ble_cte and ble_chan_sound_* (constant tone, channel sounding), blemesh (mesh), bleprph_wifi_coex (Wi-Fi coexistence), bleprph_host_only (HCI over UART, no controller of ours), and the central halves of ble_spp, ble_htp, ble_proximity_sensor, ble_cts, ble_enc_adv_data (central role). Any silicon run. The model's gaps (E167: simulator issue 4732, #4931 to #4934) apply; the sweep says what the host sends, not what the controller does on air.
+
+Kept: `esp32-open-ble-captures/sim-2026-11-26/hci-sweep/<example>/` (`console.txt` with both consoles, `scenario.yaml`, `sim.log`), `tools/` (the prep, build and run scripts used), and the `--record` bundles for blehr and bleprph.
+
+### E169 -- the open controller runs on the ESP32-S3: advertising, peripheral and central, both directions between the two boards on our controller (2026-11-26)
+
+Setup: ESP32-S3 (QFN56) **silicon rev v0.2** and ESP32-C3 **rev v0.4**, ESP-IDF v5.4.4, our tree at `004ca93` plus one commit (`components/blecore/bringup.c`), nRF sniffer following the advertiser, 700 empty-PDU events at 30 ms then LL_TERMINATE_IND 0x13 (`fw/einit`, E166). Run harness, consoles and captures: `esp32-open-ble-captures/2026-11-26/s3port/{A,B,C}/r*.{jsonl,periph.log,central.log,sniff.txt}` and the scripts beside them. The central answers LL_VERSION_IND and LL_FEATURE_REQ with the modelled placeholders of `master.c` (E166), unchanged.
+
+**What differed between the C3 and the S3: one thing, MEASURED by the build and the runs.** The S3's SoC headers define no `SYSTEM_BT_LPCK_DIV_INT_REG` / `SYSTEM_BT_LPCK_DIV_FRAC_REG` (the C3's low-power clock selection in `bringup.c` step 3), so that step is now `#if CONFIG_IDF_TARGET_ESP32C3`. With nothing in its place, the controller advertised on the S3. Everything else was **not changed and worked as is**: the core base `0x60031000`; the exchange-memory mapping registers (entry encoding, `+0x204..`, `+0x2e0..`, valid masks `+0x2c4/+0x2c8`); the `blecore_core_init` write sequence; the event-timer and handshake registers; scanning, initiating and the master; the C3's `CPU on PLL` check; `heap_caps_aligned_alloc` for EM (the 56 KB EM block was allocated in S3 internal DRAM at `0x3fc9e400`, `0x3fc9f800` and `0x3fca0400` in the three images, inside the `0x3fc00000` + 1 MB window the mapping can name, and the core read it); `esp_phy_enable(PHY_MODEM_BT)` (libphy 711 on the S3, 1232 on the C3 in these builds). The controller never uses an interrupt (the controller task polls), so interrupt allocation, the interrupt matrix and core affinity did not enter. The controller task is not pinned to a core; it ran without a problem on the S3's dual cores. No code was split into per-chip directories: one `#if` is all the second chip forced, so `docs/porting.md` step 2 (the split) was not done and is still pending for the first difference that is larger.
+**Whether the S3's low-power clock is correctly set is NOT known.** We did not set it and the link layer ran; a clock source that is wrong would show as drift on long runs. Not measured: sleep, anything over 21 s of link, other S3 revisions, the S3's interrupt lines (not used), whether a low-power clock register exists elsewhere in the S3's address map.
+
+**Step results.** `examples/advertise` on the S3: sniffer heard ADV_IND with good CRC on 37, 38 and 39 (416 frames in a 14 s capture). `examples/nimble-peripheral` on the S3 advertises "OPENBLE-NIMBLE" and its NimBLE host synced. `examples/blehr` was built for the S3 only as part of the C3 build matrix below; it was **not** run on the S3 (not tried), and the Mac (`tools/mac_gatt_read.py`) was **not** used. `fw/einit` ran on the S3 unchanged and drove the master.
+
+**Results** (every run resets both boards; 50 s; judged from the consoles and the sniffer). "Heard CONNECT_IND" = sniffer saw a CONNECT_IND with good CRC; spec_check can only judge runs where it followed the link, and its R2 count is over checks the sniffer could pair.
+
+| Direction | Runs | Host `connect status 0` | Link held (701 of 701 events, TERMINATE sent, peer `disconnect reason 0x213`) | Advertising resumed (peripheral console, 2nd `adv_start 0`) | Sniffer heard CONNECT_IND | spec_check on the runs it followed |
+|---|---|---|---|---|---|---|
+| A: C3 ours central -> S3 ours peripheral (`nimble-peripheral`) | 6 | 6 of 6 | 6 of 6 | 6 of 6 | 4 of 6 (r1, r4 not) | R1 0 of 0; **R2 8 of 2693**; R4 0 of 2761 |
+| B: S3 ours central -> C3 ours peripheral (`nimble-peripheral`) | 12 | 11 of 12 | 11 of 12 | 11 of 12 | 3 of 12 (r8, r9, r11) | R1 0 of 5; **R2 0 of 2050**; R4 0 of 2090 |
+| C (control): C3 ours central -> S3 stock peripheral (`tools/bench-s3-periph`) | 6 | 5 of 6 | 5 of 6 | 5 of 6 (stock prints `adv_start rc=0`) | 4 of 6 | R1 0 of 1; **R2 25 of 2677**; R4 0 of 2764 |
+
+**R2 by channel (violations): A, 8 of 8 on data channel 17 (2440 MHz); C, 25 of 25 on channel 17; B none.** The same channel as E166's stock-S3 runs. So the S3 as a *slave* is the common factor, with our controller and with the stock one; the C3 as slave (B) shows none in 2050 checks. INFERRED, not investigated: the S3 core not taking some master frames on channel 17 (the sniffer heard frames the slave did not act on), or something on that frequency near the S3; the A rate (0.3 %) is lower than the stock's (0.9 %) but the runs are few. No capture of the S3's own SN/NESN state exists.
+
+**Failures, MEASURED but not explained.** B r4: the S3 master printed `CI sent; WinOffset on air (CS0+0x44) 0 ... start ok`, then `MASTER events 0 ... lost 1`; the C3 host never printed `connect`. C r4: the C3 master reported 704 events with rx but the stock S3 never reported a connection and the master's first received header was 0000 (the `adv rx hdr` was 1420, not the usual 1920): no link formed although the master's counters say events were received. Neither recurred in the other runs of its direction (B 11 more, C 5 more); whether the S3 master's WinOffset 0 is the core's own write-back or a failure of the initiating image on the S3 is **unknown**.
+
+**Sniffer coverage limit.** In B the sniffer heard the C3's advertising at RSSI about -60 dBm (A: S3 at about -48 dBm) and a third of the advertising events A showed, and the CONNECT_IND in 3 of 12 runs; with no link followed, spec_check has no frames for most B runs. The link evidence for B is therefore mostly the C3's own NimBLE host (`connect status 0` at the first connection event) and the S3 master's counters (701 of 701 rx). That is weaker than a sniffer capture; it is stated, not hidden.
+
+**C3 unchanged, MEASURED/INFERRED.** The C3 images (`nimble-peripheral`, `blehr`, `einit`) were built from this tree; the only C3-affecting change is the added preprocessor wrapper, which keeps the C3's step 3 text as it was. `nimble-peripheral` on the C3 (direction B, 12 runs) and `einit` on the C3 (A and control, 12 runs) behave as in E166/E160 (links held, hosts connected). Host tests were not re-run in this session (not tried), and a byte comparison of the C3 binary against the squash tree was not made.
+
+**Not tried:** an iPhone or the Mac against the S3; 7.5, 15 and 50 ms intervals and encryption on the S3; other S3 silicon revisions; the S3's PSRAM or the EM in PSRAM; Wi-Fi alongside.
+
+### E170 -- the ESP32-S3 as peripheral: vendor central against our S3 (nimble-peripheral, blehr), and the channel-17 R2 violations disappear when our central leaves channel 17 out of the channel map (2026-11-27)
+
+Setup: S3 rev v0.2 (BT address 48:ca:43:xx:xx:xx, public) running **our** controller as peripheral, C3 rev v0.4 as central, nRF sniffer following 48:ca:43:xx:xx:xx, ESP-IDF v5.4.4, board and sniffer positions unchanged (nothing physical was touched or observed). Every run resets both boards, 40 s; judged from the S3 console and the sniffer; `tools/spec_check.py` as of E166 (consecutive event counters required). Raw captures and scripts: `esp32-open-ble-captures/2026-11-26/s3periph/{nimV,blehr,ch_base,ch_base2,ch_no17,ch_no16,ch_no18}/r*` plus `run.py ana.py loop.sh chm.sh flash.sh`. Images built from this tree with their own build dirs (`idf.py -B ... -DIDF_TARGET=...`).
+
+**Part 1, the vendor controller as central (`fw/escan` `-DESCAN_INIT=3 -DESCAN_PEER=0x..,0x..,0x..,0x43,0xca,0x48`, 30 ms, no encryption, link left up for the 40 s).** The S3 host line was `gap: connect status 0` (nimble-peripheral) or `connection established; status=0` (blehr).
+
+| S3 image | Runs | Host connect status 0 | Sniffer heard CONNECT_IND and followed | R1 | R2 | R4 | R2 by channel |
+|---|---|---|---|---|---|---|---|
+| examples/nimble-peripheral | 10 | 10 of 10 | 8 of 10 | 0 of 3 | **8 of 9018** | 0 of 9276 | 17: 8 |
+| examples/blehr | 10 | 10 of 10 | 8 of 10 | 0 of 2 | **7 of 9666** | 0 of 9902 | 17: 7 |
+
+(Before these, one trial run of nimble-peripheral with the vendor central, not counted, also gave status 0 and 1329 events.) The stock-vendor central against our S3 behaves like our central against our S3 (E169 A: 8 of 2693) and like the vendor against the stock S3 (E166: 3 and 3 of about 2100): R2 rate 0.1 % at most, every violation on **data channel 17**. R3 not evaluated (no notification: nobody subscribed). blehr was **not** connected to by a phone or the Mac in this session.
+
+**Part 2, channel-map experiment.** `fw/einit` (our central on the C3, 700 empty-PDU events at 30 ms then TERMINATE, E166) against our S3 `examples/nimble-peripheral` (the S3 image unchanged for all runs). `fw/einit/main/main.c` gained `EINIT_CHM` (the 5 LLData channel-map octets, default `ff ff ff ff 1f` as before, so the default image is unchanged). Variants: `-DEINIT_CHM=0xff,0xff,0xfd,0xff,0x1f` (17 excluded), `...0xfe...` (16), `...0xfb...` (18). The sniffer's CONNECT_IND shows the map used (`fffffdff1f` etc.) and **MEASURED**: in the no-17 captures 0 data frames are on channel 17 (312 in the baseline captures), 36 channels used. Runs came in alternating blocks (base 1-4, no17 1-4, base 5-8, no17 5-8, base 9-12, no17 9-12; then no16 1-6, no18 1-6, base 13-18); the C3 was reflashed between blocks.
+
+| Variant | Runs | Link formed (S3 `connect status 0`) | Runs the sniffer followed with data | R2 violations / checks | by channel | R1 viol |
+|---|---|---|---|---|---|---|
+| map default, blocks 2-3 and 13-18 (r5-12, r13-18) | 14 | 12 | 9 | 14 / 6089 | 17: 13, 32: 1 | 0 |
+| map default, first block (r1-4) | 4 | 3 (r3 link lost after about 7 s: `reason 0x8`) | 3 | **42 / 1628** | 17: 7, 35 spread over other channels | 4 of 29 |
+| 17 excluded | 12 | 10 of 12 (r10: CONNECT_IND heard, no link, `Reattempt advertising`) | 9 | **0 / 6211** | none | 0 of 6 |
+| 16 excluded | 6 | 6 of 6 | 5 | 2 / 3399 | 17: 2 | 0 of 2 |
+| 18 excluded | 6 | 5 of 6 | 1 (sniffer missed the CONNECT_IND in 4 runs; r4 no data) | 3 / 690 | 17: 3 | 0 of 0 |
+
+Our central's own count: `MASTER events 701 with rx 701` and TERMINATE sent in every run that connected, except runs that ended in the failures above (two runs show 704 events, no terminate). R4 0 violations in all captures.
+
+**MEASURED:**
+- With channel 17 left out of the map: 0 of 6211 R2 checks (9 followed runs). With the same image and map default in the same session: 14 of 6089 (0.23 %), 13 of them on channel 17. If the violation rate were unrelated to the map, about 14 would be expected in 6211 checks; 0 was observed. Excluding 16 (2 of 3399, both on 17) or 18 (3 of 690, one followed run, both small) did not remove the channel-17 violations: they follow channel 17 itself, not the number of channels or a neighbouring band (16 and 18 are used in the no-17 runs and produced none).
+- So the R2 violations of E165/E166/E169 are a property of **data channel 17 (2440 MHz) as received by this S3**, now shown with our central, the vendor central (Part 1) and the stock peripheral (E166/E169), not only the vendor master.
+- The first block (base r1-r4, the first ~5 minutes of the session) differed: 42 violations, 35 of them on other channels, plus 4 R1 violations (r2), a link lost after 7 s (r3). Later baseline blocks did not repeat it. **Cause not found.** INFERRED only: transient 2.4 GHz interference during that block (not measured, no spectrum capture; the same boards, positions and images were used).
+
+**INFERRED / not shown:** that this is a receiver spur or interference at 2440 MHz at this S3 unit and place (#27's hypothesis stays open: the experiment shows the channel dependence, not the physical cause; Wi-Fi near 2437 MHz is not excluded, none was measured); that other S3 units behave the same (one unit only); R2 when the S3 is the peripheral with the C3 control direction is E169 B (S3 ours central, C3 ours peripheral, R2 0 of 2050), reused as control (a vendor central on the S3 would need another S3).
+**Not tested:** encryption; intervals other than 30 ms; a block of neighbours (16-18 together), other single channels, 2 MHz/1 MHz channels nearby for other S3 sites; an iPhone or the Mac against blehr; a spectrum measurement; the S3 with Wi-Fi off/on; other S3 revisions. Runs per variant are small (6 to 14); no18 has only one followed run.
+**Failures, not explained:** base r3, r11 (link lost, `reason 0x8`), no17 r10 (CONNECT_IND heard, no link), no18 r4 (same); the sniffer missed the CONNECT_IND in 2 + 2 of 10 vendor runs and several einit runs (coverage, not a link failure: the S3 console printed status 0).
+
+### E171 -- the Mac as central against both boards on the open controller; `blehr` on the S3 reboots on a stack overflow in the FreeRTOS timer task (2026-11-27)
+
+Setup: ESP32-S3 rev v0.2 (48:ca:43:xx:xx:xx) running `examples/blehr`; ESP32-C3 rev v0.4 (14:63:93:xx:xx:xx) running `examples/nimble-peripheral`; ESP-IDF v5.4.4. Central: a Mac, macOS 26.6.2 (25G83), CoreBluetooth through bleak 3.0.2, devices found by advertised name. nRF sniffer following the board under test, one capture per connection, `tools/spec_check.py`. **The board images were built from `b44ecea`** (the boot log says `b44ecea` on the S3 and `b44ecea-dirty` on the C3), not from the current squash commit; between the two only `README.md`, `docs/measured-behaviour.md` and `fw/einit/main/main.c` differ (verified by the session coordinator; a `git diff --stat b44ecea` lists those three), and what was dirty in the C3 build tree was not checked. Nothing was flashed. Opening a console port resets the board, so each was opened once per board session (the S3 had a second session for the repeated long hold). Raw logs, captures and scripts: `esp32-open-ble-captures/2026-11-27/mac/`.
+
+**MEASURED, connect/disconnect cycles.** S3: connect, discover (0x180D, 0x180A), subscribe to 0x2A37, 20 s, disconnect. C3: connect, read the characteristic, hold 5 s, disconnect.
+
+| Board | Found | Connected | Passed | Advertising seen again | Notes |
+|---|---|---|---|---|---|
+| S3 blehr | 10 of 10 | 10 of 10 | **9 of 10** | 10 of 10 | 20 notifications in each passing cycle, 18 in cycle 7, which ended in the reboot below; 198 in total |
+| C3 nimble-peripheral | 10 of 10 | 10 of 10 | **10 of 10** | 10 of 10 | value correct in 10 of 10 reads; console `disconnect reason 0x213` for each |
+
+Heart rate values within each connection were consecutive (90 to 159, wrapping), largest gap between notifications at the Mac 1.05 s. The connection interval in the CONNECT_INDs checked (S3) was 30 ms, supervision timeout 720 ms.
+
+**MEASURED, long holds (180 s asked).**
+- C3: held 180.1 s, 19 of 19 reads (one per 10 s) correct, then disconnected and advertised again. Passed.
+- S3, first: **failed** at 179.1 s after 177 notifications. S3, repeated: **failed** at 41.9 s after 40 notifications. Both ended in the reboot below.
+
+**MEASURED, the failure.** Three times in 415 received notifications (cycle 7 and both long holds) the S3 console printed `***ERROR*** A stack overflow in task Tmr Svc has been detected.`, a backtrace marked CORRUPTED, and rebooted (`rst:0xc`); the Mac reported the disconnect about 0.7 s later in the cycle-7 case, and the board advertised again after the reboot. `blehr` sends its notification from a FreeRTOS software timer callback. Espressif's `blehr/sdkconfig.defaults` in IDF v5.4.4 sets `CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=4000`; this repository's `examples/blehr/sdkconfig.defaults` does not, and the local (C3) `sdkconfig` there has 2048. **INFERRED:** the S3 image was also built with 2048, and the missing line is the cause: our transport sends ACL data in the caller's context (`ble_transport_to_ll_acl_impl` has a 256-octet buffer on the stack), here the timer task. **Not verified:** no rebuild with 4000 was made, the stack's high-water mark was not read, the backtrace was not decoded (no S3 ELF found), and the same image was not run on the C3. Nothing was changed.
+
+**MEASURED, spec_check** (violations / checks):
+
+| | R1 | R2 | R3 | R4 | captures with data |
+|---|---|---|---|---|---|
+| S3 (10 cycles + 2 long holds) | 3 / 3 | 0 / 8815 | 0 / 236 | 0 / 8976 | 11 of 12 (the first long hold's CONNECT_IND was not heard) |
+| C3 (10 cycles + 1 long hold) | 1 / 11 | 0 / 7792 | not evaluated | 0 / 7864 | 9 of 11 (cycle 7: CONNECT_IND received with bad CRC; cycle 1: the sniffer script failed because this session started it while the previous capture still held the port) |
+
+- **S3 R2 by data channel: no violation on any channel.** 612 of the S3's R2 checks were on data channel 17 (489 in the cycles, 123 in the repeated long hold). The channel-17 violations of E165, E166, E169 and E170 did not appear with this central in this session. **Cause of the difference not established**: central, interval timing, interference and time of day were not separated.
+- R1, S3 (3): each is an unacknowledged data PDU (two notifications, one Write Response) followed by an **empty** PDU at the same SN, the shape of E138. In the two notification cases the Mac still received that value once and the sequence had no gap; **INFERRED:** the central had received the data although its next packet did not acknowledge it. R1, C3 (1, long hold): an unacknowledged empty PDU followed by a data PDU at the same SN, the residual shape of E143.
+
+**Not tested:** encryption or pairing; intervals other than the Mac's choice; PHY changes; writes; throughput; distance or interference; a second Mac or macOS version; a phone; holds over 3 minutes; the S3 `blehr` with a larger timer stack; `blehr` on the C3 against the Mac; other silicon revisions.
+
+### E172 -- the `blehr` timer-task stack overflow of E171: cause, fix on silicon, and the same margin seen in the simulator (2026-11-27)
+
+**Cause.** Espressif's `blehr/sdkconfig.defaults` sets `CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=4000`; the copy in `examples/blehr` had replaced that file and dropped the line, so the stack was 2048. `blehr` sends its notification from a FreeRTOS timer callback, and the ACL path runs in the caller's context (`ble_transport_to_ll_acl_impl` keeps a 256-byte packet on that stack).
+
+**Fix, silicon (ESP32-S3 rev v0.2, our controller, Mac as central):** with 4000, a 180.1 s hold delivered 179 notifications (largest gap 1.03 s), no stack overflow; the one reboot in the console is the reset from opening the port. Before the fix (E171): 3 overflows in 415 notifications. spec_check on the capture: R2 0 of 6298, R4 0 of 6348. R3 reported 70 of 140, **a false positive**: the simulated heart rate wraps every 70 s and every flagged repeat is exactly 70 s after its first sending (107 repeats seen in the capture, all 70 s apart); R3 assumes notification values never repeat in a connection.
+
+**A simulator observation (not evidence about silicon), `sim` 0.10.11, `--memory-stats 5s`, 60 s guest time, a stock `blecent` on a second simulated C3 patched to subscribe to Heart Rate (114 notifications each run):** lowest free `Tmr Svc` stack: C3 build with 2048: 200 bytes; S3 build with 2048: **76 bytes**; S3 build with 4000: 1788 bytes. No overflow occurred in the simulator, including six runs of 40 s with `--irq-jitter 5us`, seeds 1 to 6. Free heap stayed constant within each run. INFERRED: the board's occasional overflow is a rarer, deeper path than these runs took; which path was not established.
+
+### E173 -- A simulator observation; per CONTRIBUTING.md a model is not evidence about silicon: a simulated central and injected faults find three failures in our controller that no bench run had shown (2026-11-27)
+
+`sim` 0.10.11. Central: `tools/sim_central_exerciser` on a simulated ESP32-C3. **None of this has been reproduced on a board.**
+
+**Without injected faults, or with random loss only** (`blehr`, `nimble-peripheral`, `bleprph`, `spp`; C3 and S3 builds):
+
+1. **Connection update with a non-zero WinOffset.** First update (interval 40 to 12): WinOffset 0 survived 6 of 6, 4 died 5 of 5, 8 died 7 of 7; our peripheral stops answering and the central reports 520 about 4 s later. A later update with WinOffset 36 survived twice. Stock `bleprph` on Espressif's controller survived an update with WinOffset 5. All 11 `CONNECTION_UPDATE_IND`s in our silicon captures had WinOffset 0, so this path had not run on a board.
+2. **Reconnect.** Later connections often get no packet from our peripheral (`blehr` on C3: 5 of 6); the log shows `cs-fail past` (first event scheduled in the past). The first connection after boot worked in every run.
+3. **Encryption under loss.** 1 to 5 percent loss: 7 MIC failures (573) over 5 of 8 runs, none without loss. No vendor-controller control for this, so the simulator's loss model is not excluded.
+
+`tools/spec_check.py` reported no violation on these runs: it does not check that a link survives or reconnects.
+
+**Fault matrix** (`bleprph`, our controller and Espressif's, 45 s virtual, one seed each, 20 runs, no crash in any):
+
+| Fault | Ours | Espressif's |
+|---|---|---|
+| central muted 5 to 20 s | supervision timeout, later reconnects | same |
+| peripheral muted 5 to 8 s | supervision timeout, reconnects; a later reconnect fails | supervision timeout, reconnects |
+| central muted 5 to 6 s | link survives; one later reconnect fails | link survives, reconnects |
+| 20% corruption, central to peripheral | drops after updates; one reconnect fails | no drop |
+| 20% corruption, peripheral to central | two reconnects fail | no drop |
+| 30% loss | repeated drops, MIC failures | no drop |
+| clocks +500 / -500 ppm | drops after an update; one reconnect fails | no drop from this |
+| peripheral clock +3000 ppm (out of specification) | drops | drops |
+| central muted 2.21 to 2.6 s | missed connection setup; tests nothing | same |
+
+The tenth case is the no-fault baseline: ours already drops after an update (item 1) and fails a reconnect (item 2). Because item 1 ends links early, later phases of several runs were not a fair test of the injected fault. Espressif's runs fail at the central's pairing step even without a fault (cause unknown), so the two are not comparable after it. The `cs-fail past` line appeared in 6 of our 10 runs.
+
+**Not exercised:** connection-setup failure, malformed or out-of-order LL control PDUs, write without response, indications, 2M PHY, peripheral-initiated update, bonded reconnect with a private address, controller function or HCI command coverage.
+
+**In the regression.** `tools/sim_regress.sh` now ends with `tools/sim_faults.py`: the baseline and nine faults (the mis-timed one is left out, 5% loss is added) against `examples/nimble-peripheral` rather than `bleprph`. Known bugs are matched by what the central saw, because which case hits which one differed between two builds of the images. With this peripheral the three failures above all appear, plus one not in the table: in one build, with clocks 500 ppm apart, two later connects timed out (central code 13) with no `cs-fail` line; cause unknown. With three seeds per case, on images built from this tree and booted directly (no ROM wrapper), 30 runs gave no unrecognised failure; the update failure showed in 13, the reconnect failure in 15, the MIC failure in 5 and the 500 ppm timeout in 3.

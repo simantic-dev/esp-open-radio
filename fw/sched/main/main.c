@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L4: does a scheduled event make the core read Exchange Memory?
  *
  * Five experiments have now failed to produce a single byte of EM traffic:

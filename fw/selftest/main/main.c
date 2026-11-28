@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* The open controller, running. One binary, every layer we have, pass or fail.
  *
  * This is not another probe. It is the thing itself: it brings the ESP32-C3's
@@ -142,7 +144,7 @@ void app_main(void)
     vTaskDelay(pdMS_TO_TICKS(1500));
 
     ESP_LOGI(TAG, "================================================");
-    ESP_LOGI(TAG, " esp32-open-ble -- open controller self-test");
+    ESP_LOGI(TAG, " esp-open-radio -- open controller self-test");
     ESP_LOGI(TAG, " no Espressif BT controller is linked in this image");
     ESP_LOGI(TAG, "================================================");
 

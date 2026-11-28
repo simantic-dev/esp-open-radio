@@ -1,8 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E69: the receiver for the M1 gate. A second board (any ESP32 with BLE; here
  * an ESP32-S3) runs the VENDOR controller as a passive scanner over raw VHCI
  * and prints every LE Advertising Report whose AdvA is the open controller's
  * address (fw/e57 arm 15 replays the vendor's own address of the C3 under test,
- * 14:63:93:c8:90:02, payload "E65RUN"). INSTRUMENT: links the vendor controller
+ * payload "E65RUN"). INSTRUMENT: links the vendor controller
  * on purpose; nothing here is reused in components/blecore. */
 #include <stdio.h>
 #define _GNU_SOURCE
@@ -14,7 +16,14 @@
 #define E69_FOREVER 0   /* build with EXTRA_CFLAGS=-DE69_FOREVER=1 for the E70 on-air oracle: scan until reset */
 #endif
 
-static const uint8_t TARGET[6] = { 0x02, 0x90, 0xc8, 0x93, 0x63, 0x14 };   /* 14:63:93:c8:90:02, little-endian on air */
+/* Address filter. Default: match the Espressif prefix 14:63:93 (the C3 under test). To pin one device build with
+ * EXTRA_CFLAGS='-DOPENBLE_ADDR=0xAA,0xBB,0xCC,0xDD,0xEE,0xFF' (bytes in the printed order, aa:bb:cc:dd:ee:ff). */
+#ifdef OPENBLE_ADDR
+static const uint8_t TARGET_BE[6] = { OPENBLE_ADDR };
+#define ADDR_MATCH(a) (a[5] == TARGET_BE[0] && a[4] == TARGET_BE[1] && a[3] == TARGET_BE[2] && a[2] == TARGET_BE[3] && a[1] == TARGET_BE[4] && a[0] == TARGET_BE[5])
+#else
+#define ADDR_MATCH(a) (a[5] == 0x14 && a[4] == 0x63 && a[3] == 0x93)
+#endif
 static volatile uint32_t n_target, n_other, n_events;
 
 static void hci_notify(void) {}
@@ -27,7 +36,7 @@ static int hci_rx(uint8_t *d, uint16_t n)
         unsigned evt = p[0], atype = p[1]; const uint8_t *a = p + 2; unsigned len = p[8]; const uint8_t *data = p + 9;
         if (data + len + 1 > end) { break; }
         int rssi = (int8_t)data[len];
-        if (memcmp(a, TARGET, 6) == 0 || (len >= 11 && (memmem(data, len, "E65RUN", 6) || memmem(data, len, "OPENBLE", 7)))) {
+        if (ADDR_MATCH(a) || (len >= 11 && (memmem(data, len, "E65RUN", 6) || memmem(data, len, "OPENBLE", 7)))) {
             n_target++;
             printf("  E69 REPORT #%lu: type %u addr_type %u %02x:%02x:%02x:%02x:%02x:%02x rssi %d len %u data:", (unsigned long)n_target, evt, atype, a[5], a[4], a[3], a[2], a[1], a[0], rssi, len);
             for (unsigned k = 0; k < len; k++) { printf(" %02x", data[k]); }
@@ -52,7 +61,7 @@ static const uint8_t CMD_SCAN_ON[]   = { 0x01, 0x0c, 0x20, 0x02, 0x01, 0x00 };  
 
 void app_main(void)
 {
-    printf("=== E69: passive scanner on the vendor controller (INSTRUMENT), looking for 14:63:93:c8:90:02 ===\n");
+    printf("=== E69: passive scanner on the vendor controller (INSTRUMENT), looking for the open controller ===\n");
     esp_bt_controller_config_t cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     if (esp_bt_controller_init(&cfg) != ESP_OK) { printf("  init failed\n"); return; }
     if (esp_bt_controller_enable(ESP_BT_MODE_BLE) != ESP_OK) { printf("  enable failed\n"); return; }

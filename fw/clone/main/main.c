@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* Clone the vendor's accepted exchange-table entry instead of authoring one.
  *
  * THE ARGUMENT. fw/hijack borrowed the vendor's CS, its map, its PHY and its

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 """Generate fw/e57/main/e57_table.h from an E55 variant-0 recording.
 
 Every core-register write (except the EM mapping table, the base-time

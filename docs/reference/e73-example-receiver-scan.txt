@@ -56,7 +56,7 @@ I (121) sleep_gpio: Configure to isolate all GPIO pins in sleep state
 I (122) sleep_gpio: Enable automatic switching of GPIO sleep configuration
 I (123) main_task: Started on CPU0
 I (133) main_task: Calling app_main()
-=== E69: passive scanner on the vendor controller (INSTRUMENT), looking for 14:63:93:c8:90:02 ===
+=== E69: passive scanner on the vendor controller (INSTRUMENT), looking for 14:63:93:xx:xx:xx ===
 I (133) BLE_INIT: BT controller compile version [b7de11e]
 I (133) BLE_INIT: Using main XTAL as clock source
 I (133) BLE_INIT: Feature Config, ADV:1, BLE_50:1, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
@@ -70,36 +70,36 @@ I (173) phy_init: Saving new calibration data due to checksum failure or outdate
   E69 t=2s: target 0  other 49  hci events 52
   E69 t=3s: target 0  other 78  hci events 81
   E69 t=4s: target 0  other 102  hci events 105
-  E69 REPORT #1: type 0 addr_type 0 14:63:93:c8:90:02 rssi -53 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #1: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -53 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=5s: target 1  other 129  hci events 133
-  E69 REPORT #2: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #2: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=6s: target 2  other 152  hci events 157
-  E69 REPORT #3: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #3: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=7s: target 3  other 173  hci events 179
-  E69 REPORT #4: type 0 addr_type 0 14:63:93:c8:90:02 rssi -61 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #4: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -61 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=8s: target 4  other 195  hci events 202
   E69 t=9s: target 4  other 220  hci events 227
-  E69 REPORT #5: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #5: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=10s: target 5  other 239  hci events 247
-  E69 REPORT #6: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #6: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=11s: target 6  other 259  hci events 268
-  E69 REPORT #7: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #7: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=12s: target 7  other 283  hci events 293
-  E69 REPORT #8: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #8: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=13s: target 8  other 303  hci events 314
-  E69 REPORT #9: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #9: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=14s: target 9  other 324  hci events 336
-  E69 REPORT #10: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #10: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=15s: target 10  other 340  hci events 353
-  E69 REPORT #11: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #11: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=16s: target 11  other 364  hci events 378
-  E69 REPORT #12: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #12: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=17s: target 12  other 384  hci events 399
-  E69 REPORT #13: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #13: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=18s: target 13  other 406  hci events 422
-  E69 REPORT #14: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #14: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=19s: target 14  other 424  hci events 441
-  E69 REPORT #15: type 0 addr_type 0 14:63:93:c8:90:02 rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
+  E69 REPORT #15: type 0 addr_type 0 14:63:93:xx:xx:xx rssi -62 len 12 data: 02 01 06 08 09 4f 50 45 4e 42 4c 45  |.....OPENBLE|
   E69 t=20s: target 15  other 442  hci events 460
 === E69 RESULT: 15 reports from the target, 442 from others ===
 I (20473) main_task: Returned from app_main()

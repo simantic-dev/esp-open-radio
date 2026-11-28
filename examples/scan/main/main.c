@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* The open controller scanning (M3). No vendor Bluetooth controller is linked.
  * Prints every advertising report it decodes. Null arm: SCAN_NULL=1 blanks the
  * EM mapping so the core cannot reach our descriptors; it must print nothing. */
@@ -87,6 +89,7 @@ void app_main(void)
         }
 #endif
         if (windows % 200 == 0 || (rxirq && windows < 60)) {
+            printf("  scan overruns %u\n", blecore_scan_overruns());
             #define CORE(o) (unsigned long)*(volatile uint32_t *)(0x60031000u + (o))
             printf("  core err060 %08lx seq2cc %08lx hs2d8 %08lx intcntl %08lx intraw %08lx evtprog %08lx | cs+00 %04x cs+18 %04x cs+1a %04x cs+20 %04x cs+46 %04x\n",
                    CORE(0x060), CORE(0x2cc), CORE(0x2d8), CORE(0x00c), CORE(0x014), CORE(0x100),

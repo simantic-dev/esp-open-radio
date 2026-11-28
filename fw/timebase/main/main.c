@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* Step A: is the core's timebase running, how do we read it, and at what rate?
  *
  * This is the cheapest test that the engine we brought up in L0 is actually

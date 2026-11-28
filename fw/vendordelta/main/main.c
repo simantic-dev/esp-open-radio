@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* What does the vendor controller set that we do not?
  *
  * We are stuck on one question: nothing in RWBLECNTL and nothing in

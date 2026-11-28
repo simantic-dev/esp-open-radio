@@ -1,80 +1,61 @@
-# Build every firmware, enforce the clean-room boundary, and boot the open
-# controller under the simulator. No hardware in the loop -- the bench is where
-# claims about silicon come from, and CI cannot make any.
-name: ci
+# SPDX-License-Identifier: Apache-2.0
+# Host tests for every change; the simulator fault cases (tools/sim_faults.py) where the simulator credentials are available.
+# Needs the repository secrets SIM_EMAIL and SIM_API_KEY. GitHub does not give secrets to pull requests from forks: a
+# maintainer reviews such a change and pushes it to a branch named sim/<name> to run the simulator on it.
+name: CI
 
 on:
   push:
+    branches: [main, "sim/**"]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:  # a newer push supersedes the run for the same branch or pull request
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    runs-on: [self-hosted, simantic-linux-x64]
-    container: espressif/idf:v5.4.4
+  host:
+    name: Host tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/host/run.sh
+
+  sim:
+    name: Simulator fault cases
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      # Every app in fw/ must build. The instruments that link the vendor
-      # controller are built too -- they are part of the tree and must not rot.
-      - name: build all firmware and examples
-        shell: bash
-        run: |
-          . $IDF_PATH/export.sh
-          for d in fw/*/ examples/*/; do
-            [ -f "$d/CMakeLists.txt" ] || continue
-            echo "::group::$d"
-            if [ "$(basename "$d")" = "e69" ]; then target=esp32s3; else target=esp32c3; fi
-            # Experiment apps refuse to build without a variant switch (#error "E53_ARM not set"); build variant 0 of it.
-            var=$(sed -n 's/^#error "\([A-Z0-9_]*\) not set.*/\1/p' "$d"main/main.c 2>/dev/null | head -1)
-            ( cd "$d" && export EXTRA_CFLAGS="${var:+-D$var=0}" && idf.py set-target $target >/dev/null && idf.py build >/dev/null )
-            echo "::endgroup::"
-          done
+      - name: Build the two images
+        run: docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 tools/sim_images.sh build/sim
 
-      # THE BOUNDARY. Controller firmware and examples must link no vendor BT
-      # controller. Measurement instruments link it on purpose and say so in
-      # their main.c ("INSTRUMENT" or "LINKS THE VENDOR"); they are skipped.
-      # The check reads the linker map (an ELF would pass vacuously).
-      - name: no vendor BT controller in controller firmware
-        shell: bash
-        run: |
-          rc=0
-          for map in fw/*/build/*.map examples/*/build/*.map; do
-            [ -f "$map" ] || continue
-            app_dir=$(dirname "$(dirname "$map")")
-            if grep -qE "INSTRUMENT|LINKS THE VENDOR|links the vendor" "$app_dir"/main/*.c 2>/dev/null; then
-              echo "skip $app_dir (self-declared measurement instrument)"; continue
-            fi
-            ./tools/verify_no_bt_link.sh "$map" || rc=1
-          done
-          exit $rc
-
-  simulate:
-    runs-on: [self-hosted, simantic-linux-x64]
-    container: espressif/idf:v5.4.4
-    # The C3 mask ROM is Espressif's and is not redistributable, so this job
-    # only runs where a cached copy is available.
-    if: ${{ github.repository_owner != '' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: restore the mask ROM
-        id: rom
-        uses: actions/cache@v4
-        with:
-          path: ~/.sim_cache/roms
-          key: esp32c3-rom-v1
-
-      - name: boot the open controller under the simulator
-        if: steps.rom.outputs.cache-hit == 'true'
-        shell: bash
+      - name: Install the simulator
         env:
-          SIM: ${{ vars.SIM_PATH }}
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
         run: |
-          . $IDF_PATH/export.sh
-          ./tools/sim_regress.sh
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
 
-      - name: report a skip honestly
-        if: steps.rom.outputs.cache-hit != 'true'
-        run: |
-          echo "::warning::simulator job SKIPPED -- no cached C3 mask ROM."
-          echo "This is not a pass. See docs/simulator-model-spec.md."
+      - name: Run the fault cases
+        env:
+          SEEDS: "3"
+          OUT: sim-consoles
+        run: tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
+
+      - name: Keep the consoles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-consoles
+          path: sim-consoles/

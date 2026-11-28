@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E86: a read-only snapshot of the vendor controller while it scans, in the
  * same format as examples/scan SCAN_SNAP, so the two can be diffed word by
  * word. INSTRUMENT: links the vendor controller on purpose; no tracer, no

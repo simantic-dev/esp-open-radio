@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E54: the status byte the FIRMWARE writes is 0x02, not 0x0a.
  *
  * WHY. The simulator's ordered log of the vendor blob (PYRITE_BLE_ACCESS +

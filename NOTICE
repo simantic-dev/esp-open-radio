@@ -1,0 +1,24 @@
+esp-open-radio
+Copyright 2026 The esp-open-radio contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party software this project builds with or runs on. None of it is
+copied into this repository:
+
+  - Apache NimBLE (Apache-2.0): the host stack that runs on top of the
+    controller. Used unmodified, through ESP-IDF.
+  - ESP-IDF (Apache-2.0, Copyright Espressif Systems (Shanghai) CO., LTD.):
+    the build system, FreeRTOS port and drivers.
+  - Espressif libphy (proprietary binary, distributed by Espressif with
+    ESP-IDF under its own terms): PHY and RF calibration. Called through its
+    published API (esp_phy_enable()). It is not part of this repository and
+    is not covered by this repository's licence.
+  - examples/blehr is Espressif's `bluetooth/nimble/blehr` example from ESP-IDF
+    v5.4.4 (Apache-2.0, Copyright Espressif Systems (Shanghai) CO., LTD.), with
+    its licence headers kept and a few lines changed, marked `esp-open-radio`.
+  - The ESP32-C3 boot ROM runs as shipped on the chip.
+
+"Espressif", "ESP32" and "RivieraWaves" are trademarks of their owners and are
+used here only to name the hardware this project targets. This project is not
+affiliated with or endorsed by Espressif Systems.

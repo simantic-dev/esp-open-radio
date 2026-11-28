@@ -1,8 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
-PY = os.environ["PYRITE_BLEPRPH"]
-FW = os.environ.get("FW_DIR", "fw/e55")
-T = os.environ.get("E55_DIR", "out/e55")
+PY = os.environ["PYRITE_BLEPRPH"]   # path to the simulator esp32c3_bleprph example binary (optional simulator, not needed for the firmware)
+FW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "fw", "e55")
+T = os.environ.get("E55_DIR", "/tmp")
 ROM = os.path.expanduser("~/.sim_cache/roms/esp32c3-rom.bin")
 def run(v, env_extra, cap, tag):
     env = dict(os.environ, PYRITE_BLE_ACCESS="1", PYRITE_UART_TS="1", ESP32C3_ROM=ROM,

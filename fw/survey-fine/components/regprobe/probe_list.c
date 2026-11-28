@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 // Fine (0x100-granularity) sweep of the TRM "Reserved" gap
 // 0x6002E000-0x60039FFF, which contains both our original all-zero
 // 0x60031000 target AND the undocumented live page found at 0x60035000 in

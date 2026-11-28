@@ -189,7 +189,7 @@ is not a small correction.
 C3 mask ROM, which is not redistributable. CI has to supply it from a cache or a
 secret; the script already documents the constraint.
 
-**A pinned simulator version.** `sim_regress.sh` takes `$SIM` (default: the `sim` simulator) from the
+**A pinned simulator version.** `sim_regress.sh` takes `$SIM` from the
 environment. CI should pin an exact build, so that a model change shows up as a
 deliberate bump rather than as a mysterious regression in our firmware.
 

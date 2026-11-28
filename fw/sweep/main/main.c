@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 // Sweep 0x60031000..0x6003107c read-only and report each offset's value.
 // Repeats forever, a beat apart, flagging anything that changes on its own
 // (a free-running counter) vs. anything static. See

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* M3: passive legacy scanning on the core, as code.
  *
  * Everything here was measured out of the vendor controller on silicon
@@ -14,6 +16,10 @@ typedef struct {
     uint8_t  addr[6];        /* own public address, as printed (big-endian) */
     uint32_t window_us;      /* scan window (10000 = the vendor's default 10 ms) */
     uint32_t interval_hs;    /* scan interval in half-slots; == window: back to back as the vendor schedules it */
+    bool     active;         /* active scan: the core sends SCAN_REQ to a connectable/scannable advertiser (E122) */
+    bool     initiate;       /* E124: the initiating image: the core sends CONNECT_IND to `peer` (central role, stage 1; no connection state yet) */
+    uint8_t  peer[6];        /* initiate: the advertiser's address as printed (big-endian), public */
+    uint8_t  lldata[22];     /* initiate: the CONNECT_IND LLData: AA, CRCInit, WinSize, WinOffset, Interval, Latency, Timeout, ChM, Hop|SCA */
 } blecore_scan_cfg_t;
 
 typedef struct {
@@ -51,3 +57,9 @@ uint32_t blecore_scan_end(uint32_t prev_fire_hs);
 
 /* Poll INTRAW: bit 2 and bit 5, without acking. */
 uint32_t blecore_scan_pending(void);
+
+/* How many blecore_scan_rx calls found all nine RX buffers full, i.e. the drain did not keep up. */
+unsigned blecore_scan_overruns(void);
+
+/* E165: end-of-access-address timestamp of the last descriptor blecore_scan_rx drained (half-slot, fine count-down). */
+extern uint32_t blecore_scan_rx_hs; extern uint16_t blecore_scan_rx_fine, blecore_scan_rx_hdr;

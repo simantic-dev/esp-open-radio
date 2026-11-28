@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* The core's timebase.
  *
  * Two counters, neither directly readable: a plain read returns 0 forever.

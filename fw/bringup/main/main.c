@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L0 test: bring the RW-BLE core up ourselves and prove it responds.
  *
  * Pass criterion: VERSION reads 0x00000000 before bring-up and

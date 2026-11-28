@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E52: E51's bisection, with a readout that survives the crash.
  *
  * WHY. E51 walked E37 (the only accepted START) toward E50 (the clean

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* What does the vendor put IN Exchange Memory when it is actually advertising?
  *
  * fw/replay settled that configuration is not the missing ingredient: the

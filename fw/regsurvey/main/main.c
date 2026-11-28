@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* What is at 0x080..0x1FF?
  *
  * The only fine-grained sweep this project has ever done covered

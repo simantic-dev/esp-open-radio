@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E49: same recipe as E48 (a clean START in the vendor's own order), with two
  * instrument fixes.
  *

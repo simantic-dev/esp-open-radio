@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* Does RWBLECNTL = 0x0010070f make the core read Exchange Memory?
  *
  * fw/emhunt swept all 32 control bits and all 96 registers in 0x080..0x1FC and

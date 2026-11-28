@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L4/L5: legacy advertising as code. See blecore_adv.h. */
 #include <string.h>
 #include "blecore.h"
@@ -8,6 +10,7 @@
 #define EM_TXDESC   0x1400u   /* TX descriptor (E56/E67) */
 #define EM_TXDESC2  0x140Eu   /* its chained second descriptor */
 #define EM_PAYLOAD  0x2400u   /* AdvData; the core prepends AdvA from the control structure */
+#define EM_SRPAY    0x2440u   /* ScanRspData */
 #define EM_DESCLIST 0x1000u   /* the HCI-reset-time descriptor list, stride 0x14 (E67) */
 
 static unsigned s_slot;
@@ -32,7 +35,7 @@ static const uint8_t CS_TEMPLATE[0x34] = {
 
 esp_err_t blecore_adv_program(const blecore_adv_cfg_t *cfg)
 {
-    if (!cfg || cfg->len > 31u) { return ESP_ERR_INVALID_ARG; }
+    if (!cfg || cfg->len > 31u || cfg->sr_len > 31u) { return ESP_ERR_INVALID_ARG; }
     uint8_t *em = blecore_em_ptr(0);
     if (!em) { return ESP_ERR_INVALID_STATE; }
     /* exchange table: every slot idle (0x18), as the vendor's HCI reset leaves it */
@@ -44,6 +47,7 @@ esp_err_t blecore_adv_program(const blecore_adv_cfg_t *cfg)
     for (unsigned i = 0; i < 40u; i++) { em[BLECORE_EM_CHANNEL + i] = (uint8_t)(2u * i); }   /* E86 channel table; all zero sent on channel 37 only (sniffer, E87) */
 #endif
     for (unsigned i = 0; i < 6u; i++) { em[BLECORE_EM_CS + 6u + i] = cfg->addr[5u - i]; }   /* little-endian on air */
+    if (cfg->txadd) { blecore_em_w16(BLECORE_EM_CS + 2u, (uint16_t)(blecore_em_r16(BLECORE_EM_CS + 2u) | 0x0080u)); }   /* E112: CS0 +0x02 bit 7 is TxAdd (the descriptor's header bit 6 is not) */
     /* the descriptor list the vendor's HCI reset builds (E67): 10 x { next, .., 0x8000 } -- built ONCE, like
      * the HCI reset that owns it. E103 measured that rebuilding it when advertising resumes after a
      * connection orphans the hardware's chain: its pointer is still part-way round the ring, the rebuilt
@@ -59,14 +63,20 @@ esp_err_t blecore_adv_program(const blecore_adv_cfg_t *cfg)
         blecore_em_w16(EM_DESCLIST + 9u * 0x14u + 0x12u, 0x0000u);
         ring_built = true;
     }
-    /* TX descriptor: next = second descriptor, header = (6 + len) << 8 | 0x20, data pointer */
+    /* TX descriptor: next = second descriptor, header = (6 + len) << 8 | type | 0x20, data pointer. The second descriptor is the SCAN_RSP
+     * (type 4, AdvA only until it has data). The 0x20 bit is ChSel: only ADV_IND and ADV_DIRECT_IND carry it. */
+    static const uint8_t HDR[4] = { 0x20, 0x21, 0x06, 0x02 };   /* ADV_IND, ADV_DIRECT_IND (ChSel set), ADV_SCAN_IND, ADV_NONCONN_IND */
+    uint8_t t = cfg->type & 3u, plen = (uint8_t)(t == 1u ? 12u : 6u + cfg->len);
+    uint16_t hdr = (uint16_t)(HDR[t] | (t == 1u && cfg->peer_random ? 0x80u : 0u) | ((uint16_t)plen << 8));
     blecore_em_w16(EM_TXDESC, EM_TXDESC2);
-    blecore_em_w16(EM_TXDESC + 2u, (uint16_t)(0x0020u | ((6u + cfg->len) << 8)));
+    blecore_em_w16(EM_TXDESC + 2u, hdr);
     blecore_em_w16(EM_TXDESC + 4u, EM_PAYLOAD);
     blecore_em_w16(EM_TXDESC + 0xau, 0x0d00u);
-    blecore_em_w16(EM_TXDESC2, EM_TXDESC); blecore_em_w16(EM_TXDESC2 + 2u, 0x0604u); blecore_em_w16(EM_TXDESC2 + 4u, 0x0000u);
+    blecore_em_w16(EM_TXDESC2, EM_TXDESC); blecore_em_w16(EM_TXDESC2 + 2u, (uint16_t)(0x0004u | ((6u + cfg->sr_len) << 8))); blecore_em_w16(EM_TXDESC2 + 4u, EM_SRPAY);
     blecore_em_w16(EM_TXDESC2 + 0xau, 0x0d00u);
-    memset(em + EM_PAYLOAD, 0, 32u); memcpy(em + EM_PAYLOAD, cfg->data, cfg->len);
+    memset(em + EM_PAYLOAD, 0, 32u);
+    if (t == 1u) { memcpy(em + EM_PAYLOAD, cfg->peer, 6); } else { memcpy(em + EM_PAYLOAD, cfg->data, cfg->len); }
+    memset(em + EM_SRPAY, 0, 32u); if (cfg->sr_len) { memcpy(em + EM_SRPAY, cfg->sr_data, cfg->sr_len); }
     blecore_em_publish();
     s_slot = blecore_rd(BLECORE_O_EVTPROG) & 0x0fu;
     return ESP_OK;
@@ -93,7 +103,7 @@ bool blecore_adv_wait_fire(uint32_t timeout_us)
     return true;
 }
 
-unsigned blecore_adv_fire(uint32_t fire_hs)
+static unsigned fire_entry(uint32_t fire_hs, uint16_t cs_word)
 {
     /* the vendor's timer-fire handler, in its order (E54 stores, E68 loads) */
     (void)blecore_rd(BLECORE_O_INTSTAT);
@@ -112,6 +122,7 @@ unsigned blecore_adv_fire(uint32_t fire_hs)
     blecore_em_w16(off + 4u, (uint16_t)((T >> 16) & 0x0fffu));
     for (unsigned k = 6; k < 16u; k += 2u) { blecore_em_w16(off + k, (uint16_t)(ET_TEMPLATE[k] | ((uint16_t)ET_TEMPLATE[k + 1] << 8))); }
     blecore_em_w16(off + 6u, s_fine);   /* E104: the entry's fine time, same as the timer's */
+    blecore_em_w16(off + 8u, cs_word);   /* the control structure the entry runs: CS0 = 0x200 (E67) */
     blecore_em_w16(off, (uint16_t)(ET_TEMPLATE[0] | ((uint16_t)ET_TEMPLATE[1] << 8)));
     blecore_em_publish();
     (void)now_hs();
@@ -121,6 +132,8 @@ unsigned blecore_adv_fire(uint32_t fire_hs)
     blecore_wr(BLECORE_O_INTACK2, 0x800u);
     return s_slot;
 }
+
+unsigned blecore_adv_fire(uint32_t fire_hs) { return fire_entry(fire_hs, (uint16_t)(BLECORE_EM_CS / 2u)); }
 
 uint32_t blecore_adv_end(uint32_t prev_fire_hs, uint32_t interval_hs)
 {

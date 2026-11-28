@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E82: the vendor blob SCANNING, recorded ON SILICON (M3). E65's instrument with
  * LE Set Scan Parameters / LE Set Scan Enable in place of the advertising
  * commands, and the exchange memory watched for STORES (the RX descriptors the

@@ -1,0 +1,40 @@
+# nRF Sniffer follow of OPENBLE-NIMBLE (ESP32-C3, open controller), one Mac bleak connection, 2026-11-18
+# tools/sniff_follow.py /dev/cu.usbmodem1144201 14:63:93:xx:xx:xx 25 out.jsonl  (sniffer CF898453BA311687)
+# Observation only; first 22 events of the LL/ATT exchange; ev = connection event counter
+frames=2353 data_pdus=426 connect_ind=1 crc_bad=128
+CONNECT_IND {'chan': 37, 'rssi': -54, 'ev_ctr': 0, 'ts_us': 3599147562, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'type': 5, 'len': 34, 'init': '80:d1:ce:02:e1:01', 'adva': '14:63:93:xx:xx:xx', 'conn_aa': '50654462', 'crc_init': '5521e7', 'win_size': 3, 'win_off': 2, 'interval': 24, 'latency': 0, 'timeout': 72, 'chm': 'ff07000000', 'hop': 16, 'sca': 1, 'host_t': 3.8545}
+connection events=194, PDUs/event: {2: 177, 4: 15, 6: 2}
+inter-event spacing us: min 30000 median 30002 max 30005
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {('M>S', 'VERSION_IND'): 1, ('S>M', 'VERSION_IND'): 1, ('M>S', 'FEATURE_REQ'): 1, ('S>M', 'PERIPHERAL_FEATURE_REQ'): 1, ('M>S', 'FEATURE_RSP'): 1, ('S>M', 'FEATURE_RSP'): 1, ('M>S', 'LENGTH_REQ'): 1, ('S>M', 'LENGTH_RSP'): 1, ('S>M', 'LENGTH_REQ'): 1, ('M>S', 'LENGTH_RSP'): 1, ('M>S', 'CHANNEL_MAP_IND'): 1, ('M>S', 'TERMINATE_IND'): 1}
+ATT: {('M>S', 'MTU_REQ'): 1, ('S>M', 'MTU_RSP'): 1, ('M>S', 'READ_BY_GROUP_REQ'): 2, ('S>M', 'READ_BY_GROUP_RSP'): 2, ('M>S', 'READ_BY_TYPE_REQ'): 4, ('S>M', 'READ_BY_TYPE_RSP'): 3, ('M>S', 'FIND_INFO_REQ'): 3, ('S>M', 'FIND_INFO_RSP'): 2, ('M>S', 'WRITE_REQ'): 1, ('S>M', 'WRITE_RSP'): 1, ('S>M', 'ERROR_RSP'): 2, ('M>S', 'READ_REQ'): 1, ('S>M', 'READ_RSP'): 1}
+ev 0 M>S VERSION_IND 0d0f00e000
+ev 1 S>M VERSION_IND 09e5021600
+ev 2 M>S FEATURE_REQ ff7901f7f9010002
+ev 2 S>M PERIPHERAL_FEATURE_REQ 7f40000000000000
+ev 3 M>S FEATURE_RSP 7f7901f7f9010002
+ev 3 S>M FEATURE_RSP 7f40000000000000
+ev 3 M>S LENGTH_REQ fb004808fb004808
+ev 4 S>M LENGTH_RSP fb004808fb004808
+ev 5 M>S MTU_REQ 0f02
+ev 5 S>M LENGTH_REQ fb004808fb004808
+ev 6 M>S LENGTH_RSP fb004808fb004808
+ev 6 S>M MTU_RSP 0001
+ev 6 M>S CHANNEL_MAP_IND ff010000000e00
+ev 7 M>S READ_BY_GROUP_REQ 0100ffff0028
+ev 8 S>M READ_BY_GROUP_RSP 0601000500001806000d000118
+ev 9 M>S READ_BY_GROUP_REQ 0e00ffff0028
+ev 10 S>M READ_BY_GROUP_RSP 140e00ffff010000000000000000656c626e65706f
+ev 11 M>S READ_BY_TYPE_REQ 06000d000328
+ev 12 S>M READ_BY_TYPE_RSP 070700200800052a0a00020b003a2b0c000a0d00292b
+ev 13 M>S FIND_INFO_REQ 09000d00
+ev 14 S>M FIND_INFO_RSP 01090002290a0003280b003a2b0c0003280d00292b
+ev 15 M>S WRITE_REQ 09000200
+ev 16 S>M WRITE_RSP 
+ev 17 M>S READ_BY_TYPE_REQ 0e00ffff0328
+ev 18 S>M READ_BY_TYPE_RSP 150f00021000020000000000000000656c626e65706f11001a1200030000000000000000656c626e65706f
+ev 19 M>S READ_BY_TYPE_REQ 1300ffff0328
+ev 20 S>M ERROR_RSP 0813000a
+ev 21 M>S FIND_INFO_REQ 1300ffff
+ev 22 S>M FIND_INFO_RSP 0113000229
+ev 23 M>S FIND_INFO_REQ 1400ffff

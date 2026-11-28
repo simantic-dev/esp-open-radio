@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>

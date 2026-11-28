@@ -1,4 +1,4 @@
-# esp32-open-ble: minimal skeleton, no vendor BT/Wi-Fi stack linked in.
+# esp-open-radio: minimal skeleton, no vendor BT/Wi-Fi stack linked in.
 CONFIG_IDF_TARGET="esp32c3"
 
 # Bench serial (see docs/measured-behaviour.md): USB-Serial-JTAG, not UART0.

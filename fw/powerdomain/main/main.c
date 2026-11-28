@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 // Power domain experiment: periph_module_enable() only handles clock enable
 // and reset de-assert. On this part the WiFi/BT digital logic also sits
 // behind a power-domain switch in RTC_CNTL (RTC_CNTL_DIG_PWC_REG, public

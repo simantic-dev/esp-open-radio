@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 // Register-probe harness: read a fixed list of addresses at boot and print
 // each one in a stable, machine-parseable line (docs/probe-output-format.md).
 //

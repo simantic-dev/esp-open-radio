@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 import sys, re
 # blecent EM map (the simulator, blecent-flash.bin): logical -> RAM
 blocks = [(0x0000,0x3fca0e84,0x154),(0x0400,0x3fca0fd8,0x444),(0x0c00,0x3fca141c,0x284),(0x1000,0x3fca16a0,0xcc),

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L1 step 1: what is in the Exchange Memory mapping table after OUR bring-up?
  *
  * Every prior observation of this table was taken with the vendor controller
@@ -43,7 +45,7 @@ static const char *TAG = "l1";
 #define WIN_OFF         0x200u
 #define WIN_WORDS       64u              /* 0x200 .. 0x2FC */
 
-/* The inherited claim under test (docs/prior-hypotheses.md S1):
+/* The inherited claim under test (docs/inherited-hardware-map.md S1):
  * 56 entries, indices 0..0x2F at 0x204+i*4 and 0x30..0x37 at 0x220+i*4. */
 #define EM_NB_ENTRIES   56u
 

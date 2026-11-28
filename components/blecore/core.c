@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L4: the core, baseband and coex registers an ADV_IND on air needs.
  *
  * MEASURED (E70, 2026-09-11): the vendor's 670-store bringup, recorded on

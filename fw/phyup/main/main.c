@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* Why does esp_phy_enable() never return, and what does the vendor do first?
  *
  * SCOPE, because it is easy to get this backwards. We INTEND to use the vendor

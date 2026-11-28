@@ -69,7 +69,7 @@ I (308) main_task: Calling app_main()
 I (388) BLE_INIT: BT controller compile version [b7de11e]
 I (388) BLE_INIT: Using main XTAL as clock source
 I (398) BLE_INIT: Feature Config, ADV:1, BLE_50:1, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
-I (408) BLE_INIT: Bluetooth MAC: 14:63:93:c8:90:02
+I (408) BLE_INIT: Bluetooth MAC: 14:63:93:xx:xx:xx
   TRACE heartbeat n=0 store pc 4200c590 addr 60031204 val 0002f90d
   E67: mapping entry 0 0002f90d -> EM block 0 at 3fcbe434; triggers 4/5 on 3fcbe000..+0x4000, logging [3fcbe434, +0x2800)
 I (428) phy_init: phy_version 1232,d493f299,Aug 25 2025,19:01:20

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E90: the vendor blob ACCEPTING A CONNECTION as peripheral, recorded ON SILICON (M4).
  * E82 with advertising (ADV_IND "S3PEER", as fw/e81) in place of scanning and
  * E90_GATE choosing a connection-path symbol entry (symbol table only, as E83).

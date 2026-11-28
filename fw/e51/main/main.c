@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E51: bisecting from the only positive (E37) toward the negative (E50).
  *
  * WHY. Exactly one configuration has ever had a START accepted with an event

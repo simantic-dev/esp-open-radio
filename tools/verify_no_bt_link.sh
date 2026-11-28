@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 # Confirms no vendor BT controller code made it into the final binary -- map-file
 # inspection only, never opens the vendor libraries' contents (clean-room rule,
 # see CONTRIBUTING.md).
@@ -6,7 +8,7 @@
 # The boundary (README, "What open means here"): the link layer is ours; the PHY
 # and RF bring-up -- libphy.a and libbtbb.a -- are the vendor's, called through
 # their published API. So:
-#   - libbtdm_app.a, libbt.a, esp_bt_controller_*: forbidden, always.
+#   - libbtdm_app.a, libbt.a(bt.c.obj), esp_bt_controller_*: forbidden, always.
 #   - libbtbb.a members: allowed only when the linker pulled them in to satisfy a
 #     reference from libphy.a (measured 2026-09-11: libphy.a(phy_tx_gain.o) needs
 #     bt_txdc_cal); a reference from anywhere else is our code calling the
@@ -22,7 +24,9 @@ if [ ! -f "$MAP" ]; then
     exit 1
 fi
 
-FORBIDDEN='libbtdm_app\.a\(|libbt\.a\(|esp_bt_controller_(init|enable)'
+# IDF's bt component archive (libbt.a) also holds the public NimBLE host; only
+# its controller glue member (controller/<chip>/bt.c -> bt.c.obj) is vendor controller.
+FORBIDDEN='libbtdm_app\.a\(|libbt\.a\(bt\.c\.obj\)|esp_bt_controller_(init|enable)'
 if grep -Eq "$FORBIDDEN" "$MAP"; then
     echo "FAIL: vendor BT controller code linked into $MAP:" >&2
     grep -En "$FORBIDDEN" "$MAP" | head -20 >&2

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E57: replay the vendor's recorded bringup with the vendor CONTROLLER unlinked.
  *
  * WHAT. blecore brings the core up (clocks, power domains, EM mapping), the
@@ -344,8 +346,11 @@ void app_main(void)
      * replayed core-register bringup: builds EM itself, runs the vendor's
      * per-event handshake for 5 events (oracle), then keeps going for E69. */
     {
+#ifndef OPENBLE_ADDR
+#define OPENBLE_ADDR 0x14, 0x63, 0x93, 0x00, 0x00, 0x01   /* override: EXTRA_CFLAGS="-DOPENBLE_ADDR=0xAA,0xBB,..." (display order) */
+#endif
         static const uint8_t DATA[] = { 0x02, 0x01, 0x06, 0x08, 0x09, 'E', '6', '5', 'R', 'U', 'N', 0x00 };
-        blecore_adv_cfg_t cfg = { .addr = { 0x14, 0x63, 0x93, 0xc8, 0x90, 0x02 }, .data = DATA, .len = sizeof DATA, .interval_hs = 320u };
+        blecore_adv_cfg_t cfg = { .addr = { OPENBLE_ADDR }, .data = DATA, .len = sizeof DATA, .interval_hs = 320u };
         esp_err_t r = blecore_adv_program(&cfg);
         printf("  E71 blecore_adv_program: %s\n", esp_err_to_name(r));
         uint32_t fire = blecore_adv_arm(320u);

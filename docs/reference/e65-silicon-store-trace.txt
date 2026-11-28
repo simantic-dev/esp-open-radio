@@ -61,7 +61,7 @@ I (298) main_task: Calling app_main()
 I (328) BLE_INIT: BT controller compile version [b7de11e]
 I (328) BLE_INIT: Using main XTAL as clock source
 I (338) BLE_INIT: Feature Config, ADV:1, BLE_50:1, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
-I (338) BLE_INIT: Bluetooth MAC: 14:63:93:c8:87:1e
+I (338) BLE_INIT: Bluetooth MAC: 14:63:93:xx:xx:xx
 I (348) phy_init: phy_version 1232,d493f299,Aug 25 2025,19:01:20
 E (348) phy_init: esp_phy_load_cal_data_from_nvs: NVS has not been initialized. Call nvs_flash_init before starting WiFi/BT.
 W (368) phy_init: failed to load RF calibration data (0x1101), falling back to full calibration

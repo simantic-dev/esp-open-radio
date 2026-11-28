@@ -8,7 +8,10 @@ IDA, not with `objdump`, not with a decompiler MCP tool, not "just to check".
 
 This project implements a BLE controller from a **behavioural specification** —
 public documentation plus our own measurements — never from vendor code. That
-separation is what makes the result ours to license. Reading vendor code while
+separation is what makes the result ours to license.
+We have also not built on third-party reverse-engineering write-ups (see "Related
+work" in the README). If you cite one in a PR, say so, and the claim still needs
+your own measurement behind it. Reading vendor code while
 writing the replacement destroys it, and no amount of after-the-fact rewriting
 puts it back.
 
@@ -146,3 +149,35 @@ So, for any experiment that feeds `docs/measured-behaviour.md`:
   positive is not attributable, however many other controls it has.
 - **A clean zero gets the same scepticism as a negative.** Read it again after
   the hardware has had time to disagree.
+
+## Maintenance and CI
+
+PRs must pass `tests/host/run.sh`. The same workflow (`.github/workflows/ci.yml`)
+runs the simulator fault cases, and maintainers run the hardware matrix before a
+release (see `docs/status.md`). A silicon finding the simulator misses is filed as a
+model gap, not dismissed.
+
+### Fixing a bug the simulator shows
+
+The open simulator bugs are listed in `KNOWN` in `tools/sim_faults.py` and
+described in E173. They are reported on every run without failing it; anything
+else fails it. To fix one:
+
+1. Change the firmware.
+2. Delete that bug's line from `KNOWN` in the same pull request. Its symptom now
+   fails the run, so a green check means no case or seed showed it.
+3. Check the result summary on the pull request, which counts the runs showing
+   each bug still listed.
+
+A green check is a simulator result, not proof on silicon, and a bug that stops
+appearing without its cause being understood is not fixed: say what the cause
+was. Matching is by log symptom, so two different bugs with one symptom look alike.
+
+To run it locally (ESP-IDF v5.4.4 activated, `sim` 0.10.11 installed and logged in):
+
+    tools/sim_images.sh build/sim
+    SEEDS=3 tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
+
+The simulator needs an account. GitHub gives no secrets to pull requests from
+forks, so on those only the host tests run until a maintainer has reviewed the
+change and pushed it to a `sim/<name>` branch.

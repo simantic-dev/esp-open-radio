@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 """Generate fw/e57/main/e57_table.h from a SILICON store trace (fw/e65) plus
 the model's EM recording (firmware data, not hardware read-modify-write).
 

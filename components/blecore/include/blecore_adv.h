@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L4/L5: legacy advertising (ADV_IND) on the core, as code.
  *
  * Everything in here was measured out of the vendor controller on silicon
@@ -12,10 +14,16 @@
 #include "esp_err.h"
 
 typedef struct {
-    uint8_t  addr[6];        /* public device address, as printed (big-endian) */
+    uint8_t  addr[6];        /* device address, as printed (big-endian) */
+    bool     txadd;          /* the address is random (TxAdd = 1 in the PDU header) */
     const uint8_t *data;     /* AdvData, up to 31 bytes */
     uint8_t  len;
     uint32_t interval_hs;    /* advertising interval in half-slots (320 = 100 ms) */
+    uint8_t  type;           /* PDU type: 0 ADV_IND, 1 ADV_DIRECT_IND, 2 ADV_SCAN_IND, 3 ADV_NONCONN_IND */
+    uint8_t  peer[6];        /* ADV_DIRECT_IND: TargetA, over-the-air byte order */
+    bool     peer_random;    /* its address type (RxAdd) */
+    const uint8_t *sr_data;  /* SCAN_RSP data, up to 31 bytes */
+    uint8_t  sr_len;
 } blecore_adv_cfg_t;
 
 /* Build the exchange-memory image for one ADV_IND advertiser (all channels). */

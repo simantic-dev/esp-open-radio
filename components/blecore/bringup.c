@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 #include "blecore.h"
 #include "blecore_regs.h"
 
@@ -79,11 +81,13 @@ esp_err_t blecore_bringup(void)
      * The RW-BLE IP documents this ordering as mandatory -- the core's clock
      * must be selected before the core is enabled (see docs/rw-ble-registers.md,
      * "Documented procedures"). The C3's version of that control is this pair. */
+#if CONFIG_IDF_TARGET_ESP32C3   /* the S3's soc headers define no BT_LPCK registers (E169) */
     REG_WRITE(SYSTEM_BT_LPCK_DIV_INT_REG, 40);
     CLEAR_PERI_REG_MASK(SYSTEM_BT_LPCK_DIV_FRAC_REG,
                         SYSTEM_LPCLK_SEL_8M | SYSTEM_LPCLK_SEL_RTC_SLOW |
                         SYSTEM_LPCLK_SEL_XTAL32K);
     SET_PERI_REG_MASK(SYSTEM_BT_LPCK_DIV_FRAC_REG, SYSTEM_LPCLK_SEL_XTAL);
+#endif
 
     /* No esp_phy_enable() here. Measured: the digital core clocks up and answers
      * without the analog front end -- VERSION read identically either side of

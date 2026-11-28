@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* What is the THIRD thing the vendor does when it programs an event?
  *
  * THE QUESTION, stated as sharply as it can be. fw/hijack established that on a

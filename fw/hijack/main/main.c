@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* Can WE make the scheduler run an event, on a machine that already works?
  *
  * THE ARGUMENT FOR THIS EXPERIMENT. Six experiments have built the machine up

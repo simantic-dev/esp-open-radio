@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* RW-BLE core register offsets.
  *
  * Layout is the RivieraWaves RW-BLE IP core's, from public licensee

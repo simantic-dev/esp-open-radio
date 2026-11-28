@@ -55,7 +55,7 @@ I (250) sleep_gpio: Configure to isolate all GPIO pins in sleep state
 I (256) sleep_gpio: Enable automatic switching of GPIO sleep configuration
 I (263) main_task: Started on CPU0
 I (263) main_task: Calling app_main()
-=== open-ble peripheral: 14:63:93:c8:90:02 extra 14 ===
+=== open-ble peripheral: 14:63:93:xx:xx:xx extra 14 ===
 I (273) blecore: VERSION before bring-up: 0x00000000
 I (273) blecore: VERSION after clocks: 0x09001b00
 I (283) blecore: RW-BLE core up: TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00

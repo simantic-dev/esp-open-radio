@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* L0: bring the RW-BLE core out of reset and prove it responds.
  *
  * No vendor Bluetooth stack is linked or called. Everything here is public

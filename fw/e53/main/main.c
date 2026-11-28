@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E53: the null arm E53 was missing.
  *
  * WHY. E52 reported "+0x2cc enters a burst state in BOTH variants" and, in

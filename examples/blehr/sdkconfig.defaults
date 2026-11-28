@@ -1,0 +1,14 @@
+# Stock NimBLE host, no Espressif controller: the open controller supplies the controller side.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_CONTROLLER_DISABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+# the controller task sleeps in 1 ms ticks between events
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_TASK_WDT_INIT=n
+# RF-on accounting for the controller log (blecore_phy_rf_on_us)
+CONFIG_ESP_PHY_RECORD_USED_TIME=y
+# Espressif's own blehr default: the notify runs in the FreeRTOS timer task, and 2048 overflows (E172)
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=4000

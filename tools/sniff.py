@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 """Minimal nRF Sniffer for BLE client -- no Wireshark needed.
 
 Speaks the sniffer firmware's SLIP-framed UART protocol directly, asks it to

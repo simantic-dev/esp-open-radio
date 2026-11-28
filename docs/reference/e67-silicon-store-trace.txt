@@ -64,7 +64,7 @@ I (308) main_task: Calling app_main()
 I (358) BLE_INIT: BT controller compile version [b7de11e]
 I (358) BLE_INIT: Using main XTAL as clock source
 I (368) BLE_INIT: Feature Config, ADV:1, BLE_50:1, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
-I (368) BLE_INIT: Bluetooth MAC: 14:63:93:c8:90:02
+I (368) BLE_INIT: Bluetooth MAC: 14:63:93:xx:xx:xx
   E67: mapping entry 0 0002f80d -> EM block 0 at 3fcbe034; triggers 4/5 on 3fcbe000..+0x4000
 I (388) phy_init: phy_version 1232,d493f299,Aug 25 2025,19:01:20
 E (388) phy_init: esp_phy_load_cal_data_from_nvs: NVS has not been initialized. Call nvs_flash_init before starting WiFi/BT.

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* M4: the open controller as a connectable peripheral.
  *
  * Advertises as examples/advertise, driven directly (as examples/scan drives
@@ -150,12 +152,12 @@ static bool drain_rx(rx_t *r, unsigned ev, bool verbose, blecore_conn_t *conn)
                 for (unsigned i = 0; i < len; i++) { printf(" %02x", em[ptr + i]); }
                 printf("\n");
             }
-            bool queued_before = conn->armed_next;
+            unsigned queued_before = conn->llq.n;
             /* E108: what the peer sends over the whole link -- LL control opcodes, ATT opcodes (CID 4), first 3 bytes of each new LL opcode */
             if ((r->hdr_lo & 3u) == 3u) { unsigned op = em[ptr] & 0x1fu; if (s_llop[op]++ == 0u && s_llfirst_n < 8u) { s_llfirst[s_llfirst_n][0] = em[ptr]; s_llfirst[s_llfirst_n][1] = len > 1 ? em[ptr+1] : 0; s_llfirst[s_llfirst_n][2] = len > 2 ? em[ptr+2] : 0; s_llfirst_n++; } }
             else if ((r->hdr_lo & 3u) == 2u && len >= 5u && em[ptr+2] == 4u && em[ptr+3] == 0u) { s_attop[em[ptr+4] & 0x1fu]++; }
             if (blecore_conn_rx(conn, em + ptr, r->hdr_lo, len)) { terminated = true; }
-            if (!queued_before && conn->armed_next && ev < 40u) {
+            if (conn->llq.n > queued_before && ev < 40u) {
                 printf("conn ev %u queued TX (reply to opcode %02x)\n", ev, em[ptr]);
             }
         }

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* What is in RWBLECNTL?
  *
  * Step B ended on a wall: RWBLE_EN (bit 8) is necessary to make the core do

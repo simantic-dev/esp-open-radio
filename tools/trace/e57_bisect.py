@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 """E70: bisect the E57 replay table on silicon with the on-chip 5-event oracle.
 
 Usage: e57_bisect.py <port> <e57_table.h> <state.json> [--probe idx,idx,...]
@@ -12,6 +14,7 @@ import sys, os, re, json, time, struct, zlib, subprocess, serial
 PY = os.path.expanduser('~/.espressif/python_env/idf5.4_py3.14_env/bin/python')
 port, table, state_path = sys.argv[1:4]
 ONAIR = os.environ.get('E70_S3')          # E70b: judge by the S3 receiver (fw/e69 built with E69_FOREVER=1) instead of the chip's own line
+ADDR = os.environ.get('OPENBLE_ADDR', '14:63:93:').encode()   # address (or prefix) of the C3 under test as the S3 prints it; default: the Espressif prefix
 ARM = 27 if ONAIR else 23
 s3 = None
 if ONAIR:
@@ -39,7 +42,7 @@ def probe(skip):
             s3.reset_input_buffer(); t = time.time(); hits = 0; sb = b''
             while time.time() - t < 12:
                 sb += s3.read(65536)
-                hits = sb.count(b'14:63:93:c8:90:02')
+                hits = sb.count(ADDR)
             open(os.path.join(tmp, 'probe_last.txt'), 'wb').write(sb)
             probe.last_hits = hits
             return hits >= 3, 'on-air reports in 12 s: %d (tag %08x)' % (hits, tag)

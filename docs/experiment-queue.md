@@ -2,8 +2,8 @@
 
 Experiments to run on our own board.
 
-**Tier 3 is now admitted** — see `prior-hypotheses.md`. The structural
-facts the prior effort established live in `prior-hypotheses.md` and may
+**Tier 3 is now admitted** — see `inherited-observations.md`. The structural
+facts the prior effort established live in `inherited-hardware-map.md` and may
 be implemented against. This file is what remains genuinely *open*: questions
 whose answers we do not have, plus re-verifications worth doing.
 
@@ -492,7 +492,7 @@ on air.
 ## E69 (2026-09-10): M1 -- ADV_IND from the open controller received on air
 
 An ESP32-S3 running the vendor stack as a scanner (`fw/e69`) reports the
-C3's packets: ADV_IND, `14:63:93:c8:90:02`, payload `E65RUN`, RSSI -47, 23
+C3's packets: ADV_IND, `14:63:93:xx:xx:xx`, payload `E65RUN`, RSSI -47, 23
 reports in 20 s while the C3 (arm 22) completes 300/300 events. Next: bisect
 the silicon table with E69 as the oracle; move bringup and the per-event
 sequence into `components/blecore`; then the HCI-shaped API.
@@ -542,3 +542,9 @@ bring-up ... lives in Espressif's `libphy.a` / `libbtbb.a`"): (a).
 `tools/verify_no_bt_link.sh` now allows `libbtbb.a` members that only
 `libphy.a` refers to, and CI reads the linker maps (it had been handed ELF
 files, which pass vacuously). (b) stays on the queue.
+
+---
+
+## Q-payload — notification payload axis (small vs DLE-251) of the E147+ matrix
+
+The bench-central build has no payload knob; the existing `tput-dle` stage sends 240-byte notifications and the staged reads are small. A separate small-payload and a 251-byte run needs a BENCH_PAYLOAD variable in `tools/bench-central/main/main.c` (a feature, out of scope for E147+). Until then the matrix covers interval x encryption only.

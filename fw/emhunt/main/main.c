@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* What does it take to make the core read Exchange Memory?
  *
  * Step B concluded that RWBLE_EN alone produces no EM traffic. That conclusion

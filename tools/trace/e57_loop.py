@@ -1,11 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 The esp-open-radio contributors
 """E57 loop: record the blob on the simulator -> regenerate the replay table -> build
 both E57 arms -> flash one per C3 -> capture -> summarise.
 Usage: e57_loop.py <the simulator esp32c3_bleprph binary> <C3 port for arm 1> <C3 port for arm 0>
 Env: EXTRA_CFLAGS is passed as an ENVIRONMENT variable (not -D)."""
 import os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-IDF = os.environ["IDF_PATH"]; PYV = os.environ.get("IDF_PYTHON", "python3")
-T = os.environ.get("E55_DIR", "out/e55")
+IDF = os.environ.get("IDF_PATH", os.path.expanduser("~/esp/esp-idf")); PYV = os.environ.get("IDF_PYTHON", sys.executable)
+T = os.environ.get("E55_DIR", "/tmp")
 the simulator, p1, p0 = sys.argv[1:4]
 env = dict(os.environ, PYRITE_BLE_ACCESS="1", PYRITE_UART_TS="1", ESP32C3_ROM=os.path.expanduser("~/.sim_cache/roms/esp32c3-rom.bin"),
            ESP32C3_FLASH_IMAGE=f"{ROOT}/fw/e55/merged-v0.bin")

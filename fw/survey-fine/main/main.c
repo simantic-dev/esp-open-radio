@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 // Fine (0x100-granularity) sweep of the 0x6002E000-0x60039FFF gap, baseline
 // state (no Bluetooth/Wi-Fi API called). See docs/measured-behaviour.md,
 // "Experiment: fine sweep of the 0x6002E000-0x60039FFF gap".

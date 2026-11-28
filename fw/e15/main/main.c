@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E15: which of the three +0x2cc channel-block spans (0x0900 -> 0x0901 ->
  * 0x0902, measured in E13/E14 at ~77/28/67 us) is the PDU actually on air.
  *

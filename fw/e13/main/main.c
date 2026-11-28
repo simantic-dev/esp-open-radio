@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E13: is +0x2cc the thing that actually starts an event?
  *
  * WHY THIS REGISTER. Of the eleven core registers fw/evtwatch saw move during a

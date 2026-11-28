@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* E65: the vendor blob's stores to the BLE core window, recorded ON SILICON.
  *
  * A RISC-V trigger (store, NAPOT over 0x60031000..0x600313ff) traps every

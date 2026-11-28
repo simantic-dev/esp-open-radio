@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 The esp-open-radio contributors */
 /* Can we take an interrupt from the core, and get out again?
  *
  * Nothing has ever validated interrupt delivery. Every experiment so far has

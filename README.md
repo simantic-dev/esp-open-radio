@@ -14,6 +14,19 @@ directly, under the stock NimBLE host.
 
 Full status and measurements: [`docs/status.md`](docs/status.md).
 
+## Controller generations
+
+ESP chips carry one of two BLE controller generations. The work goes one generation at a time: open one chip, then
+reuse it across that generation's other chips, with the simulator cases guarding every chip that joins.
+
+| Generation | Espressif library | Chips | State |
+|---|---|---|---|
+| 1 | `libbtdm_app` | **ESP32-C3**, ESP32-S3, ESP32 (+ Classic) | C3 working; S3 measured with the same core; ESP32 unmeasured |
+| 2 | `libble_app` | **ESP32-S31** (+ Classic), C5, C6, C2, H2 | S31 bring-up started; others follow it |
+
+Generations are read from ESP-IDF's library layout; only the C3 and S3 are measured. Details: [`docs/chips.md`](docs/chips.md).
+Plan: the [milestones](https://github.com/simantic-dev/esp-open-radio/milestones).
+
 ## Try it
 
 ESP32-C3 devkit, ESP-IDF v5.4:

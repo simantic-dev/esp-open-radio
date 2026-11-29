@@ -2,7 +2,7 @@
 
 Spec-only requirements for the private esp-open-radio controller and a later simulator model. Source: Bluetooth Core v6.3 local copy (`daeta_sheets/bluetooth/ble-spec`, via `bleq`); v6.3 contains all 6.0 additions. Version of introduction comes from Vol 1 Part C (v6.0 adds Channel Sounding, LL Extended Feature Set, Decision-Based Advertising Filtering, ISOAL enhancements, Monitoring Advertisers, Frame Space Update; v6.1 Randomized RPA Updates; v6.2 Shorter Connection Intervals, UTP/test mode, CS attack resilience; v6.3 CS inline PCT, PHY-specific RTT). Bits marked "unverified" are not dated by the local text. No vendor controller source was used. Host stack sections read host code only.
 
-**Status: Part 2 (HCI read on the S31) was run 2026-11-28 as S31-E13** (`esp32s31.md`; raw log `esp32-open-ble-captures/2026-11-28/s31/e13-hci-identity.log`, app diff `e13-hci-identity-bleprph.diff` against IDF v6.1 bleprph). Result: the S31 controller exposes no LE Read All Local Supported Features, so feature pages 1+ are not readable over HCI.
+**Status: Part 2 (HCI read on the S31) was run 2026-11-28 as S31-E13** (`esp32s31.md`; raw log `esp32-open-ble-captures/2026-11-28/s31/e13-hci-identity.log`, app diff `e13-hci-identity-bleprph.diff` against IDF v6.1 bleprph). Result: the S31 controller exposes no LE Read All Local Supported Features, so feature pages 1+ are not readable over HCI. **Update (S31-E14):** CTE and ISO commands are absent from the Supported Commands bitmap but the controller answers LE Read Antenna Information, Set CIG Parameters (0x09), Create BIG and Set Connectionless CTE Tx Parameters (0x42) with real statuses, not Unknown HCI Command.
 
 ## Part 1: FeatureSet decode (Vol 6 Part B 4.6, Table 4.9)
 

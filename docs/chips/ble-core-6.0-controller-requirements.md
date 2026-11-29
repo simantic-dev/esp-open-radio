@@ -2,7 +2,7 @@
 
 Spec-only requirements for the private esp-open-radio controller and a later simulator model. Source: Bluetooth Core v6.3 local copy (`daeta_sheets/bluetooth/ble-spec`, via `bleq`); v6.3 contains all 6.0 additions. Version of introduction comes from Vol 1 Part C (v6.0 adds Channel Sounding, LL Extended Feature Set, Decision-Based Advertising Filtering, ISOAL enhancements, Monitoring Advertisers, Frame Space Update; v6.1 Randomized RPA Updates; v6.2 Shorter Connection Intervals, UTP/test mode, CS attack resilience; v6.3 CS inline PCT, PHY-specific RTT). Bits marked "unverified" are not dated by the local text. No vendor controller source was used. Host stack sections read host code only.
 
-**Status: Part 2 (HCI read on the S31) was NOT run.** The build was queued behind another session's gate on `$HOME/dev/simantic/.heavy.lock` and never started. The app diff is `esp32-open-ble-captures/2026-11-28/s31/e13-hci-identity-bleprph.diff` (against IDF v6.1 bleprph). Everything marked pending needs it.
+**Status: Part 2 (HCI read on the S31) was run 2026-11-28 as S31-E13** (`esp32s31.md`; raw log `esp32-open-ble-captures/2026-11-28/s31/e13-hci-identity.log`, app diff `e13-hci-identity-bleprph.diff` against IDF v6.1 bleprph). Result: the S31 controller exposes no LE Read All Local Supported Features, so feature pages 1+ are not readable over HCI.
 
 ## Part 1: FeatureSet decode (Vol 6 Part B 4.6, Table 4.9)
 
@@ -75,9 +75,33 @@ S3 set bits [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16]
 
 Host-controlled bit 41 being 1 on the S31 means the host (NimBLE) set Advertising Coding Selection (Host Support) through LE Set Host Feature; it is not evidence about silicon. The S3 sets bit 15 (Power Class 1) and the S31 does not.
 
-## Part 2: HCI reads on the S31 (PENDING, not run)
+## Part 2: HCI reads on the S31 (S31-E13, MEASURED)
 
-Planned reads and decode against Vol 4 Part E 6.27 (Supported_Commands, octet/bit; 49 octets mapped in the local spec, e.g. 47.2 LE Read All Local Supported Features, 49.0 Read Local Supported Commands v2). Return parameters excluding status: version 8, commands 64, features 8, LE features 8, buffer v2 6, max adv data 2, adv sets 1, states 8, lists 1 each, all-features 249.
+Board: Korvo-1 rev v0.0, IDF v6.1 `--preview` bleprph plus a task issuing the reads through `ble_hs_hci_cmd_tx` 1.5 s after sync. Every read returned success except one; no length-mismatch reset occurred.
+
+| Read (opcode) | Raw return params (excl. status) | Decode |
+|---|---|---|
+| Read Local Version (0x1001) | `0e 00 00 0e e5 02 00 00` | HCI version 0x0e (Core 6.0), HCI revision 0x0000, LMP version 0x0e, company 0x02E5 (Espressif), LMP subversion 0x0000 |
+| Read Local Supported Features (0x1003) | `00 00 00 00 60 00 00 00` | octet 4 bits 5, 6: BR/EDR not supported, LE supported |
+| LE Read Local Supported Features (0x2003) | `ff 79 ff ff 90 1b 00 00` | 0x00001b90ffff79ff; equals the on-air FeatureSet (Part 1) except bit 27 (Remote Public Key Validation) set over HCI, clear on air (host-side check, Send = N). Bit 41 set by host. No 6.0 bits (42, 45-48, 63) |
+| LE Read Buffer Size v1 (0x2002) | `ff 00 18` | ACL length 255, 24 packets |
+| LE Read Buffer Size v2 (0x2060) | `ff 00 18 00 00 00` | ACL 255 x 24; ISO length 0, ISO packets 0 (despite CIS/BIS feature bits 28-31 set) |
+| LE Read Supported States (0x201C) | `ff ff ff ff ff 03 00 00` | bits 0-41 all set (every state combination) |
+| LE Read Filter Accept List Size (0x200F) | `0c` | 12 |
+| LE Read Resolving List Size (0x202A) | `04` | 4 |
+| LE Read Periodic Advertiser List Size (0x204A) | `05` | 5 |
+| LE Read Max Advertising Data Length (0x203A) | `72 06` | 0x0672 = 1650 |
+| LE Read Number of Supported Advertising Sets (0x203B) | `02` | 2 |
+| LE Read Transmit Power (0x204B) | `f1 14` | min -15 dBm, max +20 dBm |
+| **LE Read All Local Supported Features (0x2087)** | none | **status 0x01 Unknown HCI Command** (NimBLE rc 0x201); supported-commands bit 47.2 is clear |
+
+**Supported commands** (`ReadLocalSupportedCommands` v1, 64 octets): `20 00 00 00 00 40 00 00 00 00 e0 00 00 00 28 22 00 00 00 00 00 00 00 00 00 f7 ff ff 7f 00 00 00 00 f0 f9 ff ff ff ff 07 e0 e3 ff ff fb 1f e4 03` then zeros. Decoded against Vol 4 Part E 6.27 (251-octet table in the local spec; octets 0-24 are Classic/baseband and not examined). The controller returned a 64-octet field, so octets 64-250 are unread; only octets up to 47 are non-zero.
+
+- **Present, pre-6.0:** all legacy LE (octets 25-28), data length, resolving list, PHY, extended advertising incl. Set Extended Advertising Parameters v1 and **v2** (46.2), periodic advertising incl. **Set Periodic Advertising Parameters v2** (47.1), extended create connection v1 and **v2** (47.0), periodic advertiser list, Read/Write RF Path Compensation, Set Privacy Mode, PAST (40.5-41.1), Read Buffer Size v2 (41.5), full ISO set CIG/CIS/BIG/ISO data path/ISO test (41.6-44.0), Set Host Feature **v1** (44.1), Enhanced Read Transmit Power / path loss / transmit power reporting (44.3-44.7), Transmitter Test **v4** (45.0), Set Ecosystem Base Interval and codec reads (45.1-45.4), PAwR subevent and response data and Set Periodic Sync Subevent (46.5-46.7), Request Peer SCA (43.2).
+- **Absent, pre-6.0:** CTE commands (39.3-40.4) although FeatureSet bits 17-22 are set, Read Local P-256 Public Key and Generate DHKey v1/v2 (34.1-34.2, 41.2), Modify Sleep Clock Accuracy (41.4), Read ISO Link Quality (44.2), Configure Data Path (45.5), Set Data Related Address Changes (45.6), Set Min Encryption Key Size (45.7), Set Default Subrate and Subrate Request (46.0, 46.1).
+- **Absent, Core 6.0 and later (all of them):** Enable Monitoring Advertisers (28.7), the Channel Sounding commands, Set Decision Data and Set Decision Instructions (46.3, 46.4), Read All Local Supported Features (47.2), Read All Remote Features (47.3), Set Host Feature v2 (47.4), Monitored Advertisers list commands (47.5-48.0), Frame Space Update (48.1), Set RPA Timeout v2 (48.2), OTA/UTP and Connection Rate commands (48.3-48.7), Read Local Supported Commands v2 (49.0), Set Event Mask v2 (49.1), CS capability v2 and security commands (49.2-49.5).
+
+**Reading.** The controller reports Core 6.0 (HCI and LL version 0x0e) but implements none of the 6.0 HCI additions and claims none of the 6.0 FeatureSet bits; its command set is a Core 5.4 set. LL Extended Feature Set (bit 63) is clear and the HCI command for pages 1+ is unknown, so **no feature page 1+ is exposed**; Monitoring Advertisers, Frame Space Update, UTP, Shorter Connection Intervals and the other bits 64+ are absent, not unknown, on this evidence. The suspected 250-byte buffer for LE Read All Local Supported Features was never exercised: the command was rejected before a return buffer mattered, so NimBLE's length check on that command is untested. Note a size mismatch: the controller returned 64 octets for Supported Commands, and Read Local Supported Commands v2 (251 octets) is absent.
 
 ## (a) What a Core 6.0 LE controller must implement
 
@@ -120,7 +144,7 @@ S31/S3 columns are the on-air FeatureSet bit (Part 1); "HCI" is added from the b
 | Channel Selection Algorithm #2 (14) | 5.0 | 1 | 1 | **P0** | ChSel=1 in ADV_IND/CONNECT_IND (E1, E5) |
 | LE Power Class 1 (15) | 5.0 | 0 | 1 | P2 | |
 | Min Used Channels (16) | 5.1 | 1 | 1 | P2 | |
-| CTE: Conn req/resp, connectionless Tx/Rx, AoD/AoA, Receiving (17-23) | 5.1 | 1 (all) | 0 | P2 | S31 claims all seven bits; HCI CTE commands to be read from supported-commands |
+| CTE: Conn req/resp, connectionless Tx/Rx, AoD/AoA, Receiving (17-23) | 5.1 | 1 (all) | 0 | P2 | S31 claims all seven bits; HCI CTE commands are all absent from the S31 supported-commands bitmap (S31-E13) |
 | PAST sender/recipient (24, 25) | 5.1 | 1 / 1 | 0 | P2 | |
 | Sleep Clock Accuracy Updates (26) | 5.1 | 1 | 0 | P2 | LL_CLOCK_ACCURACY_REQ/RSP (0x1D/0x1E) |
 | Remote Public Key Validation (27) | 5.1 | 0 | 0 | P2 | host-side check, not sent to peer (Send = N) |
@@ -135,10 +159,10 @@ S31/S3 columns are the on-air FeatureSet bit (Part 1); "HCI" is added from the b
 | ISOAL Unsegmented Framed (45) | **6.0** | 0 | 0 | P2 | needs ISO |
 | Channel Sounding (46, 47), Tone Quality (48) | **6.0** | 0 | 0 | P2 showcase | |
 | LL Extended Feature Set (63) | **6.0** | 0 | 0 | P2 | gates all features at bit 64+ |
-| Monitoring Advertisers (64), Frame Space Update (65) | **6.0** | page 1 | page 1 | P2 showcase | not in the first 8 octets; see Part 2 |
-| UTP (66-69), Shorter Conn Intervals (72, 73), Flushable ACL (74), CS Enh #1 (75) | 6.1 to 6.3 | page 1 | page 1 | P2 | beyond 6.0 |
+| Monitoring Advertisers (64), Frame Space Update (65) | **6.0** | absent | page 1 | P2 showcase | S31: LL Extended Feature Set clear, all-features HCI command unknown (S31-E13) |
+| UTP (66-69), Shorter Conn Intervals (72, 73), Flushable ACL (74), CS Enh #1 (75) | 6.1 to 6.3 | absent | page 1 | P2 | beyond 6.0; S31 as above |
 
-**Reading.** The S31 reports LL version 0x0e (Core 6.0) but its first-page FeatureSet has **none** of the 6.0-new bits (42, 45, 46, 47, 48, 63). Everything it claims is Core 5.4 or older. Bits 64+ can only be examined through LE Read All Local Supported Features (Part 2). Anyone modelling "the S31" as a 6.0-feature chip would be wrong on this evidence.
+**Reading.** The S31 reports LL version 0x0e (Core 6.0) but its first-page FeatureSet has **none** of the 6.0-new bits (42, 45, 46, 47, 48, 63). Everything it claims is Core 5.4 or older. Bits 64+ are not exposed: the S31 rejects LE Read All Local Supported Features (Part 2, S31-E13). Anyone modelling "the S31" as a 6.0-feature chip would be wrong on this evidence.
 
 ## (c) Per-feature notes: 6.0-new features
 

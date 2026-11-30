@@ -61,6 +61,13 @@ jobs:
           tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance
           build/sim/periph/nimble-peripheral.elf
 
+      - name: BLE fault matrix, quick subset (report only)
+        if: always()
+        continue-on-error: true
+        run: >-
+          tools/fault_matrix.py --quick --control build/sim/ctl/bleprph.elf --out sim-fault-matrix
+          build/sim/periph/nimble-peripheral.elf
+
       - name: Keep the consoles
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,3 +76,5 @@ jobs:
           path: |
             sim-consoles/
             sim-conformance/
+            sim-fault-matrix/summary.md
+            sim-fault-matrix/cases.csv

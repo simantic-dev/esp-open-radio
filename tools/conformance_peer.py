@@ -8,6 +8,8 @@
 # PLAN keys: steps  [(delay_us after connect, action, args)]   action: pair | update | param_req | disconnect | silent
 #            connects  how many links to open (central role; 0 = stay a peripheral that only advertises)
 #            watch_us  only listen to advertising until this virtual time, so advertising timing can be judged
+#            att (n): data exchange, n Find Information requests one at a time, handle i in request i; each response's
+#            handle is logged ("att-rsp i") so a lost, repeated or stale response shows up on the peer side
 
 PLAN = globals().get("PLAN", {"steps": [], "connects": 1})
 
@@ -45,10 +47,20 @@ class Peer:
         try:
             {"pair": self.ctx.pair, "encrypt": self.ctx.encrypt, "update": self.ctx.update_connection,
              "param_req": self.ctx.request_connection_params, "disconnect": self.ctx.disconnect,
-             "silent": self.ctx.go_silent}[action](*args)
+             "silent": self.ctx.go_silent, "att": self.att}[action](*args)
         except Exception as e:  # the peer refusing an action is a test-bed fault, not a DUT verdict
             self.ev(f"peer-error {action} {type(e).__name__}: {e}")
         self.next()
+
+    def att(self, n):
+        self.att_left, self.att_i = n, 0
+        self.att_next()
+
+    def att_next(self):
+        if getattr(self, "att_left", 0):
+            self.att_left -= 1
+            self.att_i += 1
+            self.ctx.send(bytes([0x04, self.att_i & 0xFF, self.att_i >> 8, self.att_i & 0xFF, self.att_i >> 8]))
 
     def on_disconnect(self, reason):
         self.ctx.cancel_timer()
@@ -66,6 +78,11 @@ class Peer:
 
     def on_att(self, pdu):  # serve nothing: every request gets Attribute Not Found
         pdu = bytes(pdu)
+        if pdu[:1] == b"\x05" or pdu[:2] == b"\x01\x04":  # Find Information response or its Error Response
+            h = pdu[2] | pdu[3] << 8
+            self.ev(f"att-rsp {h}")
+            self.att_next()
+            return
         if pdu and pdu[0] in (0x02,):  # Exchange MTU: answer with the default so the host goes on
             self.ctx.send(bytes([0x03, 23, 0]))
         elif pdu and pdu[0] in (0x04, 0x06, 0x08, 0x0A, 0x0C, 0x0E, 0x10, 0x12, 0x16, 0x18, 0x20):

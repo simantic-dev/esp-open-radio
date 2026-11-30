@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Host tests for every change; the simulator fault cases (tools/sim_faults.py) where the simulator credentials are available.
+# Host tests for every change; the simulator fault cases (tools/sim_faults.py) and the report-only BLE conformance table
+# (tools/conformance.py) where the simulator credentials are available.
 # Needs the repository secrets SIM_EMAIL and SIM_API_KEY. GitHub does not give secrets to pull requests from forks: a
 # maintainer reviews such a change and pushes it to a branch named sim/<name> to run the simulator on it.
 name: CI
@@ -53,9 +54,18 @@ jobs:
           OUT: sim-consoles
         run: tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
 
+      - name: BLE conformance (report only)
+        if: always()
+        continue-on-error: true
+        run: >-
+          tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance
+          build/sim/periph/nimble-peripheral.elf
+
       - name: Keep the consoles
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sim-consoles
-          path: sim-consoles/
+          path: |
+            sim-consoles/
+            sim-conformance/

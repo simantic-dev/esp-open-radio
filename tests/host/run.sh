@@ -14,3 +14,4 @@ for f in "" "-DBLECORE_MD_POLICY=1" "-DBLECORE_PHY_2M"; do
 done
 cc -std=c11 -Wall -Wextra -Werror -I../../components/blecore/include test_priv.c -o "$out/p" && "$out/p"
 cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_rx.c -o "$out/r" && "$out/r"
+cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_adv.c -o "$out/a" && "$out/a"

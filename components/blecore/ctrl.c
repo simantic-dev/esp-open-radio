@@ -404,7 +404,10 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
     blecore_conn_acl_rx = acl_to_host;
     for (;;) {
         conn_pump(wake_time(esp_timer_get_time()));    /* host traffic goes out on the next event; queued (and encrypted: ~0.5-1 ms at 251 octets, E110) before waiting for it, never between the timer firing and the entry */
-        int w = wait_fire(2u * 1250u * s_conn.interval + 20000u);
+        /* #35: the wait runs to the armed entry; the event at an update instant is old interval + WinOffset away, while s_conn.interval already holds the new one */
+        blecore_time_t tn0; uint32_t ahead_hs = blecore_time_now(&tn0) ? (s_conn.T - tn0.halfslot) & BLECORE_BASETIME_MASK : 0u;
+        if (ahead_hs > 2u * 1600u * 4u) { ahead_hs = 0u; }   /* past or nonsense: the interval bound alone */
+        int w = wait_fire((2u * 1250u * s_conn.interval > ahead_hs * 313u ? 2u * 1250u * s_conn.interval : ahead_hs * 313u) + 20000u);
         if (w <= 0) { quiesce(s_conn.dur_us, s_conn.slot); reason = w ? -1 : 0x08; break; }
 #ifdef BLECORE_TRACE
         blecore_time_t tn; blecore_time_now(&tn);

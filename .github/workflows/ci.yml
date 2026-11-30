@@ -34,8 +34,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the two images
-        run: docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 tools/sim_images.sh build/sim
+      - name: Build the images
+        run: >-
+          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c
+          'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf
+          && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
 
       - name: Install the simulator
         env:
@@ -61,6 +64,13 @@ jobs:
           tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance
           build/sim/periph/nimble-peripheral.elf
 
+      - name: BLE conformance, TrouBLE host (report only)
+        if: always()
+        continue-on-error: true
+        run: >-
+          tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance-trouble
+          build/sim/trouble/trouble-peripheral.elf
+
       - name: Keep the consoles
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,3 +79,4 @@ jobs:
           path: |
             sim-consoles/
             sim-conformance/
+            sim-conformance-trouble/

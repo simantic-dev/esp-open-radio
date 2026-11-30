@@ -4,6 +4,7 @@
 # Build the images tools/sim_faults.py and tools/conformance.py run. Needs ESP-IDF v5.4.4 activated; no simulator.
 # usage: sim_images.sh OUTDIR  ->  OUTDIR/periph/nimble-peripheral.elf  OUTDIR/cent/sim_central_exerciser.elf
 #                                OUTDIR/ctl/bleprph.elf (stock IDF bleprph on Espressif's controller: the control of tools/conformance.py)
+#                                OUTDIR/trouble/trouble-peripheral.elf (TrouBLE Rust host on blecore; needs cargo + riscv32imc-unknown-none-elf)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ $# = 1 ] || { echo "usage: sim_images.sh OUTDIR"; exit 2; }
@@ -18,3 +19,4 @@ build "$here/examples/nimble-peripheral" periph
 "$here/tools/verify_no_bt_link.sh" "$out"/periph/*.map
 build "$here/tools/sim_central_exerciser" cent
 build "$IDF_PATH/examples/bluetooth/nimble/bleprph" ctl
+build "$here/examples/trouble-peripheral" trouble

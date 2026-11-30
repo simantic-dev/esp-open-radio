@@ -13,69 +13,80 @@ usage: fault_matrix.py --quick|--full [--control ELF] [--out DIR] [--seeds N] [-
   --list   print the generated cases and exit, no simulator
   Writes OUT/summary.md (one table) and OUT/cases.csv (one row per case). Exit 0 always (report-only).
 """
-import argparse, concurrent.futures, csv, itertools, os, pathlib, sys, tempfile
+import argparse, concurrent.futures, csv, itertools, os, pathlib, sys, tempfile, threading
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import conformance as C  # noqa: E402
 
 S, MS = C.S, C.MS
-ITV = 30 * MS  # the peer's connection interval (CONNECT_IND 30 ms)
 UPD = (40, 0, 200)  # update to 50 ms, latency 0, supervision timeout 2 s: every timed case runs on these known parameters
 TO = 2 * S
 
-# The simulator hooks a case needs before it can run. Key -> what the simulator must add.
+# The simulator hooks a case still needs. Key -> what the simulator must add.
 HOOKS = {
-    "pdu-fault": "per-PDU impairment rule: match by direction + LLID/opcode (+ nth occurrence) and drop / corrupt CRC / delay by N us / "
-                 "duplicate / drop only the ack (the next PDU from the receiver), simulator issue 5382",
-    "raw-pdu": "peer sends a raw LL PDU (any opcode, length, payload, SN/NESN override), simulator issue 5382",
-    "peer-ll": "peer starts the LL procedure itself (LL_CHANNEL_MAP_IND, LL_PHY_REQ, LL_LENGTH_REQ, LL_PING_REQ, LL_FEATURE_REQ, "
-               "LL_VERSION_IND, LL_PAUSE_ENC_REQ) on demand, simulator issue 5382",
-    "connect-params": "peer CONNECT_IND fields (interval, WinOffset, WinSize, latency, timeout, channel map, hop, SCA), simulator issue 5382",
-    "peer-power": "peer power-off / reset at a virtual time (link state forgotten, then advertises or connects again)",
-    "dut-power": "scenario power-off / reset of a machine at a virtual time (cold boot of the DUT ELF, same flash)",
-    "burst-loss": "Gilbert-Elliott loss rule (p good->bad, p bad->good, loss in each state)",
-    "ppm-peer": "clockPpm on a machine that carries a scripted BLE peer (today rejected), and a peer-side ppm",
-    "sca": "peer advertises a chosen SCA in CONNECT_IND independent of its real drift",
-    "scan-req": "peer as an active scanner (SCAN_REQ on demand) so scan response can be faulted",
-    "dir-rules": "impairment rule sender/receiver naming a scripted peer (today only machines; the peer shares the DUT's machine)",
-    "frames-full": "--frames logs whole PDUs and marks frames lost / corrupted by the medium, simulator issue 5383",
+    "pdu-relative": "fault on the PDU that FOLLOWS a matched one (the ack of a control PDU, the first PDU after an instant): "
+                    "faults: today match by sender/llid/opcode/empty/nth only, with no connection-event filter (simulator issue 5407 limit)",
+    "event-counter": "peer reads its connection event counter (ctx), so an instant can be set exactly now / N events ahead",
+    "sca-only": "peer SCA field independent of its clock is possible (Peer.sca), but no per-direction window-widening probe: "
+                "the DUT's receive window opening is not on --frames (needs an RX-window line), simulator issue 5383",
+    "peer-terminate-retx": "a central ScriptedBlePeer that keeps the link until its LL_TERMINATE_IND is acknowledged and "
+                           "retransmits it (5.1.6): today it reports 0x13 as soon as the PDU is queued, so a lost one is never resent",
+    "peer-host": "a ScriptedBlePeer on a machine of its own (no firmware), so `power:` on the DUT machine leaves the peer "
+                 "running: today a machine power-off also powers off every peer in it (simulator issue 5416 docs/scenario-power.md)",
+    "scan-req": "a central peer that also sends SCAN_REQ (active scan) before connecting, so scan response can be faulted",
 }
 
-# procedure: (spec, requirement id it extends, PDUs in order as (name, sender), peer steps that run it or a hook)
+PE, DU = "dut.peer", "dut.radio"  # --frames from= names of the scripted peer and the DUT radio
+CTRL = {"LL_CONNECTION_UPDATE_IND": 0x00, "LL_CHANNEL_MAP_IND": 0x01, "LL_TERMINATE_IND": 0x02, "LL_ENC_REQ": 0x03,
+        "LL_ENC_RSP": 0x04, "LL_START_ENC_REQ": 0x05, "LL_START_ENC_RSP": 0x06, "LL_FEATURE_REQ": 0x08, "LL_FEATURE_RSP": 0x09,
+        "LL_PAUSE_ENC_REQ": 0x0A, "LL_PAUSE_ENC_RSP": 0x0B, "LL_VERSION_IND": 0x0C, "LL_CONNECTION_PARAM_REQ": 0x0F,
+        "LL_CONNECTION_PARAM_RSP": 0x10, "LL_PING_REQ": 0x12, "LL_PING_RSP": 0x13, "LL_LENGTH_REQ": 0x14, "LL_LENGTH_RSP": 0x15,
+        "LL_PHY_REQ": 0x16, "LL_PHY_RSP": 0x17, "LL_PHY_UPDATE_IND": 0x18}
+ENCRYPTED = {"LL_START_ENC_RSP", "LL_PAUSE_ENC_REQ", "LL_PAUSE_ENC_RSP"}  # sent encrypted: opcode not visible to an opcode filter
+
+# procedure: (spec, requirement id it extends, PDUs in order as (name, sender), peer steps that run it, DUT reply opcodes that
+# complete it or None when the procedure has its own check)
 PROCS = {
-    "advertising":    ("4.4.2", "ADV-2", [("ADV_IND", "dut")], "pdu-fault"),
-    "scan-response":  ("4.4.3.2", "SCN-1", [("ADV_IND", "dut"), ("SCAN_REQ", "peer"), ("SCAN_RSP", "dut")], "scan-req"),
-    "conn-setup":     ("4.5.3-4.5.5", "CON-1", [("CONNECT_IND", "peer"), ("first central PDU", "peer"), ("first DUT PDU", "dut")], []),
+    "advertising":    ("4.4.2", "ADV-2", [("ADV_IND", "dut")], [], None),
+    "scan-response":  ("4.4.3.2", "SCN-1", [("ADV_IND", "dut"), ("SCAN_REQ", "peer"), ("SCAN_RSP", "dut")], "scan-req", None),
+    "conn-setup":     ("4.5.3-4.5.5", "CON-1", [("CONNECT_IND", "peer"), ("first central PDU", "peer"), ("first DUT PDU", "dut")], [], None),
     "conn-update":    ("5.1.1", "CON-9", [("LL_CONNECTION_UPDATE_IND", "peer"), ("ack", "dut"), ("instant event", "peer")],
-                       [(2 * S, "update", UPD)]),
+                       [(2 * S, "update", (24, 0, 300))], None),
     "param-req":      ("5.1.7", "CON-10", [("LL_CONNECTION_PARAM_REQ", "peer"), ("LL_CONNECTION_PARAM_RSP", "dut"),
-                                           ("LL_CONNECTION_UPDATE_IND", "peer")], [(2 * S, "param_req", (24, 24, 0, 300))]),
-    "channel-map":    ("5.1.2", "CON-16", [("LL_CHANNEL_MAP_IND", "peer"), ("ack", "dut"), ("instant event", "peer")], "peer-ll"),
-    "phy-update":     ("5.1.10", "FM-PHY", [("LL_PHY_REQ", "peer"), ("LL_PHY_RSP", "dut"), ("LL_PHY_UPDATE_IND", "peer")], "peer-ll"),
-    "length-update":  ("5.1.9", "CON-11", [("LL_LENGTH_REQ", "peer"), ("LL_LENGTH_RSP", "dut")], "peer-ll"),
-    "feature-exch":   ("5.1.4", "CON-5", [("LL_FEATURE_REQ", "peer"), ("LL_FEATURE_RSP", "dut")], "peer-ll"),
-    "version-exch":   ("5.1.5", "CON-4", [("LL_VERSION_IND", "peer"), ("LL_VERSION_IND", "dut")], "peer-ll"),
-    "ping":           ("5.1.8", "FM-PING", [("LL_PING_REQ", "peer"), ("LL_PING_RSP", "dut")], "peer-ll"),
+                                           ("LL_CONNECTION_UPDATE_IND", "peer")], [(2 * S, "param_req", (24, 24, 0, 300))], None),
+    "channel-map":    ("5.1.2", "CON-16", [("LL_CHANNEL_MAP_IND", "peer"), ("ack", "dut"), ("instant event", "peer")],
+                       [(2 * S, "chmap", (0x0F0F0F0F0F,))], ()),
+    "phy-update":     ("5.1.10", "FM-PHY", [("LL_PHY_REQ", "peer"), ("LL_PHY_RSP", "dut"), ("LL_PHY_UPDATE_IND", "peer")],
+                       [(2 * S, "ctrl", (0x16, "0101")), (300 * MS, "ctrl", (0x18, "00000000"))], (0x17, 0x07, 0x11)),
+    "length-update":  ("5.1.9", "CON-11", [("LL_LENGTH_REQ", "peer"), ("LL_LENGTH_RSP", "dut")],
+                       [(2 * S, "ctrl", (0x14, "fb004808fb004808"))], (0x15, 0x07)),
+    "feature-exch":   ("5.1.4", "CON-5", [("LL_FEATURE_REQ", "peer"), ("LL_FEATURE_RSP", "dut")],
+                       [(2 * S, "ctrl", (0x08, "0100000000000000"))], (0x09,)),
+    "version-exch":   ("5.1.5", "CON-4", [("LL_VERSION_IND", "peer"), ("LL_VERSION_IND", "dut")],
+                       [(2 * S, "ctrl", (0x0C, "0effff0000"))], (0x0C,)),
+    "ping":           ("5.1.8", "FM-PING", [("LL_PING_REQ", "peer"), ("LL_PING_RSP", "dut")], [(2 * S, "ctrl", (0x12, ""))],
+                       (0x13, 0x07)),
     "enc-start":      ("5.1.3.1", "ENC-1", [("LL_ENC_REQ", "peer"), ("LL_ENC_RSP", "dut"), ("LL_START_ENC_REQ", "dut"),
-                                            ("LL_START_ENC_RSP", "peer"), ("LL_START_ENC_RSP", "dut")], [(1 * S, "pair", ())]),
+                                            ("LL_START_ENC_RSP", "peer"), ("LL_START_ENC_RSP", "dut")], [(1 * S, "pair", ())], None),
     "enc-restart":    ("5.1.3.2", "FM-ENCR", [("LL_PAUSE_ENC_REQ", "peer"), ("LL_PAUSE_ENC_RSP", "dut"), ("LL_PAUSE_ENC_RSP", "peer"),
                                               ("LL_ENC_REQ", "peer"), ("LL_ENC_RSP", "dut"), ("LL_START_ENC_REQ", "dut"),
                                               ("LL_START_ENC_RSP", "peer"), ("LL_START_ENC_RSP", "dut")],
-                       [(1 * S, "pair", ()), (3 * S, "encrypt", ())]),
-    "termination":    ("5.1.6", "CON-7", [("LL_TERMINATE_IND", "peer"), ("ack", "dut")], [(3 * S, "disconnect", ())]),
-    "data-md":        ("4.5.6, 4.5.9", "FM-DATA", [("ATT request", "peer"), ("ATT response", "dut")], [(1 * S, "att", (40,))]),
+                       [(1 * S, "pair", ()), (3 * S, "encrypt", ())], None),
+    "termination":    ("5.1.6", "CON-7", [("LL_TERMINATE_IND", "peer"), ("ack", "dut")], [(3 * S, "disconnect", ())], None),
+    "data-md":        ("4.5.6, 4.5.9", "FM-DATA", [("ATT request", "peer"), ("ATT response", "dut")], [(1 * S, "att", (40,))], None),
 }
-# shortcut: data-md runs one request in flight at a time; MD-chained bursts need raw-pdu, upgrade when it lands
+# shortcut: data-md runs one request in flight at a time; MD-chained bursts are not driven, upgrade with send_pdu MD bursts
 
-PDU_FAULTS = {  # fault: expected spec outcome when it hits one PDU
-    "drop":     ("4.5.9", "PDU retransmitted with the same SN until acknowledged; procedure completes (or 0x22 after 40 s, 5.2)"),
-    "corrupt":  ("4.5.9, 3.1.1", "CRC failure: not acknowledged (NESN unchanged), retransmitted, procedure completes"),
-    "delay":    ("4.1.1, 4.5.9", "a PDU outside T_IFS is not received: retransmitted, procedure completes"),
-    "dup":      ("4.5.9", "repeat with an old SN is acknowledged and ignored: no second delivery, no stale data"),
-    "ack-loss": ("4.5.9", "sender retransmits (same SN); receiver acks and drops it; no duplicate delivered"),
+PDU_FAULTS = {  # fault: (faults: action, delay_us, spec, expected outcome)
+    "drop":     ("drop", 0, "4.5.9", "PDU retransmitted with the same SN until acknowledged; procedure completes (or 0x22 after 40 s, 5.2)"),
+    "corrupt":  ("corrupt", 0, "4.5.9, 3.1.1", "CRC failure: not acknowledged (NESN unchanged), retransmitted, procedure completes"),
+    "delay":    ("delay", 1000, "4.1.1, 4.5.9", "a PDU 1 ms late misses T_IFS: not received, retransmitted, procedure completes"),
+    "dup":      ("duplicate", 150, "4.5.9", "repeat with an old SN is acknowledged and ignored: no second delivery, no stale data"),
+    "ack-loss": (None, 0, "4.5.9", "sender retransmits (same SN); receiver acks and drops it; no duplicate delivered"),
 }
 
 SEEDS_FULL, LOSS_FULL, LOSS_QUICK = 8, (0, .01, .02, .05, .1, .2, .3, .4, .5), (0, .1, .3)
+BASE = [(1 * S, "update", UPD)]  # every procedure runs on 50 ms / 2 s timeout links
 
 
 def case(cid, req, spec, family, proc, fault, point, expect, hook=None, plan=None, imp="", secs=14, seed=1, judge=None, **kw):
@@ -83,125 +94,191 @@ def case(cid, req, spec, family, proc, fault, point, expect, hook=None, plan=Non
                 plan=plan, imp=imp, secs=secs, seed=seed, judge=judge or {}, **kw)
 
 
-def rule(kind, p, d, start):
-    assert d == "both"  # shortcut: one direction needs the dir-rules hook
-    return f"        - kind: {kind}\n          probability: {p}\n          from: {start}\n"
+def imp_yaml(rules=(), faults=(), mute=()):
+    y = "    impairment:\n"
+    for key, items in (("rules", rules), ("faults", faults), ("mute", mute)):
+        if items:
+            y += f"      {key}:\n" + "".join("        - {" + ", ".join(f"{k}: {v}" for k, v in it.items()) + "}\n" for it in items)
+    return y if rules or faults or mute else ""
+
+
+DIRS = {"both": {}, "c2p": {"sender": PE, "receiver": DU}, "p2c": {"sender": DU, "receiver": PE}}
+
+
+def pdu_filter(pdu, who):
+    """faults: filter for the first occurrence of this PDU, or None when it cannot be addressed by sender/llid/opcode/nth."""
+    snd = {"sender": PE if who == "peer" else DU}
+    if pdu in CTRL and pdu not in ENCRYPTED:
+        return snd | {"llid": 3, "opcode": hex(CTRL[pdu]), "nth": 2 if CTRL[pdu] == 0 and who == "peer" else 1}  # BASE sent update #1
+    if pdu == "ATT request" or pdu == "ATT response":
+        return snd | {"llid": 2, "nth": 3}  # mid-stream: the 3rd ATT PDU from that side
+    if pdu in ("ADV_IND", "CONNECT_IND"):
+        return snd | {"adv": "true", "nth": 3 if pdu == "ADV_IND" else 1}
+    if pdu in ("first central PDU", "first DUT PDU"):
+        return snd | {"adv": "false", "nth": 1}
+    return None
+
+
+def plan_of(run, extra=(), connects=1, **kw):
+    return {"connects": connects, "steps": BASE + list(run) + list(extra), **kw}
 
 
 def generate(full):
     seeds = [1 + 100 * k for k in range(SEEDS_FULL if full else 1)]
     loss = LOSS_FULL if full else LOSS_QUICK
     out = []
-    # 1. procedure x PDU x fault: needs a per-PDU fault hook for every point
-    for pr, (spec, req, pdus, run) in PROCS.items():
+    # 1. procedure x PDU x fault
+    for pr, (spec, req, pdus, run, _) in PROCS.items():
         for i, (pdu, who) in enumerate(pdus):
-            for f, (fs, exp) in PDU_FAULTS.items():
-                out.append(case(f"PDU/{pr}/{i}-{pdu}/{f}", req, f"{spec}; {fs}", "pdu-fault", pr, f, f"{pdu} ({who}->)", exp,
-                                hook="pdu-fault" if isinstance(run, list) else run))
-    # 2. procedure x loss/corrupt probability x direction x seed: runnable today for every procedure the peer can start
-    for pr, (spec, req, pdus, run) in PROCS.items():
-        for kind, p, d, s in itertools.product(("loss", "corrupt"), loss, ("both", "c2p", "p2c"), seeds):
+            for f, (act, dly, fs, exp) in PDU_FAULTS.items():
+                cid, flt = f"PDU/{pr}/{i}-{pdu}/{f}", pdu_filter(pdu, who)
+                hook = run if isinstance(run, str) else None if act and flt else "pdu-relative"
+                if pr == "termination" and who == "peer" and not hook:
+                    hook = "peer-terminate-retx"
+                if pr in ("advertising", "conn-setup") and not hook:
+                    exp = "the next advertising event / CONNECT_IND retry connects; link held" if f != "dup" else exp
+                fault = (flt or {}) | ({"action": act} if act else {}) | ({"delay_us": dly} if dly else {})
+                out.append(case(cid, req, f"{spec}; {fs}", "pdu-fault", pr, f, f"{pdu} ({who}->)", exp, hook=hook,
+                                plan=plan_of(run if isinstance(run, list) else [], connects=2 if pr == "conn-setup" else 1),
+                                imp=imp_yaml(faults=[fault]) if not hook else "", secs=12,
+                                judge={"proc": pr, "must": f != "dup" or True, "fault": True}))
+    # 2. procedure x loss/corrupt/burst probability x direction x seed
+    for pr, (spec, req, pdus, run, _) in PROCS.items():
+        if pr in ("advertising",):
+            continue
+        for kind, p, d, s in itertools.product(("loss", "corrupt"), loss, DIRS, seeds):
             if p == 0 and (kind, d) != ("loss", "both"):
                 continue
+            exp = "procedure completes, or link ends with 0x08 / 0x22 only; never 0x3D (MIC); SN/NESN never violated"
             cid = f"LOSS/{pr}/{kind}{int(p * 100)}/{d}/s{s}"
-            exp = "procedure completes, or link ends with 0x08 / 0x22 only; never 0x3D (MIC); SN/NESN never violated; " \
-                  "DUT advertises again after a lost link, not before the supervision timeout"
-            if not isinstance(run, list) or d != "both":  # rules name machines; the peer shares the DUT's machine
-                out.append(case(cid, req, f"{spec}; 4.5.9; 5.2", "loss", pr, kind, f"{d} p={p}", exp,
-                                hook=run if not isinstance(run, list) else "dir-rules"))
+            if isinstance(run, str):
+                out.append(case(cid, req, f"{spec}; 4.5.9; 5.2", "loss", pr, kind, f"{d} p={p}", exp, hook=run))
                 continue
-            start = 3 if pr not in ("conn-setup",) else 0  # connect cleanly, then lose (the procedure starts >= 1 s after connect)
-            imp = "    impairment:\n      rules:\n" + rule(kind, p, d, start) if p else ""
-            out.append(case(cid, req, f"{spec}; 4.5.9; 5.2", "loss", pr, kind, f"{d} p={p}", exp,
-                            plan={"connects": 1, "steps": [(1 * S, "update", UPD)] + run},
-                            imp=imp, secs=16, seed=s, judge={"proc": pr, "must": p == 0, "sn": kind == "loss"}))
-    for p, s in itertools.product((.05, .2, .5) if full else (.2,), seeds):
-        out.append(case(f"LOSS/burst-ge{int(p * 100)}/s{s}", "FM-LOSS", "4.5.2, 4.5.9", "loss", "data-md", "burst", f"GE mean {p}",
-                        "bursts shorter than the supervision timeout: link holds, every ATT response once, in order",
-                        hook="burst-loss"))
-    # 3. instants: DUT deaf for one/three events before, at, and after the instant of a Connection Update
+            r = {"kind": kind, "probability": p, "from": 0 if pr == "conn-setup" else 1.5} | DIRS[d]
+            out.append(case(cid, req, f"{spec}; 4.5.9; 5.2", "loss", pr, kind, f"{d} p={p}", exp, plan=plan_of(run),
+                            imp=imp_yaml(rules=[r]) if p else "", secs=16, seed=s,
+                            judge={"proc": pr, "must": p == 0, "sn": kind == "loss" and d != "p2c"}))
+    for (pgb, pbg), d, s in itertools.product(((.02, .25), (.05, .1), (.1, .05)) if full else ((.05, .1),), DIRS, seeds):
+        mean = pgb / (pgb + pbg)
+        r = {"kind": "burst", "p_good_bad": pgb, "p_bad_good": pbg, "loss_good": 0.0, "loss_bad": 1.0, "from": 1.5} | DIRS[d]
+        out.append(case(f"LOSS/burst-gb{int(pgb * 100)}-bg{int(pbg * 100)}/{d}/s{s}", "FM-LOSS", "4.5.2, 4.5.9", "loss", "data-md",
+                        "burst", f"{d} GE mean loss {mean:.0%}, mean burst {1 / pbg:.0f} PDUs",
+                        "link holds or ends 0x08 only; every ATT response once, in order; SN/NESN never violated",
+                        plan=plan_of(PROCS["data-md"][3]), imp=imp_yaml(rules=[r]), secs=16, seed=s,
+                        judge={"proc": "data-md", "must": False, "sn": d != "p2c"}))
+    # 3. instants
     for off, w, s in itertools.product(range(-4, 5) if full else (-1, 0, 1), (1, 3), seeds[:3] if full else seeds):
         out.append(case(f"INST/conn-update/mute{w}@{off:+d}/s{s}", "CON-9", "5.1.1, 5.5.1, 4.5.2", "instant", "conn-update", "mute",
                         f"DUT deaf {w} ev at instant{off:+d}",
                         "link continues on the new parameters (the instant is applied even if the event is missed) or ends 0x08/0x28",
-                        plan={"connects": 1, "steps": [(1 * S, "update", UPD), (2 * S, "update", (24, 0, 300))]}, secs=12, seed=s,
-                        judge={"proc": "conn-update", "instant": (off, w)}))
-    for pr in ("conn-update", "channel-map", "phy-update"):
+                        plan=plan_of([(2 * S, "update", (24, 0, 300))]), secs=12, seed=s, judge={"proc": "conn-update", "instant": (off, w)}))
+    past = {"conn-update": (0x00, "01" + "0000" + "2800" + "0000" + "c800" + "0000"),  # the link's own 50 ms / 2 s, instant 0 = past
+            "channel-map": (0x01, "ffffffff1f" + "0000"), "phy-update": (0x18, "0101" + "0000")}
+    for pr in past:
         for when in ("past", "now", "0x7FFF ahead", "0x8000 ahead (wrap: past)"):
-            past = when.startswith("past") or "wrap" in when
-            out.append(case(f"INST/{pr}/instant-{when.split()[0]}{'-wrap' if 'wrap' in when else ''}", PROCS[pr][1],
-                            "5.5.1, 2.4.2", "instant", pr, "instant", when,
-                            "link ends 0x28 (Instant Passed)" if past else "applied at the instant, link holds", hook="raw-pdu"))
+            pst = when.startswith("past") or "wrap" in when
+            cid = f"INST/{pr}/instant-{when.split()[0]}{'-wrap' if 'wrap' in when else ''}"
+            ok = when == "past"
+            out.append(case(cid, PROCS[pr][1], "5.5.1, 2.4.2", "instant", pr, "instant", when,
+                            "link ends 0x28 (Instant Passed)" if pst else "applied at the instant, link holds",
+                            hook=None if ok else "event-counter", plan=plan_of([(2 * S, "ctrl", past[pr])]), secs=12,
+                            judge={"reason": "0x28"}))
         for off, f in itertools.product((-1, 0, 1), ("drop", "corrupt")):
             out.append(case(f"INST/{pr}/{f}@{off:+d}", PROCS[pr][1], "5.5.1, 4.5.9", "instant", pr, f, f"event {off:+d} from instant",
-                            "instant applied on schedule; link holds", hook="pdu-fault"))
-    # 4. interruptions and power
-    steps = list(PROCS)
-    for pr in steps:
-        run = PROCS[pr][3]
-        for k in range(len(PROCS[pr][2]) + 1):
-            exp = "DUT ends the link after its supervision timeout (not before), then advertises again"
-            if isinstance(run, list) and pr != "conn-setup":  # steps are relative: silent k events (50 ms) after the procedure starts
-                out.append(case(f"PWR/central-off/{pr}/step{k}", "CON-17", "4.5.2", "power", pr, "central-off",
-                                f"step {k} (+{k * 50} ms)", exp, plan={"connects": 1, "steps": [(1 * S, "update", UPD)] + run +
-                                [(k * 50 * MS or 1, "silent", ())]}, secs=16, judge={"readv": True}))
-            else:
-                out.append(case(f"PWR/central-off/{pr}/step{k}", "CON-17", "4.5.2", "power", pr, "central-off", f"step {k}", exp,
-                                hook="peer-power" if pr == "conn-setup" else run))
-            out.append(case(f"PWR/central-reset/{pr}/step{k}", "CON-8", "4.5.2, 4.5.5", "power", pr, "central-reset", f"step {k}",
-                            "old link times out on the DUT; the central's new CONNECT_IND is answered", hook="peer-power"))
-    for when in ("advertising", "connection", "encryption", "instant", "termination"):
-        for f in ("power-off", "reset"):
+                            "instant applied on schedule; link holds", hook="pdu-relative"))
+    # 4. interruptions and power (power: entries apply at 1 ms slice boundaries: every power timing check allows +1 ms)
+    for pr, (spec, req, pdus, run, _) in PROCS.items():
+        for k in range(len(pdus) + 1):
+            if isinstance(run, str) or pr in ("advertising", "conn-setup"):
+                for f in ("off", "reset"):
+                    out.append(case(f"PWR/central-{f}/{pr}/step{k}", "CON-17", "4.5.2", "power", pr, f"central-{f}", f"step {k}",
+                                    "DUT ends the link after its supervision timeout, then advertises again",
+                                    hook=run if isinstance(run, str) else "pdu-relative"))
+                continue
+            out.append(case(f"PWR/central-off/{pr}/step{k}", "CON-17", "4.5.2", "power", pr, "central-off", f"step {k} (+{k * 50} ms)",
+                            "DUT ends the link after its supervision timeout (not before), then advertises again",
+                            plan=plan_of(run), secs=16, judge={"readv": True, "power": ("peer", "off", k)}))
+            out.append(case(f"PWR/central-reset/{pr}/step{k}", "CON-8", "4.5.2, 4.5.5", "power", pr, "central-reset",
+                            f"step {k} (+{k * 50} ms)", "old link times out on the DUT; the central's new CONNECT_IND is answered",
+                            plan=plan_of(run, connects=2), secs=16, judge={"reconnect": True, "power": ("peer", "reset", k)}))
+    for when, run in (("advertising", []), ("connection", [(3 * S, "att", (5,))]), ("encryption", PROCS["enc-start"][3]),
+                      ("instant", [(2 * S, "update", (24, 0, 300))]), ("termination", [(3 * S, "disconnect", ())])):
+        for f in ("off", "reset"):
             out.append(case(f"PWR/dut-{f}/{when}", "CON-17", "4.5.2, 4.4.2", "power", when, f"dut-{f}", when,
-                            "peer sees supervision timeout 0x08; DUT boots and advertises again; a new connection works",
-                            hook="dut-power"))
+                            "peer sees supervision timeout 0x08 (not before it, +1 ms); DUT boots, advertises, and a new connection works",
+                            hook="peer-host"))  # power: off on machine dut also powers off the peer on it (scenario-power.md)
     for frac, s in itertools.product((.5, .9, 1.0, 1.1, 1.5) if full else (.9, 1.1), seeds[:3] if full else seeds):
-        # mute = DUT neither sends nor hears; peer last hears it just before `from`
         out.append(case(f"MUTE/dut/{int(frac * 100)}pctTO/s{s}", "CON-6" if frac < 1 else "CON-17", "4.5.2", "mute", "conn", "mute",
                         f"{frac} x supervision timeout",
                         "link holds" if frac < 1 else "either (boundary)" if frac == 1 else "peer ends 0x08; DUT advertises again",
-                        plan={"connects": 1, "steps": [(1 * S, "update", UPD), (4 * S, "att", (5,))]},
-                        imp=f"    impairment:\n      mute:\n        - {{machine: dut, from: 4, to: {4 + frac * TO / S - .05:.3f}}}\n",
+                        plan=plan_of([(4 * S, "att", (5,))]),
+                        imp=imp_yaml(mute=[{"machine": "dut", "from": 4, "to": round(4 + frac * TO / S - .05, 3)}]),
                         secs=12, seed=s, judge={"mute": frac}))
-    # 5. clock
-    for ppm, sca in itertools.product((0, 50, 250, 500, -500), ("match", "under")):
-        out.append(case(f"CLK/dut{ppm:+d}ppm/sca-{sca}", "CLK-1", "4.2.2, 4.2.4, 4.5.7", "clock", "conn", "ppm", f"{ppm} ppm, SCA {sca}",
-                        "window widening covers both SCAs: link holds and anchors move within the 4.5.7 bound"
-                        if sca == "match" else "SCA under-reported: the link may fail; DUT must not widen beyond the 4.5.7 bound",
-                        hook="ppm-peer"))
+    # 5. clock: DUT radio clockPpm, peer clock_ppm the other way, SCA the peer declares
+    sca_of = lambda ppm: next(i for i, lo in enumerate((251, 151, 101, 76, 51, 31, 21, 0)) if ppm >= lo)  # Table 2.2
+    for ppm, sca in itertools.product((0, 50, 250, 500) if full else (0, 250), ("match", "under")):
+        if ppm == 0 and sca == "under":
+            continue
+        for sign in ((1, -1) if ppm else (1,)):
+            p = sign * ppm
+            out.append(case(f"CLK/dut{p:+d}-peer{-p:+d}ppm/sca-{sca}", "CLK-1", "4.2.2, 4.2.4, 4.5.7", "clock", "conn", "ppm",
+                            f"DUT {p:+d} ppm, central {-p:+d} ppm, SCA {sca}",
+                            "link held 10 s with anchors drifting inside the window widening" if sca == "match"
+                            else "SCA under-reported: link may be lost (0x08 only); no crash, DUT advertises again",
+                            plan=plan_of([(3 * S, "att", (20,))], attrs={"clock_ppm": -p, "sca": sca_of(ppm) if sca == "match" else 7}),
+                            secs=14, judge={"proc": "data-md", "must": sca == "match", "ppm": p}))
     # 6. soak
     for s in seeds[:2 if full else 0]:
         out.append(case(f"SOAK/600s-loss5/s{s}", "FM-SOAK", "4.5.2, 4.5.9, Vol 6 Part E 1", "soak", "data-md", "loss", "600 s, 5 %",
                         "encrypted link held 10 min under 5 % loss: no disconnect, no MIC failure, every ATT response once",
-                        plan={"connects": 1, "steps": [(1 * S, "update", UPD), (1 * S, "pair", ())] +
-                              [(10 * S, "att", (20,))] * 55}, imp="    impairment:\n      rules:\n" + rule("loss", .05, "both", 3),
-                        secs=620, seed=s, judge={"sn": True, "soak": True}))
+                        plan=plan_of([(1 * S, "pair", ())] + [(10 * S, "att", (20,))] * 55),
+                        imp=imp_yaml(rules=[{"kind": "loss", "probability": .05, "from": 3}]), secs=620, seed=s,
+                        judge={"sn": True, "soak": True}))
     # 7. adversarial peer
     adv = [
-        ("unknown-opcode", "CON-12", "2.4.2.8", "LL_UNKNOWN_RSP with UnknownType = the opcode"),
-        ("rsp-without-req", "CON-13", "5.2, 2.4.2", "unexpected LL_*_RSP ignored or LL_UNKNOWN_RSP; link holds"),
-        ("ctrl-len-short", "CON-13", "2.4.2", "invalid length: ignored or LL_UNKNOWN_RSP; link holds"),
-        ("ctrl-len-long", "CON-13", "2.4.2", "invalid length: ignored or LL_UNKNOWN_RSP; link holds"),
-        ("start-enc-before-enc-req", "CON-13", "5.1.3.1", "out-of-order: LL_REJECT_EXT_IND 0x24 or link ends 0x3D/0x13; never plaintext leak"),
-        ("second-update-before-instant", "CON-13", "5.1.1, 5.3", "one instant procedure at a time: link ends 0x2A or 0x23 (5.3)"),
-        ("length-req-illegal", "CON-11", "5.1.9, 4.5.10", "values < 27 / > 251: link holds, values clamped or LL_UNKNOWN_RSP"),
-        ("data-len-over-max", "CON-13", "4.5.10", "payload above the negotiated maximum: dropped, link holds"),
-        ("llid-reserved", "CON-13", "2.4", "LLID 0 PDU ignored; link holds"),
+        ("unknown-opcode", "CON-12", "2.4.2.8", "LL_UNKNOWN_RSP with UnknownType 0xFE", ("ctrl", (0xFE, ""))),
+        ("rsp-without-req", "CON-13", "5.2, 2.4.2", "unexpected LL_FEATURE_RSP ignored or LL_UNKNOWN_RSP; link holds",
+         ("ctrl", (0x09, "0100000000000000"))),
+        ("ctrl-len-short", "CON-13", "2.4.2", "LL_LENGTH_REQ 1 octet short: ignored or LL_UNKNOWN_RSP; link holds", ("pdu", ("03081400",))),
+        ("ctrl-len-long", "CON-13", "2.4.2", "LL_PING_REQ 4 octets long: ignored or LL_UNKNOWN_RSP; link holds", ("pdu", ("030512" + "00" * 4,))),
+        ("start-enc-rsp-unsolicited", "CON-13", "5.1.3.1", "out of order: ignored, LL_UNKNOWN_RSP / LL_REJECT_EXT_IND, or DUT "
+         "terminates; never a hang (0x08)", ("ctrl", (0x06, ""))),
+        ("length-req-illegal", "CON-11", "5.1.9, 4.5.10", "values < 27: link holds", ("ctrl", (0x14, "0a000a000a000a00"))),
+        ("data-len-over-max", "CON-13", "4.5.10", "251-octet payload before any length update: dropped, link holds", ("pdu", ("02fb" + "00" * 251,))),
+        ("llid-reserved", "CON-13", "2.4", "LLID 0 PDU ignored; link holds", ("pdu", ("0000",))),
+        ("sn-replay", "CON-3", "4.5.9", "PDU repeated with the old SN (keep_seq): acked, not delivered twice; link holds",
+         ("pdu", ("0103" + "0c0000", True))),
     ]
-    for name, req, spec, exp in adv:
-        out.append(case(f"ADV/{name}", req, spec, "adversarial", "conn", "raw", name, exp, hook="raw-pdu"))
+    for name, req, spec, exp, step in adv:
+        out.append(case(f"ADV/{name}", req, spec, "adversarial", "conn", "raw", name, exp,
+                        plan=plan_of([(2 * S, *step), (3 * S, "att", (3,))]), secs=10,
+                        judge={"hold": True, "unknown": 0xFE if name == "unknown-opcode" else None,
+                               "dut_may_end": name.startswith("start-enc")}))
+    out.append(case("ADV/second-update-before-instant", "CON-13", "5.1.1, 5.3", "adversarial", "conn-update", "collision",
+                    "two LL_CONNECTION_UPDATE_IND before the first instant", "link ends 0x2A/0x23, or holds", hook="event-counter"))
     out.append(case("ADV/collision-update-vs-dut-proc", "CON-13", "5.3", "adversarial", "conn-update", "collision",
                     "peer update at connect, during the DUT's own first procedures",
                     "both procedures complete or one is rejected with 0x23/0x2A; link holds",
-                    plan={"connects": 1, "steps": [(0, "update", UPD), (0, "param_req", (24, 24, 0, 300))]}, secs=10,
+                    plan={"connects": 1, "steps": [(1, "update", UPD), (1, "param_req", (24, 24, 0, 300))]}, secs=10,
                     judge={"collision": True}))
-    edge = [("interval-min", "7.5 ms"), ("interval-max", "4 s"), ("winoffset-eq-interval", "WinOffset = connInterval"),
-            ("winsize-max", "WinSize = min(10 ms, interval - 1.25 ms)"), ("latency-max", "latency 499 / limit"),
-            ("timeout-min", "timeout = (1+latency) x interval x 2"), ("timeout-max", "32 s"), ("chmap-2ch", "2 used channels"),
-            ("hop-5", "hop 5"), ("hop-16", "hop 16"), ("csa2", "ChSel=1")]
-    for name, what in edge:
+    edge = [("interval-min", "7.5 ms", {"conn_interval": 6}), ("interval-max", "4 s", {"conn_interval": 3200, "conn_timeout": 3200}),
+            ("winoffset-eq-interval", "WinOffset = connInterval", {"win_offset": 24}),
+            ("winsize-max", "WinSize = 8 (10 ms)", {"win_size": 8}),
+            ("latency-max", "latency 499 at 30 ms, timeout 32 s", {"conn_latency": 499, "conn_timeout": 3200}),
+            ("timeout-min", "timeout 70 ms > 2 x 30 ms", {"conn_timeout": 7}), ("timeout-max", "32 s", {"conn_timeout": 3200}),
+            ("chmap-2ch", "2 used channels (0, 1)", {"channel_map": 3}), ("hop-5", "hop 5", {"hop": 5}), ("hop-16", "hop 16", {"hop": 16}),
+            ("csa2", "ChSel=1", {"chsel": True})]
+    for name, what, attrs in edge:
         out.append(case(f"ADV/connect-{name}", "CON-15", "2.3.3.1, 4.5.3", "adversarial", "conn-setup", "params", what,
-                        "connection established and held 8 s with these parameters", hook="connect-params"))
+                        "connection established and held 10 s with these parameters",
+                        plan={"connects": 1, "attrs": attrs, "steps": [(3 * S, "att", (3,))]}, secs=14 if name != "interval-max" else 20,
+                        judge={"hold": True, "need_answer": True}))
+    if not full:  # CI subset: one fault kind per PDU, both-direction loss, first and last power step
+        out = [c for c in out if c["hook"] or not (
+            (c["family"] == "pdu-fault" and c["fault"] != "drop") or
+            (c["family"] == "loss" and not c["point"].startswith("both")) or
+            (c["family"] == "power" and c["point"].startswith("step") and not c["point"].startswith(("step 0", "step 2 ")))
+            or (c["family"] == "power" and "-reset" in c["fault"] and c["point"].startswith("step")))]
     return out
 
 
@@ -226,7 +303,7 @@ def sn_invariant(r):
 
 
 def proc_done(pr, r):
-    chk = {"conn-update": C.chk_con9, "param-req": C.chk_con10, "enc-start": C.chk_enc1, "termination": C.chk_con7,
+    chk = {"conn-update": last_update_held, "param-req": C.chk_con10, "enc-start": C.chk_enc1, "termination": C.chk_con7,
            "conn-setup": C.chk_con1}.get(pr)
     if pr == "enc-restart":
         return (C.P, "") if len(r.at("encrypted")) >= 2 else (C.F, f"{len(r.at('encrypted'))} encryption events, want 2")
@@ -234,13 +311,41 @@ def proc_done(pr, r):
         got = [int(w.split()[1]) for _, w in r.ev if w.startswith("att-rsp")]
         if got != list(range(1, len(got) + 1)):
             return C.F, f"ATT responses out of order or repeated: {got[:12]}"
-        return (C.P, f"{len(got)} responses") if len(got) == 40 else (C.F, f"{len(got)}/40 responses")
-    return chk(r) if chk else (C.P, "")
+        n = sum(int(w.split("[")[1].rstrip("]")) for _, w in r.ev if w.startswith("do att"))
+        return (C.P, f"{len(got)} responses") if len(got) == n else (C.F, f"{len(got)}/{n} responses")
+    if chk:
+        return chk(r)
+    want = PROCS.get(pr, (0, 0, 0, 0, None))[4]
+    if want:
+        t0 = 0 if pr == "version-exch" else min((t for t, w in r.ev if w.startswith("do ctrl")), default=0)  # 5.1.5: one per link
+        got = [o for t, o, _ in dut_ops(r) if t > t0 and o in want]
+        return (C.P, f"DUT replied 0x{got[0]:02x}") if got else (C.F, f"no DUT reply in {[hex(o) for o in want]}")
+    return C.P, "link held"
+
+
+def last_update_held(r):
+    """5.1.1 for the last LL_CONNECTION_UPDATE_IND: from 1 s after it, the DUT answers events no closer than the new interval."""
+    aa = next(iter(r.links))
+    ind = [p for t, o, p in C.ll_ops(r, aa, "peer") if o == 0x00]
+    if not ind:
+        return C.NR, "no LL_CONNECTION_UPDATE_IND on air"
+    itvl = int.from_bytes(ind[-1][2][6:8], "little") * 1250
+    ev = [e[0][0] for e in C.events(r.links[aa]) if e[0][0] > ind[-1][0] + S and r.dut_side(e)]
+    gaps = [b - a for a, b in zip(ev, ev[1:])]
+    if not gaps:
+        return C.F, "no answered event after the instant"
+    if min(gaps) < itvl - 100 or min(gaps) > itvl + 100:
+        return C.F, f"DUT answers events {min(gaps)} us apart, new interval {itvl} us"
+    return C.P, f"new interval {itvl} us held"
+
+
+def last_dut_tx(r):
+    return max((p[0] for pk in r.links.values() for e in C.events(pk) for p in r.dut_side(e)), default=None)
 
 
 def readv(r, after):
     """DUT advertises again after a link it lost; not before TO since the last central packet it answered."""
-    last_dut = max((p[0] for pk in r.links.values() for e in C.events(pk) for p in r.dut_side(e)), default=None)
+    last_dut = last_dut_tx(r)
     adv = [p[0] for p in r.adv if p[0] > after and p[2][0] & 0xF in (0, 1, 2, 6)]
     if not adv:
         return C.F, "DUT never advertised again after the link was lost"
@@ -249,14 +354,22 @@ def readv(r, after):
     return C.P, f"advertising again {(adv[0] - (last_dut or after)) / 1e6:.2f} s after its last answer"
 
 
+def dut_ops(r):
+    return [(t, o, p) for aa in r.links for t, o, p in C.ll_ops(r, aa, "dut")]
+
+
 def judge(c, log, fr, rc):
     if rc not in (0, 1) or "Traceback" in log:
         return C.F, f"sim exited {rc}" + (", peer script error" if "Traceback" in log else "")
     r, j = C.Run(log, fr), c["judge"]
+    if "cal-failed" in j:
+        return "skip (calibration)", j["cal-failed"]
     if not r.at("connect 1"):
+        if j.get("dutpower") and j["dutpower"][1] == "advertising":
+            return C.F, "peer never connected after the DUT's power cycle while advertising"
         return C.NR, "peer never connected"
     dis = [(t, w) for t, w in r.ev if w.startswith("disconnect")]
-    planned = r.at("do disconnect") + r.at("do silent")
+    planned = r.at("do disconnect") + r.at("do silent") + j.get("power_at", [])
     if any("0x3d" in w for _, w in dis):
         return C.F, "MIC failure 0x3D (Vol 6 Part E 1)"
     if any(w.startswith("peer-error") for _, w in r.ev):
@@ -267,6 +380,8 @@ def judge(c, log, fr, rc):
             return C.F, f"SN/NESN (4.5.9) {len(bad)}/{n}: {bad[0]}"
     if "mute" in j:
         f = j["mute"]
+        if dis and dis[0][0] < 4 * S:  # the mute starts at 4 s
+            return C.NR, f"link lost before the mute: {dis[0][1]}"
         if f < 1:
             return (C.F, f"link lost under a mute shorter than the timeout: {dis[0][1]}") if dis else (C.P, "held")
         if not dis:
@@ -274,11 +389,59 @@ def judge(c, log, fr, rc):
         if f > 1 and "0x08" not in dis[0][1]:
             return C.F, f"peer ended with {dis[0][1]}, want 0x08"
         return readv(r, dis[0][0]) if f > 1 else (C.P, dis[0][1] + " (boundary)")
-    if j.get("readv"):
-        if not r.at("do silent"):
-            return C.NR, "link ended before the central fell silent: " + (dis[0][1] if dis else "?")
-        return readv(r, r.at("do silent")[0])
+    if j.get("fault") and j["proc"] in ("conn-setup", "advertising"):  # a fault before the link exists: some link must come up
+        up = [k for k, pk in r.links.items() if sum(bool(r.dut_side(e)) for e in C.events(pk)) >= 10]
+        return (C.P, f"link {list(r.links).index(up[0]) + 1} of {len(r.links)} established") if up else \
+            (C.F, f"no link established in {len(r.links)} CONNECT_IND(s): " + (dis[0][1] if dis else "no answer"))
+    if j.get("dutpower"):
+        f, when = j["dutpower"]
+        if when == "advertising":
+            return (C.P, "connected after the power cycle") if r.links else (C.F, "no link after the power cycle")
+        t0 = j["power_at"][0]
+        early = [w for t, w in dis if t < t0]
+        if early:
+            return C.NR, f"link ended before the power event: {early[0]}"
+        if not dis:
+            return C.F, "peer never lost the link though the DUT lost power"
+        if when != "termination":
+            if "0x08" not in dis[0][1]:
+                return C.F, f"peer ended with {dis[0][1]}, want 0x08 (DUT lost power)"
+            last = last_dut_tx(r) or t0
+            if dis[0][0] < last + TO - 1 * MS:
+                return C.F, f"peer declared the link lost {(dis[0][0] - last) / 1e3:.0f} ms after the DUT's last packet (< timeout)"
+        return (C.P, f"{dis[0][1]}, then reconnected") if r.at("connect 2") else (C.F, "no new connection after the DUT came back")
+    if j.get("readv") or j.get("reconnect"):
+        t0 = j["power_at"][0]
+        if sum(bool(r.dut_side(e)) for pk in r.links.values() for e in C.events(pk) if e[0][0] < t0) < 10:
+            return C.NR, "no established link (10 answered events) before the central lost power"
+        if [w for t, w in dis if t < t0] or (r.at("do disconnect") and min(r.at("do disconnect")) < t0):
+            return C.NR, "link ended before the central lost power"
+        if j.get("reconnect"):
+            return (C.P, "DUT answered the reset central's new CONNECT_IND") if r.at("connect 2") else \
+                (C.F, "no second connection after the central reset")
+        return readv(r, t0)
     unplanned = [w for t, w in dis if not planned or t < min(planned)]
+    if j.get("proc") == "enc-restart" and unplanned and "0x06" in unplanned[0]:
+        return C.NR, "re-encryption refused 0x06 (the host kept no LTK: no bond), restart not exercised"
+    if j.get("reason"):
+        if not dis:
+            return C.F, f"link held: an instant in the past must end it with {j['reason']} (5.5.1)"
+        return (C.P, dis[0][1]) if j["reason"] in dis[0][1] else (C.F, f"ended {dis[0][1]}, want {j['reason']} (Instant Passed)")
+    if j.get("hold"):
+        if j.get("need_answer") and not any(r.dut_side(e) for pk in r.links.values() for e in C.events(pk)):
+            return C.F, "CONNECT_IND never answered"
+        if unplanned and not (j.get("dut_may_end") and "0x08" not in unplanned[0]):
+            return C.F, f"link lost: {unplanned[0]}"
+        if j.get("unknown") is not None:
+            u = [p for _, o, p in dut_ops(r) if o == 0x07]
+            if not u:
+                return C.F, "no LL_UNKNOWN_RSP to opcode 0xFE (2.4.2.8)"
+            if len(u[0][2]) < 4 or u[0][2][3] != j["unknown"]:
+                return C.F, f"LL_UNKNOWN_RSP UnknownType {u[0][2][3:4].hex()} != fe"
+        got = [w for _, w in r.ev if w.startswith("att-rsp")]
+        if len(got) != len(set(got)):
+            return C.F, f"ATT response delivered twice: {got}"
+        return C.P, "link held" + (f", {unplanned[0]}" if unplanned else "")
     if unplanned:
         why = unplanned[0]
         if j.get("must") or j.get("soak") or j.get("collision") or not any(x in why for x in ("0x08", "0x22", "0x28")):
@@ -290,7 +453,7 @@ def judge(c, log, fr, rc):
     if "instant" in j:
         if unplanned:
             return C.P, f"ended {unplanned[0]} (allowed at a missed instant)"
-        return C.chk_con9(r)
+        return last_update_held(r)
     if j.get("soak"):
         return C.P, "held 600 s"
     v = proc_done(j["proc"], r)
@@ -304,50 +467,111 @@ def judge(c, log, fr, rc):
 def run_case(c, elf, out):
     d = out / c["id"].replace("/", "_")
     d.mkdir(parents=True, exist_ok=True)
-    if "instant" in c["judge"]:
-        c = dict(c, imp=mute_at_instant(c, elf, out))
-    log, fr, rc = run1(c, elf, d)
+    j = c["judge"]
+    if "instant" in j or "power" in j or "dutpower" in j:
+        c = place(c, elf, out)
+    try:
+        log, fr, rc = run1(c, elf, d)
+    except SystemExit as e:  # the scenario does not build: this `sim` predates a key the case needs (faults:, power:, ...)
+        return "skip (peer: sim too old)", str(e).splitlines()[-1][:160]
     v = judge(c, log, fr, rc)
-    for f in ("frames.txt", "console.txt"):  # captures add up over thousands of cases: keep only the verdict inputs we need
-        if v[0] in (C.P, C.NR):
+    for f in ("frames.txt", "console.txt"):  # captures add up over thousands of cases: keep only failures
+        if v[0] != C.F:
             (d / f).unlink(missing_ok=True)
     return v
 
 
-CAL = {}
+CAL, CAL_LOCK = {}, threading.Lock()
 
 
-def mute_at_instant(c, elf, out):
-    """Place the mute window from the peer's own anchors in an unimpaired run of the same seed (the peer, not the DUT, applies
-    the instant on its side, so the instant is read from the central's packets only)."""
-    key = (str(elf), c["seed"])
-    if key not in CAL:
-        d = out / f"cal-s{c['seed']}"
-        d.mkdir(parents=True, exist_ok=True)
-        log, fr, _ = run1(dict(c, imp=""), elf, d)
-        r = C.Run(log, fr)
-        CAL[key] = None
-        if r.links:
-            aa = next(iter(r.links))
-            ind = [t for t, o, _ in C.ll_ops(r, aa, "peer") if o == 0x00]
-            anchors = [e[0][0] for e in C.events(r.links[aa]) if len(ind) > 1 and e[0][0] > ind[1]]
-            for a, b in zip(anchors, anchors[1:]):
-                if b - a < 45 * MS:  # first 30 ms gap: the old-schedule instant anchor is 50 ms after a
-                    CAL[key] = a + 50 * MS
-                    break
-    t = CAL[key]
-    if t is None:
-        return ""  # judged as a plain update then; the note in the CSV says the calibration failed
-    off, w = c["judge"]["instant"]
-    lo = t + off * 50 * MS - 25 * MS
-    return f"    impairment:\n      mute:\n        - {{machine: dut, from: {lo / S:.4f}, to: {(lo + w * 50 * MS) / S:.4f}}}\n"
+def calibrate(c, elf, out):
+    """An unimpaired run of the same plan and seed: the virtual times faults and power events are placed at. Read from the
+    peer's events and the central's packets only."""
+    key = (str(elf), c["seed"], repr(c["plan"]))
+    with CAL_LOCK:
+        if key not in CAL:
+            d = out / f"cal-{len(CAL)}"
+            d.mkdir(parents=True, exist_ok=True)
+            log, fr, _ = run1(dict(c, imp="", power=None, ppm=0), elf, d)
+            CAL[key] = C.Run(log, fr)
+            (d / "frames.txt").unlink(missing_ok=True)
+            (d / "console.txt").unlink(missing_ok=True)
+        return CAL[key]
+
+
+def instant_time(r, which=-1):
+    """The old-schedule anchor of the last update's instant, from the central's own anchors (it applies the instant itself)."""
+    if not r.links:
+        return None
+    aa = next(iter(r.links))
+    ind = [t for t, o, _ in C.ll_ops(r, aa, "peer") if o == 0x00]
+    if not ind:
+        return None
+    anchors = [e[0][0] for e in C.events(r.links[aa]) if e[0][0] > ind[which]]
+    for a, b in zip(anchors, anchors[1:]):
+        if b - a < 45 * MS:  # first 30 ms gap: the old (50 ms) schedule's instant anchor is 50 ms after a
+            return a + 50 * MS
+    return None
+
+
+def place(c, elf, out):
+    r, j = calibrate(c, elf, out), dict(c["judge"])
+    c = dict(c, judge=j)
+    if "instant" in j:
+        t = instant_time(r)
+        if t is None:
+            j["cal-failed"] = "no instant in the unimpaired run"
+            return c
+        off, w = j["instant"]
+        lo = t + off * 50 * MS - 25 * MS
+        return dict(c, imp=imp_yaml(mute=[{"machine": "dut", "from": round(lo / S, 4), "to": round((lo + w * 50 * MS) / S, 4)}]))
+    if "power" in j:
+        who, act, k = j["power"]
+        acts = [t for t, w in r.ev if w.startswith("do ")]
+        if not acts:
+            j["cal-failed"] = "the procedure never started in the unimpaired run"
+            return c
+        t = acts[-1] + k * 50 * MS + 1 * MS  # step k = k events (50 ms) after the procedure starts
+        j["power_at"] = [t]
+        return dict(c, power=[{"peer": PE, "action": act, "at": round(t / S, 4)}])
+    f, when = j["dutpower"]
+    if when == "advertising":
+        t = 500 * MS
+    else:
+        if not r.at("connect 1"):
+            j["cal-failed"] = "no connection in the unimpaired run"
+            return c
+        if when == "connection":
+            t = r.at("do att")[0] + 20 * MS
+        elif when == "encryption":
+            aa = next(iter(r.links), None)
+            enc = [t for t, o, _ in C.ll_ops(r, aa, "peer") if o == 0x03] if aa else []
+            if not enc:
+                j["cal-failed"] = "no LL_ENC_REQ in the unimpaired run"
+                return c
+            t = enc[0] + 1 * MS
+        elif when == "instant":
+            t = instant_time(r)
+            if t is None:
+                j["cal-failed"] = "no instant in the unimpaired run"
+                return c
+        else:
+            t = r.at("do disconnect")[0] + 5 * MS
+    j["power_at"] = [t]
+    ev = [{"machine": "dut", "action": "off", "at": round(t / S, 4)}, {"machine": "dut", "action": "on", "at": round(t / S + .5, 4)}] \
+        if f == "off" else [{"machine": "dut", "action": "reset", "at": round(t / S, 4)}]
+    return dict(c, power=ev)
 
 
 def run1(c, elf, d):
     (d / "peer.py").write_text(f"PLAN = {c['plan']!r}\n" + (C.HERE / "conformance_peer.py").read_text())
     (d / "dut.board").write_text(f'peer: Wireless.ScriptedBlePeer @ sysbus 0x21000000\n    file: "{d}/peer.py"\n')
-    (d / "s.yaml").write_text(f"machines:\n  dut: {{mcu: ESP32-C3, elf: {elf}, overlay: {d}/dut.board}}\nmedia:\n"
-                              f"  - type: ble\n    connect: [dut.radio, dut.peer]\n{c['imp']}seed: {c['seed']}\n")
+    ppm = c["judge"].get("ppm", 0) if c.get("ppm", 1) else 0
+    pw = "".join("  - {" + ", ".join(f"{k}: {v}" for k, v in e.items()) + "}\n" for e in c.get("power") or [])
+    (d / "s.yaml").write_text(f"machines:\n  dut: {{mcu: ESP32-C3, elf: {elf}, overlay: {d}/dut.board"
+                              + (f", clockPpm: {ppm}" if ppm else "") + "}\nmedia:\n"
+                              f"  - type: ble\n    connect: [dut.radio, {PE}]\n{c['imp']}" + (f"power:\n{pw}" if pw else "")
+                              + f"seed: {c['seed']}\n")
     return C.sim(d, ["run", "--scenario", d / "s.yaml", "--timeout", str(c["secs"]), "--frames", d / "frames.txt",
                      "--frames-only", "ble"])
 
@@ -412,7 +636,7 @@ def main():
                     {"verdict": v, "note": note, "control": cv, "control_note": ctl.get(c["id"], ("", ""))[1]})
     base = {r["proc"]: r["verdict"] for r in rows if r["id"].startswith("LOSS/") and "/loss0/" in r["id"]}
     for r in rows:  # an allowed link loss under faults means nothing when the unimpaired link already fails
-        if r["family"] in ("loss", "instant") and r["verdict"] == C.P and "ended" in r["note"] and base.get(r["proc"]) != C.P:
+        if r["family"] in ("loss", "instant", "clock") and r["verdict"] == C.P and "ended" in r["note"] and base.get(r["proc"]) != C.P:
             r["verdict"], r["note"] = C.NR, "the 0 % loss baseline of this procedure fails, not judged: " + r["note"]
     with open(out / "cases.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

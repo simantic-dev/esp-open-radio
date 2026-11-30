@@ -22,6 +22,7 @@ MODEL_GAP = "simulator issue 5361 (S31 IDF images do not boot)"
 PEER_GAP = "simulator issue 5382"
 FRAMES_GAP = "simulator issue 5383"
 ADV_AA, T_IFS = 0x8E89BED6, 150
+DUT_PEER = "dut.peer"  # the scripted peer's --frames sender name (board part `peer:` on machine `dut`)
 
 # id: (spec section, what is checked, scenario that exercises it or a skip reason)
 REQS = {
@@ -100,12 +101,13 @@ class Peer:
 
 # ---------------------------------------------------------------- air log
 def frames(text):
-    """[(t_us, aa, pdu bytes after the AA (header first), full length incl. AA)] from `--frames` BLE lines."""
+    """[(t_us, aa, pdu bytes after the AA (header first), full length incl. AA, sender or None)] from `--frames` BLE lines.
+    sim >= simulator issue 5402 names the sender (from=machine.peripheral); older lines leave it None and sides go by position."""
     out = []
-    for t, n, data in re.findall(r"\[([\d.]+)s\] \(ble\d*\) BLE Tx len=(\d+) data=([0-9A-F ]+)", text):
+    for t, frm, n, data in re.findall(r"\[([\d.]+)s\] \(ble\d*\) BLE Tx (?:ch=\d+ phy=\S+ from=(\S+) )?len=(\d+) data=([0-9A-F ]+)", text):
         b = bytes.fromhex(data)
         if len(b) >= 6:
-            out.append((round(float(t) * 1e6), int.from_bytes(b[:4], "little"), b[4:], int(n)))
+            out.append((round(float(t) * 1e6), int.from_bytes(b[:4], "little"), b[4:], int(n), frm or None))
     return out
 
 
@@ -147,9 +149,13 @@ class Run:
         return [t for t, w in self.ev if w.startswith(what)]
 
     def dut_side(self, ev):  # packets the DUT sent in one connection event
+        if ev[0][4]:
+            return [p for p in ev if p[4] != DUT_PEER]
         return ev[:1] if self.dut_central else ev[1:]
 
     def peer_side(self, ev):
+        if ev[0][4]:
+            return [p for p in ev if p[4] == DUT_PEER]
         return ev[1:] if self.dut_central else ev[:1]
 
 
@@ -599,6 +605,7 @@ def selftest():
     ind = bytes.fromhex("D6BE898E") + bytes([0x05, 34]) + bytes(12) + aa + bytes(16)
     pk = lambda sn, nesn: aa + bytes([1 | nesn << 2 | sn << 3, 0])
     assert air_us(6) == 80 and frames(line(5, ind))[0][:2] == (5, ADV_AA)
+    assert frames(line(5, ind).replace("BLE Tx ", "BLE Tx ch=37 phy=1M from=dut.peer "))[0][4] == DUT_PEER
     ok = line(0, ind) + line(10000, pk(0, 0)) + line(10230, pk(0, 1)) + line(40000, pk(1, 1)) + line(40230, pk(1, 0))
     assert chk_con3(Run("", ok)) == (P, "2 exchanges") and chk_con2(Run("", ok))[0] == P
     assert chk_con3(Run("", ok.replace(line(40230, pk(1, 0)), line(40230, pk(0, 0)))))[0] == F  # acked but SN not advanced

@@ -676,6 +676,14 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     return c->slot;
 }
 
+void blecore_conn_enc_rx_check(blecore_conn_t *c, unsigned nth_rx)
+{
+    for (unsigned k = 0; k < nth_rx && k < c->q_act; k++) {   /* the kth transmission precedes the (k+1)th reception of the event */
+        uint8_t idx = (uint8_t)((c->q_head + k) % TXQ_N);
+        if (c->q_op[idx] == LL_START_ENC_REQ && (blecore_em_r16(TXD(idx)) & 0x8000u)) { c->enc_rx = true; }
+    }
+}
+
 void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t rx_fine)
 {
 #ifdef BLECORE_EVCAP

@@ -297,6 +297,7 @@ static bool drain_rx(rx_t *r, blecore_conn_t *conn)
             bool deliver = len && is_new;
             if (deliver && !conn->enc_rx && (r->hdr_lo & 3u) == 3u && em[ptr] > 0x30u && s_badop_log < 8u) { s_badop_log++; printf("rx-badop: own %04x hdr %04x len %u b0..3 %02x %02x %02x %02x sn %u mirror %u ev %u d %u\n", own, hdr, len, em[ptr], em[ptr + 1u], len > 2u ? em[ptr + 2u] : 0u, len > 3u ? em[ptr + 3u] : 0u, (r->hdr_lo >> 3) & 1u, s_nesn, s_ev, s_desc); }
             if (deliver) {
+                blecore_conn_enc_rx_check(conn, r->n);
                 if (blecore_conn_rx(conn, em + ptr, r->hdr_lo, len)) { terminated = true;
 #ifdef BLECORE_TRACE
                     printf("rx terminate: own %04x hdr %04x len %u\n", own, hdr, len);

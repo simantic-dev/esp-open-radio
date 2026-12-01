@@ -68,6 +68,11 @@ jobs:
           tools/fault_matrix.py --quick --control build/sim/ctl/bleprph.elf --out sim-fault-matrix
           build/sim/periph/nimble-peripheral.elf
 
+      - name: BLE spec test coverage (report only)
+        if: always()
+        continue-on-error: true
+        run: tools/coverage.py
+
       - name: Keep the consoles
         if: always()
         uses: actions/upload-artifact@v4

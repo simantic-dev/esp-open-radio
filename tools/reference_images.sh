@@ -2,20 +2,21 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
 # Build the stock Espressif reference images tools/ll_brute.py judges itself against: unmodified ESP-IDF examples on
-# Espressif's own controller, ESP32-C3. Needs ESP-IDF v5.4.4 activated; no simulator. The ELFs stay out of the repo
+# Espressif's own controller, ESP32-C3 (or TARGET, e.g. esp32s3). Needs ESP-IDF v5.4.4 activated; no simulator. The ELFs stay out of the repo
 # (Espressif controller blob); this script plus docs/reference/README.md record exactly how each one was made.
-# usage: reference_images.sh OUTDIR  ->  OUTDIR/<name>/<app>.elf and OUTDIR/<name>.sdkconfig, for every name below
+# usage: reference_images.sh OUTDIR [TARGET]  ->  OUTDIR/<name>/<app>.elf and OUTDIR/<name>.sdkconfig, for every name below
 set -euo pipefail
-[ $# = 1 ] || { echo "usage: reference_images.sh OUTDIR"; exit 2; }
+[ $# -ge 1 ] && [ $# -le 2 ] || { echo "usage: reference_images.sh OUTDIR [esp32c3|esp32s3]"; exit 2; }
+target="${2:-esp32c3}"
 [ -n "${IDF_PATH:-}" ] || { echo "IDF_PATH is unset -- activate ESP-IDF first"; exit 2; }
 mkdir -p "$1"; out="$(cd "$1" && pwd)"
 ex="$IDF_PATH/examples/bluetooth"
 build() {  # name app-dir [extra sdkconfig line...]
     local name="$1" app="$2"; shift 2
     local extra="$out/$name.defaults"; printf '%s\n' "$@" > "$extra"
-    local defs="$app/sdkconfig.defaults"; [ -f "$app/sdkconfig.defaults.esp32c3" ] && defs="$defs;$app/sdkconfig.defaults.esp32c3"
+    local defs="$app/sdkconfig.defaults"; [ -f "$app/sdkconfig.defaults.$target" ] && defs="$defs;$app/sdkconfig.defaults.$target"
     ( cd "$app" && python "$IDF_PATH/tools/idf.py" -B "$out/$name" -DSDKCONFIG="$out/$name.sdkconfig" \
-        -DSDKCONFIG_DEFAULTS="$defs;$extra" set-target esp32c3 >/dev/null \
+        -DSDKCONFIG_DEFAULTS="$defs;$extra" set-target "$target" >/dev/null \
       && python "$IDF_PATH/tools/idf.py" -B "$out/$name" -DSDKCONFIG="$out/$name.sdkconfig" \
         -DSDKCONFIG_DEFAULTS="$defs;$extra" build >/dev/null )
     echo "$name: $(ls "$out/$name"/*.elf)"

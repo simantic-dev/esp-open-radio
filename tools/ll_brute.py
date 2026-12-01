@@ -316,6 +316,8 @@ def judge(case, log, fr, rc):
     if not r.at("connect 1"):
         if j["ll"] == "illegal-connect":
             ind = [p[0] for p in r.adv if p[2][0] & 0xF == 5]
+            if not ind:  # the peer never sent the CONNECT_IND: no stimulus, not a DUT verdict
+                return C.NR, "no CONNECT_IND on air"
             readv = [p[0] for p in r.adv if ind and p[0] > ind[0] + 50 * MS and p[2][0] & 0xF in (0, 1, 2, 6)]
             return (C.P, "no link; advertising again") if readv else (C.F, "DUT neither answered nor advertised again")
         return C.NR, "peer never connected"
@@ -413,6 +415,7 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--control")
     ap.add_argument("--out")
+    ap.add_argument("--chip", default="esp32c3")
     ap.add_argument("elf", nargs="?")
     a = ap.parse_args()
     cases = [x for x in generate(a.full) if (x["role"] == a.role or x["hook"]) and x["id"].startswith(f"LL/{a.only or ''}")]
@@ -423,7 +426,7 @@ def main():
         return
     FM.judge, FM.HOOKS, FM.generate = judge, HOOKS, lambda full: cases
     sys.argv = [sys.argv[0], "--full" if a.full else "--quick", *(["--control", a.control] if a.control else []),
-                *(["--out", a.out] if a.out else []), a.elf]
+                *(["--out", a.out] if a.out else []), "--chip", a.chip, a.elf]
     FM.main()  # same runner, summary.md and cases.csv; FM.selftest checks the ids of these cases too
 
 

@@ -30,3 +30,35 @@ Results on simulator main (2026-11-30, a model run, not silicon):
 | `INST/*/instant-past` (fault_matrix) | 5.5.1 | a past instant does not end the link with 0x28 (known) |
 
 `LL/prto/08`, `0f`, `10`, `14` are not-reached on stock: bleprph never starts those procedures itself.
+
+## ESP32-S3 control (2026-12-01, simulator main ece5430cb, sim 0.11.0)
+
+`tools/reference_images.sh OUT esp32s3`, same examples and HCI UART change, ESP-IDF v5.4.4. Resolved configs in
+`esp32s3/`. the simulator needs the bootloader and partition table beside the app ELF: keep the build directory, or copy
+`bootloader/bootloader.bin` and `partition_table/partition-table.bin` next to the ELF as `<app>.bootloader.bin` and
+`<app>.partitions.bin`. ELFs stay out of the repo as for the C3.
+
+Every control row is classified. "simulator gap" = the stock S3 binary does something on the simulator that silicon or the spec
+contradicts (evidence from stock binaries only); "peer gap" = the test bed cannot stimulate it; "stock" = the example
+never does it.
+
+| image | rows | result | class |
+|---|---|---|---|
+| bleprph | ADV-1..ADV-4 | pass (720 ADV_IND, events 60.0-70.0 ms apart) | judgeable |
+| bleprph | every connection row (ADV-5, CON-*, ENC-*, CLK-2, S3-1, S3-2) | not-reached: no CONNECT_IND; the scripted peer never starts on an S3 machine | simulator gap simulator issue 5615 |
+| bleprph | AdvA | advertises public 00:00:00:00:00:00 (silicon: eFuse MAC) | simulator gap simulator issue 5616 |
+| bleprph | CON-13, CLK-1 | skip (peer) | peer gap simulator issue 5382 |
+| bleprph | SCN-1, INI-* | not-reached | stock (peripheral only) |
+| phy_prph | ADV-1..ADV-4 pass (30-40 ms); rest as bleprph | | as bleprph |
+| multi_adv | ADV-1 pass; ADV-2/ADV-3 FAIL | the two legacy-PDU sets interleave; rows are written for one set | suite limit, not judged (same as C3) |
+| multi_adv | ADV-6, S3-3, S3-4 | not-reached: only the legacy sets (type 2, 6) on air, no ADV_EXT_IND | simulator gap simulator issue 5617 |
+| periodic_adv | all | not-reached: host starts ext + periodic advertising, 0 frames on air | simulator gap simulator issue 5617 |
+| blecent | all | not-reached: needs an advertiser with its service UUID; peer advertising data cannot be set, and the peer does not start | peer gap simulator issue 5497, simulator issue 5615 |
+| hci_uart | HCI-1..21 | no byte on UART1 to HCI_Reset | simulator gap simulator issue 5384 (S3 confirmed there) |
+| ll_brute quick (bleprph) | 444 cases | 296 not-reached (19 LL/connect were FAIL before the judge fix below); 148 skip (peer hooks) | simulator issue 5615 |
+| ll_brute quick central (blecent) | 259 cases | 111 not-reached, 148 skip (peer) | simulator issue 5615, simulator issue 5497 |
+| fault_matrix quick (bleprph) | 334 cases | 125 not-reached, 30 skip (calibration: no 0 % baseline), 179 skip (peer) | simulator issue 5615 |
+
+`ll_brute` judged the 19 `LL/connect/*` illegal-parameter cases FAIL on the S3 although the peer never sent the
+CONNECT_IND; with no CONNECT_IND on air the case is now not-reached (no stimulus, no DUT verdict). C3 is unaffected:
+its peer always sends one.

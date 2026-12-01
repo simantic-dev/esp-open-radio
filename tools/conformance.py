@@ -22,6 +22,7 @@ MODEL_GAP = "simulator issue 5361 (S31 IDF images do not boot)"
 PEER_GAP = "simulator issue 5382"
 FRAMES_GAP = "simulator issue 5383"
 ADV_AA, T_IFS = 0x8E89BED6, 150
+DUT_PEER = "dut.peer"  # the scripted peer's --frames sender name (board part `peer:` on machine `dut`)
 
 # id: (spec section, what is checked, scenario that exercises it or a skip reason)
 REQS = {
@@ -41,30 +42,46 @@ REQS = {
     "CON-9": ("5.1.1", "Connection Update: DUT follows the new interval after the instant and the link survives", "update"),
     "CON-10": ("5.1.7, 5.2", "Connection Parameters Request: answered with LL_CONNECTION_PARAM_RSP, LL_REJECT_EXT_IND or LL_UNKNOWN_RSP", "update"),
     "CON-11": ("4.5.10, 5.1.9", "Data Length Update PDUs carry legal values (27..251 octets, 328..17040 us)", "base"),
-    "CON-12": ("2.4.2.8", "LL_UNKNOWN_RSP to an unknown control opcode", PEER_GAP),
+    "CON-12": ("2.4.2.8", "LL_UNKNOWN_RSP with UnknownType 0xFE to the unknown control opcode 0xFE", "unknown"),
     "CON-13": ("2.4, 2.4.2", "malformed / out-of-order LL control PDUs do not break the link", PEER_GAP),
-    "CON-14": ("4.5.8.3", "CSA#2 channel sequence on the data channels", FRAMES_GAP),
-    "CON-15": ("4.5.3, 4.5.4", "first packet anywhere in a chosen transmit window (WinOffset/WinSize > minimum)", PEER_GAP),
-    "CON-16": ("5.1.2", "Channel Map Update followed at the instant", PEER_GAP),
-    "CON-17": ("4.5.2", "peripheral supervision timeout when the central falls silent", PEER_GAP),
+    "CON-14": ("4.5.8.3", "CSA#2 channel sequence on the data channels (ChSel=1 both sides)", "csa2"),
+    "CON-15": ("4.5.3, 4.5.4", "CONNECT_IND WinOffset 3, WinSize 4: link answered and held", "window"),
+    "CON-16": ("5.1.2", "Channel Map Update to channels 0-8: DUT transmits only on them after the instant, link holds", "chmap"),
+    "CON-17": ("4.5.2", "central falls silent: DUT does not drop the link (re-advertise) before connSupervisionTimeout", "silent"),
+    "CON-18": ("4.5.8.2", "CSA#1 channel sequence on the data channels (hop 7, all 37 used)", "base"),
     "ENC-1": ("5.1.3.1", "Encryption Start: LL_ENC_REQ -> LL_ENC_RSP, LL_START_ENC_REQ from the peripheral", "enc"),
     "ENC-2": ("5.1.3, Vol 6 Part E 1", "encrypted link held 8 s with no MIC failure (0x3D)", "enc"),
     "ENC-3": ("Vol 6 Part E 1, 4.5.9", "encrypted link under 5% packet loss: no MIC failure (lost packets are retransmitted, not re-counted)", "enc-loss"),
     "CLK-1": ("4.2.2, 4.2.4", "DUT sleep clock +500 ppm: three connects in a row succeed and hold", PEER_GAP),
-    "CLK-2": ("4.2.1", "peer active clock offset (ppm) is tolerated", PEER_GAP),
+    "CLK-2": ("4.2.1", "central clock +50 ppm (the active-clock limit): link held, every ATT request answered", "clk"),
     "SCN-1": ("4.4.3.2", "active scanner: SCAN_REQ T_IFS after ADV_IND", "scan"),
     "INI-1": ("4.4.4, 4.1.1", "initiator: CONNECT_IND T_IFS after ADV_IND", "scan"),
     "INI-2": ("2.3.3.1", "CONNECT_IND fields legal: WinSize 1..min(8, Interval-1), WinOffset 0..Interval, Interval 6..3200", "scan"),
     "INI-3": ("4.5.3", "central's first packet inside the transmit window", "scan"),
     "INI-4": ("4.5.1, 4.2.1", "central anchors connInterval apart within 50 ppm + 2 us", "scan"),
     "INI-5": ("4.5.2", "central ends the link when the peripheral falls silent, not before 6 events and not after 32 s", "scan"),
-    "HCI-1": ("Vol 4 Part E 7.3.2", "HCI_Reset -> Command Complete, status 0", "hci"),
+    "ADV-6": ("4.1.2, 2.3.4", "extended advertising: AUX_ADV_IND starts >= T_MAFS 300 us after its ADV_EXT_IND ends", "base"),
+    "HCI-1": ("Vol 4 Part E 7.3.2; Vol 4 Part E 7.7.14", "HCI_Reset -> Command Complete, status 0", "hci"),
     "HCI-2": ("Vol 4 Part E 7.4.1", "Read Local Version Information -> Command Complete, status 0", "hci"),
     "HCI-3": ("Vol 4 Part E 7.4.6", "Read BD_ADDR -> Command Complete, status 0", "hci"),
     "HCI-4": ("Vol 4 Part E 7.8.3", "LE Read Local Supported Features Page 0 -> Command Complete, status 0", "hci"),
     "HCI-5": ("Vol 4 Part E 7.8.27", "LE Read Supported States -> Command Complete, status 0", "hci"),
     "HCI-6": ("Vol 4 Part E 7.8.14", "LE Read Filter Accept List Size -> Command Complete, status 0", "hci"),
     "HCI-7": ("Vol 4 Part E 4.5", "unsupported opcode -> status 0x01 Unknown HCI Command", "hci"),
+    "HCI-8": ("Vol 4 Part E 7.3.1", "Set Event Mask (default mask) -> Command Complete, status 0", "hci"),
+    "HCI-9": ("Vol 4 Part E 7.4.3", "Read Local Supported Features -> Command Complete, status 0", "hci"),
+    "HCI-10": ("Vol 4 Part E 7.8.15", "LE Clear Filter Accept List -> Command Complete, status 0", "hci"),
+    "HCI-11": ("Vol 4 Part E 7.8.16", "LE Add Device To Filter Accept List -> Command Complete, status 0", "hci"),
+    "HCI-12": ("Vol 4 Part E 7.8.17", "LE Remove Device From Filter Accept List (the added one) -> Command Complete, status 0", "hci"),
+    "HCI-13": ("Vol 4 Part E 7.8.30", "LE Test End with no test running -> Command Complete (status 0 or 0x0C)", "hci"),
+    "HCI-14": ("Vol 4 Part E 7.8.23", "LE Rand -> Command Complete, status 0", "hci"),
+    "HCI-15": ("Vol 4 Part E 7.8.22", "LE Encrypt, FIPS-197 C.1 vector -> status 0 and the FIPS ciphertext", "hci"),
+    "HCI-16": ("Vol 4 Part E 7.5.4; Vol 1 Part F 1.3", "Read RSSI on an unused handle -> status 0x02 Unknown Connection Identifier", "hci"),
+    "HCI-17": ("Vol 4 Part E 7.3.35; Vol 1 Part F 1.3", "Read Transmit Power Level, unused handle -> status 0x02", "hci"),
+    "HCI-18": ("Vol 4 Part E 7.8.20; Vol 1 Part F 1.3", "LE Read Channel Map, unused handle -> status 0x02", "hci"),
+    "HCI-19": ("Vol 4 Part E 7.1.6; Vol 4 Part E 7.7.15; Vol 1 Part F 1.3", "Disconnect, unused handle -> Command Status 0x02", "hci"),
+    "HCI-20": ("Vol 4 Part E 7.1.23; Vol 1 Part F 1.3", "Read Remote Version Information, unused handle -> Command Status 0x02", "hci"),
+    "HCI-21": ("Vol 4 Part E 7.8.21; Vol 1 Part F 1.3", "LE Read Remote Features Page 0, unused handle -> Command Status 0x02", "hci"),
 }
 
 S, MS = 1_000_000, 1000
@@ -76,10 +93,28 @@ SCEN = {
     "enc-loss": ({"connects": 1, "steps": [(1 * S, "pair", ())]},
                  "    impairment:\n      rules:\n        - kind: loss\n          probability: 0.05\n          from: 4\n", 20),  # after encryption: SMP itself under loss is not this row
     "scan":     ({"connects": 0, "steps": [(3 * S, "silent", ())]}, "", 45),
+    "unknown":  ({"connects": 1, "steps": [(2 * S, "ctrl", (0xFE, "")), (1 * S, "att", (3,))]}, "", 8),
+    "csa2":     ({"connects": 1, "attrs": {"chsel": True}, "steps": [(1 * S, "att", (10,))]}, "", 6),
+    "window":   ({"connects": 1, "attrs": {"win_offset": 3, "win_size": 4}, "steps": [(2 * S, "att", (3,))]}, "", 8),
+    "chmap":    ({"connects": 1, "steps": [(2 * S, "chmap", (0x1FF,)), (2 * S, "att", (5,))]}, "", 8),
+    "silent":   ({"connects": 1, "steps": [(2 * S, "silent", ())]}, "", 12),  # default Timeout 400 = 4 s
+    "clk":      ({"connects": 1, "attrs": {"clock_ppm": 50.0}, "steps": [(2 * S, "att", (20,))]}, "", 10),
 }
+TIMEOUT_US = 400 * 10 * MS  # conformance_peer default CONNECT_IND Timeout
+NO_CONN = 0x0EFF  # a connection handle in range (Vol 4 Part E 5.4.2) that no link uses
 
-HCI_CMDS = [("HCI-1", 0x0C03), ("HCI-2", 0x1001), ("HCI-3", 0x1009), ("HCI-4", 0x2003), ("HCI-5", 0x201C),
-            ("HCI-6", 0x200F), ("HCI-7", 0x20FF)]
+H = NO_CONN.to_bytes(2, "little").hex()
+FIPS_KEY, FIPS_PT = bytes(range(16)), bytes.fromhex("00112233445566778899aabbccddeeff")
+FIPS_CT = bytes.fromhex("69c4e0d86a7b0430d8cdb78070b4c55a")  # FIPS-197 Appendix C.1
+# (id, opcode, parameters hex, allowed status values); HCI carries the LE Encrypt key and data LSO first (7.8.22)
+HCI_CMDS = [("HCI-1", 0x0C03, "", (0,)), ("HCI-2", 0x1001, "", (0,)), ("HCI-3", 0x1009, "", (0,)), ("HCI-4", 0x2003, "", (0,)),
+            ("HCI-5", 0x201C, "", (0,)), ("HCI-6", 0x200F, "", (0,)), ("HCI-7", 0x20FF, "", (1,)),
+            ("HCI-8", 0x0C01, "ffffffffff1f0000", (0,)), ("HCI-9", 0x1003, "", (0,)), ("HCI-10", 0x2010, "", (0,)),
+            ("HCI-11", 0x2011, "00" + "665544332211", (0,)), ("HCI-12", 0x2012, "00" + "665544332211", (0,)),
+            ("HCI-13", 0x201F, "", (0, 0x0C)), ("HCI-14", 0x2018, "", (0,)),
+            ("HCI-15", 0x2017, FIPS_KEY[::-1].hex() + FIPS_PT[::-1].hex(), (0,)),
+            ("HCI-16", 0x1405, H, (2,)), ("HCI-17", 0x0C2D, H + "00", (2,)), ("HCI-18", 0x2015, H, (2,)),
+            ("HCI-19", 0x0406, H + "13", (2,)), ("HCI-20", 0x041D, H, (2,)), ("HCI-21", 0x2016, H, (2,))]
 HCI_PEER = """
 CMDS = %r
 class Peer:
@@ -92,20 +127,23 @@ class Peer:
         if self.got:
             self.ctx.info("HCIRX " + bytes(self.got).hex()); self.got.clear()
         if self.i < len(CMDS):
-            op = CMDS[self.i]; self.i += 1
-            self.ctx.send(bytes([1, op & 0xFF, op >> 8, 0]))
+            op, prm = CMDS[self.i]; self.i += 1
+            prm = bytes.fromhex(prm)
+            self.ctx.send(bytes([1, op & 0xFF, op >> 8, len(prm)]) + prm)
             self.ctx.schedule_oneshot(300000)
 """
 
 
 # ---------------------------------------------------------------- air log
 def frames(text):
-    """[(t_us, aa, pdu bytes after the AA (header first), full length incl. AA)] from `--frames` BLE lines."""
+    """[(t_us, aa, pdu bytes after the AA (header first), full length incl. AA, sender or None, channel index or None)] from
+    `--frames` BLE lines.
+    sim >= simulator issue 5402 names the sender (from=machine.peripheral); older lines leave it None and sides go by position."""
     out = []
-    for t, n, data in re.findall(r"\[([\d.]+)s\] \(ble\d*\) BLE Tx len=(\d+) data=([0-9A-F ]+)", text):
+    for t, ch, frm, n, data in re.findall(r"\[([\d.]+)s\] \(ble\d*\) BLE Tx (?:ch=(\d+) phy=\S+ from=(\S+) )?len=(\d+) data=([0-9A-F ]+)", text):
         b = bytes.fromhex(data)
         if len(b) >= 6:
-            out.append((round(float(t) * 1e6), int.from_bytes(b[:4], "little"), b[4:], int(n)))
+            out.append((round(float(t) * 1e6), int.from_bytes(b[:4], "little"), b[4:], int(n), frm or None, int(ch) if ch else None))
     return out
 
 
@@ -147,9 +185,13 @@ class Run:
         return [t for t, w in self.ev if w.startswith(what)]
 
     def dut_side(self, ev):  # packets the DUT sent in one connection event
+        if ev[0][4]:
+            return [p for p in ev if p[4] != DUT_PEER]
         return ev[:1] if self.dut_central else ev[1:]
 
     def peer_side(self, ev):
+        if ev[0][4]:
+            return [p for p in ev if p[4] == DUT_PEER]
         return ev[1:] if self.dut_central else ev[:1]
 
 
@@ -502,25 +544,139 @@ def chk_ini5(r):
     return P, f"ended {last / 1e6:.2f} s after silence"
 
 
+def chk_adv6(r):
+    """4.1.2: an AUX_ADV_IND (ADV_EXT_IND type 7 on a secondary channel) starts >= T_MAFS after the primary ADV_EXT_IND ends."""
+    if not r.adv or r.adv[0][5] is None:
+        return NR, "air log has no channel numbers"
+    gaps = [b[0] - a[0] - air_us(a[3]) for a, b in zip(r.adv, r.adv[1:])
+            if a[2][0] & 0xF == 7 and a[5] >= 37 and b[2][0] & 0xF == 7 and b[5] < 37]
+    if not gaps:
+        return NR, "no ADV_EXT_IND -> AUX_ADV_IND pair (legacy advertising)"
+    bad = [g for g in gaps if g < 300]
+    return (F, f"{len(bad)}/{len(gaps)} AUX_ADV_IND {bad[0]} us after ADV_EXT_IND") if bad else (P, f"{len(gaps)} pairs, min {min(gaps)} us")
+
+
+def chk_con12(r):
+    t = r.at("do ctrl")
+    if not t or not r.links:
+        return NR, "no unknown opcode sent"
+    aa = next(iter(r.links))
+    rsp = [p for tt, o, p in ll_ops(r, aa, "dut") if tt > t[0] and o == 0x07]
+    if not rsp:
+        return F, "no LL_UNKNOWN_RSP"
+    return (P, "") if len(rsp[0][2]) > 3 and rsp[0][2][3] == 0xFE else (F, f"LL_UNKNOWN_RSP UnknownType {rsp[0][2][3:4].hex()}")
+
+
+def csa2(counter, aa, used):
+    """4.5.8.3: channel for one event counter (all arithmetic 16 bit)."""
+    chid = (aa >> 16) ^ (aa & 0xFFFF)
+    perm = lambda v: int(f"{v >> 8:08b}"[::-1], 2) << 8 | int(f"{v & 0xFF:08b}"[::-1], 2)
+    u = counter ^ chid
+    for _ in range(3):
+        u = (17 * perm(u) + chid) & 0xFFFF
+    prn = u ^ chid
+    ch = prn % 37
+    return ch if ch in used else used[(len(used) * prn) >> 16]
+
+
+def link_channels(r, aa_key, start=0):
+    """[(event counter, channel of the DUT's packets)] for one link, counter from anchor spacing (no update on these links)."""
+    ci = next(p for p in r.adv if p[0] == aa_key[0])
+    iv = ind_fields(ci)[2] * 1250
+    ev = events(r.links[aa_key])
+    t0 = ev[0][0][0] if ev else 0
+    return [(round((e[0][0] - t0) / iv), p[5]) for e in ev for p in r.dut_side(e) if e[0][0] >= start and p[5] is not None]
+
+
+def chk_csa(r, two):
+    if not r.links:
+        return NR, "no connection"
+    key = next(iter(r.links))
+    ci = next(p for p in r.adv if p[0] == key[0])
+    ind = [p for p in r.adv if p[2][0] & 0xF == 0]
+    if two and not (ci[2][0] >> 5 & 1 and ind and ind[-1][2][0] >> 5 & 1):
+        return NR, "ChSel not set by both sides: CSA#1 in use"
+    if not two and ci[2][0] >> 5 & 1 and ind and ind[-1][2][0] >> 5 & 1:
+        return NR, "ChSel set by both sides: CSA#2 in use"
+    hop = ci[2][35] & 0x1F if len(ci[2]) > 35 else None
+    got = link_channels(r, key)
+    if not got:
+        return NR, "no DUT packet with a channel number"
+    if not two and hop is None:  # shortcut: hop is past the truncated CONNECT_IND in old air logs; peer default is 7
+        hop = 7
+    want = (lambda k: csa2(k, key[1], list(range(37)))) if two else (lambda k: hop * (k + 1) % 37)
+    bad = [(k, c, want(k)) for k, c in got if c != want(k)]
+    return (F, f"{len(bad)}/{len(got)} off, event {bad[0][0]} ch {bad[0][1]} want {bad[0][2]}") if bad else (P, f"{len(got)} packets")
+
+
+def held(r):
+    dis = [w for _, w in r.ev if w.startswith("disconnect")]
+    return (F, "link lost: " + dis[0]) if dis else None
+
+
+def chk_con15(r):
+    v = chk_con1(r)
+    return v if v[0] != P else held(r) or (P, "answered and held")
+
+
+def chk_con16(r):
+    t = r.at("do chmap")
+    if not t or not r.links:
+        return NR, "no Channel Map Update"
+    key = next(iter(r.links))
+    # shortcut: judged from 1 s after the update (past any instant the peer picks), not from the instant itself
+    got = [c for _, c in link_channels(r, key, start=t[0] + S)]
+    if not got:
+        return held(r) or (F, "no DUT packet after the instant")
+    bad = [c for c in got if c > 8]
+    return (F, f"{len(bad)}/{len(got)} DUT packets on unmapped channels, e.g. {bad[0]}") if bad else held(r) or (P, f"{len(got)} packets")
+
+
+def chk_con17(r):
+    sil = r.at("do silent")
+    if not sil or not r.links:
+        return NR, "peer never went silent"
+    key = next(iter(r.links))
+    last = max(p[0] for p in r.links[key] if p[0] <= sil[0])
+    readv = [p[0] for p in r.adv if p[0] > sil[0] and (p[2][0] & 0xF) in (0, 1, 2, 6, 7)]
+    if not readv:
+        return NR, "DUT never advertised again: loss of link not visible on air"
+    gap = readv[0] - last
+    # window widening lets the peripheral listen up to ~1 ms longer; earlier than Timeout minus 1 ms is a drop
+    return (F, f"advertising {gap / 1e3:.1f} ms after the last central packet < timeout {TIMEOUT_US / 1e3:.0f} ms") \
+        if gap < TIMEOUT_US - MS else (P, f"re-advertised {gap / 1e3:.1f} ms after the last central packet")
+
+
+def chk_clk2(r):
+    if not r.links:
+        return NR, "no connection"
+    n = sum(1 for _, w in r.ev if w.startswith("att-rsp"))
+    return held(r) or ((P, f"{n} ATT responses") if n == 20 else (F, f"{n}/20 ATT responses"))
+
+
 CHECKS = {"ADV-1": chk_adv1, "ADV-2": chk_adv2, "ADV-3": chk_adv3, "ADV-4": chk_adv4, "ADV-5": chk_adv5,
           "CON-1": chk_con1, "CON-2": chk_con2, "CON-3": chk_con3, "CON-4": chk_con4, "CON-5": chk_con5,
           "CON-6": chk_con6, "CON-7": chk_con7, "CON-8": chk_con8, "CON-9": chk_con9, "CON-10": chk_con10,
           "CON-11": chk_con11, "ENC-1": chk_enc1, "ENC-2": chk_enc2, "ENC-3": chk_enc2,
-          "SCN-1": chk_scn1, "INI-1": chk_ini1, "INI-2": chk_ini2, "INI-3": chk_ini3, "INI-4": chk_ini4, "INI-5": chk_ini5}
+          "SCN-1": chk_scn1, "INI-1": chk_ini1, "INI-2": chk_ini2, "INI-3": chk_ini3, "INI-4": chk_ini4, "INI-5": chk_ini5,
+          "ADV-6": chk_adv6, "CON-12": chk_con12, "CON-14": lambda r: chk_csa(r, True), "CON-15": chk_con15,
+          "CON-16": chk_con16, "CON-17": chk_con17, "CON-18": lambda r: chk_csa(r, False), "CLK-2": chk_clk2}
 
 
 def judge_hci(log):
     rx = bytes.fromhex("".join(re.findall(r"HCIRX ([0-9a-f]+)", log)))
     if not re.search(rb"\x04\x0e.\x01\x03\x0c", rx, re.S):
-        return {i: ("skip (no HCI)", "no Command Complete for HCI_Reset on UART1 (stock HCI image does not answer either: simulator issue 5384)") for i, _ in HCI_CMDS}
+        return {c[0]: ("skip (no HCI)", "no Command Complete for HCI_Reset on UART1 (stock HCI image does not answer either: simulator issue 5384)") for c in HCI_CMDS}
     out = {}
-    for i, op in HCI_CMDS:
-        lo, hi = op & 0xFF, op >> 8
-        cc = re.search(rb"\x04\x0e.\x01" + re.escape(bytes([lo, hi])) + rb"(.)", rx, re.S)
-        cs = re.search(rb"\x04\x0f\x04(.)\x01" + re.escape(bytes([lo, hi])), rx, re.S)
-        st = (cc or cs).group(1)[0] if (cc or cs) else None
-        want = 0x01 if i == "HCI-7" else 0x00
-        out[i] = (P, "") if st == want else (F, "no answer" if st is None else f"status 0x{st:02x}")
+    for i, op, _, want in HCI_CMDS:
+        o = re.escape(op.to_bytes(2, "little"))
+        cc = re.search(rb"\x04\x0e(.)\x01" + o + rb"(.)", rx, re.S)
+        cs = re.search(rb"\x04\x0f\x04(.)\x01" + o, rx, re.S)
+        st = (cc[2] if cc else cs[1])[0] if (cc or cs) else None
+        out[i] = (P, "") if st in want else (F, "no answer" if st is None else f"status 0x{st:02x}")
+        if out[i][0] == P and i == "HCI-15":  # return parameter: 16 octets of Encrypted_Data, LSO first
+            got = rx[cc.end():cc.end() + 16][::-1]
+            out[i] = (P, "FIPS-197 ciphertext") if got == FIPS_CT else (F, f"Encrypted_Data {got.hex()}, want {FIPS_CT.hex()}")
     return out
 
 
@@ -540,7 +696,7 @@ def run_one(name, elf, mcu, out, seed):
 def run_hci(elf, mcu, out):
     d = out / "hci"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "hci.py").write_text(HCI_PEER % ([0x0C03] * 2 + [op for _, op in HCI_CMDS]))  # Reset twice more: a slow boot may miss one
+    (d / "hci.py").write_text(HCI_PEER % ([(0x0C03, "")] * 2 + [(op, prm) for _, op, prm, _ in HCI_CMDS]))  # Reset twice more: a slow boot may miss one
     (d / "dut.board").write_text(f'hci: UART.ScriptedUartPeer @ uart1\n    file: "{d}/hci.py"\n    baudRate: 115200\n')
     return sim(d, [mcu, "run", "--elf", elf, "--board", d / "dut.board", "--timeout", "5"])
 
@@ -584,6 +740,9 @@ def evaluate(elf, chip, out, seeds):
             if rc not in (0, 1) or "Traceback" in log:
                 verdicts.append((F, f"{n}.s{s}: sim exited {rc}" + (", peer script error" if "Traceback" in log else "")))
                 continue
+            if "peer-error" in log:  # the peer refused its stimulus (sim without the peer hooks): test bed, not a DUT verdict
+                verdicts.append((NR, f"{n}.s{s}: " + re.search(r"peer-error .*", log)[0]))
+                continue
             v = CHECKS[i](Run(log, fr, dut_central=(n == "scan")))
             verdicts.append((v[0], f"{n}.s{s}: {v[1]}" if len(jobs) > len(SCEN) and n.endswith("loss") else v[1]))
         fails = [v for v in verdicts if v[0] == F]
@@ -599,10 +758,13 @@ def selftest():
     ind = bytes.fromhex("D6BE898E") + bytes([0x05, 34]) + bytes(12) + aa + bytes(16)
     pk = lambda sn, nesn: aa + bytes([1 | nesn << 2 | sn << 3, 0])
     assert air_us(6) == 80 and frames(line(5, ind))[0][:2] == (5, ADV_AA)
+    assert frames(line(5, ind).replace("BLE Tx ", "BLE Tx ch=37 phy=1M from=dut.peer "))[0][4] == DUT_PEER
     ok = line(0, ind) + line(10000, pk(0, 0)) + line(10230, pk(0, 1)) + line(40000, pk(1, 1)) + line(40230, pk(1, 0))
     assert chk_con3(Run("", ok)) == (P, "2 exchanges") and chk_con2(Run("", ok))[0] == P
     assert chk_con3(Run("", ok.replace(line(40230, pk(1, 0)), line(40230, pk(0, 0)))))[0] == F  # acked but SN not advanced
     assert chk_con2(Run("", ok.replace("0.040230", "0.040240")))[0] == F  # T_IFS 160 us
+    assert [csa2(k, 0x8E89BED6, list(range(37))) for k in (1, 2, 3)] == [20, 6, 21]  # Vol 6 Part C 3.1 sample data
+    assert [csa2(k, 0x8E89BED6, [9, 10, 21, 22, 23, 33, 34, 35, 36]) for k in (6, 7, 8)] == [23, 9, 34]
 
 
 def main():

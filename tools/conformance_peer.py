@@ -11,6 +11,7 @@
 #            attrs     Peer class attributes (CONNECT_IND fields, clock_ppm, chsel), read by the peer when it connects
 #            ctrl (opcode, hex args): send one well-formed LL control PDU;  pdu (hex, keep_seq): send raw bytes as given
 #            chmap (map): Channel Map Update
+#            swallow   LL control opcodes the peer acknowledges but never answers (on_ll_pdu), so a DUT procedure stalls (5.2)
 #            att (n): data exchange, n Find Information requests one at a time, handle i in request i; each response's
 #            handle is logged ("att-rsp i") so a lost, repeated or stale response shows up on the peer side
 
@@ -66,6 +67,13 @@ class Peer:
             self.att_left -= 1
             self.att_i += 1
             self.ctx.send(bytes([0x04, self.att_i & 0xFF, self.att_i >> 8, self.att_i & 0xFF, self.att_i >> 8]))
+
+    def on_ll_pdu(self, pdu):
+        pdu = bytes(pdu)
+        if pdu[0] & 3 == 3 and len(pdu) > 2 and pdu[2] in PLAN.get("swallow", ()):
+            self.ev(f"swallow 0x{pdu[2]:02x}")
+            return True
+        return False
 
     def on_disconnect(self, reason):
         self.ctx.cancel_timer()

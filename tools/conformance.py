@@ -102,7 +102,7 @@ class Peer:
 def frames(text):
     """[(t_us, aa, pdu bytes after the AA (header first), full length incl. AA)] from `--frames` BLE lines."""
     out = []
-    for t, n, data in re.findall(r"\[([\d.]+)s\] \(ble\d*\) BLE Tx len=(\d+) data=([0-9A-F ]+)", text):
+    for t, n, data in re.findall(r"\[([\d.]+)s\] \(ble\d*\) BLE Tx (?:ch=\d+ phy=\S+ from=\S+ )?len=(\d+) data=([0-9A-F ]+)", text):
         b = bytes.fromhex(data)
         if len(b) >= 6:
             out.append((round(float(t) * 1e6), int.from_bytes(b[:4], "little"), b[4:], int(n)))
@@ -147,10 +147,10 @@ class Run:
         return [t for t, w in self.ev if w.startswith(what)]
 
     def dut_side(self, ev):  # packets the DUT sent in one connection event
-        return ev[:1] if self.dut_central else ev[1:]
+        return ev[::2] if self.dut_central else ev[1::2]  # shortcut: packets alternate, a reply lost mid-event misattributes the rest
 
     def peer_side(self, ev):
-        return ev[1:] if self.dut_central else ev[:1]
+        return ev[1::2] if self.dut_central else ev[::2]
 
 
 # ---------------------------------------------------------------- checks: each returns (verdict, note)
@@ -603,6 +603,10 @@ def selftest():
     assert chk_con3(Run("", ok)) == (P, "2 exchanges") and chk_con2(Run("", ok))[0] == P
     assert chk_con3(Run("", ok.replace(line(40230, pk(1, 0)), line(40230, pk(0, 0)))))[0] == F  # acked but SN not advanced
     assert chk_con2(Run("", ok.replace("0.040230", "0.040240")))[0] == F  # T_IFS 160 us
+    new = lambda t, b: f"[dut] [{t / 1e6:.6f}s] (ble0) BLE Tx ch=3 phy=1M from=dut len={len(b)} data={b.hex(' ').upper()}\n"
+    assert frames(new(5, ind)) == frames(line(5, ind))  # the simulator main frame format parses like the old one
+    md = line(0, ind) + line(10000, pk(0, 0)) + line(10230, pk(0, 1)) + line(10460, pk(1, 1)) + line(10690, pk(1, 0))
+    assert [p[0] for e in events(Run("", md).links[(0, 0x50C3A64B)]) for p in Run("", md).dut_side(e)] == [10230, 10690]  # MD: two exchanges in one event
 
 
 def main():

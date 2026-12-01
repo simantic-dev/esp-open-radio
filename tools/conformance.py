@@ -8,7 +8,7 @@ if the ELF answers HCI on UART1, a scripted HCI host. Verdicts come only from wh
 never from the firmware's console or internal state. Requirements: docs/chips/ble-core-6.0-controller-requirements.md; each
 row cites the Core spec section it checks (Vol 6 Part B unless named). A model run, NOT evidence about silicon (CONTRIBUTING.md).
 
-usage: conformance.py --chip esp32c3|esp32s3|esp32s31 [--control ELF] [--out DIR] [--seeds N] ELF
+usage: conformance.py --chip esp32c3|esp32s3|esp32s31|esp32c5 [--control ELF] [--out DIR] [--seeds N] ELF
   --control  a stock Espressif-controller image of the same app: a row it fails is labelled control-fails
   Verdicts: pass, FAIL, control-fails, not-reached (the ELF never did that, e.g. a peripheral never scans),
             skip (peer) (the peer or air log cannot do it yet; simulator issue), skip (no HCI), skip (model) (chip not runnable).
@@ -17,7 +17,7 @@ usage: conformance.py --chip esp32c3|esp32s3|esp32s31 [--control ELF] [--out DIR
 import argparse, concurrent.futures, os, pathlib, re, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-MCU = {"esp32c3": "ESP32-C3", "esp32s3": "ESP32-S3", "esp32s31": None}
+MCU = {"esp32c3": "ESP32-C3", "esp32s3": "ESP32-S3", "esp32s31": None, "esp32c5": "ESP32-C5"}
 MODEL_GAP = "simulator issue 5361 (S31 IDF images do not boot)"
 PEER_GAP = "simulator issue 5382"
 FRAMES_GAP = "simulator issue 5383"

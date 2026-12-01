@@ -164,6 +164,17 @@ control, and the identity rows (C5-ID-*, C5-FEAT-*, C5-HCI-10/11) state what Esp
 controller was seen to send. The first run that reaches the air must fill this section; a disagreement between the
 stock controller and an [esp-doc] row is resolved from the spec and recorded here, not by editing the row to match.
 
+Control results, simulator main `ece5430c`, 2026-12-01 (logs: `esp32-open-ble-captures/2026-12-01/c5-tests/`):
+
+| suite | image | rows | pass | FAIL | not-reached | skip | every non-pass row is |
+|---|---|---|---|---|---|---|---|
+| conformance_c5 | bleprph, phy_prph, multi_adv, periodic_adv, blecent, hci_uart (each) | 88 | 0 | 0 | 54 | 34 (2 peer, 32 no HCI) | simulator gap #5595 (no radio, no boot); the 2 `skip (peer)` are also peer gap #5382 |
+| ll_brute --quick (periph) | bleprph | 444 | 0 | 19 | 277 | 148 peer | simulator gap #5595; the 19 FAIL ("DUT neither answered nor advertised again", LL/connect/*) are the judge reading a refused scenario as silence, not a DUT verdict; skips: peer gaps #5382 / #5497 |
+| ll_brute --quick (central) | blecent | 259 | 0 | 0 | 111 | 148 peer | as above |
+| fault_matrix --quick | bleprph | 334 | 0 | 0 | 125 | 179 peer, 30 calibration | as above |
+
+No row is classified "not supported by stock": that needs the stock controller on air first.
+
 Static facts from the stock binary [stock, symbol table and disassembly only]:
 
 - Controller: `libble_app.a` (v6.1.1 `components/bt/controller/lib_esp32c5`), NimBLE-LL-derived (`r_ble_ll_*`,

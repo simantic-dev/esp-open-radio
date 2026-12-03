@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# Host tests for every change; the simulator fault cases (tools/sim_faults.py) and the report-only BLE conformance table
-# (tools/conformance.py) where the simulator credentials are available.
+# Host tests for every change; where the simulator credentials are available, the images are built once and two jobs
+# use them side by side: the fault cases (tools/sim_faults.py, the gate) and the report-only tables (conformance,
+# fault matrix, link layer brute force, coverage). One job for all of it ran past its limit before the reports started.
 # Needs the repository secrets SIM_EMAIL and SIM_API_KEY. GitHub does not give secrets to pull requests from forks: a
 # maintainer reviews such a change and pushes it to a branch named sim/<name> to run the simulator on it.
 name: CI
@@ -26,22 +27,45 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash tests/host/run.sh
 
+  images:
+    name: Simulator images
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the three images
+        run: docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 tools/sim_images.sh build/sim
+
+      - name: Pack them without the object files
+        run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim-images
+          path: sim-images.tgz
+          retention-days: 1
+
   sim:
     name: Simulator fault cases
+    needs: images
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the two images
-        run: docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 tools/sim_images.sh build/sim
+      - uses: actions/download-artifact@v4
+        with:
+          name: sim-images
 
-      - name: Install the simulator
+      - name: Unpack the images and install the simulator
         env:
           SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
           SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
         run: |
+          mkdir -p build && tar -C build -xzf sim-images.tgz
           sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
           curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -54,39 +78,69 @@ jobs:
           OUT: sim-consoles
         run: tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
 
-      - name: BLE conformance (report only)
+      - name: Keep the consoles
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-consoles
+          path: sim-consoles/
+
+  reports:
+    name: Simulator reports (report only)
+    needs: images
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sim-images
+
+      - name: Unpack the images and install the simulator
+        env:
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
+        run: |
+          mkdir -p build && tar -C build -xzf sim-images.tgz
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+
+      - name: BLE conformance
         continue-on-error: true
         run: >-
           tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance
           build/sim/periph/nimble-peripheral.elf
 
-      - name: BLE fault matrix, quick subset (report only)
+      - name: BLE fault matrix, quick subset
         if: always()
         continue-on-error: true
         run: >-
           tools/fault_matrix.py --quick --control build/sim/ctl/bleprph.elf --out sim-fault-matrix
           build/sim/periph/nimble-peripheral.elf
 
-      - name: BLE link layer brute force, quick tier (report only)
+      - name: BLE link layer brute force, quick tier
         if: always()
         continue-on-error: true
         run: >-
           tools/ll_brute.py --quick --control build/sim/ctl/bleprph.elf --out sim-ll-brute
           build/sim/periph/nimble-peripheral.elf
 
-      - name: BLE spec test coverage (report only)
+      - name: BLE spec test coverage
         if: always()
         continue-on-error: true
         run: tools/coverage.py
 
-      - name: Keep the consoles
+      - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sim-consoles
+          name: sim-reports
           path: |
-            sim-consoles/
             sim-conformance/
             sim-fault-matrix/summary.md
             sim-fault-matrix/cases.csv

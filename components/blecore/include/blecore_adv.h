@@ -43,6 +43,10 @@ unsigned blecore_adv_fire(uint32_t fire_hs);
  * event `interval_hs` after the previous fire. Returns the new fire time. */
 uint32_t blecore_adv_end(uint32_t prev_fire_hs, uint32_t interval_hs);
 
+/* advDelay (Vol 6 Part B 4.4.2.2.1): 0-10 ms added to every advertising event except high-duty directed,
+ * in half-slots (0..32 x 312.5 us) from a random word `r`. */
+static inline uint32_t blecore_adv_delay_hs(uint32_t r) { return r % 33u; }
+
 /* Status byte of the last slot STARTed: 0x02 written, 0x0a fetched, 0x12 running, 0x1a complete. */
 uint8_t blecore_adv_last_status(void);
 

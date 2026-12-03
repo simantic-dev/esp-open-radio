@@ -1,0 +1,5 @@
+# A hang or a read of a clock-gated block is an expected outcome; keep it readable.
+CONFIG_ESP_TASK_WDT_INIT=n
+CONFIG_ESP_INT_WDT=n
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_PHY_ENABLE_CERT_TEST=y

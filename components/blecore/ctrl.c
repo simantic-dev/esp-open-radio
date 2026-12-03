@@ -404,7 +404,10 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
     blecore_conn_acl_rx = acl_to_host;
     for (;;) {
         conn_pump(wake_time(esp_timer_get_time()));    /* host traffic goes out on the next event; queued (and encrypted: ~0.5-1 ms at 251 octets, E110) before waiting for it, never between the timer firing and the entry */
-        int w = wait_fire(2u * 1250u * s_conn.interval + 20000u);
+        /* #35: the wait runs to the armed entry; the event at an update instant is old interval + WinOffset away, while s_conn.interval already holds the new one */
+        blecore_time_t tn0; uint32_t ahead_hs = blecore_time_now(&tn0) ? (s_conn.T - tn0.halfslot) & BLECORE_BASETIME_MASK : 0u;
+        if (ahead_hs > 2u * 1600u * 4u) { ahead_hs = 0u; }   /* past or nonsense: the interval bound alone */
+        int w = wait_fire((2u * 1250u * s_conn.interval > ahead_hs * 313u ? 2u * 1250u * s_conn.interval : ahead_hs * 313u) + 20000u);
         if (w <= 0) { quiesce(s_conn.dur_us, s_conn.slot); reason = w ? -1 : 0x08; break; }
 #ifdef BLECORE_TRACE
         blecore_time_t tn; blecore_time_now(&tn);
@@ -503,6 +506,7 @@ void blecore_evcap_dump_idle(void)
 #endif
 
 /* ---- advertising ---- */
+static uint32_t adv_delay(bool high_duty) { uint32_t r = 0; if (!high_duty) { hci_random((uint8_t *)&r, sizeof r); } return blecore_adv_delay_hs(r); }   /* none for high-duty directed */
 static void run_adv(void)
 {
     static const uint32_t W[][2] = { {0x08c,0x00000064}, {0x090,0x00200408}, {0x094,0x00020407}, {0x098,0x0f020407},
@@ -542,7 +546,7 @@ static void run_adv(void)
             if (cfg.type > 1u || (directed && (ptype != cfg.peer_random || memcmp(peer, cfg.peer, 6))) || ((g_hci.adv_filter & 2u) && !hci_fal_has(ptype, peer))) {
                 s_ci.rejected++;
                 printf("connind: rejected (seen %u started %u rejected %u late %u)\n", s_ci.seen, s_ci.started, s_ci.rejected, s_ci.late);
-                fire = blecore_adv_end(fire, cfg.interval_hs);
+                fire = blecore_adv_end(fire, cfg.interval_hs + adv_delay(high_duty));
                 continue;
             }
             hci_conn_resolve(rx.pdu, ptype);
@@ -560,7 +564,7 @@ static void run_adv(void)
             fire = blecore_adv_arm(cfg.interval_hs);   /* too late to arm (E103): keep advertising */
             continue;
         }
-        fire = blecore_adv_end(fire, cfg.interval_hs);
+        fire = blecore_adv_end(fire, cfg.interval_hs + adv_delay(high_duty));
     }
     quiesce(2000, slot);
     s_mode = MODE_IDLE;

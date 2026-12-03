@@ -1,0 +1,39 @@
+Serial port /dev/cu.usbmodem59590811131:
+Connecting....
+Detecting chip type... ESP32-S3
+chip ESP32-S3
+power word 60008034 = 00440000
+power word 60008034 = d8440000
+block 62: 70 00 18 71 2c 7f 04 04 80 f0 a0 24 04 00 00 00
+block 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00
+REG 62.0 was 70 inverted: 62.5:7f>00 62.12:04>06
+BIT 62.0[5] 1->0: 62.12:04>06
+REG 62.1 was 00 inverted: none
+REG 62.2 was 18 inverted: 62.6:04>07
+BIT 62.2[7] 0->1: 62.6:04>08
+REG 62.3 was 71 inverted: 62.5:7f>00 62.6:04>08 62.7:05>04 62.12:04>00
+BIT 62.3[5] 1->0: 62.6:04>08 62.12:04>00
+REG 62.4 was 2c inverted: none
+REG 62.5 was 7f inverted: 62.7:04/07>05
+REG 62.6 was 04 inverted: 62.7:04/07>05
+REG 62.7 was 04 inverted: 62.6:04>08 62.12:04>06
+REG 62.8 was 80 inverted: 62.5:7f>77 62.6:04>0f 62.7:04>05 62.12:04>09
+REG 62.9 was f0 inverted: 62.6:04>08 62.7:05>04
+BIT 62.9[6] 1->0: 62.6:04>05
+REG 62.10 was a0 inverted: 62.7:04>05
+REG 62.11 was 24 inverted: 62.5:7f>00 62.7:05>07
+BIT 62.11[6] 0->1: 62.7:04/05>07
+REG 62.12 was 04 inverted: none
+REG 63.0 was 37 inverted: none
+REG 63.1 was a3 inverted: 62.5:00>7f
+BIT 63.1[1] 1->0: 62.5:7f>00
+REG 63.2 was 00 inverted: 62.5:7f>00 62.7:05/07>01 62.12:04>08
+BIT 63.2[0] 0->1: 62.12:04>08
+REG 63.3 was 29 inverted: 62.5:7f>00 62.7:04/05>00 62.12:04>08
+BIT 63.3[1] 0->1: 62.5:00/7f>4f/53/5f
+BIT 63.3[2] 0->1: 62.5:00/7f>2e/36/4f 62.12:04>08
+BIT 63.3[4] 0->1: 62.7:04/05>00/01
+BIT 63.3[6] 0->1: 62.12:04>08
+BIT 63.3[7] 0->1: 62.7:04/05>01 62.12:04>08/0a
+REG 63.4 was 66 inverted: none
+REG 63.5 was 66 inverted: none

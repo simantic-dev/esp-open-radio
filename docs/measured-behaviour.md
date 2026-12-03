@@ -7902,3 +7902,706 @@ The tenth case is the no-fault baseline: ours already drops after an update (ite
 **Not exercised:** connection-setup failure, malformed or out-of-order LL control PDUs, write without response, indications, 2M PHY, peripheral-initiated update, bonded reconnect with a private address, controller function or HCI command coverage.
 
 **In the regression.** `tools/sim_regress.sh` now ends with `tools/sim_faults.py`: the baseline and nine faults (the mis-timed one is left out, 5% loss is added) against `examples/nimble-peripheral` rather than `bleprph`. Known bugs are matched by what the central saw, because which case hits which one differed between two builds of the images. With this peripheral the three failures above all appear, plus one not in the table: in one build, with clocks 500 ppm apart, two later connects timed out (central code 13) with no `cs-fail` line; cause unknown. With three seeds per case, on images built from this tree and booted directly (no ROM wrapper), 30 runs gave no unrecognised failure; the update failure showed in 13, the reconnect failure in 15, the MIC failure in 5 and the 500 ppm timeout in 3.
+
+### E174 -- Open PHY step 0: where `esp_phy_enable` leaves state on the C3, over five boots (2026-12-01, values removed 2026-12-02)
+
+`MEASURED` on one board: ESP32-C3 QFN32 rev v0.4, MAC 14:63:93:c8:87:1c, libphy `1232,d493f299`, IDF v5.4.4, stored calibration off
+(a full calibration every boot), chip reset between boots, no power cycle. Instrument: `fw/phytrace`, which reads a fixed list of
+registers before `esp_phy_enable(PHY_MODEM_BT)` and 2 s after it returns. This entry says where state is left, not what it is:
+the values the registers hold after the vendor's call are the vendor's choices and are not kept in this repository
+(CONTRIBUTING.md), and the raw readouts were removed from `docs/reference`.
+
+- **Duration.** The call took 35.8, 36.0, 36.6, 37.2 and 39.1 ms.
+- **The analog-I2C blocks 0x62, 0x63, 0x64, 0x67, 0x6b keep their state across a chip reset.** After a power-on they hold their
+  defaults (E178); after a chip reset they hold what the previous boot left. Each block repeats at register +32.
+- **Where the call leaves state.** Analog: 11 registers of 0x62, 5 of 0x63, 6 of 0x64, 10 of 0x6b, 1 of 0x67 (register 2).
+  Memory-mapped: 95 of the 156 words in the list read the same in all five boots (front end `0x60006000` 32, analog-I2C master
+  page `0x6000e000` 26, RF `0x6001c000` 24, `0x6001d000` 4, others 9).
+- **Where the result differs between boots** (so: where a calibration result is stored). 24 words: the eight consecutive
+  front-end words `0x60006014..0x60006030` (32 bytes), `0x6000607c`, `0x600060cc`, `0x6000611c`; `0x6000e080..0x6000e08c` and
+  status bits in the analog-I2C master page; and `0x60040058` (the temperature sensor control word of the public `APB_SARADC`
+  map).
+- **One boot of five ended elsewhere** in the eight front-end words, `0x6000e080..8c` and block 0x6b registers 1 and 2, with a
+  normal duration. Cause not established; one occurrence.
+
+Not measured: anything on air, a second board, another temperature, the C6. Whether the per-boot words are the whole calibration
+result is unknown: a result kept in RAM and applied per channel or per packet would not show in a readback at rest.
+
+### E175 -- Open PHY step 0: every register `esp_phy_enable` touches on the C3, and the analog registers by block (2026-12-01)
+
+`MEASURED` on the board of E174 (ESP32-C3 rev v0.4, libphy `1232,d493f299`, full calibration). Instrument: `fw/phytrace` built
+with `PHYTRACE_SILICON=1`, which uses the trigger tracer of `fw/e57` (E68, E79) in two boots of one image: a per-address table of
+every load and store in `0x60000000..0x6003ffff` across the call, then, after a software restart, every store to the analog-I2C
+command register `0x6000e004`. Decoded by `tools/trace/phytrace_decode.py silicon` into
+`docs/reference/e174-c3-silicon-access.txt`: counts per address and per analog register. Neither the order of the stores nor
+the values stored are in this repository (CONTRIBUTING.md, "Observing the vendor stack").
+
+- **170 addresses**, the same 170 the simulator log named (E174 in `blob-trace.md`), none more and none fewer: front end
+  `0x60006000` 60 (9 616 loads, 7 867 stores), analog-I2C master `0x6000e000` 43 (10 660 / 4 750), RF `0x6001c000` 29
+  (1 113 / 991), `0x6001d000` 8, timers `0x60020000` and `0x60023000` 18, `0x60008000` 4, `0x60026000` 4, `0x60011000` 2, `0x60033000` 1,
+  `0x60035000` 1. With every access trapped the call took 269 ms.
+- **Analog registers: five blocks, 55 registers, 613 commands in the second boot** (693 command stores in the first). Block 0x62:
+  registers 0 to 12; 0x63: 0, 1, 3, 4, 5; 0x64: 4 and 8; 0x67: 32 registers between 0 and 56; 0x6b: 1, 2 and 9. The register
+  list is the simulator's exactly; the values and counts are not.
+- **Two searches, seen converging.** Block 0x62 register 1 took 62 writes, while register 12 was read 56 times and register 7 36 times (the poll of E75). Block 0x6b register 1 took
+  32 writes and register 2 36. On the simulator the same registers are written
+  with every value, because nothing answers.
+- **Values that are this chip's.** Block 0x67 registers 4 to 7, 12 to 15, 20 to 23 and 28 to 31 are written with values that
+  differ from the simulator's run of the same image (seen in what they hold afterwards, E174). Hypothesis: they come from
+  eFuse. Not checked.
+- Command words carry bits 26 and 24 as well as the fields of E75 (top byte `01`, `04` or `05`); bit 26 is not explained.
+
+Not measured: the same on a second board or a second boot of the table, the Wi-Fi modem, anything on air, the C6.
+
+### E176 -- Open PHY: a power-control probe left the C3 unreachable over USB (2026-12-01, incomplete)
+
+`MEASURED`, one run, same board as E174. `fw/ownphy` (first version) called `esp_phy_enable(PHY_MODEM_BT)` and then, in one run,
+pulsed four published controls for 10 ms each, restoring each word afterwards: `RTC_CNTL_DIG_PWC` BT and WIFI force power-down
+(isolation untouched), `RTC_CNTL_OPTIONS0` `BB_I2C_FORCE_PD` with `BB_I2C_FORCE_PU` cleared, `RTC_CNTL_ANA_CONF` `TXRF_I2C_PU`
+and `RFRX_PBUS_PU` cleared, `RTC_CNTL_ANA_CONF` `PLL_I2C_PU` cleared. The console's last line is the PHY's version line; nothing
+after it. The USB device still enumerates, but the chip sends nothing and neither esptool's reset (default and `usb_reset`) nor an
+RTS pulse starts it.
+
+Not established: which pulse did it, and whether a power cycle recovers the board (expected, since `RTC_CNTL` words survive a
+chip reset and a pulse that stopped the CPU was never undone). `fw/ownphy` now runs one pulse per build (arms 11 to 14).
+
+### E178 -- Open PHY: the analog bus mapped from the host; power bits, cold start, writable bits (2026-12-01)
+
+`MEASURED` on the board of E174 (ESP32-C3 rev v0.4). No vendor code runs in any of this except where "vendor" is named.
+Instruments: `tools/phy_poke.py` (the chip in download mode, every access one esptool `read_reg` / `write_reg` from the host) and
+`fw/ownphy` arms 2 and 3. Raw output: `docs/reference/e178-c3-analog-bus.txt`.
+
+- **Recovery from E176.** The board came back after being started in download mode and reflashed: the freeze was the old image
+  running again on every power-up. Which pulse caused it is still not known.
+- **The analog-I2C bus, complete.** Under each select bit of `ANA_CONFIG_REG` (`0x6000e044`, bits 8 to 17, cleared to select;
+  a wrong bit reads `ff`): block 0x62 on bit 11, 0x63 on 9, 0x64 on 8, 0x65 on 16, 0x66 on 17, 0x67 on 10, 0x6a on 13, 0x6b on
+  12, 0x6d on 14; 0x61 and 0x69 answer under any bit; 0x60, 0x68, 0x6c, 0x6e, 0x6f never. Bit 17 for 0x66 is the published
+  `ANA_I2C_BBPLL_M`. Command flags `0x04000000` read and `0x01000000` write.
+- **Power bits (`RTC_CNTL_ANA_CONF`, published names).** `PLL_I2C_PU` makes 0x62 and 0x63 answer, `CKGEN_I2C_PU` 0x65,
+  `RFRX_PBUS_PU` 0x64, `TXRF_I2C_PU` 0x6b. 0x67 answers with none set. At power-on and after deep sleep the word reads
+  `00c00000` (all four clear).
+- **Cold start in software.** Clearing a power bit resets its blocks: three registers marked with test values (0x62.1, 0x6b.1,
+  0x64.4) read their defaults again after the bits were cleared and set. Deep sleep does the same (four boots). A chip reset
+  alone does not (E174).
+- **Defaults.** 0x62 `70 00 18 71 2c .. 04 .. 80 f0 a0 24`, 0x63 `37 a3 00 29 66 66`, 0x64 registers 4 to 10
+  `48 12 10 48 84 00 ff`, 0x65 `63 88 10`, 0x6b registers 1 to 11 `68 36 ab 08 78 a8 59 04 00 d8 07`, 0x67 `00 00 2a f4`, then
+  `10` in 4 to 19 and `1e` in 20 to 31.
+- **Against the vendor's resting state** (same board, power-on boot): 0x64 differs only in registers 4 and 8, the two it writes
+  (E175). 0x6b differs in registers 1 to 8, 10 and 11 although only 1, 2 and 9 are written over analog-I2C: something else
+  writes this block. 0x67 registers 4 to 7, 12 to 15, 20 to 23 and 28 to 31 change, 8 to 11 and 16 to 19 do not.
+- **Writable bits.** 0x62 registers 0 to 4 and 8 to 11 hold all eight bits; 5, 6, 7 and 12 ignore writes and change on their own
+  and when the others are written. Every register tested in 0x63 (0 to 5), 0x64 (4 to 10) and 0x6b (1 to 11) holds all eight
+  bits with no effect on its neighbours. Bit 7 of 0x62 register 2 holds its value: it is not a self-clearing start bit.
+
+Not measured: writes to 0x65 and 0x67 (left alone on purpose), what the status registers of 0x62 mean, anything on air.
+
+### E179 -- Open PHY: the radio's memory-mapped blocks read from the host; what gates the RF block (2026-12-01)
+
+`MEASURED` on the board of E174, chip in download mode, `tools/phy_poke.py`, no firmware and no vendor code. Raw output:
+`docs/reference/e179-c3-host-mmio.txt`. Reads only, except the clock and power words named.
+
+- **The front end (`0x60006000`) answers in download mode as it is.** All 60 words read what firmware reads before
+  `esp_phy_enable` (E174). The analog power bits of E178 change none of the 156 words in the list.
+- **The RF block (`0x6001c000`) and `0x6001d000` read zero until two things hold.** (1) The system clock is the PLL
+  (`SYSTEM_SYSCLK_CONF` `SOC_CLK_SEL` = 1): on the crystal they read zero, and they read again as soon as the PLL is selected.
+  (2) A bit of `SYSTEM_WIFI_CLK_EN` has been set since the reset: any one of bits 0 to 3, 6 to 12, 16, 17 does it, rewriting
+  the cold value `fffce030` does not, and the blocks keep answering after the bit is cleared. With both, all 29 + 8 words equal
+  firmware's readings before the vendor call (`0x6001c02c` = `304051fe`, `0x6001c08c` = `03fffa00`, `0x6001d000` = `07e08001`).
+- **Not what gates them:** the Bluetooth low-power clock (`SYSTEM +0x020/+0x024`), `RTC_CNTL_DIG_PWC` with the WIFI and BT
+  force-power-up bits, `DIG_ISO` with the force-no-isolation bits, a pulse of the published BT resets in `SYSTEM_WIFI_RST_EN`.
+- **The BLE core's VERSION (`0x60031000`) reads zero through all of it.** Firmware reads `0x09001b00` after `blecore_bringup()`;
+  what download mode lacks for that block is not found.
+- Download mode starts with `DIG_PWC` = `c8000000` and `DIG_ISO` = `00000080` here, left by the previous application
+  (`RTC_CNTL` survives the reset); `SYSTEM_PERIP_CLK_EN0` = `f9c1e06f`, `SYSCLK_CONF` = `000a8001`.
+
+Not measured: writes to any front-end, RF or baseband word; the front-end port `+0x104`/`+0x110`.
+
+### E180 -- Open PHY: whole-page sweeps on the C3; the C6's analog bus from the host (2026-12-01)
+
+`MEASURED`, `tools/phy_poke.py`, chips in download mode, reads only apart from the clock and select words named. Raw output
+`docs/reference/e180-host-sweeps.txt`; the C3 word by word in `docs/reference/e180-c3-register-map.txt`; both chips summarised in
+`docs/open-phy-register-map.md`.
+
+- **C3, pages** (analog power bits on, PLL clock, `WIFI_CLK_EN` = `ffffffdf`): front end 41 non-zero words in a 128-word file
+  that repeats every `0x200`; RF `0x6001c000` 193 non-zero words, no repeat; `0x6001d000` 34; `0x60011000` 552; `0x60033000` 78;
+  `0x60035000` 56; `0x60005000` all zero. The vendor bring-up touches 60, 29, 8, 2, 1 and 1 of them (E175).
+- **C3, analog ranges**: blocks 0x63, 0x64, 0x65 and 0x6b repeat every 32 registers, 0x67 every 64.
+- **C6 rev v0.2, analog bus.** The master at `0x600af800` reads zero until `MODEM_LPCON_CLK_CONF_FORCE_ON` bit 2 is set. Blocks
+  answer through `I2C1_CTRL` only: 0x61 on select bit 8, 0x62 on 5, 0x63 on 4, 0x66 on 7, 0x67 on 2, 0x69 on 9, 0x6a on 6,
+  0x6b on 3, 0x6d on 10. Bits 6 to 10 are the published ones. Blocks 0x64 and 0x65 did not answer. The board was left as found:
+  the two words changed were written back and the chip reset into its application. The blocks held what the board's
+  application had left, so their values are not kept (removed from the raw file 2026-12-02).
+
+Not measured on the C6: power controls, defaults, writable bits, any memory-mapped radio block.
+
+### E181 -- Open PHY: the S3's radio registers from the host; at rest it is the C3's radio (2026-12-01)
+
+`MEASURED`, `tools/phy_poke.py`, ESP32-S3 QFN56 rev v0.2 (MAC 48:ca:43:af:1f:d0) in download mode after its own application had
+run. Tables in `docs/open-phy-register-map.md`. The raw capture held the blocks as the application had left them and was
+replaced by the power-on capture of E210 (`docs/reference/e181-s3-host.txt`); the page counts below are superseded by E210.
+
+- **Analog bus**: same words as the C3 (E178). Select bits 0x62:11, 0x63:9, 0x64:8, 0x65:16, 0x66:17, 0x67:10, 0x6a:13,
+  0x6b:12, 0x6d:14, all equal to the C3's; 0x69 answers on bit 18 only (the published `I2C_SAR_M`); 0x61 on any.
+- **Power bits**: clearing and setting `PLL_I2C_PU`, `CKGEN_I2C_PU`, `RFRX_PBUS_PU`, `TXRF_I2C_PU` resets 0x62, 0x63 and 0x6b to
+  defaults; 0x65 and 0x67 read the same before and after.
+- **Defaults**: blocks 0x62 (writable registers), 0x63, 0x64, 0x65 and 0x6b are byte for byte the C3's.
+- **Writable bits**: 0x62 registers 0 to 4 and 8 to 11 fully, 5/6/7/12 not; 0x63 0 to 5; 0x64 0, 1, 3; 0x6b 1 to 11. The 0x62
+  status registers change while other registers of the block are written.
+- **Pages**: the RF page `0x6001c000` reads zero with the PLL selected and non-zero once `SYSTEM_WIFI_CLK_EN` is all ones.
+  Front end: 41 non-zero words, all equal to the C3's. RF: 193 words at the C3's 193 addresses, 162 equal. `0x60011000`: 552
+  at the same addresses, 536 equal.
+
+Not measured: anything from power-on (the RF and baseband values may carry the application's state), the vendor bring-up on S3
+silicon, block 0x64 before the write test (only registers 0 to 3 were read, all zero).
+
+### E182 -- Open PHY: the C5's analog bus from the host; two masters, power bits in PMU_RF_PWC (2026-12-01)
+
+`MEASURED`, ESP32-C5 rev v1.0 (base MAC 10:bd:a3:c8:74:34), download mode, `tools/phy_poke.py` and direct `read_reg` /
+`write_reg`. Raw output `docs/reference/e182-c5-host.txt`; tables in `docs/open-phy-register-map.md`.
+
+- **Published master `0x600b2400`**: its busy bit never clears until `LPPERI_CLK_EN` bit 29 is set (download mode leaves it
+  clear). It then reaches 0x67, 0x66, 0x61, 0x69, 0x6d on `DEVICE_EN` bits 0, 5, 6, 7, 8 and nothing else, whichever
+  `PMU_RF_PWC` bit is set.
+- **Modem-side master `0x600af800`** (the C6's, E180): reads zero until `MODEM_LPCON_CLK_CONF_FORCE_ON` bit 2, as on the C6.
+  Through its second command word, blocks answer on the C6's select bits: 0x67:2, 0x6b:3, 0x63:4, 0x6a:6, 0x66:7, 0x61:8,
+  0x69:9, 0x6d:10, and a new block 0x6e on 11.
+- **Power**: `PMU_RF_PWC` (`0x600b0158`) bit 31 makes 0x63 answer, bit 28 makes 0x6b answer, bit 24 makes 0x6e answer. Bits
+  30, 29, 25 and 23 made nothing new answer.
+- **Selects 5 and 12** read `00` for every block id with all power bits on; an empty select reads `ff`. No block answered as
+  0x62.
+
+Not measured: what brings up selects 5 and 12, defaults after a power cycle of a block, writable bits, any memory-mapped page.
+
+### E183 -- Open PHY: the S31's analog bus from the host; synthesiser block reached, power bits found (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e, Korvo-1 V1.1), download mode over the UART bridge,
+`tools/phy_poke.py`. Raw output `docs/reference/e183-s31-host.txt`; tables in `docs/open-phy-register-map.md`.
+
+- **Masters**: the published `LP_I2C_ANA_MST` (`0x20813000`, date word `02007301`, the C5's) completes transactions as found.
+  A second master answers at `0x2010f800` once `MODEM_LPCON_CLK_CONF_FORCE_ON` bit 2 is set (date word `02411290`, the C5's).
+- **Blocks**, second command word of the modem-side master: 0x67 on select 2, 0x6b on 3, 0x63 on 4, 0x62 on 5, 0x6a on 6,
+  0x66 on 7, 0x61 on 8, 0x6d on 15.
+- **Power**: `PMU_RF_PWC` (`0x20704184`) read zero as found. Bit 16 alone makes 0x62 and 0x63 answer; bit 18 alone makes
+  0x6b answer. Unpowered, the three read `00`. Clearing and setting the bits gives the same bytes again.
+- **Writable bits**: 0x62 registers 0 to 4, 8 to 11, 13, 15 fully, 5/6/7/12/14 not; 0x63 0 to 6; 0x6b 1 to 15.
+- The board was left with the power word at zero and reset into its application.
+
+Not measured: the other fourteen power bits, any memory-mapped page, blocks 0x64/0x65/0x69/0x6e.
+
+### E184 -- Open PHY: the S31's modem window probed from the host; which blocks answer and when (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), download mode, `read_reg` only apart from the clock words named. Raw
+output `docs/reference/e184-s31-modem-window.txt`; table in `docs/open-phy-register-map.md`.
+
+- **A read of a gated block stops the chip answering** (the loader's data stream stops; a reconnect recovers it). The window
+  `0x20100000`..`0x2010ffff` was therefore probed one 1 KB block at a time.
+- **As found**, 16 of 64 blocks do not answer: `0x20102000`..`0x20102fff`, `0x20105000`..`0x201063ff`,
+  `0x20107000`..`0x201083ff`, `0x2010b000`, `0x2010fc00`.
+- **With every modem clock enable and force-on set** (`MODEM_SYSCON` `+0x4`, `+0x8`, `+0x14`; `MODEM_LPCON` `+0x18`, `+0x1c`)
+  all answer except `0x2010b000`. The words read back `ffe01fff`, `f00003ff`, `003fffff`, `0000000f`, `0000001f`.
+- **Two register ranges have no published name**: `0x20102000`..`0x20102fff` (404 non-zero words, block date words `02508210`
+  and `02506170`) and `0x2010a000`..`0x2010afff` (16 non-zero words, `02507080` and `02505150`).
+  `0x20105000`..`0x201063ff` reads non-zero in every word and is memory.
+
+Correction to E182 and E183: the modem-side analog master's base is published (`DR_REG_I2C_ANA_MST_BASE` in the modem
+`reg_base.h` of the C5 and the S31); its registers are not described.
+
+Not measured: which clock bit gates which block, the RF power word's effect on these blocks, any write to them.
+
+### E185 -- Open PHY: the S31's unnamed block at 0x2010a000, writable bits from the host (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), download mode, every modem clock enable and force-on set, RF power
+word as found. Raw output `docs/reference/e185-s31-0x2010a000-masks.txt`; table in `docs/open-phy-register-map.md`.
+
+- `+0x000`..`+0x0fc` and `+0x880`..`+0x8bc` were each read twice, then every word written all ones, all zeros and restored.
+- **26 words in `+0x008`..`+0x0f4` and two at `+0x880`/`+0x884` are writable registers**; `+0x8a8` reads `00ff0000` and
+  accepts nothing. `+0x000` and `+0x004` read zero and accept nothing, so the block has no version word where the C3's
+  link-layer core has one.
+- **Nothing counts at rest**: no word differed between the two reads.
+- After the test `+0x03c` read `00008000` (zero before): a status bit set by one of the writes. Every written word read
+  back its starting value.
+
+Not measured: which write set the status bit, what the block is (link-layer core is a `GUESS`), `+0x100`..`+0x87c`.
+
+### E186 -- Open PHY: cause and effect between the S31's RF registers, bit by bit, from the host (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), download mode, `PMU_RF_PWC` bits 16 and 18 set, every modem clock
+on. Tool: `phy_poke.py ... effects`. Raw output `docs/reference/e186-s31-effects.txt`; tables in
+`docs/open-phy-register-map.md`.
+
+- Method: invert one register of 0x62, 0x63 or 0x6b, read every observer, restore; for a register with an effect, change
+  each bit alone and keep an effect only if three reads with the bit changed and six without never share a value.
+- **`0x62.3[6]` cleared makes all of 0x63 read `00`** and `0x62.14` read `00`.
+- **`0x62.0[5]` cleared and `0x62.11[6]` set** take `0x62.5` to `00` and change `0x62.7` and `0x62.12`.
+- **Sixteen bits of `0x63.0`..`0x63.4`** change `0x62.12` from `02` to `06` or `0a`, and nothing else.
+- `0x62.15[5]`, `[6]` move `0x62.14`; `0x62.16[5]`, `0x62.19[6]`, `0x62.20[6]` move `0x62.18`; `0x6b.18[0]` moves `0x6b.20`.
+- No bit moved a register of 0x61, 0x66, 0x6a, 0x6d, or a word of `0x2010a000` / `0x20102000` (first 64 words each).
+- **`0x2010a000` `+0x074`** written all ones sets `+0x03c` bit 15, which stays set; this is the status bit of E185.
+
+Not measured: effects that need two registers changed together, any on-air effect, which bit of `+0x074` acts, the C3
+(not attached).
+
+### E187 -- Open PHY: S31 synthesiser registers stepped through their values; forced codes read back (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), download mode, conditions of E186. Each writable register of 0x62
+and 0x63 stepped `00`..`f8` in steps of 8, outputs `0x62` regs 5, 6, 7, 12, 14, 17, 18 and `0x6b` reg 20 read twice per
+step, register restored. Raw output `docs/reference/e187-s31-sweep.txt`; tables in `docs/open-phy-register-map.md`.
+
+- **Three select-plus-code pairs**: `0x62.2` (bit 7, code 5:0) reads back in `0x62.6`; `0x62.15` (bits 6:5 not `01`, code
+  4:0) in `0x62.14`; `0x62.19` (bit 6, code 5:0) in `0x62.17`. With the select off the outputs read `00`, `89`, `3f`.
+- **`0x62.12` bits 3:2 take three levels** and switch at thresholds of `0x62.2`'s forced code (`18`), `0x63.3` (`08`, `40`),
+  `0x63.4` (`c8`) and `0x62.13` bits 4:3.
+- `0x62.18` bit 6 is 1 only with `0x62.16[5]`, `0x62.19[6]`, `0x62.20[6]` all clear.
+- `0x62.7` is live while `0x62.0` has bit 5 set and bit 6 clear.
+- No output changed for `0x62` regs 1, 4, 8, 9, 10 or `0x63` regs 0, 1, 2, 5, 6.
+
+Not measured: the low three bits of each register, two registers stepped together, what the codes tune (needs an on-air
+or frequency measurement).
+
+### E188 -- Open PHY: S31 power bits, latched codes, block 0x6b, clock gates, command bit, all from the host (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), download mode. Raw output `docs/reference/e188-s31-host.txt`.
+
+- **Power bits**: block ids `0x60`..`0x6f` under selects 0 to 23, power word 0 and then `ffff0000`: only 0x62, 0x63, 0x6b
+  appear. Each bit alone: bit 16 gives 0x62 and 0x63, bit 18 gives 0x6b, the other fourteen none.
+- **Forced codes, one value at a time**: `0x62.6`, `0x62.14`, `0x62.17` read back every code of `0x62.2`, `0x62.15`,
+  `0x62.19`. With `0x62.2` bit 7 clear, `0x62.6` keeps the last code forced (correction to E187, which said it reads `00`).
+- **`0x62.12` bits 3:2**: thresholds at `0x63.3` = `01`, `3a`, `3b`; at `0x63.4` = `0d`; at forced code `0e` with `0x63.3`
+  = `3b` (E187 read this threshold at `18`). With `0x63.3` = `00` the result flickers between two values across codes.
+- **`0x62.0` bits 7:5** decode: `011`, `101`, `111` give non-zero `0x62.5`; other values give `00`.
+- **Block 0x6b**: registers 1 to 21 stepped `00`..`f8` by 8; no other register of the block changed.
+- **Clock gates**: `MODEM_SYSCON_CLK_BT_APB_FO` (`0x20109c08` bit 7) is needed and enough for `0x20102000`..`0x20102fff`;
+  `MODEM_SYSCON_CLK_WIFI_APB_FO` (bit 2) for `0x20105000`..`0x201063ff` and `0x20107000`..`0x201083ff`;
+  `MODEM_LPCON_CLK_I2C_MST_FO` (`0x2010f01c` bit 2) is needed for `0x2010fc00`. No single bit gates `0x2010a000`.
+- **`0x2010a000` `+0x074` bit 0** written alone sets `+0x03c` bit 15; the other 31 bits do not. Each bit was tried on a
+  fresh connection.
+
+Not measured: what the forced codes tune, the second part of `0x20102000` (`+0x400`), writes to `0x20102000`.
+
+### E189 -- S31 Wi-Fi MAC block: defaults and writable bits from the host (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), download mode, every modem clock on, RF power word zero. Tool:
+`phy_poke.py ... masks 20104000 1024`. Raw output `docs/reference/e189-s31-wifi-mac.txt`; table in
+`docs/open-phy-register-map.md`.
+
+- `0x20104000`..`0x20104fff` (`DR_REG_WIFI_MAC_BASE`): 341 words accept writes, 14 more hold a value and accept none.
+- No word changed between two reads: no MAC timer runs in this state.
+- After the test `+0xc44` read `00080000` and `+0xcb4` read `00ff0000` (zero before); every other word was as before.
+
+Not measured: which write moved those two words, the function of any register, the Wi-Fi baseband blocks.
+
+### E190 -- S31 Wi-Fi MAC: interrupt status and clear, eight transmit slots and their status, from the host (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), download mode, every modem clock on, RF power word zero. Raw
+output `docs/reference/e190-s31-wifi-mac-int.txt`. The esp32-open-mac project's register names for the original ESP32
+(`esp-pacs`) were the claims under test; none of its offsets is assumed.
+
+- Every writable word of `0x20104000` written all ones, zero, and restored, watching `+0xc3c`..`+0xc4c`, `+0xcb4`, `+0xcb8`:
+  only `+0xd00` + `0x10` x n (n = 0..7) moved anything. Slot n sets bit 23 - n of `+0xcb4`; slot 0 also sets bit 19 of `+0xc44`.
+- The acting bit of `+0xd00` is bit 21, alone.
+- `+0xc44` bit 19 is cleared by writing it to `+0xc4c` (which reads zero), not by writing it to `+0xc44` or `+0xc48`.
+- `+0xcb4` bits 23:16 are cleared by writing them to `+0xcb0`, not `+0xcb8` or `+0xcbc`. `+0xcb4` also takes a direct write.
+- The original ESP32's receive-list offsets (`+0x088`..`+0x090`) are not registers on the S31 (E189).
+
+Not measured: what the slot status means (nothing was transmitted), slots 1 to 7 against the interrupt word with their
+enables set, the receive side, the C3 and S3 (not attached).
+
+### E191 -- S31 Wi-Fi MAC: which words follow which, whole block, from the host (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), conditions of E190. The 341 writable words of `0x20104000` were
+written all ones in batches of 16 and all 1024 words read; a batch with an effect was repeated one word at a time. Raw
+output `docs/reference/e191-s31-wifi-mac-followers.txt`.
+
+- `+0x000` or `+0x004` clears bit 24 of `+0x3b8`; `+0x568` sets bit 16 of `+0xe5c`; `+0xc78` sets bit 1 of `+0x09c`;
+  `+0xd68` sets bits 22:16 of `+0x534`; `+0xdb8` sets bit 13 of `+0x530`.
+- **Every slot trigger raises bit 19 of `+0xc44`** (correction to E190, where the bit was already set after slot 0).
+- Batch `+0xc00`..`+0xc58` changed two other words that no single word of the batch changed.
+- No word copies another's value: the receive descriptor list was not found this way.
+
+Not measured: the two-word combination in `+0xc00`..`+0xc58`, anything with reception or the RF powered.
+
+### E192 -- S31 Wi-Fi MAC: two interrupt groups, raw / enable / masked (2026-12-01)
+
+`MEASURED` from the host, conditions of E190. Raw output `docs/reference/e192-s31-wifi-mac-pair.txt`. All pairs of the
+sixteen writable words `+0xc00`..`+0xc58` written all ones together:
+
+- `+0xc40` and `+0xc44` together make `+0xc48` read `1fb8ffff`; neither alone does. `+0xc2c` and `+0xc30` together make
+  `+0xc34` read `0000ffff`. No other pair moved anything.
+- So `+0xc48` = `+0xc44` AND `+0xc40`, and `+0xc34` = `+0xc30` AND `+0xc2c`: masked status, raw status, enable.
+
+### E193 -- S31: our own firmware runs; MAC timer; the vendor PHY bring-up returns (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), firmware `fw/poke` (ESP-IDF v6.1 preview target, no Wi-Fi or
+Bluetooth stack, vendor `esp_phy` linked on purpose as in `fw/phyup`), driven by `tools/fw_poke.py`. Raw output
+`docs/reference/e193-s31-fw-phy.txt`. The board's previous flash contents (`0x0`..`0x110000`) were saved first, outside
+the repository.
+
+- `modem_clock_module_enable(PERIPH_WIFI_MODULE)` (ESP-IDF, open source): `+0xe2c` of the MAC block starts counting; it
+  reads zero and stands still before.
+- `esp_phy_enable(PHY_MODEM_WIFI)` returns. The register state it leaves is deliberately not recorded (clean-room rule:
+  nothing the vendor library writes).
+- `+0xe2c`: `000f7f90` to `00ab449f` in 10.209 s of host time = 999 986 counts/s.
+
+### E194 -- S31 Wi-Fi MAC with the radio on: no single register starts any activity (2026-12-01)
+
+`MEASURED`, conditions of E193 after the PHY call. Raw output `docs/reference/e194-s31-fw-live-search.txt`. Each writable
+word outside `+0xcf4`..`+0xd7c` (the transmit slots, left alone because the radio was on) written all ones, the 1024-word
+block compared across 30 ms, word restored; words with an effect repeated bit by bit.
+
+- Nothing changed over time except the timer. The capture lists `+0xe60` bit 3 differing in 12 trials, in alternating
+  directions on unrelated words; 40 plain reads afterwards showed no change, so it is not attributed to any register.
+- No write crashed the firmware.
+
+Not measured: two or more registers set together, the receive list, any transmission, the channel the PHY is tuned to.
+
+### E195 -- S31 Wi-Fi MAC, radio on: which registers copy another's value (2026-12-01)
+
+`MEASURED`, conditions of E193 after the PHY call, firmware command `t` (snapshot, write, compare, restore) on the chip.
+Raw output `docs/reference/e195-s31-rx-pointer-search.txt`. The 109 fully writable words outside the transmit slots were
+each loaded with a distinct address inside a RAM buffer, then each of 7067 writable bits toggled alone.
+
+- **`+0x300` reads whatever `+0x304` holds**, all 32 bits. Bit 4 of `+0xc00` set makes `+0x300` read zero.
+- `+0x2c4`, `+0x2cc`, `+0x2d4`, `+0x2dc`, `+0x2e4`, `+0x2ec` read the 16 bits written to the word above each; `+0x2f4`
+  reads the 12 bits of `+0x2f8`.
+- `+0xc00` bit 6 cleared: `+0xe38` 0 to 1, `+0xe58` 0 to `0ff00000`, `+0xe60` changes. `+0x020[31]` or `+0x02c[31]`:
+  `+0x52c` bit 26.
+- `+0xe60` bit 3 differed in 145 of the trials with no pattern: it moves by itself.
+- No write crashed the firmware. E191 saw none of the copies from the host: that was in download mode without the
+  Wi-Fi module clocks.
+
+### E196 -- S31 Wi-Fi MAC: a descriptor and one control bit do not start reception (2026-12-01)
+
+`MEASURED`, conditions of E195. Raw output `docs/reference/e196-s31-rx-enable-search.txt`. Descriptor at the start of a
+4 KB RAM buffer (`800005dc`, data pointer, next pointer to itself: the open-source layout for the original ESP32),
+`+0x304` set to its address, 1388 bits of `+0x000`..`+0x0fc`, `+0x300`..`+0x33c`, `+0xc00`..`+0xc1c` toggled for 150 ms
+each with the buffer watched.
+
+- No word of the buffer changed in any trial, nor in 1 s with nothing toggled.
+- `+0x300` read zero just after `+0x304` was written and the buffer address at the end; which step in between made it
+  follow was not isolated.
+
+Not measured: the PHY's channel and receiver state, other descriptor layouts, two bits together, a known transmitter nearby.
+
+### E197 -- S31 transmit slot with the radio on; Pico 2 W monitor-mode sniffer in use (2026-12-01)
+
+`MEASURED`, ESP32-S31 rev v0.0, conditions of E195. Sniffer: Raspberry Pi Pico 2 W, CYW43439 with the nexmon monitor-mode
+patch (tool kept outside this repository, GPL-3.0), which printed beacons and data frames from nearby networks on
+channel 11 with signal strength. Raw output `docs/reference/e197-s31-tx-trigger-sniffer.txt`.
+
+- Slot 0 trigger (`+0xd00` bit 21) with the slot's other words zero: `+0xcb4` bit 23 and `+0xc44` bit 19, as with the
+  radio off (E190). A RAM address in `+0xcf4`, `+0xcf8`, `+0xd04`, `+0xd08` or `+0xd0c`: the same.
+- `+0xcf8` keeps 21 bits of the address (`2f012d2c` reads back `00012d2c`).
+- **Any of bits 11:0 of `+0xcfc` set: the trigger raises neither bit**, in 50 ms or in 1 s; `+0xc44` bit 26 is raised
+  within the second. Bit 23 of `+0xcfc`: both status bits, `+0xc44` bit 26, and `+0xe44`, `+0xe48` go to zero.
+  Bits 12 to 22 and 24 to 31: as with zero. Slot 1 with `+0xd0c` all ones: no status either.
+- 41-byte beacon and descriptor in RAM (open-source ESP32 descriptor layout), address in `+0xcf8`, trigger fired 20 times
+  per sniffer channel 1 to 13: no frame with this board's address heard. The sniffer logged 0 or 1 frames per channel in
+  those one-second windows, fewer than its earlier 30 in 5 s on channel 11; not explained.
+
+Not measured: what the pending slot waits for, the descriptor layout, the PHY's channel, the rate and header words.
+
+### E198 -- C6: modem window, Bluetooth register block at 0x600a2000 (firmware only), 1 MHz timer (2026-12-01)
+
+`MEASURED`, ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40). Host: `phy_poke.py window`, download mode. Firmware: `fw/poke`
+with `tools/fw_poke.py`; the board's previous flash (`0x0`..`0x110000`) was saved first, outside the repository. Raw
+output `docs/reference/e198-c6-*.txt`.
+
+- Host: all 64 blocks of `0x600a0000`..`0x600affff` answer as found, with the Bluetooth force-on bits, and with every
+  modem clock bit set. `0x600a2000`..`0x600a2fff` reads zero in all three. With every clock on, `0x600a5000`..`0x600a63ff`
+  becomes non-zero in every word and the first word of `0x600ad000` counts.
+- Firmware, after `modem_clock_module_enable(PERIPH_BT_MODULE)`: `0x600a2000` reads `321e0f00 f5787001 1e080000`;
+  524 non-zero words, 580 that hold or accept a value. Clock words `0x600a9804` = `7e600000`, `0x600a980c` = `64646400`,
+  `0x600a9814` = `00060000`.
+- Host again, with `0x600a9814` and `0x600a980c` set to those values: the block still reads zero. Not explained.
+- `0x600ad000`: `00111eda` to `005d8d2a` in 5.009 s = 1 000 071 counts/s. No word of the Bluetooth block changes by itself.
+- Every writable bit of parts A (once), B and C toggled alone: six couplings (table in the register reference). The
+  write test left `+0x070` bit 31/24 and `+0x0b0`, `+0xc3c` changed.
+
+### E199 -- C5: Bluetooth register block at 0x600a2000 from the host (2026-12-01)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), download mode, `phy_poke.py`. Raw output
+`docs/reference/e199-c5-*.txt`.
+
+- All 64 blocks of the modem window answer as found. `0x600a2000`..`0x600a2fff` reads zero until
+  `MODEM_SYSCON_CLK_BT_APB_FO` (`0x600a9c08` bit 7) is set; bits 5 and 6 without it show nothing.
+- With it: `321e0f01 f5787001` (the S31's words); 502 non-zero words, 546 that hold or accept a value. Three parts with
+  date words `02412050` (`+0x1fc`), `02401220` (`+0x908`), `02411070` (`+0xcf8`).
+- Against the S31 capture: 154 common non-zero offsets, 74 equal values; none equal in the S31's `+0x400` part.
+- Every modem clock on: no word of the block or of `0x600a8400`, `0x600ac000`, `0x600ad000` differs between two reads.
+
+Not measured on either chip: which part is the link layer's core, anything with the radio on, the C5 from firmware.
+
+### E200 -- C5 from our own firmware: running counters, Bluetooth block couplings, PHY call returns (2026-12-01)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), `fw/poke` built with `sdkconfig.usbjtag` (console on the USB
+serial/JTAG port), `tools/fw_poke.py`. The board's previous flash (`0x0`..`0x110000`) was saved first, outside the
+repository. Raw output `docs/reference/e200-c5-fw.txt`. The modem clock words still held all-ones values written from
+the host in E199 (they survive a chip reset), so this is not the cold state.
+
+- After `modem_clock_module_enable(PERIPH_BT_MODULE)`, words that change in 100 ms: `0x600ad800` (and `0x600adc00`),
+  `0x600a4e28`, `0x600a30bc`, `0x600af480` (and every `0x100` after it). None in `0x600a2000`..`0x600a2fff`.
+- 3686 bits of the Bluetooth block toggled alone: eight couplings, six identical to the C6's (E198), plus `+0x058[1]`
+  and `+0x084[5]`.
+- `esp_phy_enable(PHY_MODEM_BT)` returns. Radio on: the same counters, nothing new.
+- No command crashed the firmware.
+
+Not measured: counter rates against the host clock, the cold clock state, which block holds the link layer's event core.
+
+### E202 -- C5 Wi-Fi MAC block: the S31's block, upper part 4 bytes lower (2026-12-02)
+
+`MEASURED` from the host, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), download mode, `phy_poke.py`, the three Wi-Fi bits of
+`MODEM_SYSCON_CLK_CONF_FORCE_ON` (`0x600a9c08` bits 2:0) set. Raw output `docs/reference/e202-c5-wifi-mac-*.txt`. The
+board had run vendor Wi-Fi firmware and a chip reset does not clear this block, so the values found in it are not
+recorded: the mask file holds offsets and writable bits only, and `follow` writes zero to every word before it starts.
+
+- `0x600a4000`: 337 words accept writes. `+0xe28` changes between two reads (the S31's `+0xe2c`).
+- Against the S31 (E189): 322 writable words at the same offset. Below about `+0xc9c` the masks are the S31's; above it
+  the C5's word at offset X has the mask of the S31's word at X + 4.
+- `follow` over `+0xc00`..`+0xe9c`: trigger words `+0xcfc` + `0x10` x n (n = 0..7) set bit 23 - n of `+0xcb0`; slot 0
+  raises bit 19 of `+0xc44`. Also: `+0xc54` raises bit 26 of `+0xc44`, `+0xc5c` bit 3 (and two bits of `+0xca8`),
+  `+0xdec` bit 27, `+0xdf4` bit 28; `+0xc84` and `+0xc8c` move `+0xc88`.
+- Single writes: the acting bit of `+0xcfc` is bit 21 alone (`ffdfffff` does nothing). `+0xc44` bit 19 is cleared by
+  writing it to `+0xc4c`, not to `+0xc44` or `+0xc48`. `+0xcb0` is cleared by writing the bits to `+0xcac`, not `+0xcb4`.
+  `+0xc48` = `+0xc44` AND `+0xc40` (both take `1fb8ffff`). `+0xc34` = `+0xc30` AND `+0xc2c` (`0000ffff`); `+0xc38`
+  clears `+0xc30`.
+- A limit of `follow`: a change made by the write of zero that ends a trial is reported with the next word. The line
+  for `+0xc48` in the first run is `+0xc44` being written zero.
+
+Not measured: anything transmitted or received, the slot words' other fields, the timer's rate.
+
+### E203 -- C6 Wi-Fi MAC block: reachable from the host, the C5's slot layout (2026-12-02)
+
+`MEASURED` from the host, ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode, `MODEM_SYSCON_CLK_CONF1_FORCE_ON`
+(`0x600a9818`) bits 16:0 set. Raw output `docs/reference/e203-c6-wifi-mac-*.txt`, same exclusions as E202.
+
+- `0x600a4000` answers from the host (the Bluetooth block at `0x600a2000` does not, E198). 318 words accept writes.
+  No word changes between two reads: `+0xe28` reads zero and stands still in this state.
+- Trigger words `+0xcfc` + `0x10` x n, status `+0xcb0`, clear `+0xcac`, interrupt raw / enable / masked / clear
+  `+0xc44` / `+0xc40` / `+0xc48` / `+0xc4c`: the output of the single-write test is the C5's line for line, except that
+  the second interrupt group (`+0xc2c`, `+0xc30`, `+0xc34`) is 15 bits wide (`00007fff`).
+- `+0xde4` raises bit 27 of `+0xc44` and `+0xdec` bit 28 (the C5: `+0xdec` and `+0xdf4`).
+
+Not measured: as E202; the block from firmware with the modem clock enabled the documented way.
+
+### E204 -- S3 Wi-Fi MAC block: an older layout, the same mechanism (2026-12-02)
+
+`MEASURED` from the host, ESP32-S3 rev v0.2 (MAC 48:ca:43:af:1f:d0), download mode, `SYSCON_WIFI_CLK_EN_REG`
+(`0x60026014`) written all ones. Raw output `docs/reference/e204-s3-wifi-mac-*.txt`, same exclusions as E202.
+
+- `0x60033000`: 243 words accept writes. `+0xd4c` changes between two reads.
+- Eight transmit slots, two words each: trigger words `+0xcd0` + 8 x n set bit 23 - n of `+0xca8`; the acting bit is
+  bit 21, alone (each of bits 0 to 29 tried). Slot 0 raises bit 19 of `+0xc38`; slot 1 also raised bit 26.
+- Interrupt raw `+0xc38`, enable `+0xc34`, masked `+0xc3c`, clear `+0xc40` (mask `1fa8ffff`). `+0xc30` takes the same
+  mask and did not gate `+0xc3c`. Slot status is cleared by writing the bits to `+0xca4`.
+- `+0xc04` moves `+0xc08`; `+0xc50` raises bit 3 of `+0xc38` and one bit of `+0xca0`.
+- The masks match neither the C6 nor the original-ESP32 offsets of the esp32-open-mac description.
+
+So on four chips (S3, C6, C5, S31) the transmit trigger is bit 21 of a slot's last word, the slot interrupt is bit 19,
+slot status is bits 23:16 in reverse slot order, and each status has a write-one-to-clear word next to it. The offsets
+differ per chip.
+
+Not measured: as E202.
+
+### E201 -- ESP-NOW on silicon between S3, C6 and C5: every pair works; frame fields (2026-12-02)
+
+`MEASURED` on air, vendor firmware on every board (this is test traffic and a reference for what our own MAC must put
+on air, not open ESP-NOW). ESP32-S3 rev v0.2 (MAC 48:ca:43:af:1f:d0), ESP32-C6 rev v0.2 (ac:eb:e6:0c:8e:40), ESP32-C5
+rev v1.0 (10:bd:a3:c8:74:34), ESP-IDF v6.1, channel 1, boards a few centimetres apart. Consoles and frames are kept
+outside the repository (`2026-12-02/espnow/`); `tools/air_cap.py` made them.
+
+- Stock `examples/wifi/espnow`, unmodified, all three running: each board receives the other two's broadcasts within
+  1 to 2 s; C6 then receives unicasts from both C5 and S3. No `Send error`.
+- A capture application (ESP-NOW send cycle plus promiscuous dump of management action frames, from sim-fixtures'
+  `espnow-2node/silicon/nowcap`, adapted to v6.1) run on each pair with the third board silent, and on all three:
+  every unicast is acknowledged (58 of 58 on each board in each pair run, 0 failures), plaintext and encrypted.
+- Frame as received, the same from all three chips and the same as the S3/C3 capture of 2026-09-24:
+  `d0 00 | duration | addr1 | addr2 | ff:ff:ff:ff:ff:ff | seq | 7f 18 fe 34 <4 random> | dd <5 + n> 18 fe 34 04 02 <n payload>`.
+  Duration 0 for broadcast, 314 us for unicast. Rate field 0 (1 Mbit/s), 20 MHz, non-HT on every frame. Lengths with
+  FCS: 53 (10-byte payload), 293 (250), 69 and 309 encrypted. Encrypted: frame control `d0 40`, an 8-byte CCMP header
+  with key ID 3 in front of the body.
+- With all three running, C5's unicasts to S3 were often retries (`d0 08`: 14 of the 24 that S3 logged); they were
+  acknowledged in the end. Not seen in the pair runs.
+- The Pico 2 W sniffer did not help: it reports channel 11 whatever channel is set and delivers a handful of frames
+  after each open, then none.
+
+Not measured: the FCS and MIC bytes (promiscuous mode does not deliver them), send-to-callback timing, any other
+channel or rate.
+
+### E205 -- Stock BLE advertising on air: S3 and C6 heard, C5 not (2026-12-02)
+
+`MEASURED` on air, vendor firmware (stock ESP-IDF v6.1 `examples/bluetooth/nimble/bleprph`, unmodified), boards as
+E201. Two receivers: the nRF Sniffer (`tools/sniff.py`) and an S3 running `tools/bench-extscan`.
+
+- S3: legacy `ADV_IND` from 48:ca:43:af:1f:d2 on channels 37, 38 and 39, name `nimble-bleprph`.
+- C6: extended advertising. The sniffer sees `ADV_EXT_IND` on 37, 38, 39 only while the C6 runs (2751 in 8 s alone,
+  none with every board held in reset). The S3 scanner reports ac:eb:e6:0c:8e:42, connectable, not legacy, primary
+  PHY 1M, secondary PHY 2M, SID 1, 29 bytes of data ending in the name `nimble-bleprph-e`: 500 reports in 20 s.
+- C5: its console prints the same lines as the C6's (`extended advertise; instance=0`, address 10:bd:a3:c8:74:36)
+  and neither receiver hears it: no `ADV_EXT_IND` with the C5 alone, no report at the S3. The same board's 2.4 GHz
+  Wi-Fi transmitter works (E201). Cause unknown.
+
+Not measured: the C5 with legacy advertising or as a scanner, a connection on any of the three.
+
+### E206 -- Wi-Fi MAC from our own firmware on C6, C5, S3: receive-list words, a reset bit, timer reset, slot flags (2026-12-02)
+
+`MEASURED`, `fw/poke` (no Wi-Fi or Bluetooth stack) after ESP-IDF's open-source clock enable (`m`), driven by
+`tools/fw_poke.py`; boards as E201. Raw output `docs/reference/e206-*.txt`. `follow` zeroes all 1024 words, then writes
+each all ones alone and compares the whole block.
+
+| What | C6 | C5 | S3 |
+|---|---|---|---|
+| Running timer (about 7000 counts per 7 ms command: 1 MHz) | `+0xe20` | `+0xe28` | `+0xd4c` |
+| Word that zeroes the timer and three small words after it | `+0xe1c` | `+0xe24` | `+0xd48` |
+| Receive-list base (20 bits kept) | `+0x084` | `+0x084` | `+0x088` |
+| Word that takes the base once after a reset | `+0x088` | none seen | `+0x08c` |
+| Word that mirrors the base on every write | none seen | `+0x090` | none seen |
+| Reset of those words | `+0xc00` bit 4 | `+0xc00` bit 4 | `+0xc00` bit 4 |
+| Per-slot flag word; slot n's first-but-last word non-zero clears bit 27 - n | `+0xe4c` | `+0xe54` | `+0xd80` |
+| Eight 20-bit pairs (write X, X - 4 reads `000fffff`) | `+0xd74`..`+0xdac` | `+0xd74`..`+0xdac` | none; eight `+0x174` + `0x24` x n set `fff00000` in the word `0x10` above, and `+0x2b4` copies into `+0x2b0` |
+| Toggle pairs (bit 31 moves to the other word) | `+0x558`/`+0x55c`, `+0xe80`/`+0xe84` | `+0x56c`/`+0x570`, `+0xe88`/`+0xe8c` | none seen |
+| One word that changes many others | `+0xc5c` | `+0xc5c` | `+0xc50` |
+
+- The receive-list words are where the esp32-open-mac description of the original ESP32 puts them on the S3 (base
+  `+0x088`, next `+0x08c`), and 4 bytes lower on the C6 and C5. With a base written after the reset bit, the S3 and C6
+  load it into the next word once; later base writes do not change it until the reset bit is written again.
+- On the C6 the timer is `+0xe20` from firmware; from the host (E203) `+0xe28` read zero. The C5's `+0xe28` runs in
+  both. Rates are from command timing, not a measured clock.
+- S3 receive attempt: three descriptors in RAM (`0x80000400`, buffer, next), base loaded, vendor `esp_phy_enable`
+  called, the C6 broadcasting ESP-NOW on channel 1. Bits 31:29 of `+0x084` set: nothing. Every writable word in groups
+  of 16 written all ones for 2 s: the pointer words, the first descriptor and the first buffer did not change.
+- No write stopped the firmware on any of the three.
+
+Not measured: reception or transmission (no frame moved), what the pairs and flags are for, the C5's next word.
+
+### E207 -- Slot configuration field, the radio with no stack (RF test calls), and a first step of the receive list (2026-12-02)
+
+`MEASURED`, `fw/poke` and `tools/fw_poke.py`, boards as E201. Raw output `docs/reference/e207-*.txt`.
+
+**Slot configuration word** (C5 `+0xcf8`, S3 `+0xccc`; slot 0, each bit set alone before a trigger):
+- Bits 11:0, any one set: the trigger no longer sets the slot's status bit or interrupt bit 19. The slot stays like that
+  for at least 1 s, with or without the vendor `esp_phy_enable` call, and on the C6 with the PHY in receive.
+- Bits 27:24, any one set: the trigger completes as with zero, and the slot's flag bit is cleared (E206).
+- No other bit of the slot's words changes the outcome. Same result on the S31 (E191), so on four chips.
+- Interrupt bit 26 appears some hundreds of milliseconds into every watch, with the field zero as well: it is not
+  caused by the slot.
+
+**RF test calls.** `fw/poke` gained `x`: ESP-IDF's public `esp_phy_cert_test.h` (vendor PHY library, no Wi-Fi or
+Bluetooth stack; what the library writes is not recorded). The receive and transmit calls need a 20 KB stack and do
+not return.
+- S3 sends 200 packets of 100 bytes at 1 Mbit/s on channel 1: the C6 counts 229 (it counts 21 in 1 s with nobody
+  sending). C6 sends 200: the S3 counts 197. So both transmit and receive on air without any stack.
+- The C5 counts nothing as receiver and is not counted as sender, on channel 1 or 6. Cause unknown (compare E205).
+- On the S3 the MAC timer `+0xd4c` stands still while the RF test receive runs.
+
+**C6 MAC with the PHY in RF-test receive on channel 1:**
+- The raw interrupt word `+0xc44` gets bits by itself within milliseconds of being cleared: bits 2, 3, 4, 5, 9, 10
+  and 14 were seen. With the PHY idle it stays zero apart from bit 26. So the MAC reacts to traffic.
+- Control word `+0x080`: bits 0 and 29 read back zero after being written one (strobes); bits 31, 30, 28, 27 and
+  11:1 hold.
+- A list of three descriptors (`0x80000400`, buffer, next) with its address in the base word `+0x084`: writing
+  `+0x080` alone, any value, loads nothing. Writing `+0x070`, `+0x07c` and `+0x080` all ones loads the base into
+  `+0x088`; leaving any of the three out does not. No descriptor or buffer changed in 3 s.
+- Writing the reset bit `+0xc00` bit 4 or a slot word in this state sometimes restarts the firmware (three times in
+  about sixty trials); the cause was not looked for.
+
+Not measured: which bits of `+0x070` and `+0x07c` are needed, a received frame in memory, the same on the S3 (its
+`x r` state was reached, the search not repeated), anything transmitted by our own slot.
+
+### E208 -- S3 open PHY from the host: the synthesiser's tuning loop runs from our own writes; front-end port and table pair (2026-12-02)
+
+`MEASURED` from the host, ESP32-S3 rev v0.2 (MAC 48:ca:43:af:1f:d0, core revision unknown), download mode, no firmware and
+no flash write, `tools/phy_poke.py` (new command `sweep`). Analog power bits cleared and set first (the cold start of E178),
+so every value below is a hardware default or follows from our own writes. Raw output `docs/reference/e208-s3-*.txt`.
+These are the "decided by" experiments of `docs/open-phy-calibration.md` for calibration 1 and the two front-end mechanisms.
+
+**Synthesiser blocks 0x62 and 0x63** (defaults `70 00 18 71 2c 7f 04 04 80 f0 a0 24 04` and `37 a3 00 29 66 66`):
+- `0x62.2` bit 7 set: `0x62.6` bits 3:0 show bits 3:0 of the code in `0x62.2` (swept `80`..`bf`). Without bit 7, `0x62.6` stays `04`.
+- `0x62.5` is the code in use. At rest it sits at `7f`, the top of its range. A value written to `0x62.1` shows up in it
+  for a read or two and it then returns to `7f`.
+- **`0x63.3` bit 1 set: the code leaves the rail and settles by itself in `4f`..`5f`** (`4f`, `53`, `57`, `5f` alternate),
+  whatever is written to `0x62.1` first (`00`, `20`, `40`, `60`, `7f` all end there). `0x62.12` then alternates between
+  `00`, `04` and `08`: a three-level result, as on the S31 (E188).
+- **`0x62.0` bit 7 set on top of that: `0x62.5` reads `50` twelve times out of twelve.** Bit 4 cleared instead: it wanders
+  `40`..`50`.
+- What moves where it settles: `0x63.4` bit 4 or 7 and `0x62.4` bit 4 (lower, `4b`..`4f`); `0x63.0` bit 4 sends it back to
+  `7f`. `0x63.5`, `0x62.9`, `0x62.10`, `0x62.3`, `0x62.8` did not move the median.
+- Cause and effect at rest (each bit inverted alone): `0x62.0[5]`, `0x62.3[5]`, `0x63.2[0]`, `0x63.3[2,6,7]` change
+  `0x62.12`; `0x63.1[1]` takes `0x62.5` from `7f` to `00`; `0x62.11[6]` and `0x63.3[4,7]` change `0x62.7`.
+- About one read in five of `0x62.5` returns `00` or `7f` in the middle of a settled run. Whether that is the register
+  or the bus read is not known; medians are used above.
+
+So the first calibration of the C3 description (a code searched until a result register is satisfied) can be started and
+held on the S3 with three of our own writes. Whether `50` is the right code for any channel is not known: nothing was
+measured on air.
+
+**Front end `0x60006000`** (Wi-Fi clock word all ones):
+- `+0x104`: all 32 bits writable, default `5ffe0000`. `+0x110`: bits 29:0 writable, default `00000050`.
+  `+0x110` bit 31 reads one while any of bits 14:1 of `+0x104` is set and zero otherwise; bit 30 is set by the first
+  write to `+0x104` and stays. No other bit of `+0x104` moved `+0x110`, `+0x15c` or `+0x174`.
+- `+0x0c8` holds 21 bits (`001cffff`), `+0x0cc` 32. Each reads back what was written; changing `+0x0c8` does not
+  change what `+0x0cc` reads. If this is an index and data pair, the table behind it cannot be read back this way.
+- `+0x144`, every bit alone: `+0x15c`, `+0x160`, `+0x164`, `+0x174` stay zero in this state.
+
+Not measured: a carrier or any frequency, the loop with a reference known to be running, which register selects the
+channel, calibrations 2 to 4, anything with the RF block powered beyond the four analog power bits.
+
+### E209 -- S3 open PHY from the host, second pass: block 0x67 from power-on, calibrations 2 to 4 do not answer at rest (2026-12-02)
+
+`MEASURED` from the host, ESP32-S3 rev v0.2 (MAC 48:ca:43:af:1f:d0, core revision unknown), download mode over the board's
+UART bridge, no firmware and no flash write, `tools/phy_poke.py`. Raw output `docs/reference/e209-s3-*.txt`.
+
+- **A reset through the UART bridge is a power-on reset for the analog blocks.** Block 0x67 register 8 written `1f` reads
+  `10` again after the next reset into download mode. (E181 used the USB serial/JTAG port, whose reset left 0x67 as the
+  application had it.) `RTC_CNTL_ANA_CONF` reads `00440000` after it: the four radio power bits start cleared.
+- **Block 0x67 power-on default, 64 registers:** `00 00 2a f4`, sixteen `10`, sixteen `1e`, sixteen `90`,
+  `00 00 55 55 aa 00 00 00 00 00 00 00`. Registers 0 to 35 are byte for byte the C3's power-on values.
+- **Block 0x6b** (default `00 68 36 ab 08 78 a8 59 04 00 d8 07`): registers 1, 2 and 9 hold all eight bits. No bit of
+  registers 1 to 11 changes any of the 128 front-end words, 0x6b's own registers or the 0x62 status registers.
+- **Block 0x67**: no bit of registers 0 to 3, 28 to 31, 52 to 56 changes any front-end word, any register of 0x67 or 0x6b,
+  or the 0x62 status registers.
+- **Front-end words**: `+0x040` default `00000000`, all 32 bits hold. `+0x07c` default `c0000000`, bits 15 and 14 do not
+  hold (writable `ffff3fff`). `+0x140` default `08000000`, bits 28:0 hold. No bit of `+0x040` changes a front-end word or
+  an analog register of 0x6b, 0x67, 0x62.
+- **System clock on the PLL** (`SYSTEM_SYSCLK_CONF` `SOC_CLK_SEL` = 1; the loader keeps answering at 115200): the RF page
+  answers, 193 non-zero words, the count E181 found after an application. From power-on `0x6001c02c` = `30404ffe`,
+  `0x6001c08c` = `03fffa00`, `0x6001d000` = `07e0a001`. On the crystal the three read zero.
+- **With the PLL clock, nothing starts from one bit**: each bit of front-end `+0x040`, `+0x140`, `+0x144` and of RF
+  `+0x02c`, inverted alone, changes none of the 128 front-end words or the three RF words, and no word moves by itself.
+  `+0x15c`, `+0x160`, `+0x164`, `+0x174` stay zero.
+- The single-read hits in the raw files on `0x62.5`, `0x62.6`, `0x62.7`, `0x62.12` are those registers moving by
+  themselves (`0x62.7` alternates `04` / `05` at rest); none repeated in the three-read pass.
+
+So the second, third and fourth calibrations of `docs/open-phy-calibration.md` are not self-contained the way the first is:
+their code registers are plain storage and their trigger words do nothing while the receive and transmit paths are idle.
+They need the radio running, which from our own code means the public RF-test calls of E207 in firmware, then our own
+writes on top and a receiver on air.
+
+Not measured: anything with a path enabled, any bit combination, the 0x67 registers 4 to 27 and 32 to 51 as causes,
+`+0x144` / `+0x118` / `+0x11c` writable bits, anything on air.
+
+### E210 -- Clean-room pass: the S3 re-measured from power-on; values left by vendor code removed from this branch (2026-12-02)
+
+Owner, 2026-12-02: no value written by vendor code belongs in this repository, including what a register holds after an
+application or the vendor's bring-up has run. `MEASURED` for the S3 part: ESP32-S3 rev v0.2 (MAC 48:ca:43:af:1f:d0, core
+revision unknown), download mode over the UART bridge straight after a power-on reset, `tools/phy_poke.py`, no flash write.
+Raw output `docs/reference/e181-s3-host.txt` (replaces the capture of E181).
+
+- **S3 analog blocks from power-on** (four power bits set by us): 0x61 `0f 02 08 49 52 00 80 0f 53` (all zero before the
+  power bits), 0x66 `18 25 50 08 6b 80 63 00 c1 92 03`, 0x69 `00 60 11 00 60 11 2f 00 05`, 0x6a `77 77 58 82 1c 11 10 73`,
+  0x6d `f0 04 80 04 98 18 98 18 1f 0f 00 04 16 4e 80`. All five differ from what E181 read after an application. 0x62, 0x63,
+  0x64, 0x65, 0x6b read the defaults of E181.
+- **S3 pages from power-on** (PLL clock, `SYSTEM_WIFI_CLK_EN` all ones): front end 41 non-zero words, RF 193, `0x6001d000` 35,
+  `0x60011000` 552, `0x60033000` 76, `0x60035000` 52, `0x60005000` none.
+- **A reset over USB serial/JTAG leaves application state in 18 words on the S3**: `0x6001c050`, `0x6001d090`, `0x60033318`,
+  `0x60033d4c`, `0x60033d6c`, `0x60033d70` and twelve words of `0x60035000` (`+0x000`, `+0x02c`, `+0x07c` in each quarter).
+  The front end and `0x60011000` read the same either way.
+- **Removed or replaced**: the five C3 before/after readouts of E174; the column read after the vendor call in
+  `e180-c3-register-map.txt`, and its cold values at 13 of the 18 addresses above (the C3 was read after an application);
+  the readback after the vendor call in `e178-c3-analog-bus.txt`; block values read after an application on the C6
+  (`e180-host-sweeps.txt`) and C5 (`e182-c5-host.txt`, all but 0x6b and 0x6e, which were unpowered until we powered them);
+  the same values in the register reference's C6 and C5 tables and the S3's five always-on rows; resting values and access
+  counts in `docs/open-phy-calibration.md`.
+
+Not done: the C3, C6 and C5 from power-on (boards not attached); files that were on `main` before this branch
+(`docs/reference/e55`, `e65`, `e67`, `e68` store traces and the entries that quote them), which need the same pass before
+the repository is public.

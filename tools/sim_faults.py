@@ -47,7 +47,6 @@ CASES = {
 }
 
 KNOWN = {  # open bugs, E173
-    "update":     "link dies during a connection update (supervision timeout, 520)",
     "reconnect":  "reconnect fails (574) and the peripheral logs cs-fail",
     "mic":        "MIC failure (573) when frames are lost or corrupted",
     "ppm-connect": "connect times out (13) with clocks 500 ppm apart, cause unknown",

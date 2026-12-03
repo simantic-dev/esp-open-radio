@@ -1,0 +1,106 @@
+# ESP32-C5 rev v1.0 (base MAC 10:bd:a3:c8:74:34), download mode over USB-Serial-JTAG, 2026-12-01.
+# 1. published LP_I2C_ANA_MST (0x600b2400): scan of DEVICE_EN bits, after LPPERI_CLK_EN bit 29 was set
+asfound lpperi 61000000 lpcon18 00000000 1c 00000000 conf1 00800000 en 00000fff data 00000900 pmu_rf_pwc 80000000
+block 67 en bit  0: answers (values as an application left them: not kept)
+block 66 en bit  5: answers (values as an application left them: not kept)
+block 61 en bit  6: answers (values as an application left them: not kept)
+block 69 en bit  7: answers (values as an application left them: not kept)
+block 6d en bit  8: answers (values as an application left them: not kept)
+done
+# 2. the same with each PMU_RF_PWC bit set alone
+PMU_RF_PWC as found 0c000000
+as found: [('0x67', 0), ('0x66', 5), ('0x61', 6), ('0x69', 7), ('0x6d', 8)]
++XPD_PLL_I2C: reads 8c000000
++XPD_CKGEN_I2C: reads 4c000000
++XPD_RFRX_PBUS: reads 2c000000
++XPD_TXRF_I2C: reads 1c000000
++XPD_PERIF_I2C: reads 0c000000
++XPD_RX5G_I2C: reads 0e000000
++XPD_TC5G_I2C: reads 0d000000
++XPD_CKGEN5G: reads 0c800000
+all: reads ff800000
+restored 0c000000
+# 3. modem-side master 0x600af800, power as found and all power bits
+before fo: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 date 00000000
+after fo:  00000000 00000000 07000000 06000000 00000000 40000001 2100e408 0000002d 00000004 00000042 00000042 00000042 00000000 00000000 00000000 02411290 date 02411290
+PMU_RF_PWC 0c000000
+power as found: master 1 block 67 sel  2: answers (values as an application left them: not kept)
+power as found: master 1 block 6a sel  6: answers (values as an application left them: not kept)
+power as found: master 1 block 66 sel  7: answers (values as an application left them: not kept)
+power as found: master 1 block 61 sel  8: answers (values as an application left them: not kept)
+power as found: master 1 block 69 sel  9: answers (values as an application left them: not kept)
+power as found: master 1 block 6d sel 10: answers (values as an application left them: not kept)
+power as found answers 6
+PMU_RF_PWC ff800000
+all power bits: master 1 block 67 sel  2: answers (values as an application left them: not kept)
+all power bits: master 1 block 6b sel  3: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 3d 82 00 00 00 00 00 00 00 00 00 00
+all power bits: master 1 block 63 sel  4: answers (values as an application left them: not kept)
+all power bits: master 1 block 6a sel  6: answers (values as an application left them: not kept)
+all power bits: master 1 block 66 sel  7: answers (values as an application left them: not kept)
+all power bits: master 1 block 61 sel  8: answers (values as an application left them: not kept)
+all power bits: master 1 block 69 sel  9: answers (values as an application left them: not kept)
+all power bits: master 1 block 6d sel 10: answers (values as an application left them: not kept)
+all power bits: master 1 block 6e sel 11: 03 35 77 57 45 03 00 51 77 07 01 00 44 25 22 04 51 07 04 51 07 04 51 07 00 00 00 00 00 00 00 00
+all power bits answers 9
+restored 0c000000
+# 4. phy_poke.py: one power bit at a time, then every select bit raw for the ids that did not show
+chip ESP32-C5
+power word 600b0158 = 04000000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+power word 600b0158 = 84000000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 63 sel  4: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+power word 600b0158 = 44000000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+power word 600b0158 = 24000000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+power word 600b0158 = 14000000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6b sel  3: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 3d 82 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: answers (values as an application left them: not kept)
+power word 600b0158 = 06000000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+power word 600b0158 = 05000000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+block 6e sel 11: 03 35 77 57 45 03 00 51 77 07 01 00 44 25 22 04 51 07 04 51 07 04 51 07 00 00 00 00 00 00 00 00
+power word 600b0158 = 04800000
+block 61 sel  8: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+power word 600b0158 = ff800000
+PROBE 62: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:0000000000000000  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 64: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:0000000000000000  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 65: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:0000000000000000  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 6c: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:0000000000000000  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 6f: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:0000000000000000  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 60: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:0000000000000000  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 68: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:0000000000000000  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff

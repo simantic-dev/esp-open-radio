@@ -1,0 +1,37 @@
+# 341 writable words, batches of 16; value written: all ones, then the word's old value
+BATCH +0x000..+0x03c: 1 other words changed
+FOLLOW +0x000 all ones: +0x3b8 01c00128->00c00128
+FOLLOW +0x004 all ones: +0x3b8 01c00128->00c00128
+BATCH +0x048..+0x084: 0 other words changed
+BATCH +0x098..+0x104: 0 other words changed
+BATCH +0x108..+0x144: 0 other words changed
+BATCH +0x148..+0x188: 0 other words changed
+BATCH +0x190..+0x1e8: 0 other words changed
+BATCH +0x1ec..+0x24c: 0 other words changed
+BATCH +0x250..+0x2bc: 0 other words changed
+BATCH +0x2c0..+0x328: 0 other words changed
+BATCH +0x32c..+0x414: 0 other words changed
+BATCH +0x418..+0x454: 0 other words changed
+BATCH +0x458..+0x4a4: 0 other words changed
+BATCH +0x4a8..+0x56c: 1 other words changed
+FOLLOW +0x568 all ones: +0xe5c 0f000000->0f010000
+BATCH +0x570..+0xbf8: 0 other words changed
+BATCH +0xc00..+0xc58: 2 other words changed
+BATCH +0xc5c..+0xca0: 1 other words changed
+FOLLOW +0xc78 all ones: +0x09c 00000000->00000002
+BATCH +0xca4..+0xcfc: 0 other words changed
+BATCH +0xd00..+0xd3c: 2 other words changed
+FOLLOW +0xd00 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00800000
+FOLLOW +0xd10 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00400000
+FOLLOW +0xd20 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00200000
+FOLLOW +0xd30 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00100000
+BATCH +0xd40..+0xdbc: 4 other words changed
+FOLLOW +0xd40 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00080000
+FOLLOW +0xd50 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00040000
+FOLLOW +0xd60 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00020000
+FOLLOW +0xd68 all ones: +0x534 00000000->007f0000
+FOLLOW +0xd70 all ones: +0xc44 00000000->00080000; +0xcb4 00000000->00010000
+FOLLOW +0xdb8 all ones: +0x530 0010c001->0010e001
+BATCH +0xdc0..+0xe04: 0 other words changed
+BATCH +0xe20..+0xeb4: 0 other words changed
+BATCH +0xeb8..+0xff8: 0 other words changed

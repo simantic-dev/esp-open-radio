@@ -1,0 +1,20 @@
+chip ESP32-S3
+power word 60008034 = d8440000
+60026014 <- ffffffff/ffffffff; reads ffffffff
+block 62: 70 00 18 71 2c 7f 04 07 80 f0 a0 24 04 00 00 00
+block 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 68 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00
+6b.1  was 68  ff->ff  00->00  writable mask ff  restored 68  side effects: none
+6b.2  was 36  ff->ff  00->00  writable mask ff  restored 36  side effects: none
+6b.9  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+REG 6b.1 was 68 inverted: 62.7:05>04
+REG 6b.2 was 36 inverted: 62.5:7f>00
+REG 6b.3 was ab inverted: 62.5:7f>00
+REG 6b.4 was 08 inverted: 62.5:7f>00
+REG 6b.5 was 78 inverted: none
+REG 6b.6 was a8 inverted: none
+REG 6b.7 was 59 inverted: none
+REG 6b.8 was 04 inverted: none
+REG 6b.9 was 00 inverted: 62.6:04>08
+REG 6b.10 was d8 inverted: none
+REG 6b.11 was 07 inverted: none

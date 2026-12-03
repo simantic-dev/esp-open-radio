@@ -1,0 +1,165 @@
+# ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e, Korvo-1 V1.1), download mode over the UART bridge, 2026-12-01.
+# --- first
+chip ESP32-S31
+lp master 20813000: 00000000 07000000 00000900 00000000 00000000 00000000 00000000 00000000
+lp master date 02007301
+modem lpcon 2010f000: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000027 08888888 00002070 00000000 00000000 00000000
+modem syscon 20109c00: 00000100 00200002 00000000 00000000 00000000 00000000 00000000 00000000
+modem +0x800 2010f800: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+date? 00000000
+PMU_RF_PWC 00000000
+# --- masters
+lp master before clocks: ctrl 00000066 data 00000918
+lpcon en:  ctrl 00000066 data 00000918
+modem +0x800 2010f800: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+lpcon fo:  ctrl 00000066 data 00000918
+modem +0x800 2010f800: 00000000 00000000 07000000 06000000 00000000 40000001 2100e408 0000002d 00000004 00000042 00000042 00000042 00000000 00000000 00000000 02411290
+date? 02411290
+# --- scan
+chip ESP32-S31
+20704184=00000000 2010f81c=0000002d
+block 61 sel  8: 1f 02 08 49 5c 00 80 2f 33 7f 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: 18 25 50 08 63 80 63 00 c2 96 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 15: f0 04 80 04 98 18 98 18 1f 0f 00 04 16 4e 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+20704184 <- ffff0000/ffffffff; reads ffff0000
+20704184=ffff0000
+block 61 sel  8: 1f 02 08 49 5c 00 80 2f 33 7f 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 62 sel  5: 70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30 00 3f 40 1f 1f 00 00 00 00 00 00 00 00 00 00 00
+block 63 sel  4: 5b ab 00 3b f3 33 22 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: 18 25 50 08 63 80 63 00 c2 96 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b sel  3: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 1d 82 00 00 00 00 00 00 00 00 00 00
+block 6d sel 15: f0 04 80 04 98 18 98 18 1f 0f 00 04 16 4e 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+20704184 <- 00000000/ffffffff; reads 00000000
+# --- perbit
+chip ESP32-S31
+power word 20704184 = 00000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 80000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 40000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 20000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 10000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 08000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 04000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 02000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 01000000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00800000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00400000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00200000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00100000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00080000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00040000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80
+power word 20704184 = 00020000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00010000
+block 62: 70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30
+block 63: 5b ab 00 3b f3 33 22 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+power word 20704184 = 00000000
+# --- masks
+chip ESP32-S31
+power word 20704184 = 00050000
+ANAFULL 62 repeats every 32: 70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30 00 3f 40 1f 1f 00 00 00 00 00 00 00 00 00 00 00
+ANAFULL 63 repeats every 32: 5b ab 00 3b f3 33 22 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ANAFULL 67 repeats every None: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+ANAFULL 6b repeats every 32: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 1d 82 00 00 00 00 00 00 00 00 00 00
+62.0  was 70  ff->ff  00->00  writable mask ff  restored 70  side effects: 5:40>40>00>3c 6:00>00>20>00 7:03>03>04>03 12:02>02>0a>02
+62.1  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+62.2  was 60  ff->ff  00->00  writable mask ff  restored 60  side effects: 6:00>3f>3f>3f 12:02>0a>0a>0a
+62.3  was 61  ff->ff  00->00  writable mask ff  restored 61  side effects: 5:3c>3c>3c>38 6:3f>3f>3f>00 12:0a>0a>00>06 14:89>89>00>89
+62.4  was ac  ff->ff  00->00  writable mask ff  restored ac  side effects: none
+62.5  was 38  ff->38  00->38  writable mask 00  restored 38  side effects: none
+62.6  was 00  ff->00  00->00  writable mask 00  restored 00  side effects: none
+62.7  was 03  ff->03  00->03  writable mask 00  restored 03  side effects: none
+62.8  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: 12:06>05>06>06
+62.9  was f0  ff->ff  00->00  writable mask ff  restored f0  side effects: none
+62.10 was a0  ff->ff  00->00  writable mask ff  restored a0  side effects: none
+62.11 was 24  ff->ff  00->00  writable mask ff  restored 24  side effects: 5:38>00>40>40 7:03>07>03>03 12:06>0a>02>02
+62.12 was 02  ff->02  00->02  writable mask 00  restored 02  side effects: none
+62.13 was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: 12:02>02>06>02
+62.14 was 89  ff->89  00->89  writable mask 00  restored 89  side effects: none
+62.15 was 30  ff->ff  00->00  writable mask ff  restored 30  side effects: 14:89>1f>00>89
+63.0  was 5b  ff->ff  00->00  writable mask ff  restored 5b  side effects: none
+63.1  was ab  ff->ff  00->00  writable mask ff  restored ab  side effects: none
+63.2  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+63.3  was 3b  ff->ff  00->00  writable mask ff  restored 3b  side effects: none
+63.4  was f3  ff->ff  00->00  writable mask ff  restored f3  side effects: none
+63.5  was 33  ff->ff  00->00  writable mask ff  restored 33  side effects: none
+63.6  was 22  ff->ff  00->00  writable mask ff  restored 22  side effects: none
+63.7  was 00  ff->00  00->00  writable mask 00  restored 00  side effects: none
+6b.0  was 00  ff->00  00->00  writable mask 00  restored 00  side effects: none
+6b.1  was 02  ff->ff  00->00  writable mask ff  restored 02  side effects: none
+6b.2  was 36  ff->ff  00->00  writable mask ff  restored 36  side effects: none
+6b.3  was bb  ff->ff  00->00  writable mask ff  restored bb  side effects: none
+6b.4  was bb  ff->ff  00->00  writable mask ff  restored bb  side effects: none
+6b.5  was aa  ff->ff  00->00  writable mask ff  restored aa  side effects: none
+6b.6  was aa  ff->ff  00->00  writable mask ff  restored aa  side effects: none
+6b.7  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+6b.8  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+6b.9  was 07  ff->ff  00->00  writable mask ff  restored 07  side effects: none
+6b.10 was 18  ff->ff  00->00  writable mask ff  restored 18  side effects: none
+6b.11 was 3c  ff->ff  00->00  writable mask ff  restored 3c  side effects: none
+6b.12 was 88  ff->ff  00->00  writable mask ff  restored 88  side effects: none
+6b.13 was 88  ff->ff  00->00  writable mask ff  restored 88  side effects: none
+6b.14 was 4c  ff->ff  00->00  writable mask ff  restored 4c  side effects: none
+6b.15 was 80  ff->ff  00->00  writable mask ff  restored 80  side effects: none
+block 62: 70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30
+block 63: 5b ab 00 3b f3 33 22 00 00 00 00 00 00 00 00 00
+block 6b: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80
+power word 20704184 = 00000000
+power word 20704184 = 00050000
+block 62: 70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30
+block 63: 5b ab 00 3b f3 33 22 00 00 00 00 00 00 00 00 00
+block 6b: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80
+power word 20704184 = 00000000
+Hard resetting via RTS pin...
+reset

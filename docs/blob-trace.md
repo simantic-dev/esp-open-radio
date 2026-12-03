@@ -375,3 +375,26 @@ scan/init-enable trigger this section hypothesises.
   the simulator first (deterministic, minutes), then confirm the load-bearing set on
   silicon.
 - **E59** -- the sniffer: one well-formed `ADV_IND` from our address (M1).
+
+## E174 -- the accesses of `esp_phy_enable` on the simulator (2026-12-01, issue #52)
+
+`fw/phytrace` (first version, sha256 `679eae3a...`), `sim` 0.10.11, `ESP32-C3`:
+`sim ESP32-C3 run --elf build/phytrace.elf --timeout 5 --ascii --trace-memory phytrace_mark --trace-memory 0x60001000:237568
+--trace-memory 0x6003c000:606208`, cut at the firmware's marker and summed by `tools/trace/phytrace_decode.py`
+(`docs/reference/e174-sim-phy-access-map.txt`: counts per page, per address and per analog register, no order).
+
+- The call returns after 14.8 ms of guest time (36 to 39 ms on silicon, E174) with 33 755 accesses: front end `0x60006000`
+  12 608, analog-I2C master `0x6000e000` 16 137, RF `0x6001c000` 980. Silicon gave the same ranking in E79.
+- The analog-I2C traffic goes to blocks 0x62, 0x63, 0x64, 0x67 and 0x6b. Block 0x62 registers 1 and 2 are written about 100
+  times each while register 12 is read 100 times; block 0x6b registers 1 and 2 are written many times each.
+  Hypothesis: two searches, and the registers they end on hold a calibration result.
+- In the 2 s after the call the firmware touches no radio page. Hypothesis: nothing tracks temperature unless something asks.
+- The simulator is no judge of a replacement PHY: after the call its blocks 0x63, 0x64, 0x67 and 0x6b read back unchanged and
+  nothing differs between runs.
+
+## E177 -- the bring-up cut into stretches by time (2026-12-01, issue #52)
+
+The E174 log binned at 250 us (`tools/trace/phytrace_decode.py LOG timeline`) falls into eight stretches with different registers
+active in each; `LOG phase LO HI` lists one. `docs/reference/e177-sim-phy-phases.txt` has all of it. Read with the silicon counts
+of E175 in `docs/reference/e174-c3-silicon-access.txt`. Hypothesis throughout: the simulator's analog blocks answer nothing, so the lengths of
+the searches and every value read back are not silicon's.

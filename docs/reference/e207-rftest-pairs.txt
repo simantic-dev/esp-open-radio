@@ -1,0 +1,12 @@
+c5 receiving on channel 1, nobody sending, 1 s: X correct=0 total=0 flag=0
+s3 sent 200 packets of 100 bytes at 1 Mbit/s; c5: X correct=0 total=0 flag=1
+s3 receiving on channel 1, nobody sending, 1 s: X correct=0 total=0 flag=0
+c5 sent 200 packets of 100 bytes at 1 Mbit/s; s3: X correct=0 total=0 flag=0
+c6 receiving on channel 1, nobody sending, 1 s: X correct=21 total=21 flag=1
+s3 sent 200 packets of 100 bytes at 1 Mbit/s; c6: X correct=229 total=229 flag=1
+s3 receiving on channel 1, nobody sending, 1 s: X correct=0 total=0 flag=1
+c6 sent 200 packets of 100 bytes at 1 Mbit/s; s3: X correct=197 total=197 flag=1
+c5 receiving on channel 1, nobody sending, 1 s: X correct=0 total=0 flag=1
+c6 sent 200 packets of 100 bytes at 1 Mbit/s; c5: X correct=0 total=0 flag=1
+c5 receiving on channel 6, nobody sending, 1 s: X correct=0 total=0 flag=1
+s3 sent 200 packets of 100 bytes at 1 Mbit/s; c5: X correct=0 total=0 flag=1

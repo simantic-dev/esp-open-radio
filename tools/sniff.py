@@ -122,6 +122,8 @@ def main():
             total += 1
             ad = decode_ad(p['data'])
             key = p['addr']
+            if p['ptype'] == 7:   # extended advertising: no AdvA at a fixed place; print the PDU payload as it is
+                key, ad = 'ext', 'payload=' + ''.join(reversed(key.split(':'))) + p['data'].hex()
             seen[key] = seen.get(key, 0) + 1
             if want and want not in ad.lower() and want not in key.lower():
                 continue

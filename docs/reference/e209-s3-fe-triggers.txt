@@ -1,0 +1,7 @@
+chip ESP32-S3
+power word 60008034 = d8440000
+WORD +0x040 default 00000000 writable ffffffff
+  bit 5 0->1: 62.7:05>04
+  bit 25 0->1: 62.7:04>05
+WORD +0x07c default c0000000 writable ffff3fff
+WORD +0x140 default 08000000 writable 1fffffff

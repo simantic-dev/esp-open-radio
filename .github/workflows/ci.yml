@@ -103,10 +103,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {key: conformance, name: conformance and coverage, tool: "conformance.py --chip esp32c3", out: sim-conformance}
-          - {key: fault-matrix, name: "fault matrix, quick subset", tool: "fault_matrix.py --quick", out: sim-fault-matrix}
-          - {key: ll-brute, name: "link layer brute force, quick tier", tool: "ll_brute.py --quick", out: sim-ll-brute}
+        include:  # the S3 has no stock-controller image yet, so its table has no control column
+          - {key: conformance, name: conformance and coverage, tool: "conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf", out: sim-conformance, dir: periph}
+          - {key: conformance-s3, name: "conformance, ESP32-S3", tool: "conformance.py --chip esp32s3", out: sim-conformance-s3, dir: periph-s3}
+          - {key: fault-matrix, name: "fault matrix, quick subset", tool: "fault_matrix.py --quick --control build/sim/ctl/bleprph.elf", out: sim-fault-matrix, dir: periph}
+          - {key: ll-brute, name: "link layer brute force, quick tier", tool: "ll_brute.py --quick --control build/sim/ctl/bleprph.elf", out: sim-ll-brute, dir: periph}
     steps:
       - uses: actions/checkout@v4
 
@@ -130,8 +131,8 @@ jobs:
       - name: BLE ${{ matrix.name }}
         continue-on-error: true
         run: >-
-          tools/${{ matrix.tool }} --control build/sim/ctl/bleprph.elf --out ${{ matrix.out }}
-          build/sim/periph/nimble-peripheral.elf
+          tools/${{ matrix.tool }} --out ${{ matrix.out }}
+          build/sim/${{ matrix.dir }}/nimble-peripheral.elf
 
       - name: BLE spec test coverage
         if: always() && matrix.key == 'conformance'
@@ -145,6 +146,7 @@ jobs:
           name: sim-report-${{ matrix.key }}
           path: |
             sim-conformance/
+            sim-conformance-s3/
             sim-fault-matrix/summary.md
             sim-fault-matrix/cases.csv
             sim-ll-brute/summary.md

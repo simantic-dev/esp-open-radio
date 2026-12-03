@@ -105,7 +105,8 @@ jobs:
         run: |
           mkdir -p build && tar -C build -xzf sim-images.tgz
           sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
-          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
+          # newer than the gate's: these tools use peer hooks and frame fields that 0.10.11 lacks
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.1
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"

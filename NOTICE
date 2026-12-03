@@ -17,6 +17,10 @@ copied into this repository:
   - examples/blehr is Espressif's `bluetooth/nimble/blehr` example from ESP-IDF
     v5.4.4 (Apache-2.0, Copyright Espressif Systems (Shanghai) CO., LTD.), with
     its licence headers kept and a few lines changed, marked `esp-open-radio`.
+  - third_party/esp32-open-mac is a git submodule pointing at
+    simantic-dev/esp32-open-mac, our fork of esp32-open-mac/esp32-open-mac
+    (MIT, Copyright 2023 The esp32-open-mac project). Its esp_wifi and
+    esp_phy folders are ESP-IDF code under their own licence files.
   - The ESP32-C3 boot ROM runs as shipped on the chip.
 
 "Espressif", "ESP32" and "RivieraWaves" are trademarks of their owners and are

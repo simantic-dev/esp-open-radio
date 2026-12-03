@@ -1,0 +1,23 @@
+Serial port /dev/cu.usbmodem3101:
+Connecting...
+Detecting chip type... ESP32-C5
+chip ESP32-C5
+600a9c08 <- 00000007/00000007; reads f00003ff
+WRITE +0xc00 <- ffffffff: +0xc88 0000041c->0000001c
+WRITE +0xc40 <- ffffffff: +0xc48 00000000->00080000
+WRITE +0xc48 <- ffffffff: +0xc44 00080000->00000000
+WRITE +0xc54 <- ffffffff: +0xc44 00000000->04000000
+WRITE +0xc5c <- ffffffff: +0xc44 04000000->04000008; +0xca8 00000000->10004000
+WRITE +0xc84 <- ffffffff: +0xc88 0000001c->000001fc
+WRITE +0xc8c <- ffffffff: +0xc88 000001fc->00000000
+WRITE +0xcac <- ffffffff: +0xcb0 00010000->00000000
+WRITE +0xcfc <- ffffffff: +0xc44 0400021c->0408021c; +0xcb0 00000000->00800000
+WRITE +0xd0c <- ffffffff: +0xcb0 00800000->00c00000
+WRITE +0xd1c <- ffffffff: +0xcb0 00c00000->00e00000
+WRITE +0xd2c <- ffffffff: +0xcb0 00e00000->00f00000
+WRITE +0xd3c <- ffffffff: +0xcb0 00f00000->00f80000
+WRITE +0xd4c <- ffffffff: +0xcb0 00f80000->00fc0000
+WRITE +0xd5c <- ffffffff: +0xcb0 00fc0000->00fe0000
+WRITE +0xd6c <- ffffffff: +0xcb0 00fe0000->00ff0000
+WRITE +0xdec <- ffffffff: +0xc44 0408021c->0c08021c
+WRITE +0xdf4 <- ffffffff: +0xc44 0c08021c->1c08021c

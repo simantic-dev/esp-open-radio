@@ -1,0 +1,16 @@
+# our firmware, fresh reset. clock words 0x20109c04..: 00201002 00000000 00000000 00000000 00000000 00000000 lpcon 2010f018: 00000001 00000004 rf power word 00000000
+M ok
+clock words after m: 00201002 00000000 64646400 00000000 000007ff 00000000
+MAC words changed by m: 7
+P returned
+   | P calling nvs=0
+   | I (3424) phy_init: phy_version 100,dd4c590,Jul 14 2026,10:33:03
+   | W (3424) phy_init: failed to load RF calibration data (0xffffffff), falling back to full calibration
+# live words, MAC block, 500 ms apart
+D 20104e2c 002e52da 0035e684
+# live words, 0x2010a000, 500 ms apart
+D
+# timer before m/p, two reads: 00000000 00000000
+# after m only: 00031c1e -> 000943b2
+# timer +0xe2c: 000f7f90 -> 00ab449f in 10.209 s host time = 999986 counts/s
+# +0xe60 over 40 reads: 80110310 changes: 0

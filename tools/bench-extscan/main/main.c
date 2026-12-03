@@ -24,8 +24,8 @@ static int gap_ev(struct ble_gap_event *e, void *arg)
         int legacy = !!(d->props & BLE_HCI_ADV_LEGACY_MASK);
         legacy ? n_legacy++ : n_ext++;
         bool open = a[5] == 0x14 && a[4] == 0x63 && a[3] == 0x93;   /* the C3 under test: 14:63:93:..; filter the room's other devices out of the log */
-        if (open) {
-            n_open++;
+        if (open) n_open++;
+        if (open || d->rssi > -65) {   /* also any device on the bench (strong signal), whatever its address */
             printf("XR addr=%02x:%02x:%02x:%02x:%02x:%02x type=%d props=%04x legacy=%d len=%d prim=%d sec=%d sid=%d rssi=%d data=", a[5], a[4], a[3], a[2], a[1], a[0], d->addr.type, d->props, legacy, d->length_data, d->prim_phy, d->sec_phy, d->sid, d->rssi);
             for (int i = 0; i < d->length_data; i++) { printf("%02x", d->data[i]); }
             printf("\n");

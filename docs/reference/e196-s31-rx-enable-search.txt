@@ -1,0 +1,4 @@
+# radio on. descriptor at 2f012d2c: 800005dc 2f012e2c 2f012d2c (layout is the open-source ESP32 claim: owner bit 31 + size, data pointer, next pointer)
+# +0x304 <- 2f012d2c; +0x300 reads 00000000. each writable bit of +0x000..+0x0fc, +0x300..+0x33c, +0xc00..+0xc1c toggled for 150 ms, the 4 KB buffer watched
+# buffer changes with nothing toggled, 1 s: D
+# 1388 bits toggled. +0x300 at the end 2f012d2c; descriptor 800005dc 2f012e2c 2f012d2c

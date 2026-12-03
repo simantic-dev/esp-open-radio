@@ -503,6 +503,7 @@ void blecore_evcap_dump_idle(void)
 #endif
 
 /* ---- advertising ---- */
+static uint32_t adv_delay(bool high_duty) { uint32_t r = 0; if (!high_duty) { hci_random((uint8_t *)&r, sizeof r); } return blecore_adv_delay_hs(r); }   /* none for high-duty directed */
 static void run_adv(void)
 {
     static const uint32_t W[][2] = { {0x08c,0x00000064}, {0x090,0x00200408}, {0x094,0x00020407}, {0x098,0x0f020407},
@@ -542,7 +543,7 @@ static void run_adv(void)
             if (cfg.type > 1u || (directed && (ptype != cfg.peer_random || memcmp(peer, cfg.peer, 6))) || ((g_hci.adv_filter & 2u) && !hci_fal_has(ptype, peer))) {
                 s_ci.rejected++;
                 printf("connind: rejected (seen %u started %u rejected %u late %u)\n", s_ci.seen, s_ci.started, s_ci.rejected, s_ci.late);
-                fire = blecore_adv_end(fire, cfg.interval_hs);
+                fire = blecore_adv_end(fire, cfg.interval_hs + adv_delay(high_duty));
                 continue;
             }
             hci_conn_resolve(rx.pdu, ptype);
@@ -560,7 +561,7 @@ static void run_adv(void)
             fire = blecore_adv_arm(cfg.interval_hs);   /* too late to arm (E103): keep advertising */
             continue;
         }
-        fire = blecore_adv_end(fire, cfg.interval_hs);
+        fire = blecore_adv_end(fire, cfg.interval_hs + adv_delay(high_duty));
     }
     quiesce(2000, slot);
     s_mode = MODE_IDLE;

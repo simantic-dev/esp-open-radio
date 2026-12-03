@@ -93,12 +93,20 @@ jobs:
           name: sim-consoles-${{ matrix.mcu }}
           path: sim-consoles/
 
-  reports:
-    name: Simulator reports (report only)
+  reports:  # one job per table: together they ran past 60 minutes once the simulator reached more cases
+    name: Simulator report, ${{ matrix.name }} (report only)
     needs: images
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {key: conformance, name: conformance and coverage, tool: "conformance.py --chip esp32c3", out: sim-conformance}
+          - {key: fault-matrix, name: "fault matrix, quick subset", tool: "fault_matrix.py --quick", out: sim-fault-matrix}
+          - {key: ll-brute, name: "link layer brute force, quick tier", tool: "ll_brute.py --quick", out: sim-ll-brute}
     steps:
       - uses: actions/checkout@v4
 
@@ -119,36 +127,22 @@ jobs:
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
 
-      - name: BLE conformance
+      - name: BLE ${{ matrix.name }}
         continue-on-error: true
         run: >-
-          tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance
-          build/sim/periph/nimble-peripheral.elf
-
-      - name: BLE fault matrix, quick subset
-        if: always()
-        continue-on-error: true
-        run: >-
-          tools/fault_matrix.py --quick --control build/sim/ctl/bleprph.elf --out sim-fault-matrix
-          build/sim/periph/nimble-peripheral.elf
-
-      - name: BLE link layer brute force, quick tier
-        if: always()
-        continue-on-error: true
-        run: >-
-          tools/ll_brute.py --quick --control build/sim/ctl/bleprph.elf --out sim-ll-brute
+          tools/${{ matrix.tool }} --control build/sim/ctl/bleprph.elf --out ${{ matrix.out }}
           build/sim/periph/nimble-peripheral.elf
 
       - name: BLE spec test coverage
-        if: always()
+        if: always() && matrix.key == 'conformance'
         continue-on-error: true
         run: tools/coverage.py
 
-      - name: Keep the reports
+      - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sim-reports
+          name: sim-report-${{ matrix.key }}
           path: |
             sim-conformance/
             sim-fault-matrix/summary.md

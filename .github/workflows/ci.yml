@@ -50,7 +50,7 @@ jobs:
   sim:  # the same cases on each chip that has the C3's BLE core; the central is always a C3
     name: Simulator fault cases${{ matrix.suffix }}
     needs: images
-    continue-on-error: ${{ !matrix.gate }}  # the S3 fails cases the C3 passes: shown, not yet a gate
+    continue-on-error: ${{ !matrix.gate }}  # the S3's failures differ from the C3's (#127): shown, not yet a gate
     strategy:
       fail-fast: false
       matrix:
@@ -59,7 +59,7 @@ jobs:
           - {mcu: ESP32-S3, dir: periph-s3, suffix: ", ESP32-S3 (report only)", gate: false}
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45  # the S3 took 28 minutes on its first run
     steps:
       - uses: actions/checkout@v4
 

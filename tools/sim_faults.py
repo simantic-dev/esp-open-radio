@@ -11,7 +11,7 @@ FIXING A KNOWN BUG: delete its line from KNOWN in the same change. Its symptom t
 only if no case and seed shows it any more.
 
 usage: sim_faults.py PERIPH_ELF CENT_ELF [case ...]        (tools/sim_images.sh builds both)
-  PERIPH_ELF  examples/nimble-peripheral for the ESP32-C3
+  PERIPH_ELF  examples/nimble-peripheral for the ESP32-C3, or for the chip named in PERIPH_MCU (ESP32-S3: same BLE core)
   CENT_ELF    tools/sim_central_exerciser
   SIM    the `sim` command (default: `sim` on the PATH)     OUT  keep consoles here (default: a temp dir)
   SEEDS  runs of each case, each with a different simulator seed (default 1)
@@ -129,12 +129,17 @@ def main():
         (out / f"{n}.board").write_text(f'// factory MAC\nefuse:\n    MacAddress: "02:b2:00:00:00:{mac}"\n')
     new, seen = [], {k: [] for k in KNOWN}
     seeds = int(os.environ.get("SEEDS", "1"))
+    pmcu, skipped = os.environ.get("PERIPH_MCU", "ESP32-C3"), 0
     for name, k in ((n, k) for n in names for k in range(seeds)):
         extra, pp, cp, seed, window, checks = CASES[name]
         seed += 100 * k
         run = f"{name}.s{seed}"
-        m = "".join(f"  {n}: {{mcu: ESP32-C3, elf: {e}, overlay: {out}/{n}.board" + (f", clockPpm: {ppm}" if ppm else "") + "}\n"
-                    for n, e, ppm in (("periph", periph, pp), ("cent", cent, cp)))
+        if pp and pmcu != "ESP32-C3":  # the simulator refuses the scenario: not a pass
+            skipped += 1
+            print(f"{run:20} {'ran':10} SKIP (model): clockPpm is not modelled on the {pmcu}, simulator issue 5932", flush=True)
+            continue
+        m = "".join(f"  {n}: {{mcu: {mcu}, elf: {e}, overlay: {out}/{n}.board" + (f", clockPpm: {ppm}" if ppm else "") + "}\n"
+                    for n, e, ppm, mcu in (("periph", periph, pp, pmcu), ("cent", cent, cp, "ESP32-C3")))
         (out / f"{run}.yaml").write_text(f"machines:\n{m}media:\n  - type: ble\n    connect: [periph.radio, cent.radio]\n{extra}seed: {seed}\n")
         con = out / f"{run}.console.txt"
         con.unlink(missing_ok=True)
@@ -163,7 +168,7 @@ def main():
         print(f"OPEN BUG        {k}: {text}; " + (f"seen in {', '.join(hit)}" if hit else "not seen in this run"))
     for n in NOT_TESTED:
         print(f"NOT TESTED      {n}")
-    total = f"sim_faults: {len(new)} new failure(s), {sum(map(len, seen.values()))} known failure(s) in {runs} runs"
+    total = f"sim_faults: {len(new)} new failure(s), {sum(map(len, seen.values()))} known failure(s) in {runs} runs" + (f", {skipped} skipped (model)" if skipped else "")
     print(total)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         md = [f"### Simulator fault cases", total, "", "| open bug | what fails | runs showing it |", "|---|---|---|"]

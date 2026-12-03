@@ -70,6 +70,24 @@ jobs:
         run: >-
           tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance-trouble
           build/sim/trouble/trouble-peripheral.elf
+      - name: BLE fault matrix, quick subset (report only)
+        if: always()
+        continue-on-error: true
+        run: >-
+          tools/fault_matrix.py --quick --control build/sim/ctl/bleprph.elf --out sim-fault-matrix
+          build/sim/periph/nimble-peripheral.elf
+
+      - name: BLE link layer brute force, quick tier (report only)
+        if: always()
+        continue-on-error: true
+        run: >-
+          tools/ll_brute.py --quick --control build/sim/ctl/bleprph.elf --out sim-ll-brute
+          build/sim/periph/nimble-peripheral.elf
+
+      - name: BLE spec test coverage (report only)
+        if: always()
+        continue-on-error: true
+        run: tools/coverage.py
 
       - name: Keep the consoles
         if: always()
@@ -80,3 +98,7 @@ jobs:
             sim-consoles/
             sim-conformance/
             sim-conformance-trouble/
+            sim-fault-matrix/summary.md
+            sim-fault-matrix/cases.csv
+            sim-ll-brute/summary.md
+            sim-ll-brute/cases.csv

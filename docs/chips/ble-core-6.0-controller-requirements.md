@@ -125,6 +125,75 @@ Mandatory means "shall" in the cited section for an LE-only Controller; optional
 
 **6.0 additions:** nothing is mandatory unless a 6.0 feature is claimed. LE Read All Local Supported Features is mandatory only with LL Extended Feature Set (C.70). Read Local Supported Commands v2 (251 octets, OCF 0x0010, octet 49 bit 0) is new.
 
+### Requirement IDs
+
+One row per spec section of the list above, for `tools/coverage.py`. Spec is Vol 6 Part B unless named. A test covers a row when
+it cites that section or a subsection of it (or the row's ID); the row is granular to the section, not to each sentence in it.
+
+| ID | Spec | Requirement |
+|---|---|---|
+| R-RF-1 | Vol 6 Part A 2 | LE 1M PHY supported |
+| R-RF-2 | Vol 6 Part A 3.1 | GFSK BT=0.5, modulation index 0.45..0.55 |
+| R-RF-3 | Vol 6 Part A 3.3 | centre frequency within +/-150 kHz |
+| R-PKT-1 | 2.1.2 | access address rules: advertising AA 0x8E89BED6, data AA constraints |
+| R-PKT-2 | 3.1.1 | CRC-24 polynomial and CRCInit |
+| R-PKT-3 | 3.2 | data whitening |
+| R-PKT-4 | 2.3.1 | advertising PDU formats |
+| R-PKT-5 | 2.4.2 | LL control PDU formats (opcodes 0x00-0x3F) |
+| R-PKT-6 | 2.4.2.8 | LL_UNKNOWN_RSP to an unsupported opcode |
+| R-PKT-7 | 4.4.3.7 | a scanner receives the advertising event types of Table 4.4 |
+| R-TIM-1 | 4.1.1 | T_IFS 150 us |
+| R-TIM-2 | 4.1.2 | T_MAFS 300 us minimum between auxiliary frames |
+| R-TIM-3 | 4.1.5 | T_MCES 150 us minimum between connection events |
+| R-CLK-1 | 4.2.1 | active clock +/-50 ppm, 2 us jitter |
+| R-CLK-2 | 4.2.2 | sleep clock +/-500 ppm, 16 us jitter |
+| R-CLK-3 | 4.2.4 | window widening |
+| R-CON-1 | 4.5.2 | supervision timeout |
+| R-CON-2 | 4.5.3 | connection setup: transmit window (central) |
+| R-CON-3 | 4.5.4 | connection setup: transmit window placement (WinOffset, WinSize) |
+| R-CON-4 | 4.5.5 | connection setup: peripheral role, first connection event |
+| R-CON-5 | 4.5.9 | acknowledgement and flow control (SN/NESN) |
+| R-CSA-1 | 4.5.8.2 | Channel Selection Algorithm #1 |
+| R-CSA-2 | 4.5.8.3 | Channel Selection Algorithm #2 |
+| R-CSA-3 | 4.6.14 | ChSel set in ADV_IND / ADV_DIRECT_IND / CONNECT_IND when CSA#2 is supported |
+| R-PROC-1 | 5.1.1 | Connection Update procedure |
+| R-PROC-2 | 5.1.2 | Channel Map Update procedure |
+| R-PROC-3 | 5.1.4 | Feature Exchange procedure |
+| R-PROC-4 | 5.1.5 | Version Exchange procedure |
+| R-PROC-5 | 5.1.6 | ACL Termination procedure |
+| R-ENC-1 | 5.1.3 | Encryption procedures (LE Encryption feature) |
+| R-ENC-2 | Vol 6 Part E 1 | LE link-layer security (AES-CCM, MIC) |
+| R-HCI-1 | Vol 4 Part E 4.5 | unsupported command: status 0x01 Unknown HCI Command |
+| R-HCI-2 | Vol 4 Part E 7.3.2 | Reset |
+| R-HCI-3 | Vol 4 Part E 7.3.1 | Set Event Mask |
+| R-HCI-4 | Vol 4 Part E 7.4.1 | Read Local Version Information |
+| R-HCI-5 | Vol 4 Part E 7.4.3 | Read Local Supported Features |
+| R-HCI-6 | Vol 4 Part E 7.4.6 | Read BD_ADDR |
+| R-HCI-7 | Vol 4 Part E 7.8.3 | LE Read Local Supported Features Page 0 |
+| R-HCI-8 | Vol 4 Part E 7.8.27 | LE Read Supported States |
+| R-HCI-9 | Vol 4 Part E 7.8.14 | LE Read Filter Accept List Size |
+| R-HCI-10 | Vol 4 Part E 7.8.15 | LE Clear Filter Accept List |
+| R-HCI-11 | Vol 4 Part E 7.8.16 | LE Add Device To Filter Accept List |
+| R-HCI-12 | Vol 4 Part E 7.8.17 | LE Remove Device From Filter Accept List |
+| R-HCI-13 | Vol 4 Part E 7.8.30 | LE Test End |
+| R-HCI-14 | Vol 4 Part E 7.7.14 | Command Complete event |
+| R-HCI-15 | Vol 4 Part E 7.7.15 | Command Status event |
+| R-HCI-16 | Vol 4 Part E 7.1.6 | Disconnect (C.3) |
+| R-HCI-17 | Vol 4 Part E 7.7.5 | Disconnection Complete event (C.3) |
+| R-HCI-18 | Vol 4 Part E 7.7.65.1 | LE Connection Complete event (C.3) |
+| R-HCI-19 | Vol 4 Part E 7.7.65.3 | LE Connection Update Complete event (C.3) |
+| R-HCI-20 | Vol 4 Part E 7.8.20 | LE Read Channel Map (C.3) |
+| R-HCI-21 | Vol 4 Part E 7.8.21 | LE Read Remote Features Page 0 (C.3) |
+| R-HCI-22 | Vol 4 Part E 7.7.65.4 | LE Read Remote Features Page 0 Complete event (C.3) |
+| R-HCI-23 | Vol 4 Part E 7.7.19 | Number Of Completed Packets event (C.3) |
+| R-HCI-24 | Vol 4 Part E 7.1.23 | Read Remote Version Information (C.3) |
+| R-HCI-25 | Vol 4 Part E 7.7.12 | Read Remote Version Information Complete event (C.3) |
+| R-HCI-26 | Vol 4 Part E 7.5.4 | Read RSSI (C.3) |
+| R-HCI-27 | Vol 4 Part E 7.3.35 | Read Transmit Power Level (C.3) |
+| R-HCI-28 | Vol 4 Part E 7.8.22 | LE Encrypt (C.4) |
+| R-HCI-29 | Vol 4 Part E 7.8.23 | LE Rand (C.4) |
+| R-HCI-30 | Vol 4 Part E 7.7.39 | Encryption Key Refresh Complete event (C.4) |
+
 ## (b) Optional features: who has what, and priority
 
 S31/S3 columns are the on-air FeatureSet bit (Part 1); "HCI" is added from the board read in Part 2 where it differs. Priority: **P0** needed for stock NimBLE + ESP-IDF examples to work, **P1** used by common apps, **P2** showcase / 6.0 additions. Priorities for hosts come from section (e).

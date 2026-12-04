@@ -61,7 +61,8 @@ Differences table above takes its identity values from there.
   `sp=0x00000000`, one `[bus] unhandled read` line, then nothing. Three seconds of virtual time were not reached in 15 s
   of wall time; the UART console stayed empty.
 
-`conformance_c5.py --chip esp32s31` on that image: 54 not-reached, 2 skip (peer), 32 skip (no HCI) of 88 rows; 0 pass,
-0 FAIL. Every row is a simulator gap (simulator issue 5361: no output from v6.1.1 images; #5377: S31 BLE modem), none a
+`conformance_c5.py --chip esp32s31` on that image, as printed at commit `eaad10e`: 54 not-reached, 2 skip (peer),
+32 skip (no HCI) of 88 rows; 0 pass, 0 FAIL. The tools now report a refused scenario as `skip (model)` with the
+simulator's error line; the image was not rerun after that change. Every row is a simulator gap (simulator issue 5361: no output from v6.1.1 images; #5377: S31 BLE modem), none a
 controller verdict. ll_brute and
 fault_matrix were not run on the S31: they use the same scenario and are refused the same way.

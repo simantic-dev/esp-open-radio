@@ -43,32 +43,37 @@ C5-HCI-10 also forbid bits 17-23. C5-LL-9 (LL_CTE_REQ) is unchanged: it is condi
 Control: the eight stock images of `docs/reference/stock-idf/esp32c6/` (ESP-IDF v6.1.1, `IDF_VERSION`), built by
 `tools/reference_images.sh OUT c6`. Their ELFs, bootloaders and partition tables stay out of the repo (Espressif blob).
 
-**On sim 0.11.1 (build `31abed53`, 2026-12-03): no row reaches the air.** Seen from outside the simulator:
+**With sim 0.11.1 build `31abed53` (2026-12-03) the tools could not judge any row.** That is a property of this
+simulator binary and of how the tools start the image (the app ELF alone), not of the C6 model: the C6 has a BLE radio
+in the simulator (two C6 machines on a BLE medium are accepted), the scripted BLE central for the C6 is in an open
+simulator pull request (simulator issue 5997), and there the C6 is started from a composed flash image. Seen from
+outside this binary:
 
-- The test scenario (DUT plus the scripted peer on a BLE medium) is refused before it runs: `machine 'dut': a
+- The test scenario (DUT plus the scripted peer on a BLE medium) is refused before it runs: `Error: machine 'dut': a
   Wireless.ScriptedBlePeer overlay part is only attached on the ESP32-S3 native path, not on this chip`.
-- Without the peer the image does not boot. The simulator warns `ESP32-C6's model is incomplete`, starts the app ELF at
-  its entry with `sp=0x00000000` and prints `[bus] unhandled write` lines for addresses just below 0xFFFFFFFF without
-  end (about 10 MB of them per second). Three seconds of virtual time were not reached in 240 s of wall time; the UART
-  console stayed empty.
-- Two C6 machines on a BLE medium are accepted (the C6 has a radio part in this build), but neither boots: no frame.
-- The HCI image on UART1 does the same: no Command Complete for HCI_Reset.
+- Started from the app ELF alone (no peer; also the HCI image with the UART host), the image begins at its entry with
+  `sp=0x00000000` and the simulator prints `[bus] unhandled write` lines without end (about 10 MB per second). Three
+  seconds of virtual time were not reached in 240 s of wall time; the UART console stayed empty.
 
-The open simulator issues for the C6 BLE path are simulator issue 761 (link layer), #5981 (radio) and #168 (BLE
-bring-up). None of them names the two refusals above (scripted peer on a chip other than the S3, start with `sp = 0`);
-they are recorded here as seen. Until the simulator runs the scenario every row is `not-reached` or `skip` on the control, and the identity rows (C5-ID-*,
-C5-FEAT-*, C5-HCI-10/11) state what Espressif documents for the C6, not what the stock controller was seen to send. The
-first run that reaches the air must fill this section; a disagreement between the stock controller and an [esp-doc] row
-is resolved from the spec and recorded here, not by editing the row to match.
+Open simulator issues on the C6 BLE path: simulator issue 761 (link layer), #5981 (radio), #168 (bring-up). Until a
+simulator build runs the scenario, the identity rows (C5-ID-*, C5-FEAT-*, C5-HCI-10/11) state what Espressif documents
+for the C6, not what the stock controller was seen to send. The first run that reaches the air must fill this section; a
+disagreement between the stock controller and an [esp-doc] row is resolved from the spec and recorded here, not by
+editing the row to match.
 
-Control results, sim 0.11.1 build `31abed53`, 2026-12-03:
+Control results, sim 0.11.1 build `31abed53`, 2026-12-03, as the tools printed them at commit `eaad10e`:
 
-| suite | image | rows | pass | FAIL | not-reached | skip | every non-pass row is |
-|---|---|---|---|---|---|---|---|
-| conformance_c5 --chip esp32c6 | bleprph, phy_prph, multi_adv, periodic_adv, blecent, hci_uart (each) | 88 | 0 | 0 | 54 | 34 (2 peer, 32 no HCI) | simulator gap (peer refused, no boot); the 2 `skip (peer)` (CON-13, CLK-1) are also peer gap #5382 |
-| ll_brute --quick --chip esp32c6 (periph) | bleprph | 444 | 0 | 19 | 277 | 148 peer | simulator gap; the 19 FAIL ("DUT neither answered nor advertised again", LL/connect/*) are the judge reading a refused scenario as silence, not a DUT verdict |
-| ll_brute --quick --chip esp32c6 --role central | blecent | 259 | 0 | 0 | 111 | 148 peer | as above |
-| fault_matrix --quick --chip esp32c6 | bleprph | 334 | 0 | 0 | 125 | 179 peer, 30 calibration | as above |
+| suite | image | rows | pass | FAIL | not-reached | skip |
+|---|---|---|---|---|---|---|
+| conformance_c5 --chip esp32c6 | bleprph, phy_prph, multi_adv, periodic_adv, blecent, hci_uart (each) | 88 | 0 | 0 | 54 | 34 (2 peer, 32 no HCI) |
+| ll_brute --quick --chip esp32c6 (periph) | bleprph | 444 | 0 | 19 | 277 | 148 peer |
+| ll_brute --quick --chip esp32c6 --role central | blecent | 259 | 0 | 0 | 111 | 148 peer |
+| fault_matrix --quick --chip esp32c6 | bleprph | 334 | 0 | 0 | 125 | 179 peer, 30 calibration |
+
+None of these FAIL or not-reached rows is a controller verdict: each comes from a refused scenario (the 19 FAIL are
+LL/connect/* cases that read the refusal as silence). The tools now report such a run as `skip (model)` with the
+simulator's error line (`model_gap` in `tools/conformance.py`; checked with a stand-in simulator by `tests/host/run.sh`).
+The stock images were not rerun after that change; the next control run replaces this table.
 
 No row was judged, so no row is classified "not supported by stock" and none of the differences above is confirmed on
-air. The numbers equal the C5 control table: the rows are the same and nothing ran.
+air.

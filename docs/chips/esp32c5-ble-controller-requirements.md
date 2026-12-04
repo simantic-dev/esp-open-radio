@@ -173,6 +173,9 @@ Control results, simulator main `ece5430c`, 2026-12-01 (logs: `esp32-open-ble-ca
 | ll_brute --quick (central) | blecent | 259 | 0 | 0 | 111 | 148 peer | as above |
 | fault_matrix --quick | bleprph | 334 | 0 | 0 | 125 | 179 peer, 30 calibration | as above |
 
+The table predates the `skip (model)` verdict: the tools now report a run the simulator refuses that way, with the
+simulator's error line, so the FAIL and not-reached counts above read `skip (model)` on a rerun (not rerun yet).
+
 No row is classified "not supported by stock": that needs the stock controller on air first.
 
 Static facts from the stock binary [stock, symbol table and disassembly only]:

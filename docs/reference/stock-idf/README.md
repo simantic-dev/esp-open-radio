@@ -61,7 +61,8 @@ Built with `tools/reference_images.sh OUT c6` from ESP-IDF `v6.1.1` (`esp32c6/ID
 and the same single config change as the C5 (`CONFIG_BT_LE_HCI_UART_FLOWCTRL=n`). Resolved `sdkconfig`s are in
 `esp32c6/`; the ELFs stay out of the repo.
 
-Results on sim 0.11.1 build `31abed53` (2026-12-03): **nothing reaches the air**. The scenario with the scripted peer
-is refused ("a Wireless.ScriptedBlePeer overlay part is only attached on the ESP32-S3 native path, not on this chip")
-and the app does not boot (starts with `sp = 0`). Open C6 BLE issues: simulator issue 761, #5981, #168. Every row
-is `not-reached` or `skip`; the table is in `docs/chips/esp32c6-ble-controller-requirements.md`.
+Results on sim 0.11.1 build `31abed53` (2026-12-03): **no row could be judged**, a property of that binary, not of the
+C6 model. The scenario with the scripted peer is refused ("a Wireless.ScriptedBlePeer overlay part is only attached on
+the ESP32-S3 native path, not on this chip"; the C6 scripted central is in simulator issue 5997), and an app ELF
+started alone begins with `sp = 0`. The tools report such runs as `skip (model)`; the table is in
+`docs/chips/esp32c6-ble-controller-requirements.md`.

@@ -476,6 +476,8 @@ def run_case(c, elf, out):
         log, fr, rc = run1(c, elf, d)
     except SystemExit as e:  # the scenario does not build: this `sim` predates a key the case needs (faults:, power:, ...)
         return "skip (peer: sim too old)", str(e).splitlines()[-1][:160]
+    if isinstance(rc, tuple):  # C.model_gap: the simulator did not carry the run
+        return rc
     v = judge(c, log, fr, rc)
     for f in ("frames.txt", "console.txt"):  # captures add up over thousands of cases: keep only failures
         if v[0] != C.F:

@@ -11,7 +11,8 @@ row cites the Core spec section it checks (Vol 6 Part B unless named). A model r
 usage: conformance.py --chip esp32c3|esp32s3|esp32s31|esp32c5|esp32c6 [--control ELF] [--out DIR] [--seeds N] ELF
   --control  a stock Espressif-controller image of the same app: a row it fails is labelled control-fails
   Verdicts: pass, FAIL, control-fails, not-reached (the ELF never did that, e.g. a peripheral never scans),
-            skip (peer) (the peer or air log cannot do it yet; simulator issue), skip (no HCI).
+            skip (peer) (the peer or air log cannot do it yet; simulator issue), skip (no HCI),
+            skip (model) (the simulator refused the scenario or never ran the image; its own error line is the reason).
   Exit 0 always (report-only); SIM picks the `sim` command; GITHUB_STEP_SUMMARY gets the table if set.
 """
 import argparse, concurrent.futures, os, pathlib, re, subprocess, sys, tempfile, time
@@ -195,7 +196,7 @@ class Run:
 
 
 # ---------------------------------------------------------------- checks: each returns (verdict, note)
-P, F, NR = "pass", "FAIL", "not-reached"
+P, F, NR, SM = "pass", "FAIL", "not-reached", "skip (model)"
 
 
 def adv_events(r):
@@ -725,7 +726,18 @@ def sim(d, args, exe=None):
     if "build error" in log:  # a broken test bed must not read as a DUT verdict
         sys.exit(f"{d}: the scenario does not build:\n{log[-600:]}")
     fr = (d / "frames.txt").read_text(errors="replace") if (d / "frames.txt").exists() else ""
-    return log, fr, rc
+    con = (d / "console.txt").read_text(errors="replace") if (d / "console.txt").exists() else ""
+    return log, fr, model_gap(log, rc, con) or rc
+
+
+def model_gap(log, rc, console):
+    """(SM, the simulator's own words) when the simulator did not carry the run and the DUT printed nothing: it refused the
+    scenario (`Error:` line, non-zero exit) or the run was stopped at the output or wall-clock limit. Else None. Whoever
+    judges a run returns this in place of a verdict: it says nothing about the DUT."""
+    if rc == 0 or console.strip():
+        return None
+    err = re.search(r"^Error: .*", log, re.M)
+    return (SM, err[0][:300]) if err else (SM, f"no console output; {rc}") if isinstance(rc, str) else None
 
 
 def evaluate(elf, chip, out, seeds):
@@ -736,8 +748,10 @@ def evaluate(elf, chip, out, seeds):
         hci = ex.submit(run_hci, elf, mcu, out)
         for f in futs:
             jobs[futs[f]] = f.result()
-        hci_log = hci.result()[0]
+        hci_log, _, hci_rc = hci.result()
     res = judge_hci(hci_log)
+    if isinstance(hci_rc, tuple):  # model_gap: the simulator did not carry the HCI run
+        res = dict.fromkeys(res, hci_rc)
     for i, (_, _, src) in REQS.items():
         if i in res:
             continue
@@ -747,6 +761,9 @@ def evaluate(elf, chip, out, seeds):
         verdicts = []
         for (n, s), (log, fr, rc) in jobs.items():
             if n != src:
+                continue
+            if isinstance(rc, tuple):  # model_gap
+                verdicts.append(rc)
                 continue
             if rc not in (0, 1) or "Traceback" in log:
                 verdicts.append((F, f"{n}.s{s}: sim exited {rc}" + (", peer script error" if "Traceback" in log else "")))
@@ -782,6 +799,8 @@ def selftest():
     assert [p[0] for e in events(Run("", md).links[(0, 0x50C3A64B)]) for p in Run("", md).dut_side(e)] == [10230, 10690]  # MD: two exchanges in one event
     with tempfile.TemporaryDirectory() as t:  # sim(): the log is stdout then stderr, the exit status is passed on
         assert sim(pathlib.Path(t), ["-c", "echo o; echo e >&2; exit 1"], "sh")[::2] == ("o\ne\n", 1)
+    assert model_gap("x\nError: no radio\n", 1, "") == (SM, "Error: no radio") and model_gap("", "output limit", "")[0] == SM
+    assert model_gap("Error: x\n", 1, "[dut] ESP-ROM") is None and model_gap("", 1, "") is None  # the DUT printed; a plain exit 1
 
 
 def main():

@@ -241,6 +241,26 @@ def cmd_window(c, a):
             c.__init__(c.port)
             if bt: cmd_btclk(c, [])
 
+def cmd_rstmap(c, a):
+    """rstmap FILE BASE RSTREG BIT...: which reset bit returns which part of a 4 KB block to its default (E212). FILE is a capture of
+    the block with PAGEW (default) and MASK lines. Inverts up to six fully writable words per 0x100, sets and clears one bit of
+    RSTREG, prints back-at-default/changed per 0x100. Leaves the sampled words inverted: pulse the block's reset bits afterwards."""
+    import re
+    base, rst = int(a[1], 16), int(a[2], 16); default, full = {}, []
+    for l in open(a[0]):
+        m = re.match(r"PAGEW ([0-9a-f]{8}) ([0-9a-f]{8})", l)
+        if m: default[int(m[1], 16) - base] = int(m[2], 16)
+        m = re.match(r"MASK ([0-9a-f]{8}) .* writable ffffffff", l)
+        if m: full.append(int(m[1], 16) - base)
+    pick = [o for r in range(0, 0x1000, 0x100) for o in [x for x in full if r <= x < r + 0x100][:6]]
+    for bit in [None] + [int(x) for x in a[3:]]:
+        for o in pick: c.w(base + o, ~default.get(o, 0))
+        per = {}
+        dirty = [o for o in pick if c.r(base + o) != default.get(o, 0)]
+        if bit is not None: c.w(rst, c.r(rst) | 1 << bit); c.w(rst, c.r(rst) & ~(1 << bit))
+        for o in dirty: d = per.setdefault(o & 0xf00, [0, 0]); d[0] += 1; d[1] += c.r(base + o) == default.get(o, 0)
+        print(f"RSTMAP bit {bit}: " + " ".join(f"+{r:#05x}:{b}/{d}" for r, (d, b) in sorted(per.items())), flush=True)
+
 def cmd_reset(c, a):
     """reset: hard-reset the chip out of download mode into its application."""
     c.esp.hard_reset(); print("reset")

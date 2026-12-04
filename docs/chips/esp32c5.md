@@ -1,7 +1,8 @@
 # ESP32-C5: Bluetooth register block and bench state
 
 Measured on one board: ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown). Entries are in
-`docs/measured-behaviour.md`. No open controller runs on this chip yet (ladder: issue #51).
+`docs/measured-behaviour.md`; how each one was learned is in `docs/provenance-gen2.md`. No open controller runs on this
+chip yet (ladder: issue #51).
 
 ## Bluetooth block (rung R0)
 

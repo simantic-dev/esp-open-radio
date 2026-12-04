@@ -8605,3 +8605,54 @@ Raw output `docs/reference/e181-s3-host.txt` (replaces the capture of E181).
 Not done: the C3, C6 and C5 from power-on (boards not attached); files that were on `main` before this branch
 (`docs/reference/e55`, `e65`, `e67`, `e68` store traces and the entries that quote them), which need the same pass before
 the repository is public.
+
+### E211 -- C5 Bluetooth on air: heard and hearing, about 30 dB low in both directions (2026-12-03)
+
+`MEASURED` on air, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown), vendor firmware
+(stock ESP-IDF v6.1 `bleprph` with and without extended advertising; `tools/bench-extscan` on the stock controller).
+Receiver: the nRF Sniffer (`tools/sniff.py`) on the same USB hub. Summary `docs/reference/e211-c5-on-air.txt`.
+Supersedes the C5 line of E205 and of E207's RF test.
+
+- Legacy advertising: 117 `ADV_IND` with AdvA 10:bd:a3:c8:74:36 in 10 s, at -80 to -82 dBm on channel 39, -84 to -86 on
+  38 and -88 to -89 on 37. Seven more PDUs carry that address with one or two bits wrong.
+- Extended advertising: 188 `ADV_EXT_IND` in 10 s at the same levels per channel. With the legacy image on the same
+  board the sniffer counts 3 in 8 s, so the 188 are the C5's. E205 counted none; the difference is not explained.
+- As a passive scanner the C5 reports 694 legacy advertisements from the room in 21 s, the strongest at -83 dBm. The
+  sniffer in the same 20 s: 7562 PDUs, the strongest at -52 dBm, 3020 of them between -50 and -59.
+- So the C5 transmits and receives Bluetooth LE. Its receive level is about 30 dB below the sniffer's reading of the same
+  room, and its own PDUs arrive at the sniffer at the edge of decoding.
+- A chip left in the loader with `esptool --after no-reset` on the USB serial/JTAG port is not a silent control: the tool
+  printed `Staying in bootloader` and the sniffer counted 276 `ADV_EXT_IND` in the next 10 s. Why (a reset when the
+  port closes is the guess) was not checked.
+
+Not measured: the distance between the two boards, the antenna (which module variant, whether one is fitted), conducted
+power, a second C5, why channel 39 is 8 dB above channel 37, a connection.
+
+### E212 -- C5 Bluetooth block: which reset returns it to its default, and its three parts against the C6 and S31 (2026-12-03)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), download mode, `tools/phy_poke.py`, `CLK_BT_APB_FO` set as in
+E199. Raw output `docs/reference/e212-c5-bt-reset-map.txt` (own writes only). The comparison uses the writable masks of
+E199 and E198 (`MASK` lines), not values.
+
+- After the stock controller had run and the chip was reset over USB serial/JTAG into the loader, 114 of the 1024 words
+  of `0x600a2000` differ from E199's table. A chip reset does not return the block to its default.
+- Setting and clearing bits 15 to 18 of the published `MODEM_SYSCON_MODEM_RST_CONF` (`0x600a9c10`: `RST_BTMAC_APB`,
+  `RST_BTMAC`, `RST_BTBB_APB`, `RST_BTBB`): all 1024 words equal E199's. E199 is the block after its reset bits.
+- One bit at a time, 80 fully writable words inverted first: `RST_BTBB_APB` (17) restores every sampled word of
+  `+0x000`..`+0x7ff` (48 of 48), `RST_BTBB` (18) every sampled word of `+0x800`..`+0xfff` (32 of 32). `RST_BTMAC_APB`
+  (15), `RST_BTMAC` (16), `RST_BLE_TIMER` (30), `RST_FE` (14) and `RST_ETM` (22) restore none. No word of
+  `+0x900`..`+0x9ff` or `+0xb00`..`+0xbff` is fully writable, so none was sampled there.
+- Three parts on each chip, found by where the writable masks repeat and where a date-like word sits:
+
+  | part | C5 (E199) | C6 (E198) | S31 (E184) |
+  |---|---|---|---|
+  | A | `+0x000`, repeats every 0x200 up to `+0x7ff`, date word `+0x1fc`, 84 writable words | repeats every 0x200, date word `+0x158`, 72 writable words | repeats every 0x200, date word `+0x1fc`; `+0x400`..`+0x7ff` is a separate part there |
+  | B | `+0x800`, repeats every 0x200, date word `+0x908`, 51 writable words | repeats every 0x100, date word `+0x8fc`, 49 writable words | repeats every 0x200, date word `+0x908` |
+  | C | `+0xc00`, repeats every 0x100, date word `+0xcf8`, 17 writable words | the same period and date word, 17 writable words | the same period and date word |
+
+- C5 against C6, words writable on both and with the same mask: part A 41 of 70, part B 29 of 50, part C 14 of 17.
+- `INFERRED` from the published bit names: the block at `0x600a2000` is the Bluetooth baseband. Neither MAC reset bit
+  changes a sampled word of it.
+
+Not measured: the C6 and the S31 after their own reset bits (E198 and E184 read them as found; boards not attached), so
+no value comparison is made here; whether a mask depends on other words' state; where the C5's link-layer registers are.

@@ -14,6 +14,10 @@
  *   p [b]             nvs_flash_init + esp_phy_enable(WIFI), or with b (BT)                 -> "P calling" then "P returned"
  *   k BASE            survey of the 1024 words at BASE, all on the chip: writable bits ("K +off writable mask"), then every word
  *                     zeroed and each written all ones alone ("F +off <- ffffffff: +off before->after; ..."), then "K done"
+ *   u WADDR VALUE ADDR MASK   write VALUE to WADDR, then count CPU cycles until (word at ADDR & MASK) is non-zero, at most 100 ms
+ *                     -> "U cycles value-read cycles-per-us"; cycles 0 means it never was (E215: how long after a command an event comes)
+ *   s COUNT ADDR VALUE US [ADDR VALUE US ...]   COUNT times: each write (up to 4), then a wait of US microseconds (hex) after it
+ *                     -> "S count writes" (E215: packets back to back, at a rate the console cannot reach)
  * Built with -DPOKE_AUTO=1 it runs m and k on the chip's Wi-Fi MAC block at boot, for a run with no console input (a simulator).
  * A read of a clock-gated block faults; the chip reboots and prints the banner "POKE ready <target>" again. */
 #include <stdio.h>
@@ -35,6 +39,8 @@
 #endif
 #include "soc/periph_defs.h"
 #include "esp_phy_cert_test.h"
+#include "esp_cpu.h"
+#include "esp_rom_sys.h"
 
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
 static uint32_t snap[1024];
@@ -118,6 +124,16 @@ static void run(char *line)
         else if (k == 's') esp_phy_test_start_stop(0);
         else { strlcpy(xl, line, sizeof xl); xTaskCreate(xtask, "x", 20480, xl, 0, NULL)   /* below the command loop: the call spins */; }
         printf("X ok\n"); break; }
+    case 'u': {
+        uint32_t addr = strtoul(end, &end, 16), mask = strtoul(end, NULL, 16), per = esp_rom_get_cpu_ticks_per_us(), v = 0;
+        uint32_t t0 = esp_cpu_get_cycle_count(), t1 = t0; RD(a) = b;
+        while (!((v = RD(addr)) & mask) && (t1 = esp_cpu_get_cycle_count()) - t0 < 100000 * per) ;
+        printf("U %" PRIu32 " %08" PRIx32 " %" PRIu32 "\n", (v & mask) ? esp_cpu_get_cycle_count() - t0 : 0, v, per); break; }
+    case 's': {
+        uint32_t ad[4] = { b }, va[4], us[4]; int n = 0;
+        while (n < 4 && ad[n]) { va[n] = strtoul(end, &end, 16); us[n] = strtoul(end, &end, 16); if (++n < 4) ad[n] = strtoul(end, &end, 16); }
+        for (uint32_t i = 0; i < a; i++) for (int j = 0; j < n; j++) { RD(ad[j]) = va[j]; esp_rom_delay_us(us[j]); }
+        printf("S %" PRIu32 " %d\n", a, n); break; }
     default: printf("? %s\n", line);
     }
     fflush(stdout);

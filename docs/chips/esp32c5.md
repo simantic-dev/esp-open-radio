@@ -45,8 +45,25 @@ With the vendor PHY enabled the two start bits switch front-end and baseband wor
 | `+0x200[0]` | with it set, `+0x000[0]` alone runs through to `+0x104` and `+0x10c` |
 | `+0x650` | top byte below 4, or low ten bits zero: a start command ends at once (`+0x110`, `+0x134` = `0x10`) |
 
-Still missing for rung R2: where a packet is given, which word sets the frequency, a detector for energy on air, and
-whatever a start needs before it sends or receives.
+### What E215 adds: the packet
+
+Found by timing: the firmware measures how long after a command an event word sets, and a word that moves that time
+is one the packet timeline reads.
+
+| what | value |
+|---|---|
+| timeline | start to `+0x100`: 100.5 us. `+0x008[0]` to `+0x104`: 40.4 us (preamble and address), to `+0x10c`: 80.3 us (end of an empty packet). 8 us per byte |
+| packet in RAM | at `+0x844` (top 12 bits of the address, resets to `3fc00000`) plus `+0x830` (low 20 bits). Byte 0 header, byte 1 length, then payload |
+| format words | `+0x518[18:16]` address length less one (3), `+0x514[25:24]` preamble, `+0x514[8]` first header byte present, `+0x514[3:0]` width of the length field (8), `+0x518[7:0]` maximum length, `+0x518[15:8]` fixed payload bytes, `+0x534[1:0]` CRC length (3) |
+| other events | `+0x108` when the packet has payload; `+0x110` 8.6 us after `+0x010[0]` |
+| next packet | `+0x010[0]`, then a start again. Event words hold until written 0 |
+| words that reach the radio | `+0x200`, `+0x508` (7 bits, baseband only: frequency, inferred), `+0x50c` (5 bits, front end on the `+0x000` start: output level, inferred), `+0x800` |
+| start delay | `+0x654[14:10]`, 4 us per count |
+
+The roles in the format row are read from the timing against the Core specification's packet; none is confirmed on air.
+
+Still missing for rung R2: proof that anything is on air and the scale of `+0x508` (the sweep for it is written, not
+run: E215), which word holds the access address and which the whitening, and where a received packet goes.
 
 ## Bluetooth timer block (E214)
 

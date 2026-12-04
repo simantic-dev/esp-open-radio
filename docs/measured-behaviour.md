@@ -8738,3 +8738,72 @@ words the stock controller touches was not used (owner's decision of this date, 
 Not measured: whether either start command puts anything on air or receives; where a packet is given; what divides
 48 MHz to 1.5 MHz and whether it can be 1 MHz; the compare path of the timer and the event matrix at `0x600a8800`; the
 C6 and the S31.
+
+### E215 -- C5 Bluetooth MAC: the packet timeline, the words that set a packet's format, and where a packet is read from (2026-12-04)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)` and `esp_phy_enable`, MAC block at its reset default before every
+experiment, host scripts `tools/trace/e215_*.py`. Own writes only. Raw output `docs/reference/e215-c5-probes.txt` (part
+numbers below). Not inputs: the list of words the stock controller touches, and any other vendor's register
+documentation (`docs/provenance-gen2.md`). The instrument is new: the firmware command `u` writes a word and counts CPU
+cycles (240 MHz) until another word reads non-zero, so the time from a command to an event is known to a fraction of a
+microsecond, and a MAC word that moves that time is a word the packet timeline reads.
+
+- **Which MAC words reach the radio** (parts 1, 2). Each of the 148 writable words inverted alone before a start
+  command, the front-end, baseband and analog-control blocks watched for 5 ms. Four words change what the start leaves
+  there, the same four for `+0x000[0]` and `+0x004[0]`: `+0x200`, `+0x508`, `+0x50c`, `+0x800`.
+- **`+0x508` and `+0x50c`** (parts 3, 4). `+0x508`: 128 outcomes, one per value of bits 0 to 6 (bit 8 has no effect),
+  and only baseband `+0x06c` and its three repeats vary. `+0x50c`: 32 outcomes, one per value of bits 0 to 4; after
+  `+0x000[0]` it also varies twelve front-end words (`+0x898`, `+0x8a0`, `+0x8a4` and three repeats 0x100 apart), after
+  `+0x004[0]` only the baseband word. `INFERRED`: `+0x508` selects the frequency and `+0x50c` the output level. Neither
+  is confirmed on air.
+- **The timeline** (part 5). Either start command sets `+0x100` after 100.5 us. `+0x008[0]`, written 2 ms after
+  `+0x000[0]`, sets `+0x104` after 40.4 us and `+0x10c` after 80.3 us. With `+0x200[0]` set, the one write of
+  `+0x000[0]` gives 100.5, 140.5 and 180.6 us. `+0x008[0]` after `+0x004[0]` sets `+0x13c` in 0.2 us.
+- **Words that move it** (parts 6 to 8), all in steps of 1 us per bit:
+
+  | word | reset | effect |
+  |---|---|---|
+  | `+0x518[18:16]` | 3 | `+0x104` comes 16 + 8 N us after `+0x008[0]` (24, 32, 40, 72 us at N = 1, 2, 3, 7); `+0x10c` moves with it |
+  | `+0x514[25:24]` | 0 | 1: both events 8 us later; 3: 2 us later; 2: as 0 |
+  | `+0x514[8]` | 1 | cleared: `+0x10c` 8 us earlier |
+  | `+0x514[3:0]` | 8 | `+0x10c` 1 us later per count (10: +2 us, 12: +4 us, 0: -8 us) |
+  | `+0x518[15:8]` | 0 | `+0x10c` 8 us later per count, up to 2040 us |
+  | `+0x534[1:0]` | 3 | `+0x10c` 8 us earlier per count removed |
+  | `+0x514[26]` | 0 | set: `+0x10c` comes 15 us after `+0x104`, not 40 us |
+  | `+0x654[14:10]` | 0 | `+0x100` 4 us later per count after a start (4, 8, 16, 32, 64 us for the five bits) |
+  | `+0x800[31]` | 0 | set: both events at once (0.2 us) |
+
+  No other word moves either time after `+0x008[0]` by more than 2 us. The time from a start to `+0x100` was taken
+  for the 60 words of part 9 only.
+- **Reading against the Core specification** (`INFERRED`). An LE 1M packet is 1 preamble byte, 4 address bytes, 2
+  header bytes, the payload and 3 CRC bytes, at 8 us per byte. 16 + 8 x 3 = 40 us is the preamble and the address;
+  the 40 us after it are the header and the CRC of an empty packet. So `+0x104` is the end of the access address and
+  `+0x10c` the end of the packet; `+0x518[18:16]` is the address length less one, `+0x514[25:24]` the preamble,
+  `+0x514[8]` the header's first byte, `+0x514[3:0]` the width of the length field, `+0x518[15:8]` a fixed number of
+  payload bytes, `+0x534[1:0]` the CRC length. The reset values are the LE advertising packet, as the CRC words of
+  E213 already were.
+- **Where a packet is read from** (parts 9, 10). `+0x844` has its top 12 bits writable and resets to `3fc00000`;
+  `+0x830` is 20 bits. With the top 12 bits of a RAM buffer's address in the first and the low 20 bits in the second,
+  and the buffer filled with `0x10`, the end event comes 128 us later: 16 bytes. No other of the 60 words whose low 16
+  bits are writable moves a time with the buffer's address in it, with `+0x844` at reset or set (`+0x654` does, by its
+  own field above). Byte 1 of the buffer is the length: `0x01` gives 88.4 us, `0x10` 208.4, `0x25` 376.4, `0xff`
+  2120.3; bytes 0, 2 and 3 change nothing. `+0x518[7:0]` (reset `0xff`) is a maximum: length `0x25` against `0x20`
+  ends at 56.5 us, after the header. With `+0x514[3:0]` = 6 a length byte of `0xff` counts as 63; with `+0x514[8]`
+  cleared the length is byte 0. So the packet in RAM is a PDU as the Core specification writes it: header byte,
+  length, payload.
+- **One packet after another** (part 11). Event words hold until written 0. `+0x108` also sets when the packet has
+  payload. After an end, another `+0x000[0]` does not run (it sets `+0x13c`); `+0x010[0]` sets `+0x110` after 8.6 us,
+  and a start after that runs the whole timeline again (212.5 us with 4 payload bytes and `+0x200[0]`).
+- **On air: not measured.** `tools/trace/e215_air.py` and the firmware command `s` (a list of writes repeated on the
+  chip) are written for it: 255-byte packets back to back at each value of `+0x508` while a sniffer counts the room's
+  advertisements per channel, so that a channel going quiet shows both that the board emits and what the word
+  selects. The board left the USB bus after the set-up writes of the first run and before any packet command; neither
+  the script nor `s` has completed a run. `UNVERIFIED`.
+- **Method notes.** Every experiment here is a register or RAM write that a reset clears, plus the application image
+  in flash: all of it can be undone over JTAG (owner's rule of this date for bench silicon). A time is the smallest of
+  three or five runs; repeats agree to 0.1 us.
+
+Not measured: whether anything is on air and the scale of `+0x508`; which word holds the access address and which the
+whitening; `+0x514` bits 16 to 23, 29, 30 and the words `+0x510`, `+0x51c`..`+0x530`, `+0x550`..`+0x560` (they move no
+time); where a received packet goes; the `+0x800` group, of which `+0x830` and `+0x844` are part; the C6 and the S31.

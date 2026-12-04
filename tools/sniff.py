@@ -135,4 +135,4 @@ def main():
     print('--- %d adv PDUs from %d distinct addresses; %d matched ---'
           % (total, len(seen), hits))
 
-main()
+if __name__ == "__main__": main()

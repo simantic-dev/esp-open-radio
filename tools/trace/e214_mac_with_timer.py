@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
-"""e214_mac_with_timer.py PORT [phy] -- C5 Bluetooth MAC block: the two enable commands (+0x004[0], +0x000[0]) and then +0x008[0],
+"""e214_mac_with_timer.py PORT [phy] -- C5 Bluetooth MAC block: the two start commands (+0x004[0], +0x000[0]) and then +0x008[0],
 with the three Bluetooth timer units stopped and running, and with the six words at +0x9a0 clear and set. Prints the MAC words
 that change at once and 800 ms later, and the published interrupt status word. Own firmware fw/poke, own writes only."""
 import sys

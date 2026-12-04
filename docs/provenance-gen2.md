@@ -15,9 +15,8 @@ A row is added in the same commit as the fact it covers. A fact without a row is
 | Published ESP-IDF calls | `modem_clock_module_enable(PERIPH_BT_MODULE)` (open source) and `esp_phy_enable(PHY_MODEM_BT)` (public API of the vendor PHY library) | clocks the block from firmware; turns the radio on for effect tests |
 | Bluetooth Core Specification | Vol 6, Part B, 3.1.1: CRC polynomial, advertising CRC initial value; the advertising access address | recognising two reset values (E213); the value written in the receive test |
 | Our own writes on our own board | `fw/poke` (firmware) and `tools/phy_poke.py` (host, download mode): read, write, write-and-watch | every table, mask, coupling and effect below |
-| The air | nRF Sniffer through `tools/sniff.py` | E211, E214 |
+| The air | nRF Sniffer through `tools/sniff.py` | E211 |
 | More published ESP-IDF headers (v6.1) | `soc/esp32c5/include/modem/modem_lpcon_reg.h` (`TICK_CONF`, `LP_TIMER_CONF`, `CLK_CONF`), `modem_syscon_reg.h` (`CLK_BLE_TIMER_EN`, `CLK_ETM_EN`), `soc/esp32c5/include/soc/interrupts.h` (source numbers), `register/soc/interrupt_matrix_reg.h` (`INT_STATUS_REG_0`) | which clock bits to toggle and where a pending interrupt source can be read (E214) |
-| Nordic's nRF52840 Product Specification v1.11, RADIO and TIMER chapters | a public document of another vendor, with no Espressif involvement. Consulted **after** the E213 table and the E214 hunts had produced the offsets, when they were recognised as that layout | a list of hypotheses for what a word is for (E214). Never a fact by itself: each word needs its own test on our board. **Owner to confirm** that this use is acceptable; it is the same kind of source as the public RW-BLE map in `CONTRIBUTING.md` |
 
 ## Inputs that are not used
 
@@ -28,6 +27,7 @@ A row is added in the same commit as the fact it covers. A fact without a row is
 | Values written by vendor code, including what a register holds after vendor code or an application ran | not in the repository; a capture that holds them stays local | owner, 2026-12-01 and 2026-12-02 |
 | The list of words that differ while the stock controller advertises, even as addresses without values | not produced, not used | owner, 2026-12-03 (issue #117, comment of that date) |
 | Third-party reverse-engineering write-ups | not used | `CONTRIBUTING.md` |
+| Register documentation of any other chip vendor | not an input. One such public document was consulted once, on 2026-12-03, after the E213 table and the E214 hunts existed; two experiments were designed from it and both found nothing. The owner ruled the source out the next day. The comparison and both experiments were removed from the repository, and no row of the ledger rests on it | owner, 2026-12-04 |
 
 Why the last decision matters: such a list would say where the vendor's code writes during advertising. Finding the
 transmit path without it means every word in that path is found by our own writes and their effect, and the search steps
@@ -66,11 +66,9 @@ Board for every row: ESP32-C5 rev v1.0, MAC 10:bd:a3:c8:74:34, 48 MHz crystal, c
 | Bluetooth timer block at `0x600a8400`; event matrix and low-power timer addresses | E214 | one published clock bit toggled by us, the modem window compared | own firmware, PHY off | `tools/trace/e214_clocks.py` | probes part 3 | the commit that adds E214 |
 | Timer default values and writable bits | E214 | each word written all ones and zero after `RST_BLE_TIMER`; all 47 return on that bit | after `RST_BLE_TIMER` | `tools/trace/e214_ble_timer.py` | `docs/reference/e214-c5-ble-timer-table.txt`, probes parts 4, 5 | the commit that adds E214 |
 | Start, stop, clear, capture; 1.5 MHz; three units | E214 | every word written, then a capture; rate against the tick counter | after `RST_BLE_TIMER` | `e214_timer_start.py`, `e214_timer_unit.py` | probes parts 6, 7 | the commit that adds E214 |
-| No compare effect; the timer does not release a MAC start | E214 | 64 settings; MAC enable commands with units running and stopped | after the reset bits | `e214_timer_compare.py`, `e214_mac_with_timer.py` | probes parts 8, 9 | the commit that adds E214 |
-| The four bits that change what an enable command does | E214 | each of 2868 writable MAC bits inverted alone before the command, state and status words and the interrupt status compared | vendor PHY enabled; MAC block at reset default | `tools/trace/e214_start_bits.py` | probes parts 10, 11 | the commit that adds E214 |
+| No compare effect; the timer does not release a MAC start | E214 | 64 settings; MAC start commands with units running and stopped | after the reset bits | `e214_timer_compare.py`, `e214_mac_with_timer.py` | probes parts 8, 9 | the commit that adds E214 |
+| The four bits that change what a start command does | E214 | each of 2868 writable MAC bits inverted alone before a start command, state and status words and the interrupt status compared | vendor PHY enabled; MAC block at reset default | `tools/trace/e214_start_bits.py` | probes parts 10, 11 | the commit that adds E214 |
 | MAC interrupt enable, clear, pending words and which event follows which command | E214 | each enable bit alone, five command sequences | as above | `tools/trace/e214_events.py` | probes part 12 | the commit that adds E214 |
-| The layout follows Nordic's public RADIO and TIMER layout | E214 | offsets, masks and reset values of E213 and the behaviours above compared with the public document | none (comparison) | the two tables, the product specification | E214 lists the matches and the differences | the commit that adds E214 |
-| Receive and transmit tried that way: no address event, nothing seen on air | E214 | our own writes of frequency, address, whitening, shortcut and commands; event words; sniffer counts with and without the commands | vendor PHY enabled | `e214_rx.py`, `e214_tx.py`, `tools/sniff.py` | probes parts 13, 14 | the commit that adds E214 |
 
 Labels in the entries carry their own weight: `MEASURED` is a row above, `INFERRED` (the address list at `+0x600`, the
 timed entries at `+0x9a0`, "baseband" and "MAC" as names) is a reading of a measured table and is not used as a fact

@@ -8693,7 +8693,7 @@ Not measured: whether either start bit puts anything on air; which word sets the
 where a packet buffer is given; the interrupt words; the 64 words of `0x600a9800` that `RST_MODEM_SEC` changes; the C6
 and the S31.
 
-### E214 -- C5 Bluetooth timer block at 0x600a8400, the MAC's interrupt words, and a register layout that follows a public one (2026-12-03)
+### E214 -- C5 Bluetooth timer block at 0x600a8400, the MAC's interrupt words, and every MAC bit against a start (2026-12-03)
 
 `MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
 `modem_clock_module_enable(PERIPH_BT_MODULE)`, host scripts `tools/trace/e214_*.py`. Own writes only. Raw output
@@ -8725,37 +8725,16 @@ words the stock controller touches was not used (owner's decision of this date, 
   `+0x9a0` set or clear, `+0x004[0]` and `+0x000[0]` set `+0x100` and nothing follows in 800 ms.
 - **MAC interrupt words** (part 12). `+0x304` enables (a set bit stays), all ones to `+0x308` clears the enables,
   `+0x30c` reads the enabled events that are pending, and an enabled pending event sets `BT_MAC`. Bit 0 follows either
-  enable command; bits 1 and 3 follow `+0x008[0]` after `+0x000[0]`.
+  start command; bits 1 and 3 follow `+0x008[0]` after `+0x000[0]`.
 - **Every writable MAC bit against a start** (parts 10, 11; 2868 bits, PHY on, timers running). Besides the mirrors of
-  E213, only these change what an enable command does: `+0x304[0]` (above); `+0x200[0]`, with which `+0x000[0]` alone
+  E213, only these change what a start command does: `+0x304[0]` (above); `+0x200[0]`, with which `+0x000[0]` alone
   sets `+0x104` and `+0x10c`; `+0x800[31]`, with which `+0x000[0]` sets `+0x104`, `+0x10c`, `+0x110`, `+0x120` and
-  changes status word `+0xaa8`; and `+0x650`: with its top byte below 4 or its low ten bits zero either enable command
+  changes status word `+0xaa8`; and `+0x650`: with its top byte below 4 or its low ten bits zero either start command
   ends at once with `+0x110` = 1, `+0x134` = `0x10`, status `+0xa38` one higher, and events 4 and 17.
-- **The layout follows a public one.** Nordic's nRF52840 Product Specification v1.11 (RADIO and TIMER chapters, a
-  public document with no Espressif involvement) puts the same things at the same offsets: tasks TXEN `0x000`, RXEN
-  `0x004`, START `0x008`, DISABLE `0x010`; events READY `0x100`, ADDRESS `0x104`, END `0x10c`, DISABLED `0x110`;
-  SHORTS `0x200` with READY-to-START as bit 0; INTENSET `0x304`, INTENCLR `0x308`; FREQUENCY `0x508` (7 bits and bit
-  8, the mask measured in E213), TXPOWER `0x50c`, MODE `0x510`, PCNF0/1, BASE0/1, PREFIX0/1 `0x51c`..`0x528`,
-  TXADDRESS (3 bits), RXADDRESSES (8 bits), CRCCNF, CRCPOLY `0x538`, CRCINIT `0x53c`, DATAWHITEIV `0x554` (7 bits),
-  eight 32-bit and eight 16-bit address words at `0x600` and `0x620`, MODECNF0 `0x650`; and for the timer START, STOP,
-  COUNT, CLEAR in that order followed by capture tasks. Every behaviour listed above agrees with it. `INFERRED`: the
-  block was built to that interface. It is a source of hypotheses only: each word still needs its own test here.
-- **Where it differs.** No word at `0x504` holds a value (PACKETPTR there). Reset values are already the Bluetooth ones
-  (`+0x510` = `333`, `+0x518` = `000300ff`, `+0x534` = `103`). `+0x13c` is set by `+0x008[0]` in receive.
-- **Receive, tried that way, finds nothing** (part 13). Frequency 2, 26 or 80, the advertising access address as base
-  and prefix (also whole, also in all four words), receive address 0 enabled, whitening on with the channel as seed,
-  shortcut bit 0, `+0x004[0]` then `+0x008[0]`, 300 ms, six tries each: `+0x100` and `+0x13c` only, the same for a
-  wrong address and for 2450 MHz. No address event.
-- **Transmit, tried that way, is not seen on air** (part 14). 150 attempts on channel 37 set the address and end
-  events 150 times. The sniffer next to the board counted 2193, 2191 and 2192 PDUs on channels 37, 38 and 39 in those
-  16 s and 769, 769 and 770 in a control run without the enable and start; the share at -78 dBm or weaker on channel
-  37 was 40% against 46%. Nothing marks a transmission. No packet buffer was given, because where one is given is not
-  known.
 - **Method notes.** A `d` over a block that holds clock-gated words takes several hundred milliseconds, so rates are
   taken from one word at a time. A read of `0x600a6000` from firmware hung the chip once and not on the next run. A
   reset after a hang can leave the chip in the loader; a second reset starts the firmware.
 
-Not measured: where a packet buffer is given; whether the address and end events mean energy on air (needs a detector
-that does not depend on a decodable packet, or a second board); why receive does not sync (baseband or front-end words
-that the enable does not set are the candidates); what divides 48 MHz to 1.5 MHz and whether it can be 1 MHz; the
-compare path of the timer and the event matrix at `0x600a8800`; the C6 and the S31.
+Not measured: whether either start command puts anything on air or receives; where a packet is given; what divides
+48 MHz to 1.5 MHz and whether it can be 1 MHz; the compare path of the timer and the event matrix at `0x600a8800`; the
+C6 and the S31.

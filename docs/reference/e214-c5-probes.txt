@@ -100,7 +100,7 @@ timers running, entries set, +0x004[0]: at once +0x100 00000000->00000001 | 800 
 timers running, entries clear, +0x000[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
 timers running, entries set, +0x000[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
 DONE
-# 10. tools/trace/e214_start_bits.py PORT 4 (receive enable)
+# 10. tools/trace/e214_start_bits.py PORT 4
 P returned
 BASELINE start +0x004[0]: +0x100=1 +0x960=100000 +0x964=100000 +0xa38=100 +0xaa8=c000000 +0xadc=fffff
 BIT +0x304[0] set: INT 0->10
@@ -118,7 +118,7 @@ BIT +0x990[24] set: +0xa90 0->10000000
 BIT +0x990[25] set: +0xa90 0->20000000
 BIT +0x990[26] set: +0xa90 0->40000000
 DONE 2868 bits
-# 11. tools/trace/e214_start_bits.py PORT 0 (transmit enable). The first run lost the console after +0x990[26]; the second run is the
+# 11. tools/trace/e214_start_bits.py PORT 0. The first run lost the console after +0x990[26]; the second run is the
 # same pass from +0x990 on (PORT 0 990) and stopped nowhere.
 P returned
 BASELINE start +0x000[0]: +0x100=1 +0x960=100000 +0x964=100000 +0xa38=100 +0xaa8=c000000 +0xadc=fffff
@@ -154,44 +154,23 @@ BIT +0x990[26] set: +0xa90 0->40000000
 DONE 545 bits
 # 12. tools/trace/e214_events.py
 P returned
-none: state all zero; enable bits that raise BT_MAC: none
-rx: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
-tx: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
-rx stop: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
-tx stop: state +0x100=1 +0x104=1 +0x10c=1; enable bits that raise BT_MAC: +0x304[0] +0x304[1] +0x304[3]
-short none: state all zero; enable bits that raise BT_MAC: none
-short rx: state +0x110=1 +0x134=10; enable bits that raise BT_MAC: +0x304[4] +0x304[17]
-short tx: state +0x110=1 +0x134=10; enable bits that raise BT_MAC: +0x304[4] +0x304[17]
-short rx stop: state +0x110=1 +0x134=10 +0x13c=1; enable bits that raise BT_MAC: +0x304[4] +0x304[11] +0x304[17]
-short tx stop: state +0x110=1 +0x134=10 +0x13c=1; enable bits that raise BT_MAC: +0x304[4] +0x304[11] +0x304[17]
-AFTER rx with +0x304[0]: +0x304 00000000->00000001 +0x30c 00000000->00000001; BT_MAC 1
+no command: state all zero; enable bits that raise BT_MAC: none
++0x004: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x000: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x004 then +0x008: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x000 then +0x008: state +0x100=1 +0x104=1 +0x10c=1; enable bits that raise BT_MAC: +0x304[0] +0x304[1] +0x304[3]
++0x650[26] clear, no command: state all zero; enable bits that raise BT_MAC: none
++0x650[26] clear, +0x004: state +0x110=1 +0x134=10; enable bits that raise BT_MAC: +0x304[4] +0x304[17]
++0x650[26] clear, +0x000: state +0x110=1 +0x134=10; enable bits that raise BT_MAC: +0x304[4] +0x304[17]
++0x650[26] clear, +0x004 then +0x008: state +0x110=1 +0x134=10 +0x13c=1; enable bits that raise BT_MAC: +0x304[4] +0x304[11] +0x304[17]
++0x650[26] clear, +0x000 then +0x008: state +0x110=1 +0x134=10 +0x13c=1; enable bits that raise BT_MAC: +0x304[4] +0x304[11] +0x304[17]
+AFTER +0x004 with +0x304[0]: +0x304 00000000->00000001 +0x30c 00000000->00000001; BT_MAC 1
    all ones to +0x308 drops the source; +0x300..+0x33c: 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 +0x650 after reset 06280064
-+0x650 bits 24..31, rx: 0x0:ended +0x110=1,+0x134=10  0x1:ended +0x110=1,+0x134=10  0x2:ended +0x110=1,+0x134=10  0x3:ended +0x110=1,+0x134=10  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
-+0x650 bits 24..31, tx: 0x0:ended +0x110=1,+0x134=10  0x1:ended +0x110=1,+0x134=10  0x2:ended +0x110=1,+0x134=10  0x3:ended +0x110=1,+0x134=10  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
-+0x650 bits 16..23, rx: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
-+0x650 bits 16..23, tx: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
-+0x650 bits 0..9, rx: 0x0:ended +0x110=1,+0x134=10  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
-+0x650 bits 0..9, tx: 0x0:ended +0x110=1,+0x134=10  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
++0x650 bits 24..31, +0x004: 0x0:ended +0x110=1,+0x134=10  0x1:ended +0x110=1,+0x134=10  0x2:ended +0x110=1,+0x134=10  0x3:ended +0x110=1,+0x134=10  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
++0x650 bits 24..31, +0x000: 0x0:ended +0x110=1,+0x134=10  0x1:ended +0x110=1,+0x134=10  0x2:ended +0x110=1,+0x134=10  0x3:ended +0x110=1,+0x134=10  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
++0x650 bits 16..23, +0x004: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
++0x650 bits 16..23, +0x000: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
++0x650 bits 0..9, +0x004: 0x0:ended +0x110=1,+0x134=10  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
++0x650 bits 0..9, +0x000: 0x0:ended +0x110=1,+0x134=10  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
 DONE
-# 13. tools/trace/e214_rx.py
-P returned
-channel 37, advertising access address, whitening seed 37: +0x100=1 x6 +0x13c=1 x6
-channel 38, advertising access address, whitening seed 38: +0x100=1 x6 +0x13c=1 x6
-channel 39, advertising access address, whitening seed 39: +0x100=1 x6 +0x13c=1 x6
-channel 37, seed with bit 6 set (0x65): +0x100=1 x6 +0x13c=1 x6
-channel 37, whitening off: +0x100=1 x6 +0x13c=1 x6
-channel 37, wrong seed (38): +0x100=1 x6 +0x13c=1 x6
-channel 37, another access address (0x12345678): +0x100=1 x6 +0x13c=1 x6
-channel 37, no shortcut: +0x100=1 x6
-channel 37, no start task: +0x100=1 x6
-channel 37, access address whole in +0x51c: +0x100=1 x6 +0x13c=1 x6
-channel 37, access address in all four words: +0x100=1 x6 +0x13c=1 x6
-2450 MHz (frequency 50), advertising access address: +0x100=1 x6 +0x13c=1 x6
-DONE
-# 14. tools/trace/e214_tx.py PORT 150, then with off, each with tools/sniff.py listening for 16 s (the sniffer's packet lists hold
-# other people's device addresses and stay out of the repository; the counts are in E214)
-P returned
-TX 150 attempts: address event 150, end event 150
-P returned
-CONTROL 150 attempts: address event 0, end event 0

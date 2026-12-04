@@ -114,6 +114,12 @@ jobs:
           tools/wifi_silicon_checks.py sim ${{ matrix.chip }} build/poke0/poke.elf wifi-checks-${{ matrix.chip }}
           --masks build/poke1/poke.elf
 
+      # BLE core reset values from a C3 board (docs/ble-learned.md); the S3 has no capture yet and prints that. Report only.
+      - name: BLE silicon facts as simulator tests
+        if: always()
+        continue-on-error: true
+        run: tools/ble_silicon_checks.py sim ${{ matrix.chip }} build/poke0/poke.elf ble-checks-${{ matrix.chip }}
+
       - name: Wi-Fi conformance (report only)
         if: always() && hashFiles('tools/conformance_wifi.py') != ''
         continue-on-error: true
@@ -126,4 +132,5 @@ jobs:
           name: wifi-${{ matrix.chip }}
           path: |
             wifi-checks-${{ matrix.chip }}/
+            ble-checks-${{ matrix.chip }}/
             wifi-conformance-${{ matrix.chip }}/

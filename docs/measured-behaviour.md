@@ -8759,7 +8759,8 @@ microsecond, and a MAC word that moves that time is a word the packet timeline r
   is confirmed on air.
 - **The timeline** (part 5). Either start command sets `+0x100` after 100.5 us. `+0x008[0]`, written 2 ms after
   `+0x000[0]`, sets `+0x104` after 40.4 us and `+0x10c` after 80.3 us. With `+0x200[0]` set, the one write of
-  `+0x000[0]` gives 100.5, 140.5 and 180.6 us. `+0x008[0]` after `+0x004[0]` sets `+0x13c` in 0.2 us.
+  `+0x000[0]` gives 100.5, 140.5 and 180.6 us. (The last row of part 5 was taken with
+  `+0x000[0]` written between `+0x004[0]` and `+0x008[0]`; what sets `+0x13c` is in E216.)
 - **Words that move it** (parts 6 to 8), all in steps of 1 us per bit:
 
   | word | reset | effect |
@@ -8799,7 +8800,7 @@ microsecond, and a MAC word that moves that time is a word the packet timeline r
   chip) are written for it: 255-byte packets back to back at each value of `+0x508` while a sniffer counts the room's
   advertisements per channel, so that a channel going quiet shows both that the board emits and what the word
   selects. The board left the USB bus after the set-up writes of the first run and before any packet command; neither
-  the script nor `s` has completed a run. `UNVERIFIED`.
+  the script nor `s` had completed a run when this entry was written. Both have run since: E216.
 - **Method notes.** Every experiment here is a register or RAM write that a reset clears, plus the application image
   in flash: all of it can be undone over JTAG (owner's rule of this date for bench silicon). A time is the smallest of
   three or five runs; repeats agree to 0.1 us.
@@ -8807,3 +8808,82 @@ microsecond, and a MAC word that moves that time is a word the packet timeline r
 Not measured: whether anything is on air and the scale of `+0x508`; which word holds the access address and which the
 whitening; `+0x514` bits 16 to 23, 29, 30 and the words `+0x510`, `+0x51c`..`+0x530`, `+0x550`..`+0x560` (they move no
 time); where a received packet goes; the `+0x800` group, of which `+0x830` and `+0x844` are part; the C6 and the S31.
+
+### E216 -- C5: the first advertisement from our own register writes, on channels 37, 38 and 39 (2026-12-04)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)` and `esp_phy_enable`, host scripts `tools/trace/e215_air.py` and
+`tools/trace/e216_*.py`, an nRF Sniffer for Bluetooth LE next to the board as the receiver. Own writes only. Raw output
+`docs/reference/e216-c5-probes.txt` (part numbers below). Not inputs: the list of words the stock controller touches,
+and any other vendor's register documentation (`docs/provenance-gen2.md`). Captures that hold advertisements of the
+room are local only.
+
+- **The result** (parts 8, 9). With these writes to the MAC block at its reset default, the sniffer receives an
+  `ADV_NONCONN_IND` from AdvA c0:ff:ee:c5:e2:15 with a good CRC:
+
+  | write | what it is |
+  |---|---|
+  | `+0x844` = top 12 bits and `+0x830` = low 20 bits of the PDU's address in RAM | where the packet is (E215) |
+  | `+0x200` = 1 | one start command runs the whole packet (E214) |
+  | `+0x508` = 0, 24 or 78 | frequency: 2402 MHz plus the value in MHz (channels 37, 38, 39) |
+  | `+0x50c` = `0xf` | output level, the loudest value |
+  | `+0x51c` = `89bed600`, `+0x524` = `8e` | access address `8e89bed6` |
+  | `+0x518` = `020300ff` | bit 25: whitening on |
+  | `+0x554` = `0x40` + channel index | whitening start value |
+  | per packet: `+0x010[0]`, then `+0x000[0]` | (E215) |
+
+  The CRC polynomial and start value are the reset defaults. At `+0x50c` = `0xf`, of the frames of ours the sniffer
+  reports on channel 37, 58 of 63, 54 of 61 and 49 of 59 pass the CRC in three runs, at -82 to -83 dBm. The same PDU
+  with flags and the name "E215": 61 and 66 good frames in two runs, read by the parser of `tools/sniff.py` as
+  `ch37 -82 dBm AA=8e89bed6 ADV_NONCONN_IND c0:ff:ee:c5:e2:15 flags=0x06 name='E215'`. On channel 38 with `+0x508` =
+  24: 42 good frames (none at 12 or 26); on channel 39 with 78: 34 (none at 39 or 80). This is rung R2 of issue #117.
+- **Output level** (part 8). `+0x50c` = `0xc`, `0xd`, `0xe`, `0xf`: -89, -87, -84, -82 dBm at the sniffer. Nothing is
+  heard at 0 to `0xb`, nor at `0x10` to `0x1e`; at `0x1f` one frame at -90 dBm. With the stock controller this board
+  reached the same sniffer at -80 to -86 dBm (E211), so `0xf` is about what the stock controller uses, and the board
+  being about 30 dB low (issue #100) is not caused by a setting of ours.
+- **Is the board on air at all: the quiet-channel test** (parts 1 to 3). 255-byte packets back to back at each of the
+  128 values of `+0x508` while the sniffer counts the room's advertisements per channel. Counting every frame shows
+  nothing: each channel's share is the same with packets sent as without (0.322, 0.338, 0.340 against 0.321, 0.337,
+  0.341). It could not have: most of the room arrives at -50 to -59 dBm and this board at -80 or below. Counting only
+  frames weaker than -80 dBm does show it: over 20 windows each at `+0x50c` = `0x1f`, channel 37 has 3.8 such frames
+  per window with nothing sent, 3.0 to 4.5 at `+0x508` = 1, 2, 12, 39, 80, and 0.5 at `+0x508` = 0 (0.8 against 5.0 in
+  a second run, the values `0x71` to `0x7f` at 4.5 to 5.2). At `+0x50c` = 0 there is no effect at any value.
+- **Access address** (parts 6, 7, 10). The advertising access address written to the four 32-bit words `+0x51c`..
+  `+0x528` and to `+0x530` in 256 ways. No way gives a frame that repeats, at any level tried; at `+0x50c` = `0x1f`
+  the mean number of bad-CRC frames per way is 9.0 (sd 4.4), and the five ways at 24 to 37 are exactly those with the
+  first three address bytes in the upper three bytes of `+0x51c` and the fourth in `+0x524`. Their frames were ours,
+  with bit errors. `+0x51c[15:8]` goes out first, `+0x524[7:0]` last. A non-zero `+0x52c` removes our frames (`INFERRED`:
+  it selects which of several addresses is sent).
+- **What is on air without whitening** (part 10). The sniffer undoes channel 37's whitening on whatever it hears;
+  redoing it and taking each bit by majority over 377 frames gives `420f15e2c5eeffc0020106050945323135` `97f5b9`: the
+  PDU as written to RAM, and the CRC the Core specification gives for it from the start value `555555`.
+- **Whitening, bit order, encryption** (parts 10 to 12). Every writable MAC word inverted, and every bit of the format
+  words, with the bytes on air compared: `+0x518[25]` turns whitening on and `+0x554` is its start value. With `0x7f`
+  the sequence applied is the specification's from the all-ones state, over PDU and CRC; with `0x65` it is the
+  sequence of channel 37 (`8dd257a13da766b0`..) and frames pass the sniffer's CRC check. `+0x518[24]` sends each byte
+  most significant bit first (`0f` goes out as `f0`). `+0x728[0]` leaves the header byte, adds 4 to the length byte
+  and replaces the payload with payload xor a fixed sequence (`INFERRED`: encryption with a 4-byte check; the 32-bit
+  words below it would be its key). No other word changes the first 8 bytes on air.
+- **The `+0x004` start** (parts 4, 5). It sets `+0x100` and nothing else: no address event in 100 ms even with the
+  address shortened to one byte, whatever word is inverted. One word gives it an end: with `+0x854[15:0]` non-zero the
+  end event `+0x10c` comes about 141.7 us plus 0.94 us per count after the start (142.4 us at 1, 1089.8 at 1024,
+  61440.7 at `0xffff`). The `+0x000` start ignores that word. `INFERRED`: `+0x004` is the receive start and `+0x854` its
+  window. Nothing has been received yet.
+- **`+0x13c`** (part 4). It sets when a command is written that the state cannot take: `+0x008[0]` with no start; a
+  start command while a start is in progress or has ended; and, with `+0x200[0]` set, `+0x008[0]` after `+0x004[0]`.
+  It does not set for `+0x008[0]` after `+0x004[0]` with `+0x200[0]` clear, nor for a second `+0x008[0]` after a
+  packet. This replaces the row about `+0x13c` in E215.
+- **Corrections to E215.** `+0x518[25:24]` are not part of the length fields: they are the two bits above. `+0x508`
+  and `+0x50c` were inferred there and are measured here. The firmware command `s` and `e215_air.py` have now run.
+- **Method notes.** The sniffer forwards frames with a bad CRC (about 5% of what it hears in this room), which is
+  what made a packet with a right address and wrong whitening visible. A way of ours is recognised by what it does to
+  counts, not by one frame: the first search looked for a repeated frame body and missed the right way, because at
+  -87 dBm every copy arrives with different bit errors. Reception changed during the session (the same setting gave
+  -85 to -88 dBm, later -90 to -93), so every sweep prints its own untouched baseline. All experiments are register
+  and RAM writes that a reset clears (the owner's rule: only what JTAG can undo). The board left the USB bus once
+  (E215); the same writes repeated did not do it again.
+
+Not measured: anything received (no address event on the `+0x004` start, where a received packet would go); what
+`+0x520`, `+0x528`, `+0x52c` and `+0x530` hold; why an address one byte shorter is still heard at a third of the rate
+(part 12); the 2M and coded PHYs; a start at a programmed time; the level against a calibrated receiver; the C6 and the
+S31.

@@ -2,7 +2,7 @@
 
 Measured on one board: ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown). Entries are in
 `docs/measured-behaviour.md`; how each one was learned is in `docs/provenance-gen2.md`. No open controller runs on this
-chip yet (ladder: issue #51).
+chip yet (ladder: issue #51), but the board has sent a valid advertisement from our own register writes (E216, below).
 
 ## Bluetooth block (rung R0)
 
@@ -41,7 +41,7 @@ With the vendor PHY enabled the two start bits switch front-end and baseband wor
 | what | value |
 |---|---|
 | interrupt | `+0x304` enables, `+0x308` clears enables, `+0x30c` reads enabled pending events; an enabled pending event sets the published `BT_MAC` source (bit 4 of `0x60010150`) |
-| events | `+0x100` after either start command; `+0x104` and `+0x10c` after `+0x008[0]` following `+0x000[0]`; `+0x110` after `+0x010[0]`; `+0x13c` after `+0x008[0]` alone |
+| events | `+0x100` after either start command; `+0x104` and `+0x10c` after `+0x008[0]` following `+0x000[0]`; `+0x110` after `+0x010[0]`; `+0x13c` when a command is written that the state cannot take (E216) |
 | `+0x200[0]` | with it set, `+0x000[0]` alone runs through to `+0x104` and `+0x10c` |
 | `+0x650` | top byte below 4, or low ten bits zero: a start command ends at once (`+0x110`, `+0x134` = `0x10`) |
 
@@ -57,13 +57,36 @@ is one the packet timeline reads.
 | format words | `+0x518[18:16]` address length less one (3), `+0x514[25:24]` preamble, `+0x514[8]` first header byte present, `+0x514[3:0]` width of the length field (8), `+0x518[7:0]` maximum length, `+0x518[15:8]` fixed payload bytes, `+0x534[1:0]` CRC length (3) |
 | other events | `+0x108` when the packet has payload; `+0x110` 8.6 us after `+0x010[0]` |
 | next packet | `+0x010[0]`, then a start again. Event words hold until written 0 |
-| words that reach the radio | `+0x200`, `+0x508` (7 bits, baseband only: frequency, inferred), `+0x50c` (5 bits, front end on the `+0x000` start: output level, inferred), `+0x800` |
+| words that reach the radio | `+0x200`, `+0x508` (7 bits, baseband only: the frequency, E216), `+0x50c` (5 bits, front end on the `+0x000` start: the output level, E216), `+0x800` |
 | start delay | `+0x654[14:10]`, 4 us per count |
 
-The roles in the format row are read from the timing against the Core specification's packet; none is confirmed on air.
+The roles in the format row were read from the timing against the Core specification's packet; E216 confirms the
+address, header, length and CRC on air.
 
-Still missing for rung R2: proof that anything is on air and the scale of `+0x508` (the sweep for it is written, not
-run: E215), which word holds the access address and which the whitening, and where a received packet goes.
+### First advertisement (E216)
+
+Rung R2: an `ADV_NONCONN_IND` built from these writes alone is received by a sniffer with a good CRC on channels 37, 38
+and 39 (54 to 58 of about 60 frames per second of sending on channel 37, at -82 dBm).
+
+| write | what it is |
+|---|---|
+| `+0x844`, `+0x830` | address of the PDU in RAM: top 12 bits, low 20 bits |
+| `+0x200` = 1 | one start command runs the whole packet |
+| `+0x508` | frequency: 2402 MHz plus the value in MHz (0, 24, 78 for channels 37, 38, 39) |
+| `+0x50c` = `0xf` | output level. `0xc` to `0xf`: -89 to -82 dBm at the sniffer; nothing heard below `0xc` or from `0x10` to `0x1e` |
+| `+0x51c` = `89bed600`, `+0x524` = `8e` | access address: three bytes in `+0x51c[31:8]`, lowest first on air, then `+0x524[7:0]` |
+| `+0x518[25]` | whitening on |
+| `+0x554` = `0x40` + channel index | whitening start value |
+| `+0x518[24]` | each byte most significant bit first (leave clear) |
+| `+0x538`, `+0x53c` | CRC polynomial and start value: the reset defaults are the advertising ones |
+| `+0x010[0]`, then `+0x000[0]` | for every packet |
+
+Also found: `+0x728[0]` encrypts the payload and adds a 4-byte check; `+0x52c` selects among several addresses;
+`+0x004` is a start that waits and can be ended after a time by `+0x854[15:0]` (0.94 us per count), which is what a
+receive window looks like, but nothing has been received yet.
+
+Still missing for rung R3: receive (no address event has ever fired on the `+0x004` start), a start at a programmed
+time, and then a link layer on top. The script `tools/trace/e216_adv.py` is the shortest working example.
 
 ## Bluetooth timer block (E214)
 
@@ -82,3 +105,5 @@ as found; a modem event matrix answers at `0x600a8800` and a low-power timer at 
 
 The bench board transmits and receives Bluetooth LE with the stock controller, about 30 dB low in both directions (E211).
 Until the cause is found (issue #100) this board is a weak silicon reference: a sniffer has to sit next to it.
+Our own advertisement reaches the same sniffer at the same level as the stock controller's (-82 dBm, E216), so the low
+level belongs to the board, not to a setting.

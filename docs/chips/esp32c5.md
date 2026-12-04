@@ -2,7 +2,8 @@
 
 Measured on one board: ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown). Entries are in
 `docs/measured-behaviour.md`; how each one was learned is in `docs/provenance-gen2.md`. No open controller runs on this
-chip yet (ladder: issue #51), but the board has sent a valid advertisement from our own register writes (E216, below).
+chip yet (ladder: issue #51), but the board has sent a valid advertisement (E216) and received the room's advertisements
+(E217) through our own register writes.
 
 ## Bluetooth block (rung R0)
 
@@ -41,7 +42,7 @@ With the vendor PHY enabled the two start bits switch front-end and baseband wor
 | what | value |
 |---|---|
 | interrupt | `+0x304` enables, `+0x308` clears enables, `+0x30c` reads enabled pending events; an enabled pending event sets the published `BT_MAC` source (bit 4 of `0x60010150`) |
-| events | `+0x100` after either start command; `+0x104` and `+0x10c` after `+0x008[0]` following `+0x000[0]`; `+0x110` after `+0x010[0]`; `+0x13c` when a command is written that the state cannot take (E216) |
+| events | `+0x100` after either start command; `+0x104` and `+0x10c` after `+0x008[0]` following `+0x000[0]`; `+0x110` after `+0x010[0]`; `+0x13c` when a command is written that the state cannot take (E216); `+0x130` when a packet arrives with a good CRC (E217) |
 | `+0x200[0]` | with it set, `+0x000[0]` alone runs through to `+0x104` and `+0x10c` |
 | `+0x650` | top byte below 4, or low ten bits zero: a start command ends at once (`+0x110`, `+0x134` = `0x10`) |
 
@@ -82,11 +83,28 @@ and 39 (54 to 58 of about 60 frames per second of sending on channel 37, at -82 
 | `+0x010[0]`, then `+0x000[0]` | for every packet |
 
 Also found: `+0x728[0]` encrypts the payload and adds a 4-byte check; `+0x52c` selects among several addresses;
-`+0x004` is a start that waits and can be ended after a time by `+0x854[15:0]` (0.94 us per count), which is what a
-receive window looks like, but nothing has been received yet.
+`+0x004` is the receive start and `+0x854[15:0]` its window (0.94 us per count; E217).
 
-Still missing for rung R3: receive (no address event has ever fired on the `+0x004` start), a start at a programmed
-time, and then a link layer on top. The script `tools/trace/e216_adv.py` is the shortest working example.
+The script `tools/trace/e216_adv.py` is the shortest working example.
+
+### Receive (E217)
+
+The room's advertisements arrive in our RAM with a good CRC on channels 37, 38 and 39: 100 of 100 starts, 99 to 100 of
+them good, each one also heard by the sniffer next to the board.
+
+| what | value |
+|---|---|
+| before anything | ESP-IDF's public `esp_btbb_enable()` once after `esp_phy_enable(PHY_MODEM_BT)`: without it nothing is received (sending works without). Its state survives a chip reset |
+| words as for sending | `+0x508`, `+0x51c`, `+0x524`, `+0x518[25]`, `+0x554`, `+0x200` = 1, `+0x844` |
+| `+0x530[0]` | receive enable of that address (bits 1 to 7: seven more addresses, not set here) |
+| `+0x834` | low 20 bits of where the packet is written: header, length, payload, whitening removed. Left at 0 it writes to the start of the megabyte `+0x844` selects |
+| per packet | event words written 0, `+0x004[0]`; after the end event `+0x010[0]` |
+| events | `+0x104` address, `+0x108`, `+0x10c` end, `+0x130` CRC good |
+| status | `+0x400` = 1 CRC good; `+0x40c` the CRC as received, first bit on air in bit 23; `+0x860` = 0 good, `0x10` bad CRC, 1 window ran out |
+| window | `+0x854[15:0]`, 0 for no limit |
+
+One wrong address bit is still received. Still missing for rung R3: a start at a programmed time (a receive window
+right after our own packet), and then a link layer on top. Open as well: which baseband words the vendor call sets.
 
 ## Bluetooth timer block (E214)
 

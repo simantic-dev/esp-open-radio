@@ -12,6 +12,8 @@
  *   b                 address of a 4 KB zeroed buffer in RAM -> "B addr"
  *   m [b]             modem clocks on for the Wi-Fi module, or with b the Bluetooth module  -> "M ok"
  *   p [b]             nvs_flash_init + esp_phy_enable(WIFI), or with b (BT)                 -> "P calling" then "P returned"
+ *   e                 esp_btbb_enable(): ESP-IDF's public call that initialises the Bluetooth baseband (vendor library; what it
+ *                     writes is not recorded), after p b. Receive on the C5 needs it (E217)      -> "E returned"
  *   k BASE            survey of the 1024 words at BASE, all on the chip: writable bits ("K +off writable mask"), then every word
  *                     zeroed and each written all ones alone ("F +off <- ffffffff: +off before->after; ..."), then "K done"
  *   u WADDR VALUE ADDR MASK   write VALUE to WADDR, then count CPU cycles until (word at ADDR & MASK) is non-zero, at most 100 ms
@@ -115,6 +117,9 @@ static void run(char *line)
         esp_err_t e = nvs_flash_init();
         if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) { nvs_flash_erase(); e = nvs_flash_init(); }
         printf("P calling nvs=%d\n", e); fflush(stdout); esp_phy_enable(strchr(line, 'b') ? PHY_MODEM_BT : PHY_MODEM_WIFI); printf("P returned\n"); break; }
+#if SOC_BT_SUPPORTED
+    case 'e': esp_btbb_enable(); printf("E returned\n"); break;   /* the second call of ESP-IDF's bt.c after esp_phy_enable(PHY_MODEM_BT) */
+#endif
     case 'x': {   /* ESP-IDF's public RF test calls (esp_phy_cert_test.h): the vendor PHY on a chosen channel with no Wi-Fi stack.
                    * x i | x r CHAN RATE | x t CHAN RATE LEN NUM | x s | x g.  Nothing the library writes is recorded.
                    * The receive and transmit calls do not return, so each runs in its own task. */

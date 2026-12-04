@@ -8887,3 +8887,64 @@ Not measured: anything received (no address event on the `+0x004` start, where a
 `+0x520`, `+0x528`, `+0x52c` and `+0x530` hold; why an address one byte shorter is still heard at a third of the rate
 (part 12); the 2M and coded PHYs; a start at a programmed time; the level against a calibrated receiver; the C6 and the
 S31.
+
+### E217 -- C5: receiving advertisements through our own register writes, on channels 37, 38 and 39 (2026-12-04)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host scripts
+`tools/trace/e217_find.py` and `tools/trace/e217_rx.py`, an nRF Sniffer for Bluetooth LE next to the board as the second
+receiver. Own writes only. Raw output `docs/reference/e217-c5-probes.txt` (part numbers below). Not inputs: the list of
+words the stock controller touches, and any other vendor's register documentation (`docs/provenance-gen2.md`). No byte
+of a received packet is in the repository.
+
+- **The result** (part 4). With the words of E216 for a channel and three more things, the `+0x004` start delivers the
+  room's advertisements into our RAM: 100 of 100 starts end with a packet within 100 ms on channel 37, 100 with the CRC
+  good, and all 100 are packets the sniffer heard with a good CRC in the same run (same header, length and first six
+  payload bytes; at -49 to -57 dBm there). Channel 38 (`+0x508` = 24, `+0x554` = `0x66`): 100 packets, 99 good, 99 heard
+  by the sniffer. Channel 39 (78, `0x67`): 100, 100, 100. At `+0x508` = 12: none.
+
+  | what receive needs beyond E216 | value |
+  |---|---|
+  | the Bluetooth baseband initialised | ESP-IDF's public `esp_btbb_enable()`, once, after `esp_phy_enable(PHY_MODEM_BT)` |
+  | `+0x530[0]` | receive enable of the address in `+0x51c` / `+0x524` |
+  | `+0x834` | low 20 bits of where the packet is written (top 12 bits in `+0x844`, shared with the transmit pointer `+0x830`) |
+  | per packet | event words written 0, `+0x004[0]`; after the end event `+0x010[0]` |
+
+- **What says a packet came, and whether it is good** (parts 1, 4). `+0x104` sets at the address, `+0x108` and `+0x10c`
+  at the end, as for a packet sent. `+0x130` is a new event: it sets only when the CRC is good. `+0x400` reads 1 for a
+  good CRC and 0 for a bad one. `+0x40c` holds the CRC as received, first bit on air in bit 23: it equals the CRC the
+  Core specification gives for the bytes in RAM in every packet with `+0x130` set (100 of 100) and in none without.
+  `+0x860` reads 0 after a good packet, `0x10` after a bad CRC and 1 when the window of `+0x854` ran out.
+- **The bytes in RAM** are the PDU: header, length, payload, whitening removed. With whitening off (`+0x518[25]` clear)
+  100 of 100 starts still end with a packet, none with a good CRC, and the type field holds values no advertising PDU
+  has: the same bit, and `+0x554`, serve both directions.
+- **The baseband call is needed, and a chip reset does not undo it** (parts 2, 3). With the baseband block reset
+  (`RST_BTBB_APB` and `RST_BTBB`) before the PHY is enabled: 0 of 50 starts receive without `esp_btbb_enable()`, 50 of
+  50 with it, 0 of 50 without it again, 0 of 100 in a further run. Sending does not need it (E216 ran without). A first
+  control without the baseband reset received 100 of 100, because the state of the call survives a chip reset (E212);
+  that run is not in the raw file.
+- **The address** (part 4). Bits 1 to 7 of `+0x530` receive nothing (`+0x530` = 2 and `0xfe`: 0 of 100 each), so the
+  address of E216 is the first of eight. With every bit of `+0x524[7:0]` or of `+0x51c[31:8]` inverted: 0 of 100. With
+  one bit of the address wrong (`+0x524` = `8f`): 100 of 100, all good. `INFERRED`: the match allows one wrong bit; how
+  many it allows is not measured.
+- **The window** (part 4). `+0x854` = `0x400` (about 1.1 ms at E216's rate): 100 of 100 starts end with `+0x10c` alone
+  and `+0x860` = 1 (a run not kept in the raw file: 2 packets and 98 time-outs). This confirms what E216 inferred:
+  `+0x004` is the receive start and `+0x854[15:0]` its window.
+- **How they were found** (part 1). Every writable MAC word inverted alone on the `+0x004` start with the address event
+  awaited: only `+0x530` makes it set. Then each of the five 20-bit words `+0x830`..`+0x840` pointed at its own part of
+  our buffer: the packet arrives through `+0x834`. `INFERRED`: before `+0x834` was set the packets went to offset 0 of
+  the megabyte that `+0x844` selects, the start of the chip's RAM (no harm seen); a controller must set it before the
+  start.
+- **Corrections.** E213 ("no receive activity found") and E216 ("nothing has been received") were measured without
+  the baseband call and without `+0x530`.
+- **Method notes.** The first scans of this entry ran before the baseband call existed in the firmware and found
+  nothing; the call is in public ESP-IDF source (`components/bt/controller/esp32c5/bt.c` calls it after the PHY enable)
+  and was added as firmware command `e`. A baseband word (`+0x110[31:23]`) keeps changing in the receive state after
+  the call (a scratch run, not in the raw file). Experiments are register and RAM writes that a reset clears, and one flash of our own image (the owner's
+  rule: only what JTAG can undo); the board's MAC was read before the flash.
+
+Not measured: which words of the baseband block the call sets that receive needs (the call is the vendor's; replacing
+it by our own writes is open); the level at which reception stops (the weakest packet received was at -62 dBm at the
+sniffer, and this board hears about 30 dB less than the sniffer, E211); how many address bits may be wrong; the other
+seven addresses; the time from the address event to the end event against the length; a receive window placed after a
+packet of ours; the 2M and coded PHYs; the C6 and the S31.

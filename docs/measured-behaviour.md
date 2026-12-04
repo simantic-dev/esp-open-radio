@@ -8656,3 +8656,39 @@ E199 and E198 (`MASK` lines), not values.
 
 Not measured: the C6 and the S31 after their own reset bits (E198 and E184 read them as found; boards not attached), so
 no value comparison is made here; whether a mask depends on other words' state; where the C5's link-layer registers are.
+
+### E213 -- C5 Bluetooth MAC block at 0x600a1000: table, command bits, and what a start command does and does not do (2026-12-03)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), own firmware `fw/poke` after `modem_clock_module_enable(PERIPH_BT_MODULE)`,
+host scripts `tools/trace/e213_*.py`. Own writes only. Raw output `docs/reference/e213-c5-bt-mac-table.txt` (value after
+reset and writable bits of every word) and `docs/reference/e213-c5-bt-mac-probes.txt`. "PHY on" means after ESP-IDF's
+`esp_phy_enable(PHY_MODEM_BT)` (vendor PHY library; what it writes is not recorded; it leaves this block at its default).
+
+- **Where.** Pulsing `RST_BTMAC_APB` or `RST_BTMAC` changes words of `0x600a1800` and of no other block. From the host
+  with the force-on bits of E199 the block reads zero; from firmware with the module clock on it answers.
+- **Table.** `0x600a1000`..`0x600a1fff`: 148 words with writable bits (2868 bits), 33 non-zero after reset, none that
+  changes by itself, no repeat. `RST_BTMAC_APB` (15) returns all 142 inverted words to the default; `RST_BTMAC` (16),
+  the two baseband bits, `RST_BLE_TIMER`, `RST_ETM` and `RST_MODEM_SEC` return none.
+- **Two reset values are constants of the Core specification** (Vol 6, Part B, 3.1.1): `+0x538` = `00065b`, the CRC
+  polynomial, and `+0x53c` = `555555`, the advertising CRC initial value. `INFERRED`: `+0x500`..`+0x560` is the packet
+  configuration; `+0x600`..`+0x63c` (eight 32-bit and eight 16-bit words) is an eight-entry address list; `+0x9a0`..`+0x9cc`
+  (six pairs of a 20-bit word and a bit 31) are six timed entries. None of the three is tested.
+- **Single bits.** Each of the 2868 bits toggled alone, PHY off and on: `+0x800[21]` shows in `+0xa8c[30]`,
+  `+0x990[16..26]` in `+0xa90[20..30]`, and with the PHY on `+0x50c[0..4]` in baseband `+0x06c[16..20]`. Nothing else
+  follows, and no front-end word.
+- **Command words** hold no value; a write of bit 0 sets a one-bit state word: `+0x000[0]` and `+0x004[0]` set `+0x100`,
+  `+0x008[0]` sets `+0x13c`, `+0x010[0]` sets `+0x110`. No other bit of `+0x000`..`+0x03c` changes the block.
+  `+0x008[0]` after `+0x000[0]` sets `+0x104` and `+0x10c` and leaves `+0x100` clear.
+- **With the PHY on the two start bits switch the radio, differently.** `+0x000[0]`: front-end `+0x020`, `+0x028`,
+  `+0x894`..`+0x8a4`, baseband `+0x06c`, `+0x070`, `+0x07c`, and `0x600af4d4`, `0x600af4e0` change. `+0x004[0]`:
+  front-end `+0x020`, baseband `+0x06c` and the same two words. `+0x008[0]` after `+0x004[0]` changes baseband
+  `+0x080`, `+0x510`, `+0xc38`, `+0xc3c` as well. With the PHY off neither changes a word outside the block.
+- **Nothing runs by itself.** Idle and after either start bit, the only words of the modem window that change within
+  100 ms are `0x600ad800` (seen again at `0x600adc00`) and `0x600af480` (seen four times).
+- **No receive activity found.** With `8e89bed6` in `+0x51c`..`+0x528`, each value 0 to 100 in `+0x554`, `+0x508`,
+  `+0x50c`, `+0x530` and `+0x560`, and either start bit: no word changes within 60 ms and the state stays `+0x100` = 1,
+  in a room where the sniffer counts several hundred advertising PDUs a second.
+
+Not measured: whether either start bit puts anything on air; which word sets the frequency and which the access address;
+where a packet buffer is given; the interrupt words; the 64 words of `0x600a9800` that `RST_MODEM_SEC` changes; the C6
+and the S31.

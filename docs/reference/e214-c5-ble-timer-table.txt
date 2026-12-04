@@ -1,0 +1,53 @@
+# E214, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-03, own firmware fw/poke after modem_clock_module_enable(PERIPH_BT_MODULE), PHY off, own writes only.
+# tools/trace/e214_ble_timer.py PORT table: the block 0x600a8400..0x600a85ff after RST_BLE_TIMER. TIMW offset, value, writable bits.
+# DEFAULT non-zero words 7, counting: none; INT none
+# WRITABLE words 47, bits 635
+# AFTER the mask pass, before the reset bit: 15 words differ from the default; counting: none; INT none
+# RST RST_BLE_TIMER(30): changed 47, back at default 47; counting after: none
+TIMW +0x010 00000000 writable 00000002
+TIMW +0x014 00000000 writable 00000002
+TIMW +0x018 00000000 writable 00000002
+TIMW +0x01c 00000000 writable 00000002
+TIMW +0x020 00000000 writable 00000002
+TIMW +0x028 00000000 writable 00000fff
+TIMW +0x02c 00000000 writable 0000001f
+TIMW +0x034 00000000 writable 00000003
+TIMW +0x038 00000003 writable 00000003
+TIMW +0x03c 0000001f writable 0000ffff
+TIMW +0x040 00000000 writable ffffffff
+TIMW +0x044 00000000 writable ffffffff
+TIMW +0x048 00000000 writable ffffffff
+TIMW +0x04c 00000000 writable ffffffff
+TIMW +0x050 00000000 writable ffffffff
+TIMW +0x080 00000000 writable 00000002
+TIMW +0x084 00000000 writable 00000002
+TIMW +0x088 00000000 writable 00000002
+TIMW +0x08c 00000000 writable 00000002
+TIMW +0x090 00000000 writable 00000002
+TIMW +0x098 00000000 writable 00000fff
+TIMW +0x09c 00000000 writable 0000001f
+TIMW +0x0a4 00000000 writable 00000003
+TIMW +0x0a8 00000003 writable 00000003
+TIMW +0x0ac 0000001f writable 0000ffff
+TIMW +0x0b0 00000000 writable ffffffff
+TIMW +0x0b4 00000000 writable ffffffff
+TIMW +0x0b8 00000000 writable ffffffff
+TIMW +0x0bc 00000000 writable ffffffff
+TIMW +0x0c0 00000000 writable ffffffff
+TIMW +0x0f0 00000000 writable 00000002
+TIMW +0x0f4 00000000 writable 00000002
+TIMW +0x0f8 00000000 writable 00000002
+TIMW +0x0fc 00000000 writable 00000002
+TIMW +0x100 00000000 writable 00000002
+TIMW +0x108 00000000 writable 00000fff
+TIMW +0x10c 00000000 writable 0000001f
+TIMW +0x114 00000000 writable 00000003
+TIMW +0x118 00000003 writable 00000003
+TIMW +0x11c 0000001f writable 0000ffff
+TIMW +0x120 00000000 writable ffffffff
+TIMW +0x124 00000000 writable ffffffff
+TIMW +0x128 00000000 writable ffffffff
+TIMW +0x12c 00000000 writable ffffffff
+TIMW +0x130 00000000 writable ffffffff
+TIMW +0x150 00000000 writable 00000001
+TIMW +0x154 02210310 writable 0fffffff

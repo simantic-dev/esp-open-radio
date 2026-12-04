@@ -1,0 +1,197 @@
+# E214, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-03, own firmware fw/poke after modem_clock_module_enable(PERIPH_BT_MODULE).
+# Own writes only. Values are shown for the Bluetooth MAC block, the Bluetooth timer block and hardware counters. "P returned" marks
+# runs made after ESP-IDF's esp_phy_enable(PHY_MODEM_BT) (vendor PHY library; what it writes is not recorded).
+# 1. tools/trace/e214_timer.py: the two counting words, four reset bits, the interrupt status word at rest
+INT before the module clock: none
+INT after the module clock: none
+COUNT 600ad800 over 100 ms: 000009e5 -> 0001ddd6 = 119793 counts
+COUNT 600ad800 over 1000 ms: 0001e35a -> 00143205 = 1199787 counts
+COUNT 600ad800 over 1000 ms: 0014378a -> 00268635 = 1199787 counts
+COUNT 600af480 over 100 ms: 001f0c0c -> 0020826b = 95839 counts
+COUNT 600af480 over 1000 ms: 002086d6 -> 002f2c2b = 959829 counts
+COUNT 600af480 over 1000 ms: 002f3456 -> 003dd9ab = 959829 counts
+RST_BLE_TIMER(30): 600ad800 004d1b6c -> held 004d297b, 004d32db -> released 004d40eb; 600af480 003de571 -> held 003df0b1, 003df831 -> released 003e0371; INT none
+RST_BTMAC(16): 600ad800 004d53ab -> held 004d61bb, 004d6b1b -> released 004d873b; 600af480 003e1271 -> held 003e1db1, 003e2531 -> released 003e3f71; INT none
+RST_BTMAC_APB(15): 600ad800 004d9eab -> held 004dc42b, 004dd6eb -> released 004df30b; 600af480 003e55f1 -> held 003e7031, 003e7b71 -> released 003e95b1; INT none
+RST_ETM(22): 600ad800 004e21eb -> held 004e638b, 004e719b -> released 004e971b; 600af480 003ebb31 -> held 003eefb1, 003ef731 -> released 003f1531; INT none
+# 2. tools/fw_poke.py: MODEM_LPCON_TICK_CONF (0x600af028) against the rate of 0x600ad800 (1000 ms each)
+M ok
+R 600af028 00000027
+D 600ad800 000009c4 0012586a
+W 600af028 0000002f
+D 600ad800 001261ce 0021a35d
+W 600af028 00000017
+D 600ad800 0021afee 0040330c
+W 600af028 00000027
+D 600ad800 004040ce 00528f79
+# 3. tools/trace/e214_clocks.py: words that change when one published clock bit is toggled
+CLK_CONF 600a9c04 after the module clock: bit30 1 bit22 1; LPCON CLK_CONF 600af018 bit3 0
+IDLE counting: 600ad800 600adc00 600af480 600af580 600af680 600af780
+CLK_BLE_TIMER_EN cleared: 600a8000: 14 words, first +0x438 +0x43c +0x4a8 +0x4ac +0x518 +0x51c +0x554 +0x638 +0x63c +0x6a8 +0x6ac +0x718 | 600a9000: 15 words, first +0xc44 +0xc84 +0xcc4 +0xd04 +0xd44 +0xd84 +0xdc4 +0xe04 +0xe44 +0xe84 +0xec4 +0xf04
+CLK_ETM_EN cleared: 600a8000: 8 words, first +0x8a0 +0x9a0 +0xaa0 +0xba0 +0xca0 +0xda0 +0xea0 +0xfa0 | 600a9000: 15 words, first +0xc44 +0xc84 +0xcc4 +0xd04 +0xd44 +0xd84 +0xdc4 +0xe04 +0xe44 +0xe84 +0xec4 +0xf04
+CLK_LP_TIMER_EN set: 600ad000: 40 words, first +0x058 +0x05c +0x060 +0x068 +0x06c +0x0d8 +0x0dc +0x0e0 +0x0e8 +0x0ec +0x158 +0x15c | 600af000: 7 words, first +0x098 +0x118 +0x198 +0x218 +0x298 +0x318 +0x398
+# 4. tools/trace/e214_ble_timer.py bits: each writable bit of the timer block set alone (a line only when something follows)
+BASELINE (no write): counting [] INT none
+DONE 635 bits
+# 5. tools/trace/e214_ble_timer_strobe.py: all ones to every word of the timer block in turn
+WORD +0x068 <- ffffffff: +0x02c 00000000->0000001f
+WORD +0x0d8 <- ffffffff: +0x09c 00000000->0000001f
+WORD +0x148 <- ffffffff: +0x10c 00000000->0000001f
+DONE
+# 6. tools/trace/e214_timer_start.py, low-power clock off and then on: which word starts unit 0
+baseline capture ['0x0', '0x0'] no lp
++0x000 <- 1: capture 5db then 1193
++0x000 <- ffffffff: capture 572 then 112a
+DONE
+baseline capture ['0x0', '0x0'] lp
++0x000 <- 1: capture 5db then 1193
++0x000 <- ffffffff: capture 572 then 112a
+DONE
+# 7. tools/trace/e214_timer_unit.py for units 0, 1, 2
+UNIT 0 at 600a8400. After the reset bit: capture 0, 0
++0x000[0]: captures 5db, 1193; rate 1500000 per second
++0x004[0] after a start: capture before 80e7, after 8c9f, 8c9f  (stopped)
+   then +0x000[0] again: 927a, 9e32
++0x008[0] after a start: capture before 80e8, after 927c, 9e34
+   then +0x000[0] again: afc8, bb80
++0x00c[0] after a start: capture before 80e7, after 5db, 1193  (restarted from zero)
+   then +0x000[0] again: 2327, 2edf
+RATE against +0x028: 0x0: 1500000, 0x1: 1500000, 0x2: 1500000, 0x4: 1500000, 0xfff: 1500000
+RATE against +0x03c: 0x0: 1500000, 0x1: 1500000, 0xf: 1500000, 0x1f: 1500003, 0x2f: 1500003, 0x3f: 1500003, 0xff: 1500003
+RATE against +0x034: 0x0: 1500000, 0x1: 1500000, 0x2: 1500000, 0x3: 1500000
+RATE against +0x038: 0x0: 1500000, 0x1: 1500000, 0x2: 1500000, 0x3: 1500000
+COMPARE channel 0: INT before the match none, after none; words that changed: none
+   all ones to +0x06c: +0x02c 0000001f->00000000; INT none
+COMPARE channel 1: INT before the match none, after none; words that changed: none
+COMPARE channel 2: INT before the match none, after none; words that changed: none
+COMPARE channel 3: INT before the match none, after none; words that changed: none
+COMPARE channel 4: INT before the match none, after none; words that changed: none
+DONE
+UNIT 1 at 600a8470. After the reset bit: capture 0, 0
++0x000[0]: captures 5db, 1193; rate 1500000 per second
++0x004[0] after a start: capture before 80e7, after 8ca0, 8ca0  (stopped)
+   then +0x000[0] again: 927b, 9e33
++0x008[0] after a start: capture before 80e8, after 927b, 9e34
+   then +0x000[0] again: afc7, bb80
++0x00c[0] after a start: capture before 80e7, after 5db, 1193  (restarted from zero)
+   then +0x000[0] again: 2327, 2edf
+RATE against +0x028: 0x0: 1500000, 0x1: 1500000, 0x2: 1500000, 0x4: 1500000, 0xfff: 1500000
+RATE against +0x03c: 0x0: 1500000, 0x1: 1500000, 0xf: 1500000, 0x1f: 1500000, 0x2f: 1500000, 0x3f: 1500000, 0xff: 1500000
+UNIT 2 at 600a84e0. After the reset bit: capture 0, 0
++0x000[0]: captures 5db, 1193; rate 1499996 per second
++0x004[0] after a start: capture before 80e7, after 8c9f, 8c9f  (stopped)
+   then +0x000[0] again: 927a, 9e32
++0x008[0] after a start: capture before 80e8, after 927b, 9e33
+   then +0x000[0] again: afc8, bb80
++0x00c[0] after a start: capture before 80e7, after 5dc, 1194  (restarted from zero)
+   then +0x000[0] again: 2327, 2edf
+RATE against +0x028: 0x0: 1499996, 0x1: 1499996, 0x2: 1499996, 0x4: 1499996, 0xfff: 1499996
+RATE against +0x03c: 0x0: 1500000, 0x1: 1499996, 0xf: 1499996, 0x1f: 1499996, 0x2f: 1499996, 0x3f: 1499996, 0xff: 1499996
+# 8. tools/trace/e214_timer_compare.py: 64 settings, a line only when a compare match shows
+DONE
+# 9. tools/trace/e214_mac_with_timer.py phy
+P returned
+timers stopped, entries clear, +0x004[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+timers stopped, entries set, +0x004[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+timers stopped, entries clear, +0x000[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+timers stopped, entries set, +0x000[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+timers running, entries clear, +0x004[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+timers running, entries set, +0x004[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+timers running, entries clear, +0x000[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+timers running, entries set, +0x000[0]: at once +0x100 00000000->00000001 | 800 ms later none | INT 0->0
+DONE
+# 10. tools/trace/e214_start_bits.py PORT 4 (receive enable)
+P returned
+BASELINE start +0x004[0]: +0x100=1 +0x960=100000 +0x964=100000 +0xa38=100 +0xaa8=c000000 +0xadc=fffff
+BIT +0x304[0] set: INT 0->10
+BIT +0x650[26] cleared: +0x100 1->0 +0x110 0->1 +0x134 0->10 +0xa38 100->101
+BIT +0x800[21] set: +0xa8c 0->40000000
+BIT +0x990[16] set: +0xa90 0->100000
+BIT +0x990[17] set: +0xa90 0->200000
+BIT +0x990[18] set: +0xa90 0->400000
+BIT +0x990[19] set: +0xa90 0->800000
+BIT +0x990[20] set: +0xa90 0->1000000
+BIT +0x990[21] set: +0xa90 0->2000000
+BIT +0x990[22] set: +0xa90 0->4000000
+BIT +0x990[23] set: +0xa90 0->8000000
+BIT +0x990[24] set: +0xa90 0->10000000
+BIT +0x990[25] set: +0xa90 0->20000000
+BIT +0x990[26] set: +0xa90 0->40000000
+DONE 2868 bits
+# 11. tools/trace/e214_start_bits.py PORT 0 (transmit enable). The first run lost the console after +0x990[26]; the second run is the
+# same pass from +0x990 on (PORT 0 990) and stopped nowhere.
+P returned
+BASELINE start +0x000[0]: +0x100=1 +0x960=100000 +0x964=100000 +0xa38=100 +0xaa8=c000000 +0xadc=fffff
+BIT +0x200[0] set: +0x104 0->1 +0x10c 0->1
+BIT +0x304[0] set: INT 0->10
+BIT +0x650[26] cleared: +0x100 1->0 +0x110 0->1 +0x134 0->10 +0xa38 100->101
+BIT +0x800[21] set: +0xa8c 0->40000000
+BIT +0x800[31] set: +0x104 0->1 +0x10c 0->1 +0x110 0->1 +0x120 0->1 +0xaa8 c000000->c000100
+BIT +0x990[16] set: +0xa90 0->100000
+BIT +0x990[17] set: +0xa90 0->200000
+BIT +0x990[18] set: +0xa90 0->400000
+BIT +0x990[19] set: +0xa90 0->800000
+BIT +0x990[20] set: +0xa90 0->1000000
+BIT +0x990[21] set: +0xa90 0->2000000
+BIT +0x990[22] set: +0xa90 0->4000000
+BIT +0x990[23] set: +0xa90 0->8000000
+BIT +0x990[24] set: +0xa90 0->10000000
+BIT +0x990[25] set: +0xa90 0->20000000
+BIT +0x990[26] set: +0xa90 0->40000000
+-- from +0x990:
+BASELINE start +0x000[0]: +0x100=1 +0x960=100000 +0x964=100000 +0xa38=100 +0xaa8=c000000 +0xadc=fffff
+BIT +0x990[16] set: +0xa90 0->100000
+BIT +0x990[17] set: +0xa90 0->200000
+BIT +0x990[18] set: +0xa90 0->400000
+BIT +0x990[19] set: +0xa90 0->800000
+BIT +0x990[20] set: +0xa90 0->1000000
+BIT +0x990[21] set: +0xa90 0->2000000
+BIT +0x990[22] set: +0xa90 0->4000000
+BIT +0x990[23] set: +0xa90 0->8000000
+BIT +0x990[24] set: +0xa90 0->10000000
+BIT +0x990[25] set: +0xa90 0->20000000
+BIT +0x990[26] set: +0xa90 0->40000000
+DONE 545 bits
+# 12. tools/trace/e214_events.py
+P returned
+none: state all zero; enable bits that raise BT_MAC: none
+rx: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
+tx: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
+rx stop: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
+tx stop: state +0x100=1 +0x104=1 +0x10c=1; enable bits that raise BT_MAC: +0x304[0] +0x304[1] +0x304[3]
+short none: state all zero; enable bits that raise BT_MAC: none
+short rx: state +0x110=1 +0x134=10; enable bits that raise BT_MAC: +0x304[4] +0x304[17]
+short tx: state +0x110=1 +0x134=10; enable bits that raise BT_MAC: +0x304[4] +0x304[17]
+short rx stop: state +0x110=1 +0x134=10 +0x13c=1; enable bits that raise BT_MAC: +0x304[4] +0x304[11] +0x304[17]
+short tx stop: state +0x110=1 +0x134=10 +0x13c=1; enable bits that raise BT_MAC: +0x304[4] +0x304[11] +0x304[17]
+AFTER rx with +0x304[0]: +0x304 00000000->00000001 +0x30c 00000000->00000001; BT_MAC 1
+   all ones to +0x308 drops the source; +0x300..+0x33c: 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
++0x650 after reset 06280064
++0x650 bits 24..31, rx: 0x0:ended +0x110=1,+0x134=10  0x1:ended +0x110=1,+0x134=10  0x2:ended +0x110=1,+0x134=10  0x3:ended +0x110=1,+0x134=10  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
++0x650 bits 24..31, tx: 0x0:ended +0x110=1,+0x134=10  0x1:ended +0x110=1,+0x134=10  0x2:ended +0x110=1,+0x134=10  0x3:ended +0x110=1,+0x134=10  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
++0x650 bits 16..23, rx: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
++0x650 bits 16..23, tx: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
++0x650 bits 0..9, rx: 0x0:ended +0x110=1,+0x134=10  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
++0x650 bits 0..9, tx: 0x0:ended +0x110=1,+0x134=10  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
+DONE
+# 13. tools/trace/e214_rx.py
+P returned
+channel 37, advertising access address, whitening seed 37: +0x100=1 x6 +0x13c=1 x6
+channel 38, advertising access address, whitening seed 38: +0x100=1 x6 +0x13c=1 x6
+channel 39, advertising access address, whitening seed 39: +0x100=1 x6 +0x13c=1 x6
+channel 37, seed with bit 6 set (0x65): +0x100=1 x6 +0x13c=1 x6
+channel 37, whitening off: +0x100=1 x6 +0x13c=1 x6
+channel 37, wrong seed (38): +0x100=1 x6 +0x13c=1 x6
+channel 37, another access address (0x12345678): +0x100=1 x6 +0x13c=1 x6
+channel 37, no shortcut: +0x100=1 x6
+channel 37, no start task: +0x100=1 x6
+channel 37, access address whole in +0x51c: +0x100=1 x6 +0x13c=1 x6
+channel 37, access address in all four words: +0x100=1 x6 +0x13c=1 x6
+2450 MHz (frequency 50), advertising access address: +0x100=1 x6 +0x13c=1 x6
+DONE
+# 14. tools/trace/e214_tx.py PORT 150, then with off, each with tools/sniff.py listening for 16 s (the sniffer's packet lists hold
+# other people's device addresses and stay out of the repository; the counts are in E214)
+P returned
+TX 150 attempts: address event 150, end event 150
+P returned
+CONTROL 150 attempts: address event 0, end event 0

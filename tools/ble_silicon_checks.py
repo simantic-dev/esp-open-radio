@@ -4,7 +4,8 @@
 """Silicon facts about the ESP32-C3 Bluetooth LE core (0x60031000) and the block beside it (0x60035000) as simulator tests.
 Runs the stock fw/poke image on `sim` with the scripted UART peer of tools/wifi_checks/uart_driver.py: `m b` (BT clocks),
 the four register writes that power and clock the core (docs/measured-behaviour.md, "what does the vendor controller enable"),
-`p b` (esp_phy_enable), then reads every word of docs/reference/e59-core-reset-values.txt (silicon, C3 rev v0.4, same state).
+`p b` (esp_phy_enable), then reads every word of docs/reference/e59-core-reset-values.txt (silicon, C3 rev v0.4, same state) plus the words only the
+raw captures e204/e205 (C3 rev v0.4, 2026-12-04) list: 0x60031178, 0x6003117c, 0x600353f8.
 The expected values are read from that capture file; a mismatch is a SIMULATOR bug to file, never a reason to edit the file.
 The ESP32-S3 has captures too: e200 (post-bring-up core and 0x60035000 reads), e202 (power-on core window, read before
 `m b`) and e203 (clock and power words after `m b` and `p b`, the poke section); see docs/ble-learned.md. Other chips exit 0 with nothing run (docs/ble-learned.md).
@@ -15,6 +16,8 @@ import pathlib, re, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 E59 = HERE.parent / "docs/reference/e59-core-reset-values.txt"
+E204 = HERE.parent / "docs/reference/e204-c3-core-before-after.txt"
+E205 = HERE.parent / "docs/reference/e205-c3-ble-counter.txt"
 E200 = HERE.parent / "docs/reference/e200-s3-core-reset-values.txt"
 E202 = HERE.parent / "docs/reference/e202-s3-core-before-after.txt"
 E203 = HERE.parent / "docs/reference/e203-s3-pwr-clk-at-enable.txt"
@@ -64,6 +67,13 @@ def expected(chip):
         if a in SKIP or 0x60031200 <= a < 0x60035000: continue
         rows.append((a, m[2], E59.name))
     assert len(rows) > 20, "e59 parse"
+    # words e59 does not list: the last r reply to each address in the raw captures (e204 after bring-up, e205)
+    for f, addrs in ((E204, (0x60031178, 0x6003117c)), (E205, (0x600353f8,))):
+        for a in addrs:
+            if any(r[0] == a for r in rows): continue   # e59 may already list it
+            hits = [l.split() for l in f.read_text().splitlines() if l.startswith(f"R {a:08x} ")]
+            assert hits, f"{f.name} {a:08x}"
+            rows.append((a, hits[-1][2]))
     return rows
 
 def pre_rows():

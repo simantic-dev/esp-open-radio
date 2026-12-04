@@ -43,7 +43,7 @@ jobs:
           SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
-          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
@@ -95,14 +95,14 @@ jobs:
             done
             if [ -f tools/wifi_reference_images.sh ]; then tools/wifi_reference_images.sh build/wifi ${{ matrix.chip }}; fi'
 
-      # Needs sim >= 0.11.1 for the Wi-Fi medium and scripted UART peers used here; the BLE job above still pins 0.10.11.
+      # Needs sim >= 0.11.1 for the Wi-Fi medium and scripted UART peers used here.
       - name: Install the simulator
         env:
           SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
           SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
-          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.1
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"

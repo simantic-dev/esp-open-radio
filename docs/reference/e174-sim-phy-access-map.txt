@@ -1,0 +1,299 @@
+== inside esp_phy_enable: pages (33755 accesses)
+  0x60006000  reads   6620  writes   5988
+  0x60008000  reads     42  writes     42
+  0x6000e000  reads  10551  writes   5586
+  0x60011000  reads      3  writes      3
+  0x6001c000  reads    535  writes    445
+  0x6001d000  reads     16  writes     16
+  0x60020000  reads      4  writes      9
+  0x60023000  reads    356  writes     76
+  0x60026000  reads     32  writes     17
+  0x60033000  reads      2  writes      2
+  0x60035000  reads      1  writes      1
+  0x60040000  reads      6  writes      2
+  0x60043000  reads    134  writes     68
+  0x600c0000  reads      8  writes      8
+  0x600c2000  reads   1070  writes   2100
+  0x600ce000  reads      4  writes      8
+== inside esp_phy_enable: addrs (33755 accesses)
+  0x60006000  R    69  W    67  distinct 4
+  0x60006014  R     0  W     1  distinct 1
+  0x60006018  R     0  W     1  distinct 1
+  0x6000601c  R     0  W     1  distinct 1
+  0x60006020  R     0  W     1  distinct 1
+  0x60006024  R     0  W     1  distinct 1
+  0x60006028  R     0  W     1  distinct 1
+  0x6000602c  R     0  W     1  distinct 1
+  0x60006030  R     0  W     1  distinct 1
+  0x60006040  R   912  W   878  distinct 35
+  0x60006044  R    34  W    34  distinct 1
+  0x60006048  R    10  W    10  distinct 1
+  0x60006050  R    92  W    92  distinct 1
+  0x60006078  R     1  W     1  distinct 1
+  0x6000607c  R    87  W    87  distinct 8
+  0x6000608c  R     2  W     2  distinct 2
+  0x60006094  R     1  W     1  distinct 1
+  0x600060c8  R    84  W   660  distinct 464
+  0x600060cc  R     0  W   618  distinct 128
+  0x600060e0  R     3  W     2  distinct 2
+  0x600060e4  R     3  W     2  distinct 2
+  0x600060e8  R     3  W     2  distinct 2
+  0x600060ec  R     3  W     2  distinct 2
+  0x600060f0  R     3  W     2  distinct 2
+  0x600060f4  R     3  W     2  distinct 2
+  0x600060f8  R     2  W     2  distinct 1
+  0x600060fc  R     2  W     2  distinct 2
+  0x60006100  R    15  W    15  distinct 4
+  0x60006104  R  2550  W  2550  distinct 150
+  0x6000610c  R    29  W    29  distinct 2
+  0x60006110  R  1305  W    44  distinct 8
+  0x60006118  R    48  W     0  
+  0x6000611c  R    51  W     0  
+  0x60006140  R   114  W   114  distinct 1
+  0x60006144  R   684  W   684  distinct 13
+  0x60006148  R     8  W     0  
+  0x6000614c  R     8  W     0  
+  0x60006150  R     8  W     0  
+  0x60006154  R     8  W     0  
+  0x6000615c  R    98  W     0  
+  0x60006160  R    98  W     0  
+  0x60006164  R   106  W     0  
+  0x60006174  R   114  W     0  
+  0x60006180  R     0  W     1  distinct 1
+  0x60006184  R     0  W     1  distinct 1
+  0x60006188  R     0  W     1  distinct 1
+  0x6000618c  R     0  W     1  distinct 1
+  0x60006190  R     0  W     1  distinct 1
+  0x60006194  R     0  W     1  distinct 1
+  0x60006198  R     0  W     1  distinct 1
+  0x6000619c  R     0  W     1  distinct 1
+  0x600061a0  R     0  W     1  distinct 1
+  0x600061a4  R     0  W     1  distinct 1
+  0x600061a8  R     0  W     1  distinct 1
+  0x600061ac  R     0  W     1  distinct 1
+  0x600061b0  R     0  W     1  distinct 1
+  0x600061b4  R     0  W     1  distinct 1
+  0x600061b8  R     0  W     1  distinct 1
+  0x600061bc  R     0  W     1  distinct 1
+  0x600061e4  R    62  W    62  distinct 2
+  0x60008000  R     1  W     1  distinct 1
+  0x60008034  R     1  W     1  distinct 1
+  0x60008830  R    20  W    20  distinct 2
+  0x60008834  R    20  W    20  distinct 2
+  0x6000e000  R   106  W    73  distinct 49
+  0x6000e004  R  2403  W   967  distinct 154
+  0x6000e040  R     3  W     3  distinct 3
+  0x6000e044  R     1  W   511  distinct 9
+  0x6000e048  R  1025  W  1025  distinct 3
+  0x6000e04c  R  1089  W   441  distinct 3
+  0x6000e050  R  1167  W   783  distinct 4
+  0x6000e054  R     1  W     1  distinct 1
+  0x6000e058  R     3  W     3  distinct 3
+  0x6000e05c  R    49  W    49  distinct 6
+  0x6000e060  R    37  W    34  distinct 7
+  0x6000e080  R   381  W     0  
+  0x6000e084  R   381  W     0  
+  0x6000e088  R   381  W     0  
+  0x6000e08c  R   381  W     0  
+  0x6000e090  R   381  W     0  
+  0x6000e094  R   381  W     0  
+  0x6000e098  R   381  W     0  
+  0x6000e09c  R   381  W     0  
+  0x6000e0c0  R    85  W     0  
+  0x6000e0c4  R  1192  W  1192  distinct 263
+  0x6000e0c8  R    14  W    14  distinct 3
+  0x6000e0cc  R     2  W     2  distinct 1
+  0x6000e0d0  R    16  W    16  distinct 7
+  0x6000e0d4  R     4  W     4  distinct 2
+  0x6000e0d8  R     4  W     4  distinct 2
+  0x6000e0dc  R     4  W     4  distinct 2
+  0x6000e0e0  R     4  W     4  distinct 2
+  0x6000e0e4  R     4  W     4  distinct 2
+  0x6000e0e8  R     4  W     4  distinct 2
+  0x6000e100  R    16  W    16  distinct 8
+  0x6000e104  R     4  W     4  distinct 2
+  0x6000e118  R     4  W     4  distinct 1
+  0x6000e11c  R    16  W    16  distinct 7
+  0x6000e120  R     4  W     4  distinct 2
+  0x6000e128  R    20  W    20  distinct 6
+  0x6000e12c  R    20  W    20  distinct 6
+  0x6000e130  R     2  W     2  distinct 2
+  0x6000e148  R     0  W   340  distinct 88
+  0x6000e150  R    20  W    20  distinct 9
+  0x6000e164  R     0  W     2  distinct 1
+  0x6000e168  R   120  W     0  
+  0x6000e170  R    60  W     0  
+  0x6001104c  R     2  W     2  distinct 1
+  0x60011848  R     1  W     1  distinct 1
+  0x6001c018  R     4  W     4  distinct 2
+  0x6001c01c  R     2  W     2  distinct 2
+  0x6001c02c  R   379  W   379  distinct 9
+  0x6001c030  R     4  W     4  distinct 1
+  0x6001c034  R     3  W     3  distinct 2
+  0x6001c044  R     2  W     2  distinct 2
+  0x6001c05c  R     7  W     7  distinct 6
+  0x6001c064  R     0  W     2  distinct 2
+  0x6001c068  R     1  W     3  distinct 1
+  0x6001c080  R     2  W     2  distinct 2
+  0x6001c08c  R   100  W     0  
+  0x6001c094  R     3  W     3  distinct 2
+  0x6001c0a0  R     1  W     1  distinct 1
+  0x6001c0a4  R     1  W     4  distinct 2
+  0x6001c0d0  R     2  W     2  distinct 2
+  0x6001c104  R     1  W     1  distinct 1
+  0x6001c114  R     0  W     2  distinct 2
+  0x6001c11c  R     2  W     2  distinct 1
+  0x6001c120  R     2  W     2  distinct 1
+  0x6001c124  R     2  W     2  distinct 2
+  0x6001c134  R     1  W     1  distinct 1
+  0x6001c13c  R     4  W     4  distinct 1
+  0x6001c1b0  R     1  W     1  distinct 1
+  0x6001c400  R     2  W     2  distinct 1
+  0x6001c804  R     1  W     1  distinct 1
+  0x6001c85c  R     2  W     2  distinct 1
+  0x6001cc48  R     4  W     4  distinct 2
+  0x6001ccb8  R     2  W     2  distinct 1
+  0x6001cd0c  R     0  W     1  distinct 1
+  0x6001d000  R     2  W     2  distinct 1
+  0x6001d014  R     2  W     2  distinct 1
+  0x6001d018  R     2  W     2  distinct 1
+  0x6001d03c  R     2  W     2  distinct 1
+  0x6001d040  R     2  W     2  distinct 1
+  0x6001d044  R     2  W     2  distinct 1
+  0x6001d050  R     2  W     2  distinct 1
+  0x6001d06c  R     2  W     2  distinct 1
+  0x60020048  R     4  W     4  distinct 1
+  0x60020050  R     0  W     1  distinct 1
+  0x60020054  R     0  W     1  distinct 1
+  0x60020060  R     0  W     1  distinct 1
+  0x60020064  R     0  W     2  distinct 2
+  0x60023000  R     2  W     2  distinct 2
+  0x60023004  R   138  W    69  distinct 1
+  0x60023008  R     2  W     1  distinct 1
+  0x6002302c  R     1  W     1  distinct 1
+  0x60023030  R     0  W     1  distinct 1
+  0x60023034  R     1  W     0  
+  0x60023040  R    69  W     0  
+  0x60023044  R   138  W     0  
+  0x60023048  R     1  W     0  
+  0x6002304c  R     2  W     0  
+  0x60023058  R     0  W     1  distinct 1
+  0x6002306c  R     1  W     1  distinct 1
+  0x60023070  R     1  W     0  
+  0x6002600c  R    23  W     9  distinct 9
+  0x60026010  R     2  W     2  distinct 2
+  0x60026014  R     4  W     3  distinct 1
+  0x60026018  R     3  W     3  distinct 3
+  0x60033400  R     2  W     2  distinct 1
+  0x6003509c  R     1  W     1  distinct 1
+  0x60040058  R     5  W     1  distinct 1
+  0x6004005c  R     1  W     1  distinct 1
+  0x60043000  R     0  W    66  distinct 33
+  0x60043004  R   133  W     1  distinct 1
+  0x60043008  R     1  W     0  
+  0x60043014  R     0  W     1  distinct 1
+  0x600c0010  R     1  W     1  distinct 1
+  0x600c0014  R     2  W     2  distinct 1
+  0x600c0018  R     2  W     2  distinct 2
+  0x600c001c  R     3  W     3  distinct 2
+  0x600c2128  R     1  W     0  
+  0x600c2194  R  1069  W  2100  distinct 3
+  0x600ce000  R     4  W     4  distinct 2
+  0x600ce038  R     0  W     2  distinct 2
+  0x600ce03c  R     0  W     2  distinct 2
+== inside esp_phy_enable: i2c (33755 accesses)
+  block 0x62 reg   0  reads   20  writes   22
+  block 0x62 reg   1  reads    0  writes  106
+  block 0x62 reg   2  reads  109  writes  110
+  block 0x62 reg   3  reads    0  writes    1
+  block 0x62 reg   4  reads    0  writes    1
+  block 0x62 reg   5  reads   27  writes    0
+  block 0x62 reg   6  reads    1  writes    0
+  block 0x62 reg   7  reads   42  writes    0
+  block 0x62 reg   8  reads    0  writes    1
+  block 0x62 reg   9  reads    0  writes    1
+  block 0x62 reg  10  reads    0  writes    1
+  block 0x62 reg  11  reads   14  writes   13
+  block 0x62 reg  12  reads  100  writes    0
+  block 0x63 reg   0  reads    3  writes   10
+  block 0x63 reg   1  reads    0  writes    1
+  block 0x63 reg   3  reads    0  writes    5
+  block 0x63 reg   4  reads    0  writes    5
+  block 0x63 reg   5  reads    0  writes    5
+  block 0x64 reg   4  reads    0  writes    1
+  block 0x64 reg   8  reads    0  writes    1
+  block 0x67 reg   0  reads    4  writes    4
+  block 0x67 reg   2  reads    1  writes    2
+  block 0x67 reg   3  reads    3  writes    2
+  block 0x67 reg   4  reads    0  writes    1
+  block 0x67 reg   5  reads    0  writes    1
+  block 0x67 reg   6  reads    0  writes    1
+  block 0x67 reg   7  reads    0  writes    1
+  block 0x67 reg  12  reads    0  writes    1
+  block 0x67 reg  13  reads    0  writes    1
+  block 0x67 reg  14  reads    0  writes    1
+  block 0x67 reg  15  reads    0  writes    1
+  block 0x67 reg  20  reads    0  writes    1
+  block 0x67 reg  21  reads    0  writes    1
+  block 0x67 reg  22  reads    0  writes    1
+  block 0x67 reg  23  reads    0  writes    1
+  block 0x67 reg  28  reads    2  writes    5
+  block 0x67 reg  29  reads    2  writes    5
+  block 0x67 reg  30  reads    1  writes    3
+  block 0x67 reg  31  reads    1  writes    3
+  block 0x67 reg  36  reads    0  writes    1
+  block 0x67 reg  37  reads    0  writes    1
+  block 0x67 reg  40  reads    0  writes    1
+  block 0x67 reg  41  reads    0  writes    1
+  block 0x67 reg  44  reads    0  writes    1
+  block 0x67 reg  45  reads    0  writes    1
+  block 0x67 reg  48  reads    0  writes    1
+  block 0x67 reg  49  reads    0  writes    1
+  block 0x67 reg  52  reads    0  writes    1
+  block 0x67 reg  53  reads    0  writes    1
+  block 0x67 reg  54  reads    0  writes    1
+  block 0x67 reg  55  reads    0  writes    1
+  block 0x67 reg  56  reads    0  writes    1
+  block 0x6b reg   1  reads   62  writes   62
+  block 0x6b reg   2  reads   84  writes   92
+  block 0x6b reg   9  reads    2  writes    2
+== 2 s idle after it: pages (9845 accesses)
+  0x60020000  reads    800  writes   1800
+  0x60023000  reads   2004  writes    486
+  0x60043000  reads    357  writes    279
+  0x600c0000  reads      1  writes      4
+  0x600c2000  reads    635  writes    842
+  0x600ce000  reads   1013  writes   1624
+== 2 s idle after it: addrs (9845 accesses)
+  0x60020048  R   800  W   800  distinct 1
+  0x60020050  R     0  W   200  distinct 1
+  0x60020054  R     0  W   200  distinct 1
+  0x60020060  R     0  W   200  distinct 1
+  0x60020064  R     0  W   400  distinct 2
+  0x60023000  R     2  W     2  distinct 2
+  0x60023004  R   160  W    80  distinct 1
+  0x60023008  R   400  W   200  distinct 1
+  0x6002302c  R     1  W     1  distinct 1
+  0x60023030  R     0  W     1  distinct 1
+  0x60023034  R   200  W     0  
+  0x60023040  R    80  W     0  
+  0x60023044  R   160  W     0  
+  0x60023048  R   200  W     0  
+  0x6002304c  R   400  W     0  
+  0x60023058  R     0  W     1  distinct 1
+  0x6002306c  R   201  W   201  distinct 2
+  0x60023070  R   200  W     0  
+  0x60043000  R     0  W    78  distinct 32
+  0x60043004  R   157  W     1  distinct 1
+  0x60043008  R   200  W     0  
+  0x60043014  R     0  W   200  distinct 1
+  0x600c0028  R     1  W     4  distinct 2
+  0x600c2120  R     1  W     0  
+  0x600c2124  R     2  W     0  
+  0x600c2128  R   200  W     0  
+  0x600c2194  R   432  W   842  distinct 3
+  0x600ce000  R   812  W   812  distinct 2
+  0x600ce038  R     0  W   406  distinct 4
+  0x600ce03c  R     0  W   406  distinct 4
+  0x600ce098  R   201  W     0  
+== 2 s idle after it: i2c (9845 accesses)

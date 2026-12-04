@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+CONFIG_BT_ENABLED=n
+CONFIG_ESP_TASK_WDT_INIT=n
+# no stored calibration: every boot runs the full calibration
+CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n
+# the trigger tracer (PHYTRACE_SILICON) needs its own trap vector
+CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n
+CONFIG_ESP_SYSTEM_MEMPROT_FEATURE_LOCK=n

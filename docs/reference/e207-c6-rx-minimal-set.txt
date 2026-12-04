@@ -1,0 +1,22 @@
+whole group: True 0000ef3c 0000ef3c 00000000 0000ef3c 80000400 80000400 00000000 00000000
+without +0x048: still moves
+without +0x04c: still moves
+   (firmware rebooted; restarted)
+without +0x050: still moves
+without +0x054: still moves
+without +0x058: still moves
+   (firmware rebooted; restarted)
+without +0x05c: still moves
+without +0x060: still moves
+   (firmware rebooted; restarted)
+without +0x064: still moves
+without +0x068: still moves
+without +0x06c: still moves
+without +0x070: NO LONGER MOVES
+without +0x074: still moves
+without +0x078: still moves
+without +0x07c: NO LONGER MOVES
+without +0x080: NO LONGER MOVES
+without +0x098: still moves
+needed: ['0x70', '0x7c', '0x80']
+only the needed words: True 0000ef3c 0000ef3c 00000000 0000ef3c 80000400 80000400 00000000 00000000

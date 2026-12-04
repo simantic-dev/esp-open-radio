@@ -187,12 +187,12 @@ class Run:
     def dut_side(self, ev):  # packets the DUT sent in one connection event
         if ev[0][4]:
             return [p for p in ev if p[4] != DUT_PEER]
-        return ev[:1] if self.dut_central else ev[1:]
+        return ev[::2] if self.dut_central else ev[1::2]  # shortcut: packets alternate, a reply lost mid-event misattributes the rest
 
     def peer_side(self, ev):
         if ev[0][4]:
             return [p for p in ev if p[4] == DUT_PEER]
-        return ev[1:] if self.dut_central else ev[:1]
+        return ev[1::2] if self.dut_central else ev[::2]
 
 
 # ---------------------------------------------------------------- checks: each returns (verdict, note)
@@ -765,6 +765,10 @@ def selftest():
     assert chk_con2(Run("", ok.replace("0.040230", "0.040240")))[0] == F  # T_IFS 160 us
     assert [csa2(k, 0x8E89BED6, list(range(37))) for k in (1, 2, 3)] == [20, 6, 21]  # Vol 6 Part C 3.1 sample data
     assert [csa2(k, 0x8E89BED6, [9, 10, 21, 22, 23, 33, 34, 35, 36]) for k in (6, 7, 8)] == [23, 9, 34]
+    new = lambda t, b: f"[dut] [{t / 1e6:.6f}s] (ble0) BLE Tx ch=3 phy=1M from=dut len={len(b)} data={b.hex(' ').upper()}\n"
+    assert [f[:4] for f in frames(new(5, ind))] == [f[:4] for f in frames(line(5, ind))]  # the simulator main frame format parses like the old one
+    md = line(0, ind) + line(10000, pk(0, 0)) + line(10230, pk(0, 1)) + line(10460, pk(1, 1)) + line(10690, pk(1, 0))
+    assert [p[0] for e in events(Run("", md).links[(0, 0x50C3A64B)]) for p in Run("", md).dut_side(e)] == [10230, 10690]  # MD: two exchanges in one event
 
 
 def main():

@@ -1,0 +1,12 @@
+chip ESP32-S3
+60026014 <- ffffffff/ffffffff; reads ffffffff
+WRITE +0xc04 <- ffffffff: +0xc08 00000000->0000ffff
+WRITE +0xc50 <- ffffffff: +0xc38 00000000->00000008; +0xca0 00000000->00004000
+WRITE +0xcd0 <- ffffffff: +0xc38 0000021c->0008021c; +0xca8 00000000->00800000
+WRITE +0xcd8 <- ffffffff: +0xc38 0008021c->0408021c; +0xca8 00800000->00c00000
+WRITE +0xce0 <- ffffffff: +0xca8 00c00000->00e00000
+WRITE +0xce8 <- ffffffff: +0xca8 00e00000->00f00000
+WRITE +0xcf0 <- ffffffff: +0xca8 00f00000->00f80000
+WRITE +0xcf8 <- ffffffff: +0xca8 00f80000->00fc0000
+WRITE +0xd00 <- ffffffff: +0xca8 00fc0000->00fe0000
+WRITE +0xd08 <- ffffffff: +0xca8 00fe0000->00ff0000

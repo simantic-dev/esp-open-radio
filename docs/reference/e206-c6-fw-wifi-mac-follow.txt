@@ -1,0 +1,44 @@
+# fw_poke.py PORT m 'follow BASE 0x400', C6 Wi-Fi MAC block. Lines whose only change was the running timer +0xe20 are left out,
+# and so is the timer in the others.
+WRITE +0x084 <- ffffffff: +0x090 00000000->000fffff
+WRITE +0x558 <- ffffffff: +0x55c 80000000->00000000
+WRITE +0x55c <- ffffffff: +0x558 00000000->80000000
+WRITE +0xc00 <- ffffffff: +0x558 80000000->00000000; +0x55c 00000000->80000000; +0xe2c 00000001->00000000; +0xe4c 1ff00000->00000000; +0xe54 00000310->00000020
+WRITE +0xc2c <- ffffffff: +0xc34 00000000->00001000
+WRITE +0xc40 <- ffffffff: +0xc48 00000000->04000000
+WRITE +0xc4c <- ffffffff: +0xc44 04000000->00000000
+WRITE +0xc50 <- ffffffff: +0xe4c 1ff00000->0ff00000
+WRITE +0xc54 <- ffffffff: +0xe4c 1ff00000->0ff00000
+WRITE +0xc5c <- ffffffff: +0x3a8 00000001->000045c4; +0x3ac 00000800->00015500; +0x3b0 00000000->00000013; +0x3b4 00000040->00000170; +0x4c4 60705400->00000002; +0x4c8 00880000->00880200; +0x830 00000000->7f3f3f7f; +0xc44 00000000->00000008; +0xca8 00000000->00004000; +0xe28 00000000->00000001; +0xe54 00000310->00000330; +0xe64 00000000->00990bea
+WRITE +0xc84 <- ffffffff: +0xc88 0000001c->000001fc
+WRITE +0xcf8 <- ffffffff: +0xe4c 1ff00000->17f00000
+WRITE +0xcfc <- ffffffff: +0xc44 0000021c->0008021c; +0xcb0 00000000->00800000
+WRITE +0xd08 <- ffffffff: +0xe4c 1ff00000->1bf00000
+WRITE +0xd0c <- ffffffff: +0xcb0 00800000->00c00000
+WRITE +0xd18 <- ffffffff: +0xe4c 1ff00000->1df00000
+WRITE +0xd1c <- ffffffff: +0xcb0 00c00000->00e00000
+WRITE +0xd28 <- ffffffff: +0xe4c 1ff00000->1ef00000
+WRITE +0xd2c <- ffffffff: +0xcb0 00e00000->00f00000
+WRITE +0xd38 <- ffffffff: +0xe4c 1ff00000->1f700000
+WRITE +0xd3c <- ffffffff: +0xcb0 00f00000->00f80000
+WRITE +0xd48 <- ffffffff: +0xe44 00000000->3ff00000; +0xe4c 1ff00000->1fb00000
+WRITE +0xd4c <- ffffffff: +0xcb0 00f80000->00fc0000
+WRITE +0xd58 <- ffffffff: +0xe44 00000000->000ffc00; +0xe4c 1ff00000->1fd00000
+WRITE +0xd5c <- ffffffff: +0xcb0 00fc0000->00fe0000
+WRITE +0xd64 <- ffffffff: +0x518 00000000->007f0000
+WRITE +0xd68 <- ffffffff: +0xe44 00000000->000003ff; +0xe4c 1ff00000->1fe00000
+WRITE +0xd6c <- ffffffff: +0xcb0 00fe0000->00ff0000
+WRITE +0xd74 <- ffffffff: +0xd70 00000000->000fffff
+WRITE +0xd7c <- ffffffff: +0xd78 00000000->000fffff
+WRITE +0xd84 <- ffffffff: +0xd80 00000000->000fffff
+WRITE +0xd8c <- ffffffff: +0xd88 00000000->000fffff
+WRITE +0xd94 <- ffffffff: +0xd90 00000000->000fffff
+WRITE +0xd9c <- ffffffff: +0xd98 00000000->000fffff
+WRITE +0xda4 <- ffffffff: +0xda0 00000000->000fffff
+WRITE +0xdac <- ffffffff: +0xda8 00000000->000fffff
+WRITE +0xdb4 <- ffffffff: +0x514 0010c001->0010e001
+WRITE +0xdd8 <- ffffffff: +0xe54 00000310->00000210
+WRITE +0xde0 <- ffffffff: +0x4c8 00880000->00800000
+WRITE +0xe1c <- ffffffff: +0xe24 00000001->00000000; +0xe28 00000001->00000000; +0xe2c 00000002->00000000
+WRITE +0xe80 <- ffffffff: +0xe84 80000000->00000000
+WRITE +0xe84 <- ffffffff: +0xe80 00000000->80000000

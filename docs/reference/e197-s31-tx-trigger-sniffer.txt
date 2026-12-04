@@ -1,0 +1,49 @@
+# radio on. frame of 41 bytes at 2f012e2c; descriptor at 2f012d2c: c002902c 2f012e2c 00000000 (open-source ESP32 layout; a guess for the S31)
+# 1. slot 0 trigger (bit 21 of +0xd00), 50 ms, whole block compared
+FIRE slot words all zero: +0xc44:00000000->00080000 +0xcb4:00000000->00800000
+   +0xcf4 <- 2f012d2c, reads 2f012d2c
+FIRE pointer in +0xcf4: +0xc44:00000000->00080000 +0xcb4:00000000->00800000
+   +0xcf8 <- 2f012d2c, reads 00012d2c
+FIRE pointer in +0xcf8: +0xc44:00000000->00080000 +0xcb4:00000000->00800000
+   +0xcfc <- 2f012d2c, reads 2f012d2c
+FIRE pointer in +0xcfc: 
+   +0xd04 <- 2f012d2c, reads 2f012d2c
+FIRE pointer in +0xd04: +0xc44:00000000->00080000 +0xcb4:00000000->00800000
+   +0xd08 <- 2f012d2c, reads 00012d2c
+FIRE pointer in +0xd08: +0xc44:00000000->00080000 +0xcb4:00000000->00800000
+   +0xd0c <- 2f012d2c, reads 2f012d2c
+FIRE pointer in +0xd0c: +0xc44:00000000->00080000 +0xcb4:00000000->00800000
+# 2. the same trigger repeated 20 times per sniffer channel, pointer in +0xcf8; frames heard / frames carrying our address
+SNIFF ch 1: 1 frames, 0 ours
+SNIFF ch 2: 0 frames, 0 ours
+SNIFF ch 3: 1 frames, 0 ours
+SNIFF ch 4: 0 frames, 0 ours
+SNIFF ch 5: 0 frames, 0 ours
+SNIFF ch 6: 1 frames, 0 ours
+SNIFF ch 7: 0 frames, 0 ours
+SNIFF ch 8: 0 frames, 0 ours
+SNIFF ch 9: 0 frames, 0 ours
+SNIFF ch 10: 0 frames, 0 ours
+SNIFF ch 11: 0 frames, 0 ours
+SNIFF ch 12: 0 frames, 0 ours
+SNIFF ch 13: 0 frames, 0 ours
+# buffer descriptor afterwards: c002902c 2f012e2c 00000000
+# 3. which bit of +0xcfc changes what the slot 0 trigger does (trigger held 50 ms)
+CFC bit 0: nothing
+CFC bit 1: nothing
+CFC bit 2: nothing
+CFC bit 3: nothing
+CFC bit 4: nothing
+CFC bit 5: nothing
+CFC bit 6: nothing
+CFC bit 7: nothing
+CFC bit 8: nothing
+CFC bit 9: nothing
+CFC bit 10: nothing
+CFC bit 11: nothing
+CFC bit 23: +0xc44:00000000->04080000 +0xcb4:00000000->00800000 +0xe44:000fffff->00000000 +0xe48:00000001->00000000
+CFC all other single bits: +0xc44 bit 19 and +0xcb4 bit 23 as with zero
+# 4. the bits that stop the immediate status, trigger held 1000 ms
++0xcfc=2f012d2c: +0xc44:00000000->04000000 +0xe60:80110310->80110318
+# 5. same test for the neighbour of each other slot: +0xd0c before slot 1 trigger +0xd10
+slot 1 with +0xd0c all ones: T 20104e2c 003bb9e0 003c7828

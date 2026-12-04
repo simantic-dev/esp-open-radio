@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# Host tests for every change; the simulator fault cases (tools/sim_faults.py) and the report-only BLE conformance table
-# (tools/conformance.py) where the simulator credentials are available.
+# Host tests for every change; where the simulator credentials are available, the images are built once and two jobs
+# use them side by side: the fault cases (tools/sim_faults.py, the gate) and the report-only tables (conformance,
+# fault matrix, link layer brute force, coverage). One job for all of it ran past its limit before the reports started.
 # Needs the repository secrets SIM_EMAIL and SIM_API_KEY. GitHub does not give secrets to pull requests from forks: a
 # maintainer reviews such a change and pushes it to a branch named sim/<name> to run the simulator on it.
 name: CI
@@ -26,22 +27,52 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash tests/host/run.sh
 
-  sim:
-    name: Simulator fault cases
+  images:
+    name: Simulator images
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the two images
+      - name: Build the four images
         run: docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 tools/sim_images.sh build/sim
 
-      - name: Install the simulator
+      - name: Pack them without the object files
+        run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim-images
+          path: sim-images.tgz
+          retention-days: 1
+
+  sim:  # the same cases on each chip that has the C3's BLE core; the central is always a C3
+    name: Simulator fault cases${{ matrix.suffix }}
+    needs: images
+    continue-on-error: ${{ !matrix.gate }}  # the S3's failures differ from the C3's (#127): shown, not yet a gate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mcu: ESP32-C3, dir: periph, suffix: "", gate: true}
+          - {mcu: ESP32-S3, dir: periph-s3, suffix: ", ESP32-S3 (report only)", gate: false}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45  # the S3 took 28 minutes on its first run
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sim-images
+
+      - name: Unpack the images and install the simulator
         env:
           SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
           SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
         run: |
+          mkdir -p build && tar -C build -xzf sim-images.tgz
           sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
           curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -52,42 +83,70 @@ jobs:
         env:
           SEEDS: "3"
           OUT: sim-consoles
-        run: tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
-
-      - name: BLE conformance (report only)
-        if: always()
-        continue-on-error: true
-        run: >-
-          tools/conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf --out sim-conformance
-          build/sim/periph/nimble-peripheral.elf
-
-      - name: BLE fault matrix, quick subset (report only)
-        if: always()
-        continue-on-error: true
-        run: >-
-          tools/fault_matrix.py --quick --control build/sim/ctl/bleprph.elf --out sim-fault-matrix
-          build/sim/periph/nimble-peripheral.elf
-
-      - name: BLE link layer brute force, quick tier (report only)
-        if: always()
-        continue-on-error: true
-        run: >-
-          tools/ll_brute.py --quick --control build/sim/ctl/bleprph.elf --out sim-ll-brute
-          build/sim/periph/nimble-peripheral.elf
-
-      - name: BLE spec test coverage (report only)
-        if: always()
-        continue-on-error: true
-        run: tools/coverage.py
+          PERIPH_MCU: ${{ matrix.mcu }}
+        run: tools/sim_faults.py build/sim/${{ matrix.dir }}/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
 
       - name: Keep the consoles
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sim-consoles
+          name: sim-consoles-${{ matrix.mcu }}
+          path: sim-consoles/
+
+  reports:  # one job per table: together they ran past 60 minutes once the simulator reached more cases
+    name: Simulator report, ${{ matrix.name }} (report only)
+    needs: images
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:  # the S3 has no stock-controller image yet, so its table has no control column
+          - {key: conformance, name: conformance and coverage, tool: "conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf", out: sim-conformance, dir: periph}
+          - {key: conformance-s3, name: "conformance, ESP32-S3", tool: "conformance.py --chip esp32s3", out: sim-conformance-s3, dir: periph-s3}
+          - {key: fault-matrix, name: "fault matrix, quick subset", tool: "fault_matrix.py --quick --control build/sim/ctl/bleprph.elf", out: sim-fault-matrix, dir: periph}
+          - {key: ll-brute, name: "link layer brute force, quick tier", tool: "ll_brute.py --quick --control build/sim/ctl/bleprph.elf", out: sim-ll-brute, dir: periph}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sim-images
+
+      - name: Unpack the images and install the simulator
+        env:
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
+        run: |
+          mkdir -p build && tar -C build -xzf sim-images.tgz
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          # newer than the gate's: these tools use peer hooks and frame fields that 0.10.11 lacks
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.1
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+
+      - name: BLE ${{ matrix.name }}
+        continue-on-error: true
+        run: >-
+          tools/${{ matrix.tool }} --out ${{ matrix.out }}
+          build/sim/${{ matrix.dir }}/nimble-peripheral.elf
+
+      - name: BLE spec test coverage
+        if: always() && matrix.key == 'conformance'
+        continue-on-error: true
+        run: tools/coverage.py
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-report-${{ matrix.key }}
           path: |
-            sim-consoles/
             sim-conformance/
+            sim-conformance-s3/
             sim-fault-matrix/summary.md
             sim-fault-matrix/cases.csv
             sim-ll-brute/summary.md

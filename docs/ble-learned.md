@@ -19,6 +19,8 @@ section 4: they are not claimed as silicon here until a capture exists. Core bas
 | S6 | C3 | the blob read-modify-writes `+0x2c4/+0x2c8` as mapping entries are programmed (`0 -> 1 -> 3 -> ... -> 07fe007f`); exchange memory is at `((entry & 0x3ffff) << 2) | 0x3fc00000` | `e68-silicon-load-store-trace.txt`, `e67-silicon-store-trace.txt` (E67, E68) | not observable with poke |
 | S7 | C3 -> S3 | our firmware's ADV_IND received by a stock S3 scanner, payload byte for byte, 200 of 200 events completed | `e69-receiver-scan.txt` (E69) | air only; conformance ADV-1/ADV-4 cover the frame in sim |
 | S8 | C3 | vendor and open images answered SCAN_REQ at the sniffer; the open image dropped weak (< -74 dBm) ones | `e99c-vendor-sniff.txt`, `e99c-open-sniff.txt`, `e99c-open-uart.txt` (E99c) | RSSI not modelled; not run |
+| S9 | S3 | after `m b` and `p b` alone (fw/poke, no other writes), the core reads VERSION `+0x004` `09001b00`, RWBLECONF `+0x008` `0f22d0b0`, INTCNTL `+0x00c` `00e0003f` (C3 `0060003f`), `+0x048` `0003fff7`, `+0x0f8` `00000211`, `+0x178/+0x17c` `003f0f0f`/`0030f0f0` (same as C3), and the rest of the 100-word window; all 0 before bring-up | `e200-s3-core-reset-values.txt` (raw serial, rev v0.2, 2026-12-03) | **test** (197 words, 182 match sim 0.11.3) |
+| S10 | S3 | the `0x60035000` block after the same bring-up: static words `+0x024` `024e01ff`, `+0x028` `b0000000`, `+0x02c` `2`, `+0x030/03c/048/054` `64`, `+0x080` `7ff`, `+0x084` `3202`, `+0x094` `4`, `+0x128` `001fe000`; `+0x09c` `0` | `e200-s3-core-reset-values.txt` | **test** (same rows as S9) |
 
 ## 2. Sim only
 
@@ -28,6 +30,7 @@ section 4: they are not claimed as silicon here until a capture exists. Core bas
 | M2 | S3 | same run: 25 pass, 1 FAIL (S3-1, own FeatureSet octets), 2 control-fails, 10 not-reached, 23 skip | `esp32-open-ble-captures/2026-12-04/ble-esp32s3.txt` |
 | M3 | C3, S3, C5 | earlier conformance / LL brute / fault-matrix runs | `esp32-open-ble-captures/2026-11-30/`, `2026-12-01/{s3-tests,c5-tests}/` |
 | M4 | C3 | with poke and the S1 bring-up, 16 of 28 S1/S2 words match silicon; `+0x178/+0x17c` and ten `0x60035000` words read 0 | `tools/ble_silicon_checks.py` (this PR) |
+| M5 | S3 | the same checks with `m b` and `p b` only: 182 of 197 S3 words match silicon (sim 0.11.3); the 15 that differ: `0x6003100c` (sim `0060003f`), `0x60031178` and `0x6003117c` (sim 0), and 12 words of the `0x60035000` block that sim reads 0 (`+0x018` sim `0007e09e`, silicon 0; `+0x024/028/02c/030/03c/048/054/080/084/094/128`) | `tools/ble_silicon_checks.py` (this PR) |
 
 ## 3. Blob only (hypotheses)
 

@@ -114,7 +114,7 @@ jobs:
           tools/wifi_silicon_checks.py sim ${{ matrix.chip }} build/poke0/poke.elf wifi-checks-${{ matrix.chip }}
           --masks build/poke1/poke.elf
 
-      # BLE core reset values from a C3 board (docs/ble-learned.md); the S3 has no capture yet and prints that. Report only.
+      # BLE core reset values from a C3 or S3 board (docs/ble-learned.md). Report only.
       - name: BLE silicon facts as simulator tests
         if: always()
         continue-on-error: true

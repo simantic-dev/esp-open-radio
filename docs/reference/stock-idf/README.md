@@ -54,3 +54,14 @@ Results on simulator main `ece5430c` (2026-12-01): **nothing reaches the air**. 
 ("the ESP32-C5 platform has no radio yet") and the app does not boot (no C5 ROM in the simulator): simulator issue 5595
 (boot + radio) and simulator issue 169 (BLE MAC). Every conformance_c5 row is `not-reached` / `skip (no HCI)` /
 `skip (peer)`; logs in `esp32-open-ble-captures/2026-12-01/c5-tests/`.
+
+## ESP32-C6 (`esp32c6/`)
+
+Built with `tools/reference_images.sh OUT c6` from ESP-IDF `v6.1.1` (`esp32c6/IDF_VERSION`): the same eight examples
+and the same single config change as the C5 (`CONFIG_BT_LE_HCI_UART_FLOWCTRL=n`). Resolved `sdkconfig`s are in
+`esp32c6/`; the ELFs stay out of the repo.
+
+Results on sim 0.11.1 build `31abed53` (2026-12-03): **nothing reaches the air**. The scenario with the scripted peer
+is refused ("a Wireless.ScriptedBlePeer overlay part is only attached on the ESP32-S3 native path, not on this chip")
+and the app does not boot (starts with `sp = 0`). Open C6 BLE issues: simulator issue 761, #5981, #168. Every row
+is `not-reached` or `skip`; the table is in `docs/chips/esp32c6-ble-controller-requirements.md`.

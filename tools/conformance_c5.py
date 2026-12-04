@@ -2,16 +2,18 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
 """ESP32-C5 conformance: every tools/conformance.py row plus the C5 rows of docs/chips/esp32c5-ble-controller-requirements.md.
+The same rows judge the other chips of this controller generation (--chip esp32c6, esp32s31); CHIPS holds what differs,
+from docs/chips/<chip>-ble-controller-requirements.md. Row ids keep the C5- prefix on every chip.
 
 Same black box, peer and air-log rules as conformance.py (this file only adds rows, scenarios and HCI commands to it, then
 runs its main with --chip esp32c5). Expected values come from Core 6.0 and Espressif's public C5 docs, never from an
 implementation; each row cites its source. A model run, NOT evidence about silicon.
 
-usage: conformance_c5.py [--control ELF] [--out DIR] [--seeds N] ELF
+usage: conformance_c5.py [--chip esp32c5|esp32c6|esp32s31] [--control ELF] [--out DIR] [--seeds N] ELF
   Rows of a feature the DUT does not claim (LL_FEATURE_RSP) expect LL_UNKNOWN_RSP (2.4.2.8), rows of a claimed feature
   expect the procedure's own response, so one suite judges any C5 build whatever its Kconfig.
 """
-import pathlib, re, sys
+import argparse, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import conformance as C  # noqa: E402
@@ -22,13 +24,32 @@ PEER_FEATS = "ff40000000000000"  # octet 0 all set so the DUT's reply octet 0 is
 
 # Features the C5 controller must claim. Source: ESP-IDF v6.1.1 docs/en/api-guides/ble/ble-feature-support-status.rst,
 # "supported" (not "experimental") rows for a SOC_ESP_NIMBLE_CONTROLLER chip with SOC_BLE_50_SUPPORTED and
-# SOC_BLE_PERIODIC_ADV_ENH_SUPPORTED (components/soc/esp32c5/include/soc/soc_caps.h), mapped to Vol 6 Part B 4.6 bits.
+# SOC_BLE_PERIODIC_ADV_ENH_SUPPORTED (components/soc/esp32c5/include/soc/soc_caps.h; the C6 and S31 soc_caps.h define the
+# same three), mapped to Vol 6 Part B 4.6 bits.
 # Over the air only bits Table 4.9 marks valid from controller to controller are judged; HCI judges all of them.
 MUST_CLAIM = {0: "LE Encryption", 5: "Data Length Extension", 8: "LE 2M PHY", 11: "LE Coded PHY",
               14: "Channel Selection Algorithm #2", 24: "PAST Sender", 25: "PAST Recipient"}
 MUST_CLAIM_HCI = MUST_CLAIM | {6: "LL Privacy", 7: "Extended Scanner Filter Policies", 12: "LE Extended Advertising",
                                13: "LE Periodic Advertising", 36: "Periodic Advertising ADI"}
-NOT_CLAIMED = (28, 29, 30, 31, 42, 45, 46, 47, 48, 63)
+# Per chip: c the name in the row text; ver, src where VersNr 0x0E comes from; no the FeatureSet bits the same status
+# table lists as unsupported or in development for that chip's soc_caps.h; unsup the C5-FEAT-2 wording of `no`.
+UNSUP = "Core 6.0 feature Espressif lists as unsupported or in development on "
+CHIPS = {
+    "esp32c5": dict(c="C5", ver="is qualified to Core 6.0 (Espressif ble-qualification, QDID Q331318)", src="QDID Q331318",
+                    no=(28, 29, 30, 31, 42, 45, 46, 47, 48, 63),
+                    unsup=UNSUP + "C5 (42 Decision-Based Adv Filtering, 45 ISOAL, 46-48 Channel Sounding, 63 LL Extended "
+                    "Feature Set) and no ISO (28-31; SOC_BLE_ISO_SUPPORTED absent)"),
+    "esp32c6": dict(c="C6", ver="is qualified to Core 6.0 (Espressif ble-qualification, QDID Q335877)", src="QDID Q335877",
+                    no=(17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, 42, 45, 46, 47, 48, 63),
+                    unsup=UNSUP + "C6 (42 Decision-Based Adv Filtering, 45 ISOAL, 46-48 Channel Sounding, 63 LL Extended "
+                    "Feature Set), no ISO (28-31; SOC_BLE_ISO_SUPPORTED absent) and no CTE (17-23; SOC_BLE_CTE_SUPPORTED absent)"),
+    "esp32s31": dict(c="S31", ver="is not in Espressif's ble-qualification table; its stock controller sent 0x0E on silicon "
+                     "(S31-E5, docs/chips/ble-core-6.0-controller-requirements.md)", src="S31-E13 on silicon",
+                     no=(42, 46, 47, 48, 63),
+                     unsup=UNSUP + "S31 (42 Decision-Based Adv Filtering, 46-48 Channel Sounding, 63 LL Extended Feature Set); "
+                     "ISO and ISOAL (28-31, 45) are experimental there (SOC_BLE_ISO_SUPPORTED) and not judged"),
+}
+NOT_CLAIMED = CHIPS["esp32c5"]["no"]  # install() selects the chip
 
 # (id, opcode, CtrData hex, feature bit that makes it supported (None = mandatory), replies the spec allows if supported)
 PROBES = [
@@ -47,14 +68,11 @@ PROBES = [
 ]
 
 REQS = {
-    "C5-ID-1": ("2.4.2.13; Vol 0 Part D", "LL_VERSION_IND VersNr 0x0E (Core 6.0): ESP32-C5 is qualified to Core 6.0 (Espressif "
-                "ble-qualification, QDID Q331318)", "c5-C5-LL-1"),
+    "C5-ID-1": ("2.4.2.13; Vol 0 Part D", "LL_VERSION_IND VersNr 0x0E (Core 6.0): ESP32-{c} {ver}", "c5-C5-LL-1"),
     "C5-ID-2": ("2.4.2.13", f"LL_VERSION_IND CompId 0x{ESPRESSIF:04X} (Espressif, SIG Assigned Numbers)", "c5-C5-LL-1"),
-    "C5-FEAT-1": ("4.6; 5.1.4", "LL_FEATURE_RSP claims every feature Espressif lists as supported on C5: "
+    "C5-FEAT-1": ("4.6; 5.1.4", "LL_FEATURE_RSP claims every feature Espressif lists as supported on {c}: "
                   + ", ".join(f"{b} {n}" for b, n in MUST_CLAIM.items()), "c5-C5-LL-1"),
-    "C5-FEAT-2": ("4.6", "LL_FEATURE_RSP claims no Core 6.0 feature Espressif lists as unsupported or in development on C5 "
-                  "(42 Decision-Based Adv Filtering, 45 ISOAL, 46-48 Channel Sounding, 63 LL Extended Feature Set) and no ISO "
-                  "(28-31; SOC_BLE_ISO_SUPPORTED absent)", "c5-C5-LL-1"),
+    "C5-FEAT-2": ("4.6", "LL_FEATURE_RSP claims no {unsup}", "c5-C5-LL-1"),
     "C5-FEAT-3": ("4.6; 2.4.2.10", "LL_FEATURE_RSP sets no RFU bit (bits 49-62 of page 0)", "c5-C5-LL-1"),
     "C5-LL-1": ("5.1.5", "central's LL_VERSION_IND answered with exactly one LL_VERSION_IND", "c5-C5-LL-1"),
     "C5-LL-2": ("5.1.8; 2.4.2.8", "LL_PING_REQ -> LL_PING_RSP if bit 4 claimed, else LL_UNKNOWN_RSP", "c5-C5-LL-2"),
@@ -94,9 +112,9 @@ HCI = [  # (id, opcode, params, allowed status, spec, what)
 ]
 REQS |= {i: (spec, what, "hci") for i, _, _, _, spec, what in HCI}
 REQS |= {"C5-HCI-10": ("Vol 4 Part E 7.8.3; 4.6", "LE Read Local Supported Features Page 0 claims every Espressif-supported "
-                       "C5 feature: " + ", ".join(f"{b} {n}" for b, n in MUST_CLAIM_HCI.items()) + "; none of " + str(NOT_CLAIMED), "hci"),
+                       "{c} feature: " + ", ".join(f"{b} {n}" for b, n in MUST_CLAIM_HCI.items()) + "; none of {no}", "hci"),
          "C5-HCI-11": ("Vol 4 Part E 7.4.1", "Read Local Version Information: HCI_Version and LMP/LL version 0x0E (Core 6.0, "
-                       "QDID Q331318), Company 0x02E5", "hci")}
+                       "{src}), Company 0x02E5", "hci")}
 
 SCEN = {f"c5-{i}": ({"connects": 1, "steps": [(1 * S, "ctrl", (0x08, PEER_FEATS)), (1 * S, "ctrl", (op, d)), (2 * S, "att", (3,))]},
                     "", 10) for i, op, d, _, _ in PROBES}
@@ -333,11 +351,17 @@ def selftest():
     assert set(CHECKS) == set(REQS) - {i for i, *_ in HCI} - {"C5-HCI-10", "C5-HCI-11"}
     rx = bytes.fromhex("040e0c01032000" + (1 | 1 << 5 | 1 << 8).to_bytes(8, "little").hex())
     assert judge_hci_c5(rx)["C5-HCI-10"][0] == F
+    for chip, c in CHIPS.items():  # every row text formats for every chip; the C5 wording is the one its tables were made with
+        text = {i: w.format(**c) for i, (_, w, _) in REQS.items()}
+        assert chip != "esp32c5" or text["C5-ID-1"].endswith("ESP32-C5 is qualified to Core 6.0 (Espressif ble-qualification, QDID Q331318)")
+        assert str(c["no"]) in text["C5-HCI-10"] and not set(c["no"]) & set(MUST_CLAIM_HCI)
 
 
-def install():
-    """Add the C5 rows to conformance.py's tables (this process only)."""
-    C.REQS |= REQS
+def install(chip="esp32c5"):
+    """Add the C5 rows to conformance.py's tables (this process only), worded and bounded for this chip."""
+    global NOT_CLAIMED
+    NOT_CLAIMED = CHIPS[chip]["no"]
+    C.REQS |= {i: (sec, what.format(**CHIPS[chip]), src) for i, (sec, what, src) in REQS.items()}
     C.SCEN |= SCEN
     C.CHECKS |= CHECKS
     C.HCI_CMDS = C.HCI_CMDS + [(i, op, prm, ok) for i, op, prm, ok, _, _ in HCI]
@@ -347,6 +371,9 @@ def install():
 
 if __name__ == "__main__":
     selftest()
-    install()
-    sys.argv[1:1] = ["--chip", "esp32c5"]
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--chip", default="esp32c5", choices=CHIPS)
+    a, rest = ap.parse_known_args()
+    install(a.chip)
+    sys.argv[1:] = ["--chip", a.chip, *rest]
     C.main()

@@ -8,6 +8,7 @@ A test covers a requirement when its spec cite names the requirement's section o
 "runnable" counts only tests that run today; "skip" are tests that wait on a simulator hook.
 usage: coverage.py [--chip c5]   prints docs/test-coverage.md (c5: docs/test-coverage-c5.md, from the C5 requirements
        and tools/conformance_c5.py rows) to stdout (and to GITHUB_STEP_SUMMARY if set).
+       --chip esp32c6 | esp32s31 (or c6, s31): the C5 requirements with the rows that chip's own document replaces or adds.
 Exit 1 only when a test cites an unknown requirement ID (an R- ID not in the doc, or a fault case whose req is not a
 conformance row); uncovered requirements are reported, not failed.
 """
@@ -103,16 +104,24 @@ def selftest():
 def main():
     global DOC
     selftest()
-    c5 = sys.argv[1:] == ["--chip", "c5"]
-    if c5:
+    chip = sys.argv[2].removeprefix("esp32") if len(sys.argv) == 3 and sys.argv[1] == "--chip" else None
+    own = None
+    if chip:
         import conformance_c5
-        conformance_c5.install()
+        if "esp32" + chip not in conformance_c5.CHIPS:
+            sys.exit("--chip: one of " + ", ".join(conformance_c5.CHIPS))
+        conformance_c5.install("esp32" + chip)
         DOC = HERE.parent / "docs/chips/esp32c5-ble-controller-requirements.md"
+        if chip != "c5":  # that chip's document lists only the rows that differ from the C5 table
+            own = DOC.with_name(f"esp32{chip}-ble-controller-requirements.md")
     reqs, ts = requirements(DOC.read_text()), tests()
+    if own:
+        rows = {r[0]: r for r in requirements(own.read_text())}
+        reqs = [rows.pop(r[0], r) for r in reqs] + list(rows.values())
     md = report(reqs, ts)
-    if c5:
-        md = md.replace("ble-core-6.0-controller-requirements.md", DOC.name).replace(
-            "tools/conformance.py,", "tools/conformance.py + tools/conformance_c5.py (--chip esp32c5),", 1)
+    if chip:
+        md = md.replace("ble-core-6.0-controller-requirements.md", DOC.name + (f" with the rows of {own.name}" if own else "")).replace(
+            "tools/conformance.py,", f"tools/conformance.py + tools/conformance_c5.py (--chip esp32{chip}),", 1)
     print(md, end="")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:

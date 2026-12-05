@@ -8985,3 +8985,38 @@ known to us, and a sniffer with a calibrated time field is needed for the number
 (`+0x654[14:10]` of E215 is a candidate); why only 2 to 4 of 100 advertisements draw a request (the Mac scans three
 channels, backs off, and hears this board at -77 dBm); bits 4 to 7 of `+0x200`; channels 38 and 39; a receive window
 (`+0x854`) in the chain.
+
+### E219 -- C5: scannable advertising on three channels, our firmware deciding inside the 150 us whether to answer (2026-12-05)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` with the new command `a`
+after `modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host script
+`tools/trace/e219_adv.py`. Own writes only. Raw output `docs/reference/e219-c5-probes.txt`. Peer as in E218: a Mac
+scanning actively. No sniffer.
+
+Command `a` runs whole advertising events on the chip, interrupts off, polling the event words. Per channel (37, 38,
+39: `+0x508` = 0, 24, 78 and `+0x554` = `0x40` plus the channel index): `+0x200` = `0xb` and a send start; after the
+end event `+0x10c` and the disabled event `+0x110` of our packet, `+0x830` is moved to the response and `+0x200` = 7 is
+written, which arms the response in hardware (E218). At the end event of the receive, or after 600 us without one, the
+firmware decides: if `+0x130` is set, the PDU type is SCAN_REQ and its AdvA is ours, `+0x200` = 3 and the response goes
+out; otherwise `+0x200` = 1 and `+0x010[0]` take the armed response back. 100 events 100 ms apart (plus 0 to 9 ms) per
+run:
+
+| run | advertisements sent | requests to us | responses sent | other packet | nothing in 600 us | started although taken back | the Mac's reports of ours | with the response byte |
+|---|---|---|---|---|---|---|---|---|
+| byte `19` | 283 of 300 | 26 | 26 | 2 | 255 | 0 | 51 | 50 |
+| byte `5c`, receive enable `+0x530` = 0 | 300 of 300 | 0 | 0 | 0 | 300 | 0 | 33 | 0 |
+| byte `e7` | 296 of 300 | 10 | 10 | 2 | 284 | 0 | 22 | 21 |
+
+- **The decision fits.** Every request to us was answered (36 of 36), and the Mac's reports carry the byte of the run
+  (71 of 73) and never the byte of the control run. So a response taken at the end event of the request still goes out
+  inside the window the Mac's controller accepts: the timing is the hardware's, the choice is the firmware's.
+- **Taking back works.** 843 armed responses were taken back in the three runs (4 after another packet, 839 after
+  nothing arrived within 600 us); in none did the address event `+0x104` set in the 600 us after, so no packet of
+  ours started.
+- **All three channels work in one event**, with only `+0x508` and `+0x554` rewritten between them.
+- **Not every start sends.** 17 and 4 of 300 starts in the two runs with receive enabled did not show the end event
+  within 2 ms or the disabled event within 200 us after it; in the control run all 300 did. Not looked into.
+
+Not measured: on which channel each request came; the time between the three channels of an event and the interval on
+air (no sniffer); the same from the MAC interrupt instead of polling with interrupts off; ADV_IND and CONNECT_IND; the
+17 and 4 starts that did not send.

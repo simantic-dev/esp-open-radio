@@ -3,7 +3,8 @@
 Measured on one board: ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown). Entries are in
 `docs/measured-behaviour.md`; how each one was learned is in `docs/provenance-gen2.md`. No open controller runs on this
 chip yet (ladder: issue #51), but the board has sent a valid advertisement (E216), received the room's advertisements
-(E217), and answered a scan request of a Mac with a scan response the Mac accepted (E218), through our own register writes.
+(E217), and answered the scan requests of a Mac while advertising on three channels (E218, E219), through our own
+register writes.
 
 ## Bluetooth block (rung R0)
 
@@ -122,6 +123,14 @@ reported the scan response the C5 sent after them.
 `0xb` on a send start: our packet, then receive. 7 written during that receive, with `+0x830` moved to the response:
 the response follows whatever is received. Two chained packets of ours are 106 to 107 us apart. The chain does not
 check what it answers: firmware has to rewrite `+0x200` between the two halves. `tools/trace/e218_scan.py`.
+
+### Advertising events on the chip (E219)
+
+Firmware command `a` of `fw/poke` runs scannable advertising on channels 37, 38 and 39 and answers a scan request only
+when it is addressed to us: the response is armed in hardware with `+0x200` = 7 and taken back with `+0x200` = 1 and
+`+0x010[0]` at the end event unless `+0x130` is set, the type is SCAN_REQ and the AdvA matches. 36 of 36 requests
+answered, a Mac reports the response data, 843 of 843 unwanted responses taken back before they started. This is the
+shape of rung R3; it polls with interrupts off and is not yet a controller. `tools/trace/e219_adv.py`.
 
 ## Bluetooth timer block (E214)
 

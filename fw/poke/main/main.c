@@ -20,6 +20,10 @@
  *                     -> "U cycles value-read cycles-per-us"; cycles 0 means it never was (E215: how long after a command an event comes)
  *   s COUNT ADDR VALUE US [ADDR VALUE US ...]   COUNT times: each write (up to 4), then a wait of US microseconds (hex) after it
  *                     -> "S count writes" (E215: packets back to back, at a rate the console cannot reach)
+ *   a COUNT MS        ESP32-C5 only (E219). COUNT scannable advertising events MS apart (plus 0 to 9 ms), each on channels 37, 38
+ *                     and 39, all on the chip: the PDU at the buffer of b, a receive after it, and the PDU at buffer + 0x100 as
+ *                     the response if and only if what arrived is a SCAN_REQ with a good CRC whose AdvA is ours. The host sets
+ *                     up the MAC block first.     -> "A sent S requests Q responses R other O none N late L"
  * Built with -DPOKE_AUTO=1 it runs m and k on the chip's Wi-Fi MAC block at boot, for a run with no console input (a simulator).
  * A read of a clock-gated block faults; the chip reboots and prints the banner "POKE ready <target>" again. */
 #include <stdio.h>
@@ -88,6 +92,52 @@ static void survey(uint32_t base)
     printf("K done\n");
 }
 
+#if CONFIG_IDF_TARGET_ESP32C5
+#include "esp_random.h"
+#define BM(o) RD(0x600a1000u + (o))   /* the Bluetooth MAC block; every offset and value below is from E214 to E218 */
+static int until(uint32_t off, uint32_t us)
+{
+    uint32_t t0 = esp_cpu_get_cycle_count(), lim = us * esp_rom_get_cpu_ticks_per_us();
+    while (!BM(off)) if (esp_cpu_get_cycle_count() - t0 > lim) return 0;
+    return 1;
+}
+
+/* The chain word +0x200 does the turnarounds (E218): 0xb sends and then receives, 7 written during the receive arms the response
+ * for whatever arrives. The decision is ours: unless the packet is a request to us, the armed response is taken back with
+ * +0x010 before it is on air. "late" counts the times a packet started all the same. */
+static void advertise(uint32_t count, uint32_t ms)
+{
+    static const uint8_t freq[3] = { 0, 24, 78 };
+    volatile uint8_t *tx = (uint8_t *)buf, *rx = (uint8_t *)buf + 0x400;
+    uint32_t sent = 0, req = 0, rsp = 0, other = 0, none = 0, late = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        for (int ch = 0; ch < 3; ch++) {
+            portDISABLE_INTERRUPTS();
+            BM(0x508) = freq[ch]; BM(0x554) = 0x40 | (37 + ch); BM(0x830) = (uint32_t)(uintptr_t)buf & 0xfffff;
+            BM(0x104) = 0; BM(0x10c) = 0; BM(0x110) = 0; BM(0x130) = 0; buf[0x100] = 0;
+            BM(0x200) = 0xb; BM(0x000) = 1;
+            if (until(0x10c, 2000) && until(0x110, 200)) {   /* our packet is out and the receive is starting */
+                sent++;
+                BM(0x104) = 0; BM(0x10c) = 0; BM(0x830) = ((uint32_t)(uintptr_t)buf + 0x100) & 0xfffff; BM(0x200) = 7;
+                int end = until(0x10c, 600), match = end && BM(0x130) && (rx[0] & 0xf) == 3;
+                for (int k = 0; match && k < 6; k++) match = rx[8 + k] == tx[2 + k];
+                if (match) {
+                    BM(0x200) = 3; BM(0x10c) = 0; req++; rsp += until(0x10c, 1000);
+                } else {
+                    BM(0x200) = 1; BM(0x010) = 1; BM(0x104) = 0;
+                    if (end) other++; else none++;
+                    esp_rom_delay_us(600); late += BM(0x104) != 0;
+                }
+            }
+            BM(0x200) = 1; BM(0x010) = 1;
+            portENABLE_INTERRUPTS();
+        }
+        vTaskDelay(pdMS_TO_TICKS(ms + esp_random() % 10));
+    }
+    printf("A sent %" PRIu32 " requests %" PRIu32 " responses %" PRIu32 " other %" PRIu32 " none %" PRIu32 " late %" PRIu32 "\n", sent, req, rsp, other, none, late);
+}
+#endif
+
 static void run(char *line)
 {
     char *end; uint32_t a = strtoul(line + 1, &end, 16), b = strtoul(end, &end, 16);
@@ -129,6 +179,9 @@ static void run(char *line)
         else if (k == 's') esp_phy_test_start_stop(0);
         else { strlcpy(xl, line, sizeof xl); xTaskCreate(xtask, "x", 20480, xl, 0, NULL)   /* below the command loop: the call spins */; }
         printf("X ok\n"); break; }
+#if CONFIG_IDF_TARGET_ESP32C5
+    case 'a': advertise(a, b); break;
+#endif
     case 'u': {
         uint32_t addr = strtoul(end, &end, 16), mask = strtoul(end, NULL, 16), per = esp_rom_get_cpu_ticks_per_us(), v = 0;
         uint32_t t0 = esp_cpu_get_cycle_count(), t1 = t0; RD(a) = b;

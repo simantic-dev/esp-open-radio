@@ -9020,3 +9020,46 @@ run:
 Not measured: on which channel each request came; the time between the three channels of an event and the interval on
 air (no sniffer); the same from the MAC interrupt instead of polling with interrupts off; ADV_IND and CONNECT_IND; the
 17 and 4 starts that did not send.
+
+### E220 -- C5: the radio side of a connection, 200 of 200 events against a Mac as the central (2026-12-05)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` with the new command `c`
+after `modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host script
+`tools/trace/e220_conn.py`. Own writes only. Raw output `docs/reference/e220-c5-probes.txt`. The central is the Mac the
+bench hangs on (the `bleak` package finds our ADV_IND by its name and connects). No sniffer.
+
+Command `c` advertises as in E219 (ADV_IND, no scan response) until a CONNECT_IND with a good CRC and our AdvA is in
+the receive buffer, then runs connection events on the chip. From the CONNECT_IND: the access address into `+0x51c`
+and `+0x524` (as E216 splits it), the CRC start value into `+0x53c` as the 24-bit number the specification gives. Per
+event: the channel of channel selection algorithm #1 (Core specification Vol 6 Part B 4.5.8.2), `+0x508` = MHz above
+2402 and `+0x554` = `0x40` plus the channel index; `+0x830` at an empty PDU of ours with the acknowledgement bits of
+4.5.9; `+0x200` = 7 and the receive start `+0x004[0]`, 400 us before the central's packet is due (the first from the
+transmit window of the CONNECT_IND, the later ones from the CPU cycle count at the last address event plus the
+interval); after the end event `+0x200` = 3. Three connections, 200 events each (interval 30 ms in runs 2 and 3, with 20 channels in use; the parameter line of run 1 did not
+reach the host, its channel line shows 12 channels):
+
+| run | advertisements before the CONNECT_IND | events | with an address event | good CRC | replies sent | new packets: empty, control |
+|---|---|---|---|---|---|---|
+| 1 | 14 | 200 | 200 | 200 | 200 | 195, 1 |
+| 2 | 7 | 200 | 200 | 200 | 200 | 196, 1 |
+| 3 | 8 | 200 | 200 | 200 | 200 | 194, 1 |
+
+- **`+0x53c` is the CRC start value**, for both directions: the central's packets pass the CRC with the value of the
+  CONNECT_IND written there, and the central takes our packets (below). E213 had read its reset default only.
+- **The access address words and `+0x508`/`+0x554` serve data channels as they serve advertising**: every channel the
+  central used was received on, each event (per-channel counts in the raw file; indexes 14 to 36 here, 0 to 21 in runs
+  not kept).
+- **The central accepts our packets.** Its sequence number advanced in 195 to 197 of 200 events, which it does only
+  when it has received our acknowledgement (4.5.9). The one control PDU per connection is opcode `0c`
+  (LL_VERSION_IND); nothing answers it here.
+- **Timing from the CPU cycle count is enough** at this interval: no event was missed in 600.
+- **What the Mac says.** `bleak` reports a time-out after 12 s in every run: our firmware stops after 200 events (6 s)
+  and answers no control PDU, so no connection is ever complete for the host. That is the link layer's part.
+- **Method notes.** The first build printed one long reply line; on the USB serial/JTAG console it arrived up to 120 s
+  late or not at all (taken for a firmware hang at first). The reply is now short lines with a pause between them; one such line was still lost in run 1.
+  The first run of the first build saw 136 of 200 events; it was not repeated and is not in the raw file.
+
+Not measured: more than one packet per event; anything with a payload from us; a control procedure; the supervision
+time-out; intervals other than 30 ms; latency; channel selection algorithm #2 (our ADV_IND does not offer it); the
+event taken from the MAC interrupt instead of polling with interrupts off; encryption; the gap of our reply in
+microseconds (no sniffer).

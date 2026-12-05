@@ -3,8 +3,8 @@
 Measured on one board: ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown). Entries are in
 `docs/measured-behaviour.md`; how each one was learned is in `docs/provenance-gen2.md`. No open controller runs on this
 chip yet (ladder: issue #51), but the board has sent a valid advertisement (E216), received the room's advertisements
-(E217), and answered the scan requests of a Mac while advertising on three channels (E218, E219), through our own
-register writes.
+(E217), answered the scan requests of a Mac while advertising on three channels (E218, E219), and held the radio side
+of a connection with it for 200 events (E220), through our own register writes.
 
 ## Bluetooth block (rung R0)
 
@@ -80,7 +80,7 @@ and 39 (54 to 58 of about 60 frames per second of sending on channel 37, at -82 
 | `+0x518[25]` | whitening on |
 | `+0x554` = `0x40` + channel index | whitening start value |
 | `+0x518[24]` | each byte most significant bit first (leave clear) |
-| `+0x538`, `+0x53c` | CRC polynomial and start value: the reset defaults are the advertising ones |
+| `+0x538`, `+0x53c` | CRC polynomial and start value: the reset defaults are the advertising ones; `+0x53c` takes a connection's value (E220) |
 | `+0x010[0]`, then `+0x000[0]` | for every packet |
 
 Also found: `+0x728[0]` encrypts the payload and adds a 4-byte check; `+0x52c` selects among several addresses;
@@ -131,6 +131,20 @@ when it is addressed to us: the response is armed in hardware with `+0x200` = 7 
 `+0x010[0]` at the end event unless `+0x130` is set, the type is SCAN_REQ and the AdvA matches. 36 of 36 requests
 answered, a Mac reports the response data, 843 of 843 unwanted responses taken back before they started. This is the
 shape of rung R3; it polls with interrupts off and is not yet a controller. `tools/trace/e219_adv.py`.
+
+### A connection's radio side (E220)
+
+Firmware command `c` answers a CONNECT_IND of a Mac and runs the connection events: 200 of 200 events received with a
+good CRC and replied to, in three connections.
+
+| what | value |
+|---|---|
+| access address | `+0x51c` = low 24 bits shifted left by 8, `+0x524` = top byte, as for advertising |
+| CRC start value | `+0x53c` = the CRCInit of the CONNECT_IND as a 24-bit number |
+| channel | `+0x508` = MHz above 2402 (data channel k: 2 + 2k below 11, 4 + 2k from 11), `+0x554` = `0x40` + k |
+| per event | `+0x830` at our PDU, `+0x200` = 7, `+0x004[0]` 400 us early; at the end event the header of our PDU is finished and `+0x200` = 3 |
+
+No control PDU is answered: the link layer on top is the next piece. `tools/trace/e220_conn.py`.
 
 ## Bluetooth timer block (E214)
 

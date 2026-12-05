@@ -8948,3 +8948,40 @@ it by our own writes is open); the level at which reception stops (the weakest p
 sniffer, and this board hears about 30 dB less than the sniffer, E211); how many address bits may be wrong; the other
 seven addresses; the time from the address event to the end event against the length; a receive window placed after a
 packet of ours; the 2M and coded PHYs; the C6 and the S31.
+
+### E218 -- C5: send-receive-send turnaround through the chain word, against a scanner that is not ours (2026-12-05)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host script
+`tools/trace/e218_scan.py`. Own writes only. Raw output `docs/reference/e218-c5-probes.txt`. The peer is the Bluetooth of
+the Mac the bench hangs on, scanning actively (the `bleak` package): its controller sends a SCAN_REQ 150 us after a
+scannable advertisement and takes a SCAN_RSP only 150 us after its request (Core specification Vol 6 Part B 4.1.1),
+so it judges both turnarounds. No sniffer: the nRF Sniffer on the bench did not answer on this day.
+Channel 37, set up as E216 and E217, 100 starts per run, each start one host command.
+
+- **Send, then receive.** With `+0x200` = `0xb` one write of `+0x000[0]` sends our ADV_SCAN_IND and then receives
+  without another command. With `+0x200` rewritten to 3 on the chip W us after the start, that receive is the last
+  thing that happens. W = 250: nothing in the buffer in 100 of 100 (the rewrite comes before the receive has started).
+  W = 350, 450, 600: 3, 2 and 4 of 100 buffers hold a SCAN_REQ whose AdvA is ours, all with `+0x400` = 1; 9 to 15 hold
+  an advertisement of the room; the rest nothing. The Mac reported our advertisement in every run, at -78 to -76 dBm.
+- **Send, receive, send.** As above with W = 450, the send pointer `+0x830` moved to a SCAN_RSP of ours during the
+  receive and `+0x200` = 7 for 450 us before the 3. With the response byte `a1`: 7 reports of ours at the Mac, 5 of them
+  carrying `a1`. In the two control runs (`+0x200` = 3 instead of 7, bytes `b2` and `d4`): 3 reports each, none with a
+  response byte. So the response is sent inside the window the Mac's controller accepts, and only when the chain says so.
+- **What the bits of `+0x200` do**, from these runs and E214: bit 0 ready to go; bit 1 end of a packet to disable;
+  bit 2 disabled to a send start; bit 3 disabled to a receive start. `INFERRED` for bits 2 and 3 from the sequences
+  seen (`0xb`: send then receive; 7 after a receive: a send follows; 7 after a send: sends without end, below).
+- **The gap of a chained send.** `+0x200` = 7 and one send start: the block sends the same packet again and again (200
+  of 200 waits saw a next end event). The longest time from clearing `+0x10c` to its next setting is the period: 235 us
+  for a payload of 6 bytes (128 us on air) and 426 us for 30 bytes (320 us on air). The gap between two chained packets
+  of ours is 106 to 107 us, not 150.
+- **Not what a controller can ship.** The chain answers whatever was received, and a receive that ends without a
+  packet restarts. These runs answered room advertisements with a response a few times (short runs, channel 37 only).
+  The decision "is this a request to us" has to be taken by firmware between the end of the request and the start of
+  the response; that is the next step (firmware in the MAC interrupt).
+
+Not measured: the gap from a received packet to our response in microseconds (the Mac accepts it; its tolerance is not
+known to us, and a sniffer with a calibrated time field is needed for the number); which word sets either gap
+(`+0x654[14:10]` of E215 is a candidate); why only 2 to 4 of 100 advertisements draw a request (the Mac scans three
+channels, backs off, and hears this board at -77 dBm); bits 4 to 7 of `+0x200`; channels 38 and 39; a receive window
+(`+0x854`) in the chain.

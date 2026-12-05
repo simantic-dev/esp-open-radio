@@ -2,8 +2,8 @@
 
 Measured on one board: ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown). Entries are in
 `docs/measured-behaviour.md`; how each one was learned is in `docs/provenance-gen2.md`. No open controller runs on this
-chip yet (ladder: issue #51), but the board has sent a valid advertisement (E216) and received the room's advertisements
-(E217) through our own register writes.
+chip yet (ladder: issue #51), but the board has sent a valid advertisement (E216), received the room's advertisements
+(E217), and answered a scan request of a Mac with a scan response the Mac accepted (E218), through our own register writes.
 
 ## Bluetooth block (rung R0)
 
@@ -105,6 +105,23 @@ them good, each one also heard by the sniffer next to the board.
 
 One wrong address bit is still received. Still missing for rung R3: a start at a programmed time (a receive window
 right after our own packet), and then a link layer on top. Open as well: which baseband words the vendor call sets.
+
+### Turnaround (E218)
+
+The chain word `+0x200` turns the radio around in hardware, fast enough for the 150 us of the specification in both
+directions: a Mac scanning actively sent scan requests after our advertisement, the C5 received them, and the Mac
+reported the scan response the C5 sent after them.
+
+| `+0x200` bit | effect |
+|---|---|
+| 0 | ready event to go |
+| 1 | end of a packet to disable |
+| 2 | disabled to a send start (`INFERRED`) |
+| 3 | disabled to a receive start (`INFERRED`) |
+
+`0xb` on a send start: our packet, then receive. 7 written during that receive, with `+0x830` moved to the response:
+the response follows whatever is received. Two chained packets of ours are 106 to 107 us apart. The chain does not
+check what it answers: firmware has to rewrite `+0x200` between the two halves. `tools/trace/e218_scan.py`.
 
 ## Bluetooth timer block (E214)
 

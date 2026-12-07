@@ -1,0 +1,239 @@
+# date: 2026-12-04
+# board: ESP32-S3 rev v0.2, MAC e8:3d:c1:e2:b0:40, serial /dev/cu.usbserial-0001 (CP2102), 115200 8N1
+# Section 1 (probe): tools/bench/s3_bt_enable_regs, ESP-IDF 5.4.4, sdkconfig.defaults (BT controller only).
+#   commands: idf.py set-target esp32s3; idf.py build; idf.py -p /dev/cu.usbserial-0001 flash; then RTS reset and 12 s read
+#   of the console. The app prints each register (address, IDF header name, value) in three phases: before_init,
+#   after_init (esp_bt_controller_init), after_enable (esp_bt_controller_enable(ESP_BT_MODE_BLE)). Transcript verbatim.
+#   The before_init values are after the stock IDF startup, not the power-on values of e202.
+# Section 2 (poke): fw/poke (the same image as e201/e202), commands in order: r 600c0028 2 / r 600c0018 1 / r 600c0020 1 /
+#   r 6002600c 1 / r 60026014 1 / r 60026018 1 / r 60008090 1 / r 60008094 1 / m b / p b / the same eight reads again.
+#   "> p b" marks the post-bring-up reads (tools/ble_silicon_checks.py reads them from here).
+
+# ---- section 1: probe ----
+ESP-ROM:esp32s3-20210327
+�ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x29 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2810,len:0x1564
+load:0x403c8700,len:0x4
+load:0x403c8704,len:0xd24
+load:0x403cb700,len:0x2ed4
+entry 0x403c8928
+I (27) boot: ESP-IDF v5.4.4 2nd stage bootloader
+I (27) boot: compile time Dec  4 2026 01:21:04
+I (27) boot: Multicore bootloader
+I (27) boot: chip revision: v0.2
+I (30) boot: efuse block revision: v1.4
+I (34) boot.esp32s3: Boot SPI Speed : 80MHz
+I (37) boot.esp32s3: SPI Mode       : DIO
+I (41) boot.esp32s3: SPI Flash Size : 2MB
+I (45) boot: Enabling RNG early entropy source...
+I (49) boot: Partition Table:
+I (52) boot: ## Label            Usage          Type ST Offset   Length
+I (58) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (65) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (71) boot:  2 factory          factory app      00 00 00010000 00100000
+I (78) boot: End of partition table
+I (81) esp_image: segment 0: paddr=00010020 vaddr=3c040020 size=0e2ech ( 58092) map
+I (99) esp_image: segment 1: paddr=0001e314 vaddr=3fc98b00 size=01d04h (  7428) load
+I (101) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=32aa8h (207528) map
+I (140) esp_image: segment 3: paddr=00052ad0 vaddr=3fc9a804 size=02324h (  8996) load
+I (142) esp_image: segment 4: paddr=00054dfc vaddr=40374000 size=14a6ch ( 84588) load
+I (162) esp_image: segment 5: paddr=00069870 vaddr=50000000 size=0001ch (    28) load
+I (170) boot: Loaded app from partition at offset 0x10000
+I (171) boot: Disabling RNG early entropy source...
+I (181) cpu_start: Multicore app
+I (189) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (190) cpu_start: Pro cpu start user code
+I (190) cpu_start: cpu freq: 160000000 Hz
+I (191) app_init: Application information:
+I (195) app_init: Project name:     s3_bt_enable_regs
+I (200) app_init: App version:      e5072d4
+I (204) app_init: Compile time:     Dec  4 2026 01:20:18
+I (209) app_init: ELF file SHA256:  1cccfe0c2...
+I (213) app_init: ESP-IDF:          v5.4.4
+I (217) efuse_init: Min chip rev:     v0.0
+I (221) efuse_init: Max chip rev:     v0.99 
+I (225) efuse_init: Chip rev:         v0.2
+I (229) heap_init: Initializing. RAM available for dynamic allocation:
+I (235) heap_init: At 3FC9D788 len 0004BF88 (303 KiB): RAM
+I (240) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (245) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (251) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (257) spi_flash: detected chip: generic
+I (260) spi_flash: flash io: dio
+W (263) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+I (275) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (281) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (288) coexist: coex firmware version: 2de0784
+I (292) coexist: coexist rom version e7ae62f
+I (296) main_task: Started on CPU0
+I (306) main_task: Calling app_main()
+PHASE before_init
+600c0008 SYSTEM_CPU_PERI_CLK_EN_REG           00000040
+600c000c SYSTEM_CPU_PERI_RST_EN_REG           00000080
+600c0018 SYSTEM_PERIP_CLK_EN0_REG             6100e007
+600c001c SYSTEM_PERIP_CLK_EN1_REG             00000400
+600c0020 SYSTEM_PERIP_RST_EN0_REG             9eff1ff8
+600c0024 SYSTEM_PERIP_RST_EN1_REG             000003ce
+600c0028 SYSTEM_BT_LPCK_DIV_INT_REG           00000000
+600c002c SYSTEM_BT_LPCK_DIV_FRAC_REG          01001001
+600c005c SYSTEM_CLOCK_GATE_REG                00000001
+600c0060 SYSTEM_SYSCLK_CONF_REG               000a8400
+6002600c SYSCON_WIFI_BB_CFG_REG               00000000
+60026014 SYSCON_WIFI_CLK_EN_REG               ffffdfdf
+60026018 SYSCON_WIFI_RST_EN_REG               00000000
+600260a8 SYSCON_CLKGATE_FORCE_ON_REG          00000000
+60008090 RTC_CNTL_DIG_PWC_REG                 00020000
+60008094 RTC_CNTL_DIG_ISO_REG                 10000080
+END before_init
+I (386) BLE_INIT: BT controller compile version [b7de11e]
+I (386) BLE_INIT: Using main XTAL as clock source
+I (396) BLE_INIT: Feature Config, ADV:1, BLE_50:1, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (396) BLE_INIT: Bluetooth MAC: e8:3d:c1:e2:b0:42
+init returned 0
+PHASE after_init
+600c0008 SYSTEM_CPU_PERI_CLK_EN_REG           00000040
+600c000c SYSTEM_CPU_PERI_RST_EN_REG           00000080
+600c0018 SYSTEM_PERIP_CLK_EN0_REG             6100e007
+600c001c SYSTEM_PERIP_CLK_EN1_REG             00000400
+600c0020 SYSTEM_PERIP_RST_EN0_REG             9eff1ff8
+600c0024 SYSTEM_PERIP_RST_EN1_REG             000003ce
+600c0028 SYSTEM_BT_LPCK_DIV_INT_REG           00000028
+600c002c SYSTEM_BT_LPCK_DIV_FRAC_REG          04001000
+600c005c SYSTEM_CLOCK_GATE_REG                00000001
+600c0060 SYSTEM_SYSCLK_CONF_REG               000a8400
+6002600c SYSCON_WIFI_BB_CFG_REG               00000000
+60026014 SYSCON_WIFI_CLK_EN_REG               ff87d850
+60026018 SYSCON_WIFI_RST_EN_REG               00000000
+600260a8 SYSCON_CLKGATE_FORCE_ON_REG          00000000
+60008090 RTC_CNTL_DIG_PWC_REG                 00000000
+60008094 RTC_CNTL_DIG_ISO_REG                 00000080
+END after_init
+I (486) phy_init: phy_version 711,97bcf0a2,Aug 25 2025,19:04:10
+E (496) phy_init: esp_phy_load_cal_data_from_nvs: NVS has not been initialized. Call nvs_flash_init before starting WiFi/BT.
+W (506) phy_init: failed to load RF calibration data (0x1101), falling back to full calibration
+I (566) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+enable returned 0
+PHASE after_enable
+600c0008 SYSTEM_CPU_PERI_CLK_EN_REG           00000040
+600c000c SYSTEM_CPU_PERI_RST_EN_REG           00000080
+600c0018 SYSTEM_PERIP_CLK_EN0_REG             7100e007
+600c001c SYSTEM_PERIP_CLK_EN1_REG             00000400
+600c0020 SYSTEM_PERIP_RST_EN0_REG             8eff1ff8
+600c0024 SYSTEM_PERIP_RST_EN1_REG             000003ce
+600c0028 SYSTEM_BT_LPCK_DIV_INT_REG           00000028
+600c002c SYSTEM_BT_LPCK_DIV_FRAC_REG          04001000
+600c005c SYSTEM_CLOCK_GATE_REG                00000001
+600c0060 SYSTEM_SYSCLK_CONF_REG               000a8400
+6002600c SYSCON_WIFI_BB_CFG_REG               10000000
+60026014 SYSCON_WIFI_CLK_EN_REG               ffffdfdf
+60026018 SYSCON_WIFI_RST_EN_REG               00000000
+600260a8 SYSCON_CLKGATE_FORCE_ON_REG          00000000
+60008090 RTC_CNTL_DIG_PWC_REG                 00000000
+60008094 RTC_CNTL_DIG_ISO_REG                 00000080
+END after_enable
+I (646) main_task: Returned from app_main()
+
+# ---- section 2: poke ----
+> (reset, banner)
+ESP-ROM:esp32s3-2ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x29 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2810,len:0x1564
+load:0x403c8700,len:0x4
+load:0x403c8704,len:0xd24
+load:0x403cb700,len:0x2ed4
+entry 0x403c8928
+I (27) boot: ESP-IDF v5.4.4 2nd stage bootloader
+I (27) boot: compile time Dec  4 2026 01:16:27
+I (27) boot: Multicore bootloader
+I (27) boot: chip revision: v0.2
+I (30) boot: efuse block revision: v1.4
+I (34) boot.esp32s3: Boot SPI Speed : 80MHz
+I (37) boot.esp32s3: SPI Mode       : DIO
+I (41) boot.esp32s3: SPI Flash Size : 2MB
+I (45) boot: Enabling RNG early entropy source...
+I (49) boot: Partition Table:
+I (52) boot: ## Label            Usage          Type ST Offset   Length
+I (58) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (65) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (71) boot:  2 factory          factory app      00 00 00010000 00100000
+I (78) boot: End of partition table
+I (81) esp_image: segment 0: paddr=00010020 vaddr=3c030020 size=0d4b0h ( 54448) map
+I (98) esp_image: segment 1: paddr=0001d4d8 vaddr=3fc94700 size=02b40h ( 11072) load
+I (101) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=25aa4h (154276) map
+I (131) esp_image: segment 3: paddr=00045acc vaddr=3fc97240 size=0127ch (  4732) load
+I (132) esp_image: segment 4: paddr=00046d50 vaddr=40374000 size=10684h ( 67204) load
+I (149) esp_image: segment 5: paddr=000573dc vaddr=50000000 size=0001ch (    28) load
+I (156) boot: Loaded app from partition at offset 0x10000
+I (156) boot: Disabling RNG early entropy source...
+I (167) cpu_start: Multicore app
+I (175) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (176) cpu_start: Pro cpu start user code
+I (176) cpu_start: cpu freq: 160000000 Hz
+I (178) app_init: Application information:
+I (182) app_init: Project name:     poke
+I (185) app_init: App version:      e5072d4
+I (189) app_init: Compile time:     Dec  4 2026 01:16:15
+I (194) app_init: ELF file SHA256:  9412af3bb...
+I (198) app_init: ESP-IDF:          v5.4.4
+I (202) efuse_init: Min chip rev:     v0.0
+I (206) efuse_init: Max chip rev:     v0.99 
+I (210) efuse_init: Chip rev:         v0.2
+I (214) heap_init: Initializing. RAM available for dynamic allocation:
+I (220) heap_init: At 3FCA51C0 len 00044550 (273 KiB): RAM
+I (225) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (231) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (236) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (242) spi_flash: detected chip: generic
+I (245) spi_flash: flash io: dio
+W (248) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+I (260) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (266) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (273) main_task: Started on CPU0
+I (291) main_task: Calling app_main()
+POKE ready esp32s3
+> r 600c0028 2
+R 600c0028 00000000 01001001
+> r 600c0018 1
+R 600c0018 61006007
+> r 600c0020 1
+R 600c0020 9eff9ff8
+> r 6002600c 1
+R 6002600c 00000000
+> r 60026014 1
+R 60026014 ffffdfdf
+> r 60026018 1
+R 60026018 00000000
+> r 60008090 1
+R 60008090 00020000
+> r 60008094 1
+R 60008094 10000080
+> m b
+M ok
+> p b
+P calling nvs=0
+I (3547) phy_init: phy_version 711,97bcf0a2,Aug 25 2025,19:04:10
+P returned
+> r 600c0028 2
+R 600c0028 00000000 01001001
+> r 600c0018 1
+R 600c0018 71006007
+> r 600c0020 1
+R 600c0020 8eff9ff8
+> r 6002600c 1
+R 6002600c 10000000
+> r 60026014 1
+R 60026014 ffffdfdf
+> r 60026018 1
+R 60026018 00000000
+> r 60008090 1
+R 60008090 00000000
+> r 60008094 1
+R 60008094 00000080
+> (end)

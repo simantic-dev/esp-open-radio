@@ -115,7 +115,7 @@ jobs:
         run: |
           mkdir -p svs
           if [ ${{ matrix.chip }} = c6 ]; then
-            sim ESP32-C6 run --elf build/c6adv/c6adv.elf --ascii --timeout 2 --frames svs/frames.txt 2>&1 | tail -c 20000 > svs/console-tail.txt || true  # the unhandled-write spam is hundreds of MB
+            timeout 900 sim ESP32-C6 run --elf build/c6adv/c6adv.elf --ascii --timeout 2 --frames svs/frames.txt 2>&1 | tail -c 20000 > svs/console-tail.txt || true  # the unhandled-write spam is hundreds of MB
           else
             [ ${{ matrix.chip }} = c3 ] && ctl="--control build/sim/ctl/bleprph.elf" && dir=periph || { ctl=""; dir=periph-s3; }
             tools/conformance.py --chip esp32${{ matrix.chip }} $ctl --out svs/conformance build/sim/$dir/nimble-peripheral.elf > svs/conformance.txt || true

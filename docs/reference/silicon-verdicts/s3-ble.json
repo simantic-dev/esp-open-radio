@@ -1,6 +1,6 @@
 {
  "chip": "s3",
- "dut": "examples/nimble-peripheral on silicon, C6 central (docs/reference/e213-s3-silicon-conformance.txt); rows ADV-3..CLK-2 listed in docs/reference/e241-s3-sniffed-conformance.txt are from the nRF Sniffer (2026-12-07)",
+ "dut": "examples/nimble-peripheral on silicon, C6 central (docs/reference/e213-s3-silicon-conformance.txt); rows ADV-3..CLK-2 listed in docs/reference/e241-s3-sniffed-conformance.txt are from the nRF Sniffer (2026-12-07); rows CON-1, CON-3, CON-9, CON-12, CON-15, CON-18 re-judged with the bench modes of e242 (nRF Sniffer, 2026-12-08)",
  "rows": {
   "ADV-1": {
    "silicon": "pass",
@@ -41,11 +41,11 @@
   },
   "CON-1": {
    "silicon": "fail",
-   "evidence": "6 links answered in event 0 (first anchor 1255-1256 us after CONNECT_IND end) but 4 links in 2 of 6 runs never got one DUT packet after the CONNECT_IND (run 3: all 3 attempts until the C6 gave up, status -2000; run 6: first attempt, the retry 4.2 s later worked). Stock bleprph S3: event 0 unanswered on 8 of 8 links",
-   "source": "docs/reference/e241-s3-sniffed-conformance.txt:47",
+   "evidence": "connect stress with the CSA#2 links the central normally makes (BENCH_MODE=1, 25 min, one boot): 157 links heard, 40 silent (no DUT PDU in the 6 events the central waits, host status -2000); by CONNECT_IND channel 37: 8 of 69, 38: 9 of 42, 39: 23 of 46; by interval 7.5/15 ms: 18 of 37, 30 ms and longer: 22 of 120; WinOffset is always 0 (not variable from this central). Same firmware on C3: 0 of 112; stock S3: 0 of 109 (36 on channel 39). The DUT console counts the silent links as seen and started (rejected 0, late 0)",
+   "source": "docs/reference/e242-silicon-profile-2.txt:22",
    "stock_control": {
-    "verdict": "fail",
-    "source": "docs/reference/e241-s3-sniffed-conformance.txt:172"
+    "verdict": "pass",
+    "source": "docs/reference/e242-silicon-profile-2.txt:36"
    }
   },
   "CON-2": {
@@ -58,12 +58,12 @@
    }
   },
   "CON-3": {
-   "silicon": "pass",
-   "evidence": "R2 (new SN after an acknowledged PDU) 0 violations of 5429; R1 (retransmit) never exercised (0 retransmissions heard). Stock bleprph S3: R1 1 violation of 1, same pattern as C3 ours (new data PDU under an unacknowledged empty PDU's SN)",
-   "source": "docs/reference/e241-s3-sniffed-conformance.txt:70",
+   "silicon": "fail",
+   "evidence": "request/response traffic with natural loss (BENCH_MODE=2, C6 at 0 dBm): R1 18 violations of 18 evaluated unacknowledged DUT PDUs, 0 retransmitted: 10 empty PDUs replaced by a new READ_RSP under the same SN, and 8 READ_RSP (25 octets) replaced by an empty PDU under the same SN, i.e. the response is lost for the central (ATT timeout 30 s). R2 0 violations of 15500. Stock S3 1 of 1 (e241); a stock S3 traffic run was not made",
+   "source": "docs/reference/e242-silicon-profile-2.txt:287",
    "stock_control": {
     "verdict": "fail",
-    "source": "docs/reference/e241-s3-sniffed-conformance.txt:185"
+    "source": "docs/reference/e242-silicon-profile-2.txt:212"
    }
   },
   "CON-4": {
@@ -92,9 +92,13 @@
    "source": "docs/reference/e213-s3-silicon-conformance.txt:71"
   },
   "CON-9": {
-   "silicon": "pass",
-   "evidence": "C6 requested 50 ms (40 x 1.25 ms): host reports itvl 40, link held 4 s after",
-   "source": "docs/reference/e213-s3-silicon-conformance.txt:72"
+   "silicon": "fail",
+   "evidence": "C6 updates 7.5 ms -> 500 ms (ok), then 500 ms -> 10 ms: after the instant the DUT sent nothing and the link ended by supervision timeout (status 0x208); reproduced in s3probe3 (C6 log). The 30 ms -> 50 ms update of e213 passes. Stock control passes 500 ms, 10 ms and 200 ms in turn",
+   "source": "docs/reference/e242-silicon-profile-2.txt:277",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e242-silicon-profile-2.txt:227"
+   }
   },
   "CON-10": {
    "silicon": "pass",
@@ -112,11 +116,11 @@
   },
   "CON-12": {
    "silicon": "not observable",
-   "evidence": "the stock NimBLE central cannot send an unknown LL opcode; no LL_UNKNOWN_RSP on air",
-   "source": "docs/reference/e241-s3-sniffed-conformance.txt:83",
+   "evidence": "the C6 cannot send an unknown LL opcode (no HCI or vendor command for it); tried LL_PHY_REQ: our DUT answers LL_PHY_RSP 1M/1M and the C6 sends LL_PHY_UPDATE_IND with no change (not an LL_UNKNOWN_RSP; FeatureSet 0x407f has no 2M)",
+   "source": "docs/reference/e242-silicon-profile-2.txt:276",
    "stock_control": {
     "verdict": "not observable",
-    "source": "docs/reference/e241-s3-sniffed-conformance.txt:193"
+    "source": "docs/reference/e242-silicon-profile-2.txt:227"
    }
   },
   "CON-13": {
@@ -135,11 +139,11 @@
   },
   "CON-15": {
    "silicon": "not observable",
-   "evidence": "NimBLE cannot set WinOffset/WinSize: every CONNECT_IND carries WinOffset 0 WinSize 2",
-   "source": "docs/reference/e241-s3-sniffed-conformance.txt:106",
+   "evidence": "WinOffset 0 and WinSize 2 in every one of about 400 CONNECT_INDs of e242 (intervals 7.5 ms to 500 ms, CSA#1 and CSA#2): the Espressif controller chooses them, no host command changes them",
+   "source": "docs/reference/e242-silicon-profile-2.txt:22",
    "stock_control": {
     "verdict": "not observable",
-    "source": "docs/reference/e241-s3-sniffed-conformance.txt:206"
+    "source": "docs/reference/e242-silicon-profile-2.txt:36"
    }
   },
   "CON-16": {
@@ -157,12 +161,12 @@
    "source": "docs/reference/e213-s3-silicon-conformance.txt:80"
   },
   "CON-18": {
-   "silicon": "not observable",
-   "evidence": "CSA#1 is never used: the C6 central sets ChSel in every CONNECT_IND and the DUT supports CSA#2",
-   "source": "docs/reference/e241-s3-sniffed-conformance.txt:119",
+   "silicon": "fail",
+   "evidence": "C6 sets ChSel=0 with the Espressif vendor command ble_gap_set_chan_select(0); CSA#1 links (3 runs): 13 silent (no DUT PDU in the 6 events the central waits), 2 with a single DUT PDU on the CSA#1 channel, 4 not judged. Stock S3: 5 of 5 links answered, 0 packets off the CSA#1 sequence (274 DUT packets per link)",
+   "source": "docs/reference/e242-silicon-profile-2.txt:184",
    "stock_control": {
-    "verdict": "not reached",
-    "source": "docs/reference/e241-s3-sniffed-conformance.txt:214"
+    "verdict": "pass",
+    "source": "docs/reference/e242-silicon-profile-2.txt:227"
    }
   },
   "ENC-1": {

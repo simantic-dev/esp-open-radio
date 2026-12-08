@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
 """Follow one advertiser with the nRF Sniffer and decode the connection.
-usage: sniff_follow.py PORT ADDR[:public|random] SECS OUT.jsonl
+usage: sniff_follow.py PORT ADDR[|public|random] SECS OUT.jsonl   (ADDR 'scan' = no follow: advertising channels only, with timestamps; 'scan:37' = stay on that one advertising channel)
+SIGTERM ends the capture early (the file is complete). Every record carries pl = the PDU payload hex.
 Protocol per Nordic's public SnifferAPI (Packet.py): REQ_FOLLOW payload = 6 address
 bytes (display order) + 1 addr-type byte + 1 flags byte; data events are id 0x06,
 ADV events 0x02; header: hlen,flags(crc=1,dir=2 master->slave,enc=4),chan,rssi,
 event counter(2), timestamp us(4), then AA, LL header, len, 1 pad byte, payload."""
-import json, struct, sys, time, collections
+import json, signal, struct, sys, time, collections
 import serial
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 SS, SE, SX = 0xAB, 0xBC, 0xCD
@@ -49,7 +50,7 @@ def decode(f):
              dir='M>S' if flags & 2 else 'S>M', enc=bool(flags & 4), phy=(flags >> 4) & 7,
              aa='%08x' % struct.unpack('<I', f[16:20])[0])
     if len(f) < 23: return r
-    h, ln = f[20], f[21]; pl = f[23:23+ln]
+    h, ln = f[20], f[21]; pl = f[23:23+ln]; r['hdr'] = h; r['pl'] = pl.hex()
     if r['event'] == 'adv':
         r['type'] = h & 15; r['len'] = ln
         if r['type'] == 5 and len(pl) >= 34:  # CONNECT_IND
@@ -75,17 +76,20 @@ def main():
         cnt[0] += 1
         ser.write(enc(struct.pack('<BBBHB', 6, len(pl), 1, cnt[0], pid) + pl))
     send(GO_IDLE); time.sleep(0.2); send(PING_REQ); time.sleep(0.3); list(frames(ser, st))
+    send(0x17, bytes([1, int(a[5:])]) if a.startswith('scan:') else bytes([3, 37, 38, 39]))   # SET_ADV_CHANNEL_HOP_SEQ (Nordic SnifferAPI Packet.py)
     send(REQ_SCAN_CONT, b'\x00'); send(0x0C, bytes(16))  # same prelude as Nordic's extcap: scan, TK, then follow
     t1 = time.time()
     while time.time() - t1 < 2: list(frames(ser, st))
-    send(REQ_FOLLOW, bytes.fromhex(a.replace(':', '')) + bytes([atype, 0]))
+    if not a.startswith('scan'): send(REQ_FOLLOW, bytes.fromhex(a.replace(':', '')) + bytes([atype, 0]))
+    stop = []; signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
     t0 = time.time(); ev = []
     with open(out, 'w') as fo:
-        while time.time() - t0 < secs:
+        while time.time() - t0 < secs and not stop:
             for f in frames(ser, st):
                 d = decode(f)
                 if d is None: continue
                 d['host_t'] = round(time.time() - t0, 4); ev.append(d); fo.write(json.dumps(d) + '\n')
+            fo.flush()
     send(GO_IDLE); ser.close()
     summary(ev)
 

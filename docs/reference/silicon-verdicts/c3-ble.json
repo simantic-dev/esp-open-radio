@@ -1,6 +1,6 @@
 {
  "chip": "c3",
- "dut": "examples/nimble-peripheral on silicon, C6 central (docs/reference/e212-c3-silicon-conformance.txt)",
+ "dut": "examples/nimble-peripheral on silicon, C6 central (docs/reference/e212-c3-silicon-conformance.txt); rows ADV-3..CLK-2 listed in docs/reference/e240-c3-sniffed-conformance.txt are from the nRF Sniffer (2026-12-07)",
  "rows": {
   "ADV-1": {
    "silicon": "pass",
@@ -13,34 +13,58 @@
    "source": "docs/reference/e212-c3-silicon-conformance.txt:55"
   },
   "ADV-3": {
-   "silicon": "not observable",
-   "evidence": "one report per event on the scanned channel only; needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:56"
+   "silicon": "pass",
+   "evidence": "3 follow captures: 1516 advertising events, 1057 heard on 37,38,39 in order; PDU-to-PDU gap inside an event median 729 max 1046 us (limit 10000)",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:24",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:95"
+   }
   },
   "ADV-4": {
    "silicon": "pass",
-   "evidence": "C6 reported ADV_IND (type 0), AdvData 19 octets; ChSel bit needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:57"
+   "evidence": "every ADV_IND (3940 heard in the follow captures, length 25) has ChSel=1; FeatureSet octet 1 = 0x40 (bit 14, CSA#2) read from the air",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:28",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:99"
+   }
   },
   "ADV-5": {
    "silicon": "pass",
-   "evidence": "0 DUT advertising reports seen by the C6 scanning during the 8 s link",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:58"
+   "evidence": "sniffer camped on ch37: 6 CONNECT_IND to the DUT heard; next DUT advertising PDU 35.3-35.5 s / 8.9 s / 3.18 s later (the link lengths), none within 3 s, no ADV 482 us after it",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:35",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:105"
+   }
   },
   "CON-1": {
-   "silicon": "not observable",
-   "evidence": "C6 reports the connection on its own CONNECT_IND; first-event answer needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:59"
+   "silicon": "pass",
+   "evidence": "4 links with event 0 heard: first anchor 1256 us after CONNECT_IND end, DUT answered in event 0 (2 links missed by the sniffer)",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:39",
+   "stock_control": {
+    "verdict": "fail",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:109"
+   }
   },
   "CON-2": {
-   "silicon": "not observable",
-   "evidence": "T_IFS needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:60"
+   "silicon": "pass",
+   "evidence": "2166 DUT responses in 3 runs: T_IFS-150 us min 0 median 0..1 max 2, none outside +-2 us (sniffer clock 1 us)",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:46",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:114"
+   }
   },
   "CON-3": {
-   "silicon": "not observable",
-   "evidence": "SN/NESN needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:61"
+   "silicon": "fail",
+   "evidence": "R2 (new SN after an acknowledged PDU) 0 violations of 2415; R1 (retransmit identical PDU) 1 violation of 16: after an unacknowledged empty PDU the DUT sent a new 22-octet ATT response under the same SN (run 3, pc 27533). Stock bleprph C3 0 of 8, stock S3 1 of 1 with the same pattern",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:50",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:118"
+   }
   },
   "CON-4": {
    "silicon": "pass",
@@ -73,9 +97,13 @@
    "source": "docs/reference/e212-c3-silicon-conformance.txt:67"
   },
   "CON-10": {
-   "silicon": "not observable",
-   "evidence": "which LL procedure the C6 controller used (UPDATE_IND vs PARAM_REQ) and the DUT's reply PDU needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:68"
+   "silicon": "pass",
+   "evidence": "2 captures with it: C6 sent LL_CONNECTION_PARAM_REQ, DUT answered LL_CONNECTION_PARAM_RSP, C6 then sent LL_CONNECTION_UPDATE_IND",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:54",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:122"
+   }
   },
   "CON-11": {
    "silicon": "pass",
@@ -84,8 +112,12 @@
   },
   "CON-12": {
    "silicon": "not observable",
-   "evidence": "unknown-opcode LL_UNKNOWN_RSP needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:70"
+   "evidence": "the stock NimBLE central cannot send an unknown LL opcode; no LL_UNKNOWN_RSP on air",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:57",
+   "stock_control": {
+    "verdict": "not observable",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:125"
+   }
   },
   "CON-13": {
    "silicon": "not observable",
@@ -93,19 +125,31 @@
    "source": "docs/reference/e212-c3-silicon-conformance.txt:71"
   },
   "CON-14": {
-   "silicon": "not observable",
-   "evidence": "CSA#2 sequence needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:72"
+   "silicon": "pass",
+   "evidence": "ChSel=1 in CONNECT_IND and every ADV_IND (CSA#2): 2166 DUT packets on 6 links, 0 off the CSA#2 sequence (event counter from the sniffer), also across the channel map change",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:61",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:129"
+   }
   },
   "CON-15": {
    "silicon": "not observable",
-   "evidence": "NimBLE cannot set WinOffset/WinSize; needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:73"
+   "evidence": "NimBLE cannot set WinOffset/WinSize: every CONNECT_IND carries WinOffset 0 WinSize 2",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:68",
+   "stock_control": {
+    "verdict": "not observable",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:134"
+   }
   },
   "CON-16": {
-   "silicon": "not observable",
-   "evidence": "C6 set channel map ch0-8 and the link held 8 s; DUT channel use and whether LL_CHANNEL_MAP_IND was sent needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:74"
+   "silicon": "pass",
+   "evidence": "2 captures: LL_CHANNEL_MAP_IND ch0-8 at instants 567/564; 182 DUT packets from the instant on in each, all on ch0-8",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:72",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:138"
+   }
   },
   "CON-17": {
    "silicon": "pass",
@@ -114,8 +158,12 @@
   },
   "CON-18": {
    "silicon": "not observable",
-   "evidence": "CSA#1 sequence needs raw air (sniffer)",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:76"
+   "evidence": "CSA#1 is never used: the C6 central sets ChSel in every CONNECT_IND and the DUT supports CSA#2",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:75",
+   "stock_control": {
+    "verdict": "not reached",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:141"
+   }
   },
   "ENC-1": {
    "silicon": "pass",
@@ -139,8 +187,12 @@
   },
   "CLK-2": {
    "silicon": "not observable",
-   "evidence": "central clock accuracy is fixed by the C6 crystal; 20/20 ATT reads answered",
-   "source": "docs/reference/e212-c3-silicon-conformance.txt:81"
+   "evidence": "the C6 central's anchors run +60 ppm against the sniffer clock (crystal errors not separable); +50 ppm cannot be set; link held and 20/20 ATT reads answered",
+   "source": "docs/reference/e240-c3-sniffed-conformance.txt:82",
+   "stock_control": {
+    "verdict": "not observable",
+    "source": "docs/reference/e240-c3-sniffed-conformance.txt:145"
+   }
   },
   "SCN-1": {
    "silicon": "not reached",

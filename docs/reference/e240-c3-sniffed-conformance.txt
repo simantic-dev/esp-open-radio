@@ -1,0 +1,692 @@
+e240: nRF Sniffer judgement of the BLE conformance rows the C6-central runner marked "needs raw air (sniffer)" -- C3
+date           2026-12-07
+DUT            ESP32-C3 rev v0.4, /dev/cu.usbmodem1101, BLE public address 14:63:93:c8:90:02
+central        ESP32-C6 (/dev/cu.usbmodem5B8F0881531), tools/bench/c6_central built with build.sh 14:63:93:c8:90:02, stock ESP-IDF 5.4.4 NimBLE, own address ac:eb:e6:0c:8e:42
+sniffer        nRF Sniffer for Bluetooth LE (ZEPHYR vendor, nRF52840 dongle), USB serial CF898453BA311687, /dev/cu.usbmodem144201 (/dev/cu.usbmodem144101 did not answer the sniffer PING and was not used)
+firmware       OUR: examples/nimble-peripheral at origin/fix/adv-2 f9f74d9 (built with ESP-IDF v5.4.4, third_party/esp32-open-mac submodule initialised): img/periph/nimble-peripheral.elf (tools/sim_images.sh from fix/adv-2: periph) and img/ctl/bleprph.elf (the same script: ctl)
+               STOCK control: ESP-IDF v5.4.4 examples/bluetooth/nimble/bleprph on Espressif's controller, unmodified
+tools          origin/ci/silicon-vs-sim 2044a8f + silicon/sniffed b1b3d1a (tools/sniffed_run.py, sniffed_judge.py, sniffed_pcap.py, sniff_follow.py); judging reuses tools/conformance.py csa2 and tools/spec_check.py
+commands       (per configuration, ours and stock; python = the ESP-IDF 5.4 env)
+                 python tools/sniffed_run.py --dut c3 --dut-port <DUT port> --c6-port /dev/cu.usbmodem5B8F0881531 --sniffer /dev/cu.usbmodem144201 --addr 14:63:93:c8:90:02 --mode follow --runs 3 --out cap/c3<cfg>
+                 python tools/sniffed_run.py ... --mode scan --runs 3 --out cap/c3<cfg>      (scan = sniffer camped on advertising channel 37: SET_ADV_CHANNEL_HOP_SEQ [37])
+                 python tools/sniffed_judge.py --dut-addr 14:63:93:c8:90:02 --follow cap/c3<cfg>-follow-*.jsonl --scan cap/c3<cfg>-scan-*.jsonl
+               each run = one full scripted sequence of tools/silicon_conformance.py (DUT reset, C6 central phase 1: scan, connect, version/features, MTU, GATT, hold, data length, conn update, channel map, pairing, terminate, reconnect; C6 reset mid-link; phase 2: readvertise, reconnect)
+               follow: the sniffer follows the DUT's connections (REQ_FOLLOW) and decodes every PDU; scan: it stays on channel 37 and hears the advertising channel only
+captures       docs/reference/pcap/e240-c3-{ours,ctl}-{follow,scan}-K.pcap (LINKTYPE_BLUETOOTH_LE_LL_WITH_PHDR; sniffer clock, no CRC octets); the JSONL the judge read is not kept (about 1 MB each)
+sniffer facts  1 us timestamps; it hears one channel at a time; it does not deliver the CRC; a follow capture misses some connections or events (stated per row); in follow mode it leaves the advertising channels at CONNECT_IND, hence the separate channel-37 scan captures for ADV-5
+notes          S3 ours: 6 follow runs (3 + 3 repeated after the S3-stock runs, to size the failure in run 3); everything else 3 follow + 3 scan.
+               An earlier set of C3 scan captures (sniffer hopping 37/38/39) heard none of the C6's CONNECT_INDs and was replaced by the channel-37 set; it is not kept.
+
+====================================================================================================
+== JUDGE C3 OUR firmware (examples/nimble-peripheral, fix/adv-2 f9f74d9)
+== python3 tools/sniffed_judge.py --dut-addr 14:63:93:c8:90:02 --follow c3ours-follow-1.jsonl c3ours-follow-2.jsonl c3ours-follow-3.jsonl --scan c3ours-scan-1.jsonl c3ours-scan-2.jsonl c3ours-scan-3.jsonl
+====================================================================================================
+ADV-3   pass            over 3 capture(s)
+          [1] pass: 508 events, 364 heard on all of 37,38,39 in order; PDU-to-PDU gap in an event min 728 median 729 max 1046 us (limit 10000)
+          [2] pass: 515 events, 372 heard on all of 37,38,39 in order; PDU-to-PDU gap in an event min 728 median 729 max 1046 us (limit 10000)
+          [3] pass: 493 events, 321 heard on all of 37,38,39 in order; PDU-to-PDU gap in an event min 728 median 729 max 1046 us (limit 10000)
+ADV-4   pass            over 6 capture(s)
+          [1] pass: 1335 ADV_IND, length 25..25, ChSel bit {1: 1335}
+          [2] pass: FeatureSet 0x000000000000407f: bit 14 1, every ADV_IND ChSel [1]
+          [3] pass: 1355 ADV_IND, length 25..25, ChSel bit {1: 1355}
+          [4] pass: FeatureSet 0x000000000000407f: bit 14 1, every ADV_IND ChSel [1]
+          [5] pass: 1250 ADV_IND, length 25..25, ChSel bit {1: 1250}
+          [6] pass: FeatureSet 0x000000000000407f: bit 14 1, every ADV_IND ChSel [1]
+ADV-5   pass            over 3 capture(s)
+          [1] pass: camped on channel 37; 2 CONNECT_IND to the DUT heard (channels [37]); time from CONNECT_IND end to the next DUT advertising PDU on 37, per link: 35.54 s, 3.18 s (the scripted links last 35 s, ~9 s after the central reset, and 3 s; the sim says the stock control sends one ADV 482 us after CONNECT_IND); the last DUT ADV_IND before each CONNECT_IND started [430, 430] us earlier
+          [2] pass: camped on channel 37; 3 CONNECT_IND to the DUT heard (channels [37]); time from CONNECT_IND end to the next DUT advertising PDU on 37, per link: 35.33 s, 8.88 s, 3.18 s (the scripted links last 35 s, ~9 s after the central reset, and 3 s; the sim says the stock control sends one ADV 482 us after CONNECT_IND); the last DUT ADV_IND before each CONNECT_IND started [430, 431, 431] us earlier
+          [3] pass: camped on channel 37; 1 CONNECT_IND to the DUT heard (channels [37]); time from CONNECT_IND end to the next DUT advertising PDU on 37, per link: 3.18 s (the scripted links last 35 s, ~9 s after the central reset, and 3 s; the sim says the stock control sends one ADV 482 us after CONNECT_IND); the last DUT ADV_IND before each CONNECT_IND started [431] us earlier
+CON-1   pass            over 6 capture(s)
+          [1] pass: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=True
+          [2] pass: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=True
+          [3] not reached: the sniffer did not hear connection event 0
+          [4] not reached: the sniffer did not hear connection event 0
+          [5] pass: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=True
+          [6] pass: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=True
+CON-2   pass            over 3 capture(s)
+          [1] pass: 287 DUT responses, T_IFS-150 min 0 median 1 max 2 us; 0 outside +-2 us; histogram {0: 135, 1: 150, 2: 2}
+          [2] pass: 944 DUT responses, T_IFS-150 min 0 median 0 max 1 us; 0 outside +-2 us; histogram {0: 493, 1: 451}
+          [3] pass: 935 DUT responses, T_IFS-150 min 0 median 1 max 1 us; 0 outside +-2 us; histogram {0: 463, 1: 472}
+CON-3   FAIL            over 3 capture(s)
+          [1] pass: R2 new SN after every acknowledged DUT PDU: 0 violations of 279; R1 same SN and content when not acknowledged: 0 violations of 1 (a retransmission needs a lost frame)
+          [2] pass: R2 new SN after every acknowledged DUT PDU: 0 violations of 1081; R1 same SN and content when not acknowledged: 0 violations of 4 (a retransmission needs a lost frame)
+          [3] FAIL: R2 new SN after every acknowledged DUT PDU: 0 violations of 1055; R1 same SN and content when not acknowledged: 1 violations of 11 (a retransmission needs a lost frame); e.g. (27533, 21, 'sn 0->0', 'len 0->22')
+CON-10  pass            over 2 capture(s)
+          [1] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 280028000000900100d801ffffffffffffffffffffffff; then CONNECTION_UPDATE_IND
+          [2] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 280028000000900100d501ffffffffffffffffffffffff; then CONNECTION_UPDATE_IND
+CON-12  not observable  over 3 capture(s)
+          [1] not observable: no unknown-opcode LL PDU can be sent by the stock central; no LL_UNKNOWN_RSP on air either
+          [2] not observable: no unknown-opcode LL PDU can be sent by the stock central; no LL_UNKNOWN_RSP on air either
+          [3] not observable: no unknown-opcode LL PDU can be sent by the stock central; no LL_UNKNOWN_RSP on air either
+CON-14  pass            over 6 capture(s)
+          [1] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 176 DUT packets in 166 events, 0 off the CSA#2 sequence
+          [2] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 111 DUT packets in 102 events, 0 off the CSA#2 sequence
+          [3] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 833 DUT packets in 729 events, 0 off the CSA#2 sequence; channel map changed at instant 567
+          [4] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 111 DUT packets in 102 events, 0 off the CSA#2 sequence
+          [5] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 826 DUT packets in 723 events, 0 off the CSA#2 sequence; channel map changed at instant 564
+          [6] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 109 DUT packets in 101 events, 0 off the CSA#2 sequence
+CON-15  not observable  over 3 capture(s)
+          [1] not observable: the central's CONNECT_IND carries WinOffset [0, 0] WinSize [2, 2]: NimBLE cannot set a larger one
+          [2] not observable: the central's CONNECT_IND carries WinOffset [0, 0] WinSize [2, 2]: NimBLE cannot set a larger one
+          [3] not observable: the central's CONNECT_IND carries WinOffset [0, 0] WinSize [2, 2]: NimBLE cannot set a larger one
+CON-16  pass            over 2 capture(s)
+          [1] pass: LL_CHANNEL_MAP_IND map 0..8 (9 channels), instant 567; 182 DUT packets from the instant on, 0 on unmapped channels, channels used [0, 1, 2, 3, 4, 5, 6, 7, 8]
+          [2] pass: LL_CHANNEL_MAP_IND map 0..8 (9 channels), instant 564; 182 DUT packets from the instant on, 0 on unmapped channels, channels used [0, 1, 2, 3, 4, 5, 6, 7, 8]
+CON-18  not reached     over 6 capture(s)
+          [1] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [2] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [3] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [4] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [5] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [6] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+CLK-2   not observable  over 6 capture(s)
+          [1] not observable: C6 central anchor intervals are +60.2 ppm against the sniffer clock over events 0..165 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [2] not observable: C6 central anchor intervals are +60.0 ppm against the sniffer clock over events 0..105 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [3] not observable: C6 central anchor intervals are +60.1 ppm against the sniffer clock over events 1..200 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [4] not observable: C6 central anchor intervals are +60.2 ppm against the sniffer clock over events 1..104 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [5] not observable: C6 central anchor intervals are +60.2 ppm against the sniffer clock over events 0..200 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [6] not observable: C6 central anchor intervals are +60.3 ppm against the sniffer clock over events 0..104 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+sniffed rows 13: 1 FAIL, 3 not observable, 1 not reached, 8 pass
+
+====================================================================================================
+== JUDGE C3 STOCK Espressif control (ESP-IDF v5.4.4 examples/bluetooth/nimble/bleprph, Espressif controller)
+== python3 tools/sniffed_judge.py --dut-addr 14:63:93:c8:90:02 --follow c3ctl-follow-1.jsonl c3ctl-follow-2.jsonl c3ctl-follow-3.jsonl --scan c3ctl-scan-1.jsonl c3ctl-scan-2.jsonl c3ctl-scan-3.jsonl
+====================================================================================================
+ADV-3   pass            over 3 capture(s)
+          [1] pass: 271 events, 142 heard on all of 37,38,39 in order; PDU-to-PDU gap in an event min 728 median 729 max 1106 us (limit 10000)
+          [2] pass: 265 events, 148 heard on all of 37,38,39 in order; PDU-to-PDU gap in an event min 728 median 729 max 1106 us (limit 10000)
+          [3] pass: 275 events, 157 heard on all of 37,38,39 in order; PDU-to-PDU gap in an event min 728 median 729 max 1105 us (limit 10000)
+ADV-4   pass            over 5 capture(s)
+          [1] pass: 646 ADV_IND, length 32..32, ChSel bit {1: 646}
+          [2] pass: FeatureSet 0x000000000001f9ff: bit 14 1, every ADV_IND ChSel [1]
+          [3] pass: 641 ADV_IND, length 32..32, ChSel bit {1: 641}
+          [4] pass: FeatureSet 0x000000000001f9ff: bit 14 1, every ADV_IND ChSel [1]
+          [5] pass: 671 ADV_IND, length 32..32, ChSel bit {1: 671}
+ADV-5   pass            over 3 capture(s)
+          [1] pass: camped on channel 37; 3 CONNECT_IND to the DUT heard (channels [37]); time from CONNECT_IND end to the next DUT advertising PDU on 37, per link: 31.00 s, 9.09 s, 3.18 s (the scripted links last 35 s, ~9 s after the central reset, and 3 s; the sim says the stock control sends one ADV 482 us after CONNECT_IND); the last DUT ADV_IND before each CONNECT_IND started [487, 64862, 486] us earlier
+          [2] pass: camped on channel 37; 2 CONNECT_IND to the DUT heard (channels [37]); time from CONNECT_IND end to the next DUT advertising PDU on 37, per link: 9.09 s, 3.15 s (the scripted links last 35 s, ~9 s after the central reset, and 3 s; the sim says the stock control sends one ADV 482 us after CONNECT_IND); the last DUT ADV_IND before each CONNECT_IND started [487, 487] us earlier
+          [3] pass: camped on channel 37; 3 CONNECT_IND to the DUT heard (channels [37]); time from CONNECT_IND end to the next DUT advertising PDU on 37, per link: 31.06 s, 9.09 s, 3.15 s (the scripted links last 35 s, ~9 s after the central reset, and 3 s; the sim says the stock control sends one ADV 482 us after CONNECT_IND); the last DUT ADV_IND before each CONNECT_IND started [487, 487, 487] us earlier
+CON-1   FAIL            over 4 capture(s)
+          [1] FAIL: first anchor 1255 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 829)
+          [2] FAIL: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 109)
+          [3] FAIL: first anchor 1255 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 181)
+          [4] not reached: no connection followed
+CON-2   pass            over 3 capture(s)
+          [1] pass: 771 DUT responses, T_IFS-150 min 0 median 1 max 2 us; 0 outside +-2 us; histogram {0: 283, 1: 475, 2: 13}
+          [2] pass: 181 DUT responses, T_IFS-150 min 0 median 1 max 2 us; 0 outside +-2 us; histogram {0: 65, 1: 113, 2: 3}
+          [3] not reached: no connection followed
+CON-3   pass            over 3 capture(s)
+          [1] pass: R2 new SN after every acknowledged DUT PDU: 0 violations of 911; R1 same SN and content when not acknowledged: 0 violations of 8 (a retransmission needs a lost frame)
+          [2] pass: R2 new SN after every acknowledged DUT PDU: 0 violations of 180; R1 same SN and content when not acknowledged: 0 violations of 0 (a retransmission needs a lost frame)
+          [3] not reached: no connection followed
+CON-10  pass            over 2 capture(s)
+          [1] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 28002800000090010150010000ffffffffffffffffffff; then CONNECTION_UPDATE_IND
+          [2] not reached: no connection followed
+CON-12  not observable  over 3 capture(s)
+          [1] not observable: no unknown-opcode LL PDU can be sent by the stock central; no LL_UNKNOWN_RSP on air either
+          [2] not observable: no unknown-opcode LL PDU can be sent by the stock central; no LL_UNKNOWN_RSP on air either
+          [3] not observable: no unknown-opcode LL PDU can be sent by the stock central; no LL_UNKNOWN_RSP on air either
+CON-14  pass            over 4 capture(s)
+          [1] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 663 DUT packets in 587 events, 0 off the CSA#2 sequence; channel map changed at instant 432
+          [2] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 108 DUT packets in 99 events, 0 off the CSA#2 sequence
+          [3] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 181 DUT packets in 172 events, 0 off the CSA#2 sequence
+          [4] not reached: no connection followed
+CON-15  not observable  over 3 capture(s)
+          [1] not observable: the central's CONNECT_IND carries WinOffset [0, 0] WinSize [2, 2]: NimBLE cannot set a larger one
+          [2] not observable: the central's CONNECT_IND carries WinOffset [0] WinSize [2]: NimBLE cannot set a larger one
+          [3] not observable: the central's CONNECT_IND carries WinOffset [] WinSize []: NimBLE cannot set a larger one
+CON-16  pass            over 2 capture(s)
+          [1] pass: LL_CHANNEL_MAP_IND map 0..8 (9 channels), instant 432; 170 DUT packets from the instant on, 0 on unmapped channels, channels used [0, 1, 2, 3, 4, 5, 6, 7, 8]
+          [2] not reached: no connection followed
+CON-18  not reached     over 3 capture(s)
+          [1] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [2] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [3] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+CLK-2   not observable  over 4 capture(s)
+          [1] not observable: C6 central anchor intervals are +60.3 ppm against the sniffer clock over events 0..200 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [2] not observable: C6 central anchor intervals are +60.2 ppm against the sniffer clock over events 0..103 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [3] not observable: C6 central anchor intervals are +60.3 ppm against the sniffer clock over events 0..172 (interval 30000 us; the two crystals' errors are not separable, a host-clock fit of the sniffer was too noisy); +50 ppm cannot be set on the central, so the row's condition is not exercised
+          [4] not reached: no connection followed
+sniffed rows 13: 1 FAIL, 3 not observable, 1 not reached, 8 pass
+
+====================================================================================================
+== VERBATIM OUR firmware: c3ours-follow-1: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.518] @@ boot info peer=14:63:93:c8:90:02
+[+  11.641] @@ scan ok reports=151 adv_type=0 adv_data_len=19 rssi=-26
+[+  11.641] @@ adv_gaps_us info 31862,39680,37919,35935,143954,38760,32797,35419,39990,34391,107376,35931,30626,30628,40419,30007,136443,30930,38127,36349,36582,35294,140218,36545,33744,40739,30310,32480,113041,36849,38760,39480,36257,32795,144914,35599,37920,33136,30298,148018,34694,36550,34480,39382,140513,38115,31555,31041,33770,35913,129271,37824,32797,33232,34058,33747,142707,32802,39065,38857,34989,132713,30000,34050,35416,32491,34385,144261,33145,30601,40108,37510,36547,145830,32179,40733,34073,37793,127402,39054,34999,35411,35644,32169,138959,34054,35306,32615,34373,36230,114914,73106,37614,37186,34366,134585,32484,32189,32615,34373,31866,141781,33415,38860,39078,37786,136781,39050,35306,35433,30610,141150,38744,32175,31984,37503,35926,137396,39072,31224,36996,34366,31250,148963,33737,38849,73432,140840,32178,32494,31678,34060,38429,133339,32482,37191,40432,33726,142408,31860,32494,30734,34385,33110,139268,34047,38755,39177,33436,35616,
+[+  11.768] @@ connect ok status=0 handle=0 ms=143
+[+  11.768] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.768] @@ features ok octets0_3=7f:40:00:00
+[+  11.768] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  12.056] @@ mtu ok mtu=256
+[+  12.056] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  13.436] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  15.041] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  16.642] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  17.667] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  25.957] @@ hold ok held_s=8
+[+  25.957] @@ adv_while_connected info n=0 scanning=1
+[+  25.957] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  25.957] @@ conn_update ok status=0 itvl=40
+[+  30.135] @@ conn_update_hold ok held_s=4
+[+  30.135] @@ chan_map info rc=0 map=ch0-8
+[+  38.016] @@ chan_map_hold ok held_s=8
+[+  38.962] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  46.960] @@ enc_hold ok held_s=8
+[+  47.185] @@ terminate ok reason=0x216
+[+  47.509] @@ reconnect ok status=0 ms_since_terminate=339
+[+  50.528] @@ reconnect_hold ok held_s=3
+[+  50.528] @@ ready_for_reset info conn=0
+[+  53.356] @@ boot info post_reset=1
+[+  56.327] @@ readvertise_seen ok ms_after_boot=2959
+[+  56.674] @@ reconnect_after_silence ok status=0
+[+  59.658] @@ reconnect_after_silence_hold ok held_s=3
+[+  59.959] @@ done info phase=2
+--- sniffer summary ---
+frames=2216 data_pdus=581 connect_ind=3 crc_bad=76
+CONNECT_IND {'pc': 20166, 'chan': 38, 'rssi': -88, 'ev_ctr': 0, 'ts_us': 158979038, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': 'd3161e71f7411290ca936314', 'type': 5, 'len': 12, 'host_t': 7.0233}
+CONNECT_IND {'pc': 20979, 'chan': 38, 'rssi': -51, 'ev_ctr': 0, 'ts_us': 202350985, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314b01cc3f419e660020000180000009001ff010000008f', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'f4c31cb0', 'crc_init': '19e660', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ff01000000', 'hop': 15, 'sca': 4, 'host_t': 50.3502}
+CONNECT_IND {'pc': 21366, 'chan': 38, 'rssi': -50, 'ev_ctr': 0, 'ts_us': 211489257, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314c8cf37ea98fb2f020000180000009001ffffffff1f90', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'ea37cfc8', 'crc_init': '98fb2f', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 16, 'sca': 4, 'host_t': 59.5334}
+connection events=166, PDUs/event: {4: 95, 12: 2, 7: 1, 8: 1, 10: 2, 6: 1, 3: 2, 5: 2, 2: 60}
+inter-event spacing us: min 30001 median 30002 max 30002
+probable retransmissions (same SN repeated, non-empty): 1
+LL control: {('M>S', 'FEATURE_REQ'): 2, ('S>M', 'FEATURE_RSP'): 2, ('M>S', 'VERSION_IND'): 3, ('S>M', 'VERSION_IND'): 2, ('M>S', 'LENGTH_REQ'): 2, ('S>M', 'LENGTH_RSP'): 2, ('S>M', 'LENGTH_REQ'): 2, ('M>S', 'LENGTH_RSP'): 2, ('M>S', 'TERMINATE_IND'): 1}
+ATT: {}
+
+====================================================================================================
+== VERBATIM OUR firmware: c3ours-follow-2: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.438] @@ boot info peer=14:63:93:c8:90:02
+[+  11.563] @@ scan ok reports=153 adv_type=0 adv_data_len=19 rssi=-27
+[+  11.563] @@ adv_gaps_us info 39483,34360,31686,35308,39362,134281,33107,30004,37916,36555,138962,38743,37493,35740,31241,32807,131146,29997,38436,34162,31865,32510,143031,34353,39678,38560,36240,135522,34367,34679,38855,35958,33106,141781,39982,38540,33136,35923,145843,37158,40010,32917,36883,139894,39357,35313,37916,38445,39357,109584,38448,35293,38552,30935,36242,140844,36227,37916,31894,32477,144270,37199,31860,40432,32789,37509,128012,30945,37795,31989,37498,32804,128338,38740,38434,32920,34051,145834,40010,39985,39167,39695,146447,30612,39691,40417,39695,139259,35306,34372,35099,34083,39042,132706,30922,30323,31349,35957,39663,138648,37171,36266,36349,30632,29983,137402,30318,36230,31989,31249,39991,108344,34353,31253,33229,30949,34360,135512,35331,30914,31984,30010,30923,139886,35020,31539,33859,34690,38113,147714,33123,34054,39168,38132,135500,33457,32789,38233,31572,31856,132714,34999,38737,38239,32485,30001,136769,37811,35306,33552,39366,32498,
+[+  11.689] @@ connect ok status=0 handle=0 ms=142
+[+  11.689] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.689] @@ features ok octets0_3=7f:40:00:00
+[+  11.689] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.978] @@ mtu ok mtu=256
+[+  11.978] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  13.417] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  15.022] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  16.622] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  17.626] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  25.925] @@ hold ok held_s=8
+[+  25.925] @@ adv_while_connected info n=0 scanning=1
+[+  25.925] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  26.274] @@ conn_update ok status=0 itvl=40
+[+  30.257] @@ conn_update_hold ok held_s=4
+[+  30.257] @@ chan_map info rc=0 map=ch0-8
+[+  38.207] @@ chan_map_hold ok held_s=8
+[+  39.180] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  47.185] @@ enc_hold ok held_s=8
+[+  47.185] @@ terminate ok reason=0x216
+[+  47.457] @@ reconnect ok status=0 ms_since_terminate=339
+[+  50.390] @@ reconnect_hold ok held_s=3
+[+  50.390] @@ ready_for_reset info conn=0
+[+  52.996] @@ boot info post_reset=1
+[+  56.260] @@ readvertise_seen ok ms_after_boot=3139
+[+  56.260] @@ reconnect_after_silence ok status=0
+[+  59.269] @@ reconnect_after_silence_hold ok held_s=3
+[+  59.944] @@ done info phase=2
+--- sniffer summary ---
+frames=3742 data_pdus=2242 connect_ind=3 crc_bad=77
+CONNECT_IND {'pc': 22840, 'chan': 38, 'rssi': -91, 'ev_ctr': 0, 'ts_us': 229906376, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': 'f37723c9f3400290c8936b1433620c', 'type': 5, 'len': 15, 'host_t': 8.6768}
+CONNECT_IND {'pc': 23329, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 236127311, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631437ed1e6a9c90f3020000180000009001ffffffff1f8e', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '6a1eed37', 'crc_init': '9c90f3', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 14, 'sca': 4, 'host_t': 14.9568}
+CONNECT_IND {'pc': 25406, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 280717090, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631487a08363f2280d020000180000009001ffffffff1f85', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '6383a087', 'crc_init': 'f2280d', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 5, 'sca': 4, 'host_t': 59.5225}
+connection events=900, PDUs/event: {8: 4, 12: 3, 10: 4, 6: 54, 4: 65, 3: 12, 2: 756, 1: 2}
+inter-event spacing us: min 30001 median 30002 max 50004
+probable retransmissions (same SN repeated, non-empty): 2
+LL control: {('M>S', 'FEATURE_REQ'): 2, ('S>M', 'FEATURE_RSP'): 2, ('M>S', 'VERSION_IND'): 2, ('S>M', 'VERSION_IND'): 2, ('M>S', 'LENGTH_REQ'): 2, ('S>M', 'LENGTH_RSP'): 2, ('S>M', 'LENGTH_REQ'): 2, ('M>S', 'LENGTH_RSP'): 2, ('M>S', 'CONN_PARAM_REQ'): 1, ('S>M', 'CONN_PARAM_RSP'): 1, ('M>S', 'CONNECTION_UPDATE_IND'): 1, ('M>S', 'CHANNEL_MAP_IND'): 1, ('M>S', 'ENC_REQ'): 1, ('S>M', 'ENC_RSP'): 1, ('S>M', 'START_ENC_REQ'): 1, ('M>S', 'TERMINATE_IND'): 1}
+ATT: {('M>S', 'MTU_REQ'): 1, ('S>M', 'MTU_RSP'): 1, ('M>S', 'READ_BY_TYPE_REQ'): 27, ('S>M', 'READ_BY_TYPE_RSP'): 26, ('S>M', 'ERROR_RSP'): 2, ('M>S', 'WRITE_REQ'): 4, ('S>M', 'WRITE_RSP'): 4, ('M>S', 'READ_REQ'): 2, ('S>M', 'READ_RSP'): 2, ('S>M', 'NOTIFY'): 10}
+
+====================================================================================================
+== VERBATIM OUR firmware: c3ours-follow-3: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.266] @@ boot info peer=14:63:93:c8:90:02
+[+  11.388] @@ scan ok reports=152 adv_type=0 adv_data_len=19 rssi=-26
+[+  11.388] @@ adv_gaps_us info 38240,32478,30743,39382,34986,135823,32208,34668,40730,34070,31557,140518,34987,37917,34697,39360,146156,35295,39992,37002,31851,32503,134595,35606,39787,37497,38127,140531,36228,34065,33544,35927,31567,111450,36582,39976,35426,34061,38737,141776,32179,39478,37199,35286,152389,32823,37917,37203,30600,29991,107096,32169,34381,38858,36885,36547,144261,69376,38543,34069,140506,34696,38111,31975,37519,35607,134583,33123,34355,36371,35312,35931,108961,35927,38122,36045,32182,38754,145824,36569,40405,30003,33113,141451,34692,29994,31358,33435,37806,143652,37498,37904,31270,33105,139900,37490,35622,40110,38756,34978,108967,35609,36875,34177,32194,32171,137395,39044,32510,39480,30008,29982,134273,37194,33425,40105,34694,31546,142088,38734,39481,35958,31544,129578,34073,39360,37918,33757,35294,146781,36237,33229,30635,38735,135200,39394,31539,33857,39379,37488,110220,34057,33111,36358,35636,37173,148967,36228,31878,34481,37178,
+[+  11.635] @@ connect ok status=0 handle=0 ms=262
+[+  11.635] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.635] @@ features ok octets0_3=7f:40:00:00
+[+  11.635] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.926] @@ mtu ok mtu=256
+[+  11.926] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  13.292] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  14.897] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  16.497] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  17.527] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  25.522] @@ hold ok held_s=8
+[+  25.522] @@ adv_while_connected info n=0 scanning=1
+[+  25.522] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  26.027] @@ conn_update ok status=0 itvl=40
+[+  29.810] @@ conn_update_hold ok held_s=4
+[+  29.810] @@ chan_map info rc=0 map=ch0-8
+[+  37.967] @@ chan_map_hold ok held_s=8
+[+  39.022] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  47.024] @@ enc_hold ok held_s=8
+[+  47.024] @@ terminate ok reason=0x216
+[+  47.363] @@ reconnect ok status=0 ms_since_terminate=339
+[+  50.416] @@ reconnect_hold ok held_s=3
+[+  50.416] @@ ready_for_reset info conn=0
+[+  53.298] @@ boot info post_reset=1
+[+  56.601] @@ readvertise_seen ok ms_after_boot=2979
+[+  56.601] @@ reconnect_after_silence ok status=0
+[+  59.436] @@ reconnect_after_silence_hold ok held_s=3
+[+  60.082] @@ done info phase=2
+--- sniffer summary ---
+frames=3632 data_pdus=2236 connect_ind=2 crc_bad=77
+CONNECT_IND {'pc': 27443, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 305582776, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631485178211965c30020000180000009001ffffffff1f8b', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '11821785', 'crc_init': '965c30', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 11, 'sca': 4, 'host_t': 14.579}
+CONNECT_IND {'pc': 29512, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 350396936, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c89363146a61e8b4463a00020000180000009001ffffffff1f89', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'b4e8616a', 'crc_init': '463a00', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 9, 'sca': 4, 'host_t': 59.4209}
+connection events=895, PDUs/event: {4: 60, 12: 3, 6: 56, 10: 3, 7: 1, 8: 3, 5: 4, 3: 17, 2: 744, 1: 4}
+inter-event spacing us: min -44784159 median 30002 max 44844162
+probable retransmissions (same SN repeated, non-empty): 2
+LL control: {('M>S', 'FEATURE_REQ'): 2, ('S>M', 'FEATURE_RSP'): 1, ('M>S', 'VERSION_IND'): 2, ('S>M', 'VERSION_IND'): 2, ('S>M', 'LENGTH_RSP'): 2, ('S>M', 'LENGTH_REQ'): 2, ('M>S', 'LENGTH_RSP'): 2, ('M>S', 'CONN_PARAM_REQ'): 1, ('S>M', 'CONN_PARAM_RSP'): 1, ('M>S', 'CONNECTION_UPDATE_IND'): 1, ('M>S', 'CHANNEL_MAP_IND'): 1, ('M>S', 'ENC_REQ'): 1, ('S>M', 'ENC_RSP'): 1, ('S>M', 'START_ENC_REQ'): 1, ('M>S', 'LENGTH_REQ'): 1, ('M>S', 'TERMINATE_IND'): 1}
+ATT: {('S>M', 'MTU_RSP'): 1, ('M>S', 'READ_BY_TYPE_REQ'): 28, ('S>M', 'READ_BY_TYPE_RSP'): 24, ('S>M', 'ERROR_RSP'): 2, ('M>S', 'WRITE_REQ'): 4, ('S>M', 'WRITE_RSP'): 4, ('M>S', 'READ_REQ'): 2, ('S>M', 'READ_RSP'): 2, ('S>M', 'NOTIFY'): 10}
+
+====================================================================================================
+== VERBATIM OUR firmware: c3ours-scan-1: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.578] @@ boot info peer=14:63:93:c8:90:02
+[+  11.523] @@ scan ok reports=150 adv_type=0 adv_data_len=19 rssi=-26
+[+  11.523] @@ adv_gaps_us info 38246,30610,35118,30288,35316,143970,34356,36349,33753,33747,129575,36873,30310,36983,32174,36260,142386,36895,34038,34183,35915,38439,110826,33130,37499,36666,31573,33418,152087,31238,34066,37918,39382,145510,39674,38128,31981,30303,33441,143657,36543,34474,40020,35605,146772,32498,39161,29985,31885,29994,134589,31248,29980,33247,37186,142071,39073,39672,36979,33135,34674,137392,32485,30322,37308,30599,33132,148325,31561,38849,33748,176764,34378,39684,33855,32177,32813,148008,36568,37916,30332,34668,174271,39991,31673,36248,39048,126782,39670,31249,31989,32803,37180,133327,31568,35931,35428,36248,134884,38447,37794,31979,30331,32787,143337,34070,36862,32917,35320,39357,102398,36572,35606,35103,31583,36226,144897,37194,35608,32607,34998,37813,137093,39039,40733,36254,33737,139277,33748,35917,39177,31556,143021,34385,35923,31350,35019,38418,135208,37495,38433,38543,35610,135844,37806,31248,37604,35010,35293,
+[+  11.662] @@ connect ok status=0 handle=0 ms=164
+[+  11.662] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.662] @@ features ok octets0_3=7f:40:00:00
+[+  11.662] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.953] @@ mtu ok mtu=256
+[+  11.953] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  13.431] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  15.253] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  16.878] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  17.344] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  25.865] @@ hold ok held_s=8
+[+  25.865] @@ adv_while_connected info n=0 scanning=1
+[+  25.865] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  26.187] @@ conn_update ok status=0 itvl=40
+[+  29.987] @@ conn_update_hold ok held_s=4
+[+  29.987] @@ chan_map info rc=0 map=ch0-8
+[+  38.184] @@ chan_map_hold ok held_s=8
+[+  39.214] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  47.042] @@ enc_hold ok held_s=8
+[+  47.042] @@ terminate ok reason=0x216
+[+  47.326] @@ reconnect ok status=0 ms_since_terminate=339
+[+  50.324] @@ reconnect_hold ok held_s=3
+[+  50.648] @@ ready_for_reset info conn=0
+[+  53.671] @@ boot info post_reset=1
+[+  56.931] @@ readvertise_seen ok ms_after_boot=2999
+[+  56.931] @@ reconnect_after_silence ok status=0
+[+  59.836] @@ reconnect_after_silence_hold ok held_s=3
+[+  60.328] @@ done info phase=2
+--- sniffer summary ---
+frames=2901 data_pdus=0 connect_ind=10 crc_bad=1128
+CONNECT_IND {'pc': 60291, 'chan': 37, 'rssi': -90, 'ev_ctr': 0, 'ts_us': 762506382, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '732795bf6b65', 'type': 5, 'len': 6, 'host_t': 6.9125}
+CONNECT_IND {'pc': 60844, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 770418182, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c89363141be45b8f2f59a0020000180000009001ffffffff1f90', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '8f5be41b', 'crc_init': '2f59a0', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 16, 'sca': 4, 'host_t': 14.902}
+CONNECT_IND {'pc': 60950, 'chan': 37, 'rssi': -90, 'ev_ctr': 0, 'ts_us': 773085381, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 101, 'pl': 'f39794af2365', 'type': 5, 'len': 6, 'host_t': 17.5603}
+CONNECT_IND {'pc': 60973, 'chan': 37, 'rssi': -93, 'ev_ctr': 0, 'ts_us': 773837597, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 133, 'pl': 'f37733c9f5582e0c96b8977f270349a1d26fa4caeb2e717ce92f4398e77707c003d84c7c6666b36111c3332ca8e8cd2ac42bd2b05fd7738a086ba993fa4cb4fb2dc8b8e2a0d7f895ff79011cb9d3aa88f38c8bef8cdaba3231e4d27ff84e68aa8d28f233e0e66ddb0d8cd34e67ba6f7e553657d3566b0423150c3b8ae78343b25f465dafc8cf74bcf64c7d2cd9db1c3907c64aea9e1268589d8088a8', 'type': 5, 'len': 156, 'init': '58:f5:c9:33:77:f3', 'adva': '7f:97:b8:96:0c:2e', 'conn_aa': 'a1490327', 'crc_init': 'd26fa4', 'win_size': 202, 'win_off': 12011, 'interval': 31857, 'latency': 12265, 'timeout': 38979, 'chm': 'e77707c003', 'hop': 24, 'sca': 6, 'host_t': 18.295}
+CONNECT_IND {'pc': 61157, 'chan': 37, 'rssi': -89, 'ev_ctr': 0, 'ts_us': 779785298, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': 'ee719cffc84a54ff4c000d440000600008000060020420800000', 'type': 5, 'len': 26, 'host_t': 24.1707}
+CONNECT_IND {'pc': 61306, 'chan': 37, 'rssi': -88, 'ev_ctr': 0, 'ts_us': 783208002, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '739694bf2b65', 'type': 5, 'len': 6, 'host_t': 27.6454}
+CONNECT_IND {'pc': 61313, 'chan': 37, 'rssi': -87, 'ev_ctr': 0, 'ts_us': 783389273, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '739794bf2b65', 'type': 5, 'len': 6, 'host_t': 27.9119}
+CONNECT_IND {'pc': 61473, 'chan': 37, 'rssi': -90, 'ev_ctr': 0, 'ts_us': 788551031, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '7b9794bb2b65', 'type': 5, 'len': 6, 'host_t': 32.9623}
+CONNECT_IND {'pc': 61496, 'chan': 37, 'rssi': -92, 'ev_ctr': 0, 'ts_us': 789284930, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '', 'type': 5, 'len': 0, 'host_t': 33.6614}
+CONNECT_IND {'pc': 62328, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 815610475, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631416b2f69cc19acb020000180000009001ffffffff1f88', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '9cf6b216', 'crc_init': 'c19acb', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 8, 'sca': 4, 'host_t': 59.9885}
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {}
+ATT: {}
+
+====================================================================================================
+== VERBATIM OUR firmware: c3ours-scan-2: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.574] @@ boot info peer=14:63:93:c8:90:02
+[+  11.700] @@ scan ok reports=155 adv_type=0 adv_data_len=19 rssi=-26
+[+  11.885] @@ adv_gaps_us info 36661,33123,39190,33738,31554,117700,39370,39685,37947,29977,38445,104563,37207,36539,40103,30004,38121,140529,30922,33119,32927,32179,34061,143940,31249,35005,36053,30921,146154,30306,37808,33225,29997,36563,135836,35926,38128,30730,38132,32167,111478,30914,36253,38849,38770,29976,150522,33116,34692,37289,37498,148655,39353,35936,34802,38123,143322,33760,30922,33228,33119,30941,133954,34992,32191,36671,35625,35934,140829,36561,72595,34059,139266,34385,37169,34483,34060,37806,133338,38423,33438,36053,35928,33744,107711,34060,39371,32917,31865,30311,136769,34060,37815,33849,35958,32476,135834,29991,33749,38546,39072,38412,105216,32511,38418,34479,35019,36224,142413,36225,37818,39480,39695,145819,36887,34973,36988,30320,33107,111143,37503,34372,39790,36886,35304,138949,32797,33128,36677,32801,38128,103955,37198,30298,40416,38743,39377,138645,32801,30629,33230,31241,35316,138015,37810,34479,34073,36856,142074,30626,35629,37599,31275,34345,
+[+  11.885] @@ connect ok status=0 handle=0 ms=201
+[+  11.885] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.885] @@ features ok octets0_3=7f:40:00:00
+[+  11.885] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  12.183] @@ mtu ok mtu=256
+[+  12.183] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  13.582] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  15.187] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  17.030] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  17.578] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  25.978] @@ hold ok held_s=8
+[+  25.978] @@ adv_while_connected info n=0 scanning=1
+[+  25.978] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  26.323] @@ conn_update ok status=0 itvl=40
+[+  30.301] @@ conn_update_hold ok held_s=4
+[+  30.301] @@ chan_map info rc=0 map=ch0-8
+[+  38.157] @@ chan_map_hold ok held_s=8
+[+  39.070] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  47.008] @@ enc_hold ok held_s=8
+[+  47.241] @@ terminate ok reason=0x216
+[+  47.578] @@ reconnect ok status=0 ms_since_terminate=339
+[+  50.494] @@ reconnect_hold ok held_s=3
+[+  50.494] @@ ready_for_reset info conn=0
+[+  53.233] @@ boot info post_reset=1
+[+  56.593] @@ readvertise_seen ok ms_after_boot=3019
+[+  56.593] @@ reconnect_after_silence ok status=0
+[+  59.629] @@ reconnect_after_silence_hold ok held_s=3
+[+  59.855] @@ done info phase=2
+--- sniffer summary ---
+frames=3193 data_pdus=0 connect_ind=4 crc_bad=1215
+CONNECT_IND {'pc': 63830, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 840712439, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314b5177439d91d1e020000180000009001ffffffff1f86', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '397417b5', 'crc_init': 'd91d1e', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 6, 'sca': 4, 'host_t': 15.1191}
+CONNECT_IND {'pc': 64122, 'chan': 37, 'rssi': -87, 'ev_ctr': 0, 'ts_us': 849436548, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 101, 'pl': 'f7f729ee8972', 'type': 5, 'len': 6, 'host_t': 23.7905}
+CONNECT_IND {'pc': 65343, 'chan': 37, 'rssi': -54, 'ev_ctr': 0, 'ts_us': 876187385, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314ae3edf431e825e020000180000009001ff010000008e', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '43df3eae', 'crc_init': '1e825e', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ff01000000', 'hop': 14, 'sca': 4, 'host_t': 50.6212}
+CONNECT_IND {'pc': 161, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 885216280, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631498b848e426f7d2020000180000009001ffffffff1f87', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'e448b898', 'crc_init': '26f7d2', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 7, 'sca': 4, 'host_t': 59.5946}
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {}
+ATT: {}
+
+====================================================================================================
+== VERBATIM OUR firmware: c3ours-scan-3: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.469] @@ boot info peer=14:63:93:c8:90:02
+[+  11.592] @@ scan ok reports=150 adv_type=0 adv_data_len=19 rssi=-27
+[+  11.592] @@ adv_gaps_us info 33850,30938,35741,39363,161457,29994,39055,36990,31241,32195,108015,35928,31869,38858,39698,36543,138036,35295,30619,39183,31554,36230,132092,35926,33438,39803,38734,140231,35598,32810,35114,33435,34055,142397,30623,35299,41056,31869,132072,35010,32486,36978,35010,31861,138650,33428,37815,32601,38743,32807,139282,39673,32807,36989,30311,33429,102701,35644,39351,30729,34372,37503,141778,33110,35937,38542,31241,31884,140823,34680,37296,39072,37169,143343,34675,31555,40740,38748,146455,30607,34688,36046,37802,37189,109600,37171,38121,33849,33457,30914,154593,36236,35417,39072,36861,151767,34070,35335,699,39063,32491,137082,35937,39056,31036,36581,36856,142397,30936,34678,37309,39662,133339,30918,39698,35419,37182,38744,143324,39682,31985,35332,30606,151458,33111,39067,36668,39053,143337,34062,34051,36983,30947,37481,168949,39373,30738,30944,34358,138978,37477,39161,37502,33119,146146,37805,38748,36364,35311,
+[+  11.718] @@ connect ok status=0 handle=0 ms=144
+[+  11.718] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.718] @@ features ok octets0_3=7f:40:00:00
+[+  11.718] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  12.000] @@ mtu ok mtu=256
+[+  12.000] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  13.419] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  15.024] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  16.624] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  17.234] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  25.825] @@ hold ok held_s=8
+[+  25.825] @@ adv_while_connected info n=0 scanning=1
+[+  25.825] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  26.154] @@ conn_update ok status=0 itvl=40
+[+  30.184] @@ conn_update_hold ok held_s=4
+[+  30.184] @@ chan_map info rc=0 map=ch0-8
+[+  38.093] @@ chan_map_hold ok held_s=8
+[+  39.107] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  46.863] @@ enc_hold ok held_s=8
+[+  47.072] @@ terminate ok reason=0x216
+[+  47.421] @@ reconnect ok status=0 ms_since_terminate=339
+[+  50.365] @@ reconnect_hold ok held_s=3
+[+  50.365] @@ ready_for_reset info conn=0
+[+  53.077] @@ boot info post_reset=1
+[+  56.348] @@ readvertise_seen ok ms_after_boot=2959
+[+  56.348] @@ reconnect_after_silence ok status=0
+[+  59.326] @@ reconnect_after_silence_hold ok held_s=3
+[+  59.954] @@ done info phase=2
+--- sniffer summary ---
+frames=3002 data_pdus=0 connect_ind=2 crc_bad=1033
+CONNECT_IND {'pc': 2847, 'chan': 37, 'rssi': -85, 'ev_ctr': 0, 'ts_us': 939773431, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '739794bf2b65', 'type': 5, 'len': 6, 'host_t': 44.6135}
+CONNECT_IND {'pc': 3359, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 954360840, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314973d3fd2817384020000180000009001ffffffff1f8a', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'd23f3d97', 'crc_init': '817384', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 10, 'sca': 4, 'host_t': 59.1576}
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {}
+ATT: {}
+
+====================================================================================================
+== VERBATIM STOCK control: c3ctl-follow-1: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.398] @@ boot info peer=14:63:93:c8:90:02
+[+  11.486] @@ scan ok reports=82 adv_type=0 adv_data_len=26 rssi=-26
+[+  11.609] @@ adv_gaps_us info 61348,68864,192382,61973,65643,186127,60720,63759,128629,60621,67589,200531,61858,69495,191754,62601,68114,188013,66363,197380,70727,64364,136144,70032,61328,192382,66969,66269,133623,61864,65116,66871,124891,69990,67604,193637,63845,67496,120526,66247,67598,196762,70734,65358,134520,64391,65711,194899,61856,70737,187997,60732,60614,136769,66256,68229,196753,61973,61268,192995,63234,66235,133031,59974,68245,196137,66974,67492,126142,67509,68841,183642,64997,68232,190502,65109,63737,127400,64364,61370,61222,
+[+  11.609] @@ connect ok status=0 handle=0 ms=139
+[+  11.609] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.609] @@ features ok octets0_3=ff:f9:01:00
+[+  11.844] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.844] @@ mtu ok mtu=256
+[+  11.844] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;0x2a47:0x02;0x2a46:0x10;0x2a48:0x02;0x2a45:0x10;0x2a44:0x08;33333333-2222-2222-1111-111100000000:0x3a;
+[+  13.219] @@ gatt_read ok ok=20 bad=0 name=nimble-bleprph
+[+  13.219] @@ gatt_write fail no_bench_chr rc=0
+[+  21.780] @@ hold ok held_s=8
+[+  21.780] @@ adv_while_connected info n=0 scanning=1
+[+  21.780] @@ data_len ok tx=251/2120us rx=251/17040us
+[+  22.127] @@ conn_update ok status=0 itvl=40
+[+  26.171] @@ conn_update_hold ok held_s=4
+[+  26.171] @@ chan_map info rc=0 map=ch0-8
+[+  33.876] @@ chan_map_hold ok held_s=8
+[+  34.404] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  42.409] @@ enc_hold ok held_s=8
+[+  42.638] @@ terminate ok reason=0x216
+[+  42.958] @@ reconnect ok status=0 ms_since_terminate=339
+[+  46.020] @@ reconnect_hold ok held_s=3
+[+  46.020] @@ ready_for_reset info conn=0
+[+  48.607] @@ boot info post_reset=1
+[+  51.751] @@ readvertise_seen ok ms_after_boot=3019
+[+  51.751] @@ reconnect_after_silence ok status=0
+[+  54.759] @@ reconnect_after_silence_hold ok held_s=3
+[+  55.429] @@ done info phase=2
+--- sniffer summary ---
+frames=2677 data_pdus=1892 connect_ind=2 crc_bad=80
+CONNECT_IND {'pc': 8370, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1042907780, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314a585541a66428e020000180000009001ffffffff1f8f', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '1a5485a5', 'crc_init': '66428e', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 15, 'sca': 4, 'host_t': 14.9469}
+CONNECT_IND {'pc': 10094, 'chan': 38, 'rssi': -51, 'ev_ctr': 0, 'ts_us': 1083075405, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314b57e6131a12693020000180000009001ffffffff1f85', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '31617eb5', 'crc_init': 'a12693', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 5, 'sca': 4, 'host_t': 55.1991}
+connection events=757, PDUs/event: {2: 631, 16: 1, 12: 2, 10: 2, 8: 3, 6: 43, 5: 4, 4: 63, 3: 4, 1: 4}
+inter-event spacing us: min 30001 median 50003 max 50004
+probable retransmissions (same SN repeated, non-empty): 3
+LL control: {('S>M', 'VERSION_IND'): 2, ('M>S', 'FEATURE_REQ'): 2, ('S>M', 'FEATURE_RSP'): 2, ('M>S', 'VERSION_IND'): 2, ('M>S', 'LENGTH_REQ'): 3, ('S>M', 'LENGTH_RSP'): 3, ('S>M', 'LENGTH_REQ'): 2, ('M>S', 'LENGTH_RSP'): 2, ('M>S', 'CONN_PARAM_REQ'): 1, ('S>M', 'CONN_PARAM_RSP'): 1, ('M>S', 'CONNECTION_UPDATE_IND'): 1, ('M>S', 'CHANNEL_MAP_IND'): 1, ('M>S', 'ENC_REQ'): 1, ('S>M', 'ENC_RSP'): 1, ('S>M', 'START_ENC_REQ'): 1, ('M>S', 'TERMINATE_IND'): 1}
+ATT: {('M>S', 'MTU_REQ'): 1, ('S>M', 'MTU_RSP'): 1, ('M>S', 'READ_BY_TYPE_REQ'): 29, ('S>M', 'READ_BY_TYPE_RSP'): 24, ('S>M', 'ERROR_RSP'): 2}
+
+====================================================================================================
+== VERBATIM STOCK control: c3ctl-follow-2: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.289] @@ boot info peer=14:63:93:c8:90:02
+[+  11.376] @@ scan ok reports=82 adv_type=0 adv_data_len=26 rssi=-27
+[+  11.479] @@ adv_gaps_us info 65726,65111,183643,68211,61894,128632,62489,69477,63115,133662,130084,196762,62603,62494,139272,66234,62613,198011,65092,64371,137400,64362,70733,195503,63616,66482,188015,66988,63733,133034,63735,68229,261238,62490,121147,67491,61988,64123,134514,61229,61999,194252,69472,63143,129263,68102,64492,201752,70726,64996,123650,66239,63857,62490,126777,61241,65100,192383,61353,69363,133032,62483,67613,199272,59980,61979,191130,69478,65620,124271,64992,68858,196778,65080,67518,135500,69389,68844,194256,68221,63745,
+[+  11.479] @@ connect ok status=0 handle=0 ms=119
+[+  11.479] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.479] @@ features ok octets0_3=ff:f9:01:00
+[+  11.712] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.712] @@ mtu ok mtu=256
+[+  11.712] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;0x2a47:0x02;0x2a46:0x10;0x2a48:0x02;0x2a45:0x10;0x2a44:0x08;33333333-2222-2222-1111-111100000000:0x3a;
+[+  13.130] @@ gatt_read ok ok=20 bad=0 name=nimble-bleprph
+[+  13.130] @@ gatt_write fail no_bench_chr rc=0
+[+  21.710] @@ hold ok held_s=8
+[+  21.710] @@ adv_while_connected info n=0 scanning=1
+[+  21.710] @@ data_len ok tx=251/2120us rx=251/17040us
+[+  21.991] @@ conn_update ok status=0 itvl=40
+[+  25.754] @@ conn_update_hold ok held_s=4
+[+  25.754] @@ chan_map info rc=0 map=ch0-8
+[+  33.751] @@ chan_map_hold ok held_s=8
+[+  34.321] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  42.369] @@ enc_hold ok held_s=8
+[+  42.369] @@ terminate ok reason=0x216
+[+  42.901] @@ reconnect ok status=0 ms_since_terminate=359
+[+  45.975] @@ reconnect_hold ok held_s=3
+[+  45.975] @@ ready_for_reset info conn=0
+[+  48.976] @@ boot info post_reset=1
+[+  51.952] @@ readvertise_seen ok ms_after_boot=2959
+[+  52.305] @@ reconnect_after_silence ok status=0
+[+  55.152] @@ reconnect_after_silence_hold ok held_s=3
+[+  55.776] @@ done info phase=2
+--- sniffer summary ---
+frames=1280 data_pdus=363 connect_ind=1 crc_bad=70
+CONNECT_IND {'pc': 11483, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1139179178, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631416e18db54d48e4020000180000009001ff010000008f', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'b58de116', 'crc_init': '4d48e4', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ff01000000', 'hop': 15, 'sca': 4, 'host_t': 45.8577}
+connection events=173, PDUs/event: {1: 1, 8: 1, 6: 1, 4: 4, 2: 166}
+inter-event spacing us: min 30001 median 30002 max 30002
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {('S>M', 'VERSION_IND'): 1, ('M>S', 'FEATURE_REQ'): 1, ('S>M', 'FEATURE_RSP'): 1, ('M>S', 'VERSION_IND'): 1, ('M>S', 'LENGTH_REQ'): 1, ('S>M', 'LENGTH_RSP'): 1, ('S>M', 'LENGTH_REQ'): 1, ('M>S', 'LENGTH_RSP'): 1}
+ATT: {}
+
+====================================================================================================
+== VERBATIM STOCK control: c3ctl-follow-3: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.773] @@ boot info peer=14:63:93:c8:90:02
+[+  11.530] @@ scan ok reports=81 adv_type=0 adv_data_len=26 rssi=-26
+[+  11.653] @@ adv_gaps_us info 60116,70719,199265,61345,61864,127413,61227,69488,202385,68843,63750,129902,69360,70104,197387,63850,67484,136777,66253,63852,196758,66240,68237,191131,66985,63738,132393,61865,66998,198011,67581,63121,134901,68122,63225,199267,62592,64365,131144,70001,258120,70715,67518,189236,68242,61865,122407,63724,68861,193012,62490,66363,202387,62601,65610,128028,66239,65119,196132,62589,63116,137398,61884,66345,190523,62475,63851,198660,70101,64974,129273,66865,66348,189272,65721,66864,129278,63109,61991,66881,
+[+  11.653] @@ connect ok status=0 handle=0 ms=140
+[+  11.653] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.653] @@ features ok octets0_3=ff:f9:01:00
+[+  11.890] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.890] @@ mtu ok mtu=256
+[+  11.890] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;0x2a47:0x02;0x2a46:0x10;0x2a48:0x02;0x2a45:0x10;0x2a44:0x08;33333333-2222-2222-1111-111100000000:0x3a;
+[+  13.264] @@ gatt_read ok ok=20 bad=0 name=nimble-bleprph
+[+  13.264] @@ gatt_write fail no_bench_chr rc=0
+[+  21.558] @@ hold ok held_s=8
+[+  21.558] @@ adv_while_connected info n=0 scanning=1
+[+  21.829] @@ data_len ok tx=251/2120us rx=251/17040us
+[+  22.139] @@ conn_update ok status=0 itvl=40
+[+  26.166] @@ conn_update_hold ok held_s=4
+[+  26.166] @@ chan_map info rc=0 map=ch0-8
+[+  33.906] @@ chan_map_hold ok held_s=8
+[+  34.513] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  42.680] @@ enc_hold ok held_s=8
+[+  42.680] @@ terminate ok reason=0x216
+[+  42.997] @@ reconnect ok status=0 ms_since_terminate=319
+[+  45.766] @@ reconnect_hold ok held_s=3
+[+  46.108] @@ ready_for_reset info conn=0
+[+  48.989] @@ boot info post_reset=1
+[+  51.959] @@ readvertise_seen ok ms_after_boot=2959
+[+  52.196] @@ reconnect_after_silence ok status=0
+[+  55.161] @@ reconnect_after_silence_hold ok held_s=3
+[+  55.845] @@ done info phase=2
+--- sniffer summary ---
+frames=976 data_pdus=0 connect_ind=0 crc_bad=81
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {}
+ATT: {}
+
+====================================================================================================
+== VERBATIM STOCK control: c3ctl-scan-1: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.339] @@ boot info peer=14:63:93:c8:90:02
+[+  11.427] @@ scan ok reports=83 adv_type=0 adv_data_len=26 rssi=-26
+[+  11.549] @@ adv_gaps_us info 65089,60631,192370,67613,64985,122397,69995,63869,198636,68211,68134,137384,59983,62986,192661,63822,63121,189908,65103,67474,123647,61884,63206,60629,132407,68736,60732,190504,66359,67486,125526,59993,61973,205514,61863,64488,194873,65736,67506,129270,68106,70111,197384,67597,69380,138638,65601,61995,199258,67616,65600,127406,68111,70737,191753,61982,69364,134276,61863,61353,191130,65620,64486,201129,69488,64360,128026,59987,70738,195518,68839,63759,129257,59981,70115,191144,70465,65267,132999,63759,61976,64359,
+[+  11.549] @@ connect ok status=0 handle=0 ms=139
+[+  11.549] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.549] @@ features ok octets0_3=ff:f9:01:00
+[+  11.784] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.784] @@ mtu ok mtu=256
+[+  11.784] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;0x2a47:0x02;0x2a46:0x10;0x2a48:0x02;0x2a45:0x10;0x2a44:0x08;33333333-2222-2222-1111-111100000000:0x3a;
+[+  13.160] @@ gatt_read ok ok=20 bad=0 name=nimble-bleprph
+[+  13.160] @@ gatt_write fail no_bench_chr rc=0
+[+  21.686] @@ hold ok held_s=8
+[+  21.686] @@ adv_while_connected info n=0 scanning=1
+[+  21.686] @@ data_len ok tx=251/2120us rx=251/17040us
+[+  21.955] @@ conn_update ok status=0 itvl=40
+[+  25.804] @@ conn_update_hold ok held_s=4
+[+  25.804] @@ chan_map info rc=0 map=ch0-8
+[+  34.122] @@ chan_map_hold ok held_s=8
+[+  34.344] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  42.351] @@ enc_hold ok held_s=8
+[+  42.577] @@ terminate ok reason=0x216
+[+  42.892] @@ reconnect ok status=0 ms_since_terminate=339
+[+  45.681] @@ reconnect_hold ok held_s=3
+[+  46.030] @@ ready_for_reset info conn=0
+[+  48.842] @@ boot info post_reset=1
+[+  51.812] @@ readvertise_seen ok ms_after_boot=2959
+[+  52.473] @@ reconnect_after_silence ok status=0
+[+  55.154] @@ reconnect_after_silence_hold ok held_s=3
+[+  55.810] @@ done info phase=2
+--- sniffer summary ---
+frames=3033 data_pdus=0 connect_ind=4 crc_bad=1139
+CONNECT_IND {'pc': 14296, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1239053107, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631471975169e82937020000180000009001ffffffff1f8f', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '69519771', 'crc_init': 'e82937', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 15, 'sca': 4, 'host_t': 14.7539}
+CONNECT_IND {'pc': 15265, 'chan': 37, 'rssi': -85, 'ev_ctr': 0, 'ts_us': 1262945000, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '893b9b37f37d', 'type': 5, 'len': 6, 'host_t': 38.6604}
+CONNECT_IND {'pc': 15531, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1270177981, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314e73c9cee1e9f30020000180000009001ff010000008f', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'ee9c3ce7', 'crc_init': '1e9f30', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ff01000000', 'hop': 15, 'sca': 4, 'host_t': 45.8575}
+CONNECT_IND {'pc': 16058, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1279648758, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314d042740810ea73020000180000009001ffffffff1f8f', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '087442d0', 'crc_init': '10ea73', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 15, 'sca': 4, 'host_t': 55.327}
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {}
+ATT: {}
+
+====================================================================================================
+== VERBATIM STOCK control: c3ctl-scan-2: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.156] @@ boot info peer=14:63:93:c8:90:02
+[+  11.252] @@ scan ok reports=82 adv_type=0 adv_data_len=26 rssi=-26
+[+  11.346] @@ adv_gaps_us info 67596,59994,127390,64365,68854,201757,66354,64384,134260,62490,60729,194262,68115,64488,194889,60714,65643,122383,68113,70732,202387,67599,69373,126769,61862,66358,62487,137386,65105,60019,196135,67588,66256,128640,64356,63863,191132,70096,66893,133000,63115,69488,198008,61345,63143,187998,61345,65643,125499,67509,66349,188009,61240,61983,184883,67615,68112,190509,68212,63133,129898,69372,63844,202393,61973,60621,126769,67487,63863,193623,70105,61268,197370,60729,66256,135525,60600,61979,187393,66970,69384,
+[+  11.346] @@ connect ok status=0 handle=0 ms=119
+[+  11.346] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.346] @@ features ok octets0_3=ff:f9:01:00
+[+  11.595] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.595] @@ mtu ok mtu=256
+[+  11.595] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;0x2a47:0x02;0x2a46:0x10;0x2a48:0x02;0x2a45:0x10;0x2a44:0x08;33333333-2222-2222-1111-111100000000:0x3a;
+[+  12.958] @@ gatt_read ok ok=20 bad=0 name=nimble-bleprph
+[+  12.958] @@ gatt_write fail no_bench_chr rc=0
+[+  21.534] @@ hold ok held_s=8
+[+  21.534] @@ adv_while_connected info n=0 scanning=1
+[+  21.534] @@ data_len ok tx=251/2120us rx=251/17040us
+[+  21.769] @@ conn_update ok status=0 itvl=40
+[+  25.622] @@ conn_update_hold ok held_s=4
+[+  25.622] @@ chan_map info rc=0 map=ch0-8
+[+  33.850] @@ chan_map_hold ok held_s=8
+[+  34.405] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  42.187] @@ enc_hold ok held_s=8
+[+  42.413] @@ terminate ok reason=0x216
+[+  42.736] @@ reconnect ok status=0 ms_since_terminate=339
+[+  45.746] @@ reconnect_hold ok held_s=3
+[+  45.746] @@ ready_for_reset info conn=0
+[+  48.663] @@ boot info post_reset=1
+[+  51.633] @@ readvertise_seen ok ms_after_boot=2959
+[+  51.949] @@ reconnect_after_silence ok status=0
+[+  54.954] @@ reconnect_after_silence_hold ok held_s=3
+[+  55.205] @@ done info phase=2
+--- sniffer summary ---
+frames=2866 data_pdus=0 connect_ind=3 crc_bad=1135
+CONNECT_IND {'pc': 17037, 'chan': 37, 'rssi': -90, 'ev_ctr': 0, 'ts_us': 1300577691, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 101, 'pl': 'f3f737ecb976', 'type': 5, 'len': 6, 'host_t': 10.9298}
+CONNECT_IND {'pc': 18458, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1335420752, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314e7da8b37f447cd020000180000009001ff010000008d', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '378bdae7', 'crc_init': 'f447cd', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ff01000000', 'hop': 13, 'sca': 4, 'host_t': 45.752}
+CONNECT_IND {'pc': 18996, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1344642775, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314918695d742d6df020000180000009001ffffffff1f90', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'd7958691', 'crc_init': '42d6df', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 16, 'sca': 4, 'host_t': 54.9435}
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {}
+ATT: {}
+
+====================================================================================================
+== VERBATIM STOCK control: c3ctl-scan-3: C6 central step lines ('@@') and sniffer summary (sniff_follow.py stdout)
+====================================================================================================
+[+   3.503] @@ boot info peer=14:63:93:c8:90:02
+[+  11.591] @@ scan ok reports=84 adv_type=0 adv_data_len=26 rssi=-26
+[+  11.713] @@ adv_gaps_us info 70726,64987,133652,66228,67620,197387,65111,68105,128643,69989,70113,189263,68220,68741,126152,63735,68244,201756,66341,65625,121762,66269,70712,203635,68240,61856,138018,61237,61991,59990,133018,62489,63224,196138,68229,68756,138021,61856,68869,195510,64462,60643,134874,64384,65466,193277,61225,62619,194237,63863,65618,124896,63759,67581,189286,66232,65718,188032,68835,63743,133039,62476,62359,62119,129893,69365,70726,189885,62626,61850,121142,64989,63237,201770,64364,63855,195516,62599,60613,124267,66893,61351,66858,
+[+  11.713] @@ connect ok status=0 handle=0 ms=138
+[+  11.713] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.941] @@ features ok octets0_3=ff:f9:01:00
+[+  11.941] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.941] @@ mtu ok mtu=256
+[+  11.941] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;0x2a47:0x02;0x2a46:0x10;0x2a48:0x02;0x2a45:0x10;0x2a44:0x08;33333333-2222-2222-1111-111100000000:0x3a;
+[+  13.373] @@ gatt_read ok ok=20 bad=0 name=nimble-bleprph
+[+  13.373] @@ gatt_write fail no_bench_chr rc=0
+[+  21.691] @@ hold ok held_s=8
+[+  21.691] @@ adv_while_connected info n=0 scanning=1
+[+  22.016] @@ data_len ok tx=251/2120us rx=251/17040us
+[+  22.376] @@ conn_update ok status=0 itvl=40
+[+  26.038] @@ conn_update_hold ok held_s=4
+[+  26.038] @@ chan_map info rc=0 map=ch0-8
+[+  34.042] @@ chan_map_hold ok held_s=8
+[+  34.608] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  42.603] @@ enc_hold ok held_s=8
+[+  42.829] @@ terminate ok reason=0x216
+[+  43.521] @@ reconnect ok status=0 ms_since_terminate=699
+[+  46.560] @@ reconnect_hold ok held_s=3
+[+  46.560] @@ ready_for_reset info conn=0
+[+  49.334] @@ boot info post_reset=1
+[+  52.617] @@ readvertise_seen ok ms_after_boot=3139
+[+  52.617] @@ reconnect_after_silence ok status=0
+[+  55.960] @@ reconnect_after_silence_hold ok held_s=3
+[+  56.300] @@ done info phase=2
+--- sniffer summary ---
+frames=3406 data_pdus=0 connect_ind=7 crc_bad=1040
+CONNECT_IND {'pc': 20552, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1369467778, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c8936314695c52dfc838a3020000180000009001ffffffff1f8f', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'df525c69', 'crc_init': 'c838a3', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 15, 'sca': 4, 'host_t': 14.9903}
+CONNECT_IND {'pc': 20586, 'chan': 37, 'rssi': -85, 'ev_ctr': 0, 'ts_us': 1370044527, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '739794bf2b75', 'type': 5, 'len': 6, 'host_t': 15.6022}
+CONNECT_IND {'pc': 21261, 'chan': 37, 'rssi': -86, 'ev_ctr': 0, 'ts_us': 1385489533, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 69, 'pl': '739794bf2b65', 'type': 5, 'len': 6, 'host_t': 31.0207}
+CONNECT_IND {'pc': 21293, 'chan': 37, 'rssi': -85, 'ev_ctr': 0, 'ts_us': 1386282823, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 101, 'pl': '1ee192f9a39746211f0bff4c3091064a1d1eb874525a0a6ed08ced0fa808a1df573f557c743eb923fecdf9898c380ca63ec9d2bf186e3e186dc812576647acb91c65defe944a4d6e4904ab69099f4d011b7ece3acb16fee5d4a828ef637917d92cc582ba58f7cbe0ab236e786383cd618bd2e2ed753da5d8c81a8b0bc687d7a9839e83a4be4a5e62bfbade38f30b5d7af7', 'type': 5, 'len': 145, 'init': '97:a3:f9:92:e1:1e', 'adva': '4c:ff:0b:1f:21:46', 'conn_aa': '4a069130', 'crc_init': '1d1eb8', 'win_size': 116, 'win_off': 23122, 'interval': 28170, 'latency': 36048, 'timeout': 4077, 'chm': 'a808a1df57', 'hop': 31, 'sca': 1, 'host_t': 31.8789}
+CONNECT_IND {'pc': 21455, 'chan': 37, 'rssi': -88, 'ev_ctr': 0, 'ts_us': 1389864477, 'crc_ok': False, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 101, 'pl': '5fe19279a357', 'type': 5, 'len': 6, 'host_t': 35.3339}
+CONNECT_IND {'pc': 22099, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1401033910, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631447a9e8aa4a2ebd020000180000009001ff010000008b', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': 'aae8a947', 'crc_init': '4a2ebd', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ff01000000', 'hop': 11, 'sca': 4, 'host_t': 46.5688}
+CONNECT_IND {'pc': 22598, 'chan': 37, 'rssi': -53, 'ev_ctr': 0, 'ts_us': 1410392185, 'crc_ok': True, 'dir': 'S>M', 'enc': False, 'phy': 0, 'aa': '8e89bed6', 'hdr': 37, 'pl': '428e0ce6ebac0290c893631465198a5dae55e5020000180000009001ffffffff1f8d', 'type': 5, 'len': 34, 'init': 'ac:eb:e6:0c:8e:42', 'adva': '14:63:93:c8:90:02', 'conn_aa': '5d8a1965', 'crc_init': 'ae55e5', 'win_size': 2, 'win_off': 0, 'interval': 24, 'latency': 0, 'timeout': 400, 'chm': 'ffffffff1f', 'hop': 13, 'sca': 4, 'host_t': 55.8897}
+probable retransmissions (same SN repeated, non-empty): 0
+LL control: {}
+ATT: {}
+
+====================================================================================================
+== SIM vs SILICON C3 (sim 0.11.3, tools/conformance.py as the CI job runs it: python3 tools/conformance.py --chip esp32c3 --control img/ctl/bleprph.elf --out svs/c3 img/periph/nimble-peripheral.elf)
+====================================================================================================
+conformance esp32c3 nimble-peripheral.elf: 24 pass, 2 control-fails, 2 skip (peer), 7 not-reached, 21 skip (no HCI) of 56 rows
+-- tools/silicon_vs_sim.py --chip c3 --conformance svs/c3-conformance.txt, BEFORE (silicon-verdicts json of #151 2044a8f), conformance rows only (no --ble-checks/--wifi-checks, which this change does not touch)
+20 agree, 11 sim-only pass, 4 silicon-only pass (sim bug candidate), 0 silicon-only fail, 24 not observable on silicon
+-- AFTER (this change)
+25 agree, 5 sim-only pass, 5 silicon-only pass (sim bug candidate), 1 silicon-only fail, 23 not observable on silicon
+-- the 13 rows of this file, AFTER (id | silicon | sim | class)
+ ADV-3 | pass | pass | agree 
+ ADV-4 | pass | pass | agree 
+ ADV-5 | pass | control-fails | sim bug candidate 
+ CON-1 | pass | control-fails | sim bug candidate 
+ CON-2 | pass | pass | agree 
+ CON-3 | fail | pass | silicon-only fail 
+ CON-10 | pass | pass | agree 
+ CON-12 | not observable | pass | sim-only pass 
+ CON-14 | pass | pass | agree 
+ CON-15 | not observable | pass | sim-only pass 
+ CON-16 | pass | pass | agree 
+ CON-18 | not observable | pass | sim-only pass 
+ CLK-2 | not observable | pass | sim-only pass 

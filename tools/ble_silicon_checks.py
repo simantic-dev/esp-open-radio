@@ -73,7 +73,7 @@ def expected(chip):
             if any(r[0] == a for r in rows): continue   # e59 may already list it
             hits = [l.split() for l in f.read_text().splitlines() if l.startswith(f"R {a:08x} ")]
             assert hits, f"{f.name} {a:08x}"
-            rows.append((a, hits[-1][2]))
+            rows.append((a, hits[-1][2], f.name))
     return rows
 
 def pre_rows():

@@ -1,0 +1,28 @@
+# E211, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-03. Receiver: nRF Sniffer (tools/sniff.py), same USB hub as the C5.
+# 1. stock bleprph, legacy advertising, sniffer 10 s: PDUs with AdvA 10:bd:a3:c8:74:36, by channel and level (count channel dBm)
+   4 ch37 -88
+   2 ch37 -89
+   1 ch38 -84
+  32 ch38 -85
+  11 ch38 -86
+   4 ch39 -80
+  48 ch39 -81
+  15 ch39 -82
+# PDUs whose address differs from 10:bd:a3:c8:74:36 in one or two bits (same 10:bd:a3 prefix filter): 7
+# 2. stock bleprph, extended advertising, sniffer 10 s: ADV_EXT_IND by channel and level
+   5 ch37 -87
+  16 ch37 -88
+  15 ch37 -89
+   3 ch37 -90
+   4 ch38 -84
+  45 ch38 -85
+  13 ch38 -86
+   1 ch38 -87
+  21 ch39 -80
+  65 ch39 -81
+# ADV_EXT_IND in 8 s while the same board ran the legacy image instead: 3
+# 3. C5 as passive scanner (tools/bench-extscan, plus a count per 10 dB of the reported level), 21 s; the last bucket holds every report at -70 dBm or weaker
+I (20926) xscan: XR-SUMMARY ext=0 legacy=694 from-C3=0
+XR-HIST best=-83 -30s:0 -40s:0 -50s:0 -60s:0 -70s:694
+# the sniffer in the same 20 s, every other sender in the room, PDUs per 10 dB of level
+best=-52 -50s:3020 -60s:836 -70s:1282 -80s:2359 -90s:65

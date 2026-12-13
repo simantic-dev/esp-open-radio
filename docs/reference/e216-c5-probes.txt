@@ -1,0 +1,751 @@
+# E216, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-04, own firmware fw/poke after modem_clock_module_enable(PERIPH_BT_MODULE).
+# Own writes only. "P returned" marks a run made after ESP-IDF's esp_phy_enable(PHY_MODEM_BT) (vendor PHY library; what it writes
+# is not recorded). The receiver is an nRF Sniffer for Bluetooth LE next to the board. Printed: counts, levels, values of Bluetooth
+# MAC words, and bytes of packets this board sent. No advertisement of the room is in this file; captures with such frames stay
+# local.
+# 1. tools/trace/e215_air.py PORT SNIFFER, as first run (it then counted every frame with a good CRC per channel, and all frames): +0x50c = 0
+P returned
+nothing sent:      ch37 112  ch38 115  ch39 113  all 354
++0x508 = 0x00:     ch37  73  ch38  77  ch39  79  all 246
++0x508 = 0x01:     ch37  80  ch38  81  ch39  78  all 250
++0x508 = 0x02:     ch37  76  ch38  84  ch39  81  all 256
++0x508 = 0x03:     ch37  80  ch38  86  ch39  84  all 259
++0x508 = 0x04:     ch37  82  ch38  85  ch39  88  all 273
++0x508 = 0x05:     ch37 101  ch38 104  ch39 106  all 330
++0x508 = 0x06:     ch37 122  ch38 121  ch39 122  all 378
++0x508 = 0x07:     ch37  85  ch38  89  ch39  85  all 266
+nothing sent:      ch37 119  ch38 123  ch39 126  all 385
++0x508 = 0x08:     ch37 106  ch38 110  ch39 108  all 342
++0x508 = 0x09:     ch37  86  ch38  88  ch39  89  all 268
++0x508 = 0x0a:     ch37 119  ch38 125  ch39 127  all 384
++0x508 = 0x0b:     ch37 105  ch38 107  ch39 109  all 338
++0x508 = 0x0c:     ch37  73  ch38  79  ch39  77  all 247
++0x508 = 0x0d:     ch37  75  ch38  80  ch39  82  all 248
++0x508 = 0x0e:     ch37  80  ch38  86  ch39  86  all 261
++0x508 = 0x0f:     ch37  74  ch38  78  ch39  78  all 244
+nothing sent:      ch37  71  ch38  80  ch39  81  all 251
++0x508 = 0x10:     ch37  80  ch38  84  ch39  83  all 261
++0x508 = 0x11:     ch37  73  ch38  80  ch39  78  all 247
++0x508 = 0x12:     ch37  81  ch38  89  ch39  88  all 282
++0x508 = 0x13:     ch37  79  ch38  82  ch39  87  all 263
++0x508 = 0x14:     ch37  76  ch38  82  ch39  80  all 251
++0x508 = 0x15:     ch37  71  ch38  77  ch39  80  all 247
++0x508 = 0x16:     ch37  74  ch38  74  ch39  76  all 237
++0x508 = 0x17:     ch37  60  ch38  65  ch39  63  all 204
+nothing sent:      ch37  59  ch38  64  ch39  65  all 198
++0x508 = 0x18:     ch37  60  ch38  61  ch39  62  all 198
++0x508 = 0x19:     ch37  54  ch38  59  ch39  60  all 180
++0x508 = 0x1a:     ch37  61  ch38  62  ch39  61  all 194
++0x508 = 0x1b:     ch37  91  ch38 102  ch39 103  all 314
++0x508 = 0x1c:     ch37  98  ch38  97  ch39  97  all 306
++0x508 = 0x1d:     ch37  96  ch38 101  ch39  99  all 305
++0x508 = 0x1e:     ch37  96  ch38 101  ch39  99  all 309
++0x508 = 0x1f:     ch37  91  ch38  98  ch39  97  all 305
+nothing sent:      ch37  99  ch38 105  ch39 104  all 322
++0x508 = 0x20:     ch37  93  ch38  98  ch39  99  all 304
++0x508 = 0x21:     ch37  94  ch38 102  ch39 102  all 311
++0x508 = 0x22:     ch37  97  ch38  98  ch39 100  all 306
++0x508 = 0x23:     ch37  83  ch38  86  ch39  84  all 271
++0x508 = 0x24:     ch37  91  ch38  98  ch39  96  all 296
++0x508 = 0x25:     ch37  76  ch38  79  ch39  77  all 241
++0x508 = 0x26:     ch37  59  ch38  59  ch39  63  all 189
++0x508 = 0x27:     ch37  50  ch38  54  ch39  54  all 171
+nothing sent:      ch37  55  ch38  59  ch39  59  all 180
++0x508 = 0x28:     ch37  57  ch38  63  ch39  62  all 195
++0x508 = 0x29:     ch37  50  ch38  54  ch39  59  all 182
++0x508 = 0x2a:     ch37  50  ch38  56  ch39  54  all 171
++0x508 = 0x2b:     ch37  47  ch38  54  ch39  56  all 174
++0x508 = 0x2c:     ch37  55  ch38  57  ch39  59  all 183
++0x508 = 0x2d:     ch37  51  ch38  53  ch39  54  all 162
++0x508 = 0x2e:     ch37  57  ch38  61  ch39  59  all 183
++0x508 = 0x2f:     ch37  52  ch38  57  ch39  58  all 175
+nothing sent:      ch37  52  ch38  58  ch39  57  all 174
++0x508 = 0x30:     ch37  57  ch38  60  ch39  60  all 185
++0x508 = 0x31:     ch37  53  ch38  60  ch39  60  all 185
++0x508 = 0x32:     ch37  50  ch38  53  ch39  57  all 172
++0x508 = 0x33:     ch37  54  ch38  57  ch39  55  all 178
++0x508 = 0x34:     ch37  58  ch38  61  ch39  63  all 196
++0x508 = 0x35:     ch37  52  ch38  54  ch39  54  all 165
++0x508 = 0x36:     ch37  60  ch38  57  ch39  62  all 187
++0x508 = 0x37:     ch37  49  ch38  55  ch39  54  all 165
+nothing sent:      ch37  57  ch38  57  ch39  61  all 186
++0x508 = 0x38:     ch37  55  ch38  54  ch39  56  all 168
++0x508 = 0x39:     ch37  53  ch38  57  ch39  58  all 180
++0x508 = 0x3a:     ch37  56  ch38  56  ch39  59  all 177
++0x508 = 0x3b:     ch37  54  ch38  58  ch39  57  all 177
++0x508 = 0x3c:     ch37  57  ch38  59  ch39  59  all 183
++0x508 = 0x3d:     ch37  59  ch38  60  ch39  62  all 186
++0x508 = 0x3e:     ch37  97  ch38  95  ch39 100  all 304
++0x508 = 0x3f:     ch37 110  ch38 111  ch39 113  all 344
+nothing sent:      ch37  85  ch38  86  ch39  88  all 267
++0x508 = 0x40:     ch37 105  ch38 106  ch39 108  all 330
++0x508 = 0x41:     ch37 122  ch38 124  ch39 127  all 390
++0x508 = 0x42:     ch37 121  ch38 129  ch39 128  all 393
++0x508 = 0x43:     ch37 127  ch38 126  ch39 127  all 393
++0x508 = 0x44:     ch37  82  ch38  91  ch39  87  all 273
++0x508 = 0x45:     ch37  82  ch38  83  ch39  83  all 260
++0x508 = 0x46:     ch37  82  ch38  85  ch39  88  all 265
++0x508 = 0x47:     ch37  79  ch38  84  ch39  83  all 260
+nothing sent:      ch37  86  ch38  86  ch39  86  all 262
++0x508 = 0x48:     ch37  80  ch38  83  ch39  80  all 252
++0x508 = 0x49:     ch37  79  ch38  84  ch39  85  all 255
++0x508 = 0x4a:     ch37  83  ch38  88  ch39  90  all 273
++0x508 = 0x4b:     ch37  99  ch38 102  ch39 104  all 312
++0x508 = 0x4c:     ch37  87  ch38  88  ch39  89  all 276
++0x508 = 0x4d:     ch37  98  ch38 110  ch39 109  all 332
++0x508 = 0x4e:     ch37  94  ch38  99  ch39 100  all 304
++0x508 = 0x4f:     ch37  94  ch38 103  ch39  99  all 314
+nothing sent:      ch37  91  ch38  91  ch39  93  all 290
++0x508 = 0x50:     ch37  64  ch38  71  ch39  69  all 212
++0x508 = 0x51:     ch37  57  ch38  61  ch39  60  all 186
++0x508 = 0x52:     ch37  61  ch38  65  ch39  63  all 195
++0x508 = 0x53:     ch37  56  ch38  58  ch39  63  all 192
++0x508 = 0x54:     ch37  56  ch38  59  ch39  63  all 191
++0x508 = 0x55:     ch37  60  ch38  62  ch39  63  all 190
++0x508 = 0x56:     ch37  60  ch38  64  ch39  64  all 192
++0x508 = 0x57:     ch37  56  ch38  60  ch39  58  all 183
+nothing sent:      ch37  53  ch38  53  ch39  58  all 177
++0x508 = 0x58:     ch37  58  ch38  61  ch39  60  all 184
++0x508 = 0x59:     ch37 101  ch38 105  ch39 107  all 330
++0x508 = 0x5a:     ch37  95  ch38  97  ch39  99  all 303
++0x508 = 0x5b:     ch37  62  ch38  66  ch39  68  all 205
++0x508 = 0x5c:     ch37  56  ch38  58  ch39  60  all 181
++0x508 = 0x5d:     ch37  51  ch38  54  ch39  57  all 182
++0x508 = 0x5e:     ch37  57  ch38  56  ch39  60  all 181
++0x508 = 0x5f:     ch37  57  ch38  58  ch39  60  all 186
+nothing sent:      ch37  53  ch38  58  ch39  59  all 186
++0x508 = 0x60:     ch37  58  ch38  60  ch39  60  all 183
++0x508 = 0x61:     ch37  56  ch38  61  ch39  63  all 189
++0x508 = 0x62:     ch37  59  ch38  63  ch39  62  all 192
++0x508 = 0x63:     ch37  96  ch38  97  ch39  98  all 306
++0x508 = 0x64:     ch37  79  ch38  83  ch39  82  all 252
++0x508 = 0x65:     ch37  57  ch38  63  ch39  60  all 188
++0x508 = 0x66:     ch37  58  ch38  60  ch39  61  all 187
++0x508 = 0x67:     ch37  51  ch38  58  ch39  57  all 183
+nothing sent:      ch37  56  ch38  61  ch39  60  all 186
++0x508 = 0x68:     ch37  59  ch38  60  ch39  61  all 187
++0x508 = 0x69:     ch37  55  ch38  59  ch39  57  all 176
++0x508 = 0x6a:     ch37  61  ch38  64  ch39  64  all 198
++0x508 = 0x6b:     ch37  53  ch38  57  ch39  58  all 180
++0x508 = 0x6c:     ch37  57  ch38  60  ch39  64  all 195
++0x508 = 0x6d:     ch37  57  ch38  58  ch39  59  all 183
++0x508 = 0x6e:     ch37  59  ch38  64  ch39  66  all 204
++0x508 = 0x6f:     ch37  51  ch38  53  ch39  52  all 162
+nothing sent:      ch37  57  ch38  56  ch39  57  all 186
++0x508 = 0x70:     ch37  64  ch38  67  ch39  65  all 205
++0x508 = 0x71:     ch37  57  ch38  64  ch39  62  all 194
++0x508 = 0x72:     ch37  48  ch38  54  ch39  57  all 174
++0x508 = 0x73:     ch37  76  ch38  83  ch39  81  all 258
++0x508 = 0x74:     ch37  77  ch38  79  ch39  83  all 250
++0x508 = 0x75:     ch37  76  ch38  78  ch39  79  all 245
++0x508 = 0x76:     ch37  81  ch38  87  ch39  83  all 261
++0x508 = 0x77:     ch37  81  ch38  85  ch39  80  all 258
+nothing sent:      ch37  77  ch38  85  ch39  83  all 255
++0x508 = 0x78:     ch37  73  ch38  81  ch39  81  all 246
++0x508 = 0x79:     ch37  85  ch38  85  ch39  85  all 264
++0x508 = 0x7a:     ch37  80  ch38  83  ch39  81  all 249
++0x508 = 0x7b:     ch37  80  ch38  85  ch39  84  all 264
++0x508 = 0x7c:     ch37  77  ch38  83  ch39  79  all 261
++0x508 = 0x7d:     ch37 106  ch38 108  ch39 106  all 327
++0x508 = 0x7e:     ch37 123  ch38 122  ch39 125  all 384
++0x508 = 0x7f:     ch37  69  ch38  72  ch39  71  all 228
+DONE
+# 2. tools/trace/e215_air.py PORT SNIFFER 0 7f 1f: the same sweep at +0x50c = 1f, counting weak and bad-CRC frames
+P returned
+nothing sent:      ch37  61 weak  14 bad  3  ch38  62 weak   0 bad  1  ch39  62 weak   0 bad  1
++0x508 = 0x00:     ch37  49 weak   0 bad  7  ch38  53 weak   0 bad  3  ch39  56 weak   1 bad  0
++0x508 = 0x01:     ch37  93 weak   4 bad 11  ch38  99 weak   0 bad  5  ch39 100 weak   1 bad  4
++0x508 = 0x02:     ch37 100 weak  11 bad  5  ch38 103 weak   0 bad  3  ch39 104 weak   1 bad  2
++0x508 = 0x03:     ch37  93 weak   4 bad  7  ch38  98 weak   0 bad  2  ch39  99 weak   0 bad  1
++0x508 = 0x04:     ch37  62 weak   5 bad  8  ch38  69 weak   0 bad  1  ch39  70 weak   0 bad  0
++0x508 = 0x05:     ch37  54 weak   5 bad  6  ch38  58 weak   2 bad  2  ch39  60 weak   0 bad  0
++0x508 = 0x06:     ch37  56 weak   7 bad  3  ch38  55 weak   0 bad  4  ch39  56 weak   0 bad  3
++0x508 = 0x07:     ch37  58 weak   7 bad  3  ch38  59 weak   2 bad  2  ch39  59 weak   0 bad  2
+nothing sent:      ch37  54 weak   5 bad  6  ch38  57 weak   0 bad  3  ch39  60 weak   0 bad  0
++0x508 = 0x08:     ch37  67 weak  10 bad  4  ch38  70 weak   0 bad  1  ch39  70 weak   1 bad  1
++0x508 = 0x09:     ch37  90 weak   7 bad 11  ch38 100 weak   1 bad  0  ch39  99 weak   0 bad  1
++0x508 = 0x0a:     ch37  80 weak   4 bad 10  ch38  89 weak   0 bad  2  ch39  88 weak   0 bad  3
++0x508 = 0x0b:     ch37  52 weak   7 bad  9  ch38  57 weak   0 bad  4  ch39  57 weak   0 bad  4
++0x508 = 0x0c:     ch37  53 weak   9 bad 10  ch38  63 weak   0 bad  0  ch39  63 weak   1 bad  0
++0x508 = 0x0d:     ch37  46 weak   7 bad 13  ch38  56 weak   1 bad  3  ch39  58 weak   0 bad  1
++0x508 = 0x0e:     ch37  54 weak   9 bad 10  ch38  62 weak   0 bad  2  ch39  62 weak   0 bad  2
++0x508 = 0x0f:     ch37  52 weak  10 bad 10  ch38  60 weak   0 bad  2  ch39  60 weak   0 bad  2
+nothing sent:      ch37  92 weak   8 bad  9  ch38  96 weak   1 bad  5  ch39  96 weak   0 bad  4
++0x508 = 0x10:     ch37  93 weak  11 bad  6  ch38  96 weak   0 bad  3  ch39  97 weak   0 bad  3
++0x508 = 0x11:     ch37  54 weak  10 bad  5  ch38  56 weak   0 bad  2  ch39  58 weak   0 bad  0
++0x508 = 0x12:     ch37  59 weak  10 bad  5  ch38  62 weak   0 bad  3  ch39  62 weak   0 bad  3
++0x508 = 0x13:     ch37  60 weak   6 bad  6  ch38  64 weak   0 bad  2  ch39  64 weak   0 bad  1
++0x508 = 0x14:     ch37  56 weak   7 bad  5  ch38  59 weak   0 bad  1  ch39  60 weak   0 bad  1
++0x508 = 0x15:     ch37  58 weak   4 bad  5  ch38  64 weak   0 bad  0  ch39  61 weak   0 bad  2
++0x508 = 0x16:     ch37  70 weak   5 bad  9  ch38  78 weak   1 bad  0  ch39  79 weak   0 bad  0
++0x508 = 0x17:     ch37  95 weak   6 bad  8  ch38 101 weak   1 bad  3  ch39 103 weak   0 bad  1
+nothing sent:      ch37  73 weak   9 bad  5  ch38  74 weak   0 bad  4  ch39  78 weak   1 bad  0
++0x508 = 0x18:     ch37  47 weak   2 bad  9  ch38  52 weak   0 bad  3  ch39  53 weak   0 bad  2
++0x508 = 0x19:     ch37  58 weak   7 bad  5  ch38  63 weak   0 bad  0  ch39  60 weak   0 bad  3
++0x508 = 0x1a:     ch37 105 weak   5 bad  6  ch38 108 weak   0 bad  3  ch39 111 weak   0 bad  0
++0x508 = 0x1b:     ch37  83 weak   5 bad  8  ch38  88 weak   0 bad  3  ch39  89 weak   0 bad  2
++0x508 = 0x1c:     ch37  57 weak   5 bad  5  ch38  63 weak   0 bad  0  ch39  62 weak   1 bad  1
++0x508 = 0x1d:     ch37  56 weak   5 bad 10  ch38  65 weak   0 bad  1  ch39  64 weak   0 bad  2
++0x508 = 0x1e:     ch37  54 weak   7 bad  2  ch38  54 weak   0 bad  1  ch39  53 weak   0 bad  2
++0x508 = 0x1f:     ch37  58 weak  13 bad  3  ch38  60 weak   0 bad  2  ch39  59 weak   0 bad  3
+nothing sent:      ch37  59 weak   8 bad  5  ch38  61 weak   0 bad  2  ch39  62 weak   1 bad  1
++0x508 = 0x20:     ch37  57 weak   3 bad  6  ch38  62 weak   1 bad  2  ch39  63 weak   0 bad  1
++0x508 = 0x21:     ch37  59 weak   5 bad  6  ch38  62 weak   0 bad  3  ch39  65 weak   0 bad  0
++0x508 = 0x22:     ch37  59 weak   5 bad  6  ch38  64 weak   0 bad  1  ch39  61 weak   0 bad  3
++0x508 = 0x23:     ch37  55 weak   4 bad  5  ch38  60 weak   0 bad  0  ch39  61 weak   0 bad  0
++0x508 = 0x24:     ch37  58 weak   3 bad  4  ch38  61 weak   0 bad  1  ch39  62 weak   0 bad  0
++0x508 = 0x25:     ch37  59 weak   2 bad  5  ch38  61 weak   0 bad  3  ch39  63 weak   0 bad  1
++0x508 = 0x26:     ch37  68 weak   5 bad  7  ch38  74 weak   0 bad  1  ch39  72 weak   0 bad  3
++0x508 = 0x27:     ch37  55 weak   5 bad  6  ch38  59 weak   0 bad  2  ch39  59 weak   0 bad  1
+nothing sent:      ch37  60 weak   8 bad  4  ch38  64 weak   0 bad  0  ch39  65 weak   1 bad  0
++0x508 = 0x28:     ch37  56 weak   3 bad  2  ch38  57 weak   0 bad  1  ch39  57 weak   1 bad  1
++0x508 = 0x29:     ch37  55 weak   7 bad  4  ch38  58 weak   0 bad  0  ch39  56 weak   0 bad  2
++0x508 = 0x2a:     ch37  60 weak   6 bad  3  ch38  62 weak   0 bad  1  ch39  62 weak   0 bad  1
++0x508 = 0x2b:     ch37  57 weak  11 bad  5  ch38  61 weak   0 bad  2  ch39  62 weak   3 bad  1
++0x508 = 0x2c:     ch37  57 weak   6 bad  8  ch38  64 weak   0 bad  1  ch39  62 weak   0 bad  2
++0x508 = 0x2d:     ch37  60 weak   9 bad  3  ch38  62 weak   0 bad  1  ch39  62 weak   0 bad  2
++0x508 = 0x2e:     ch37  55 weak   2 bad  6  ch38  59 weak   0 bad  2  ch39  59 weak   3 bad  2
++0x508 = 0x2f:     ch37  52 weak   2 bad  5  ch38  55 weak   0 bad  1  ch39  52 weak   0 bad  4
+nothing sent:      ch37  52 weak   1 bad  5  ch38  58 weak   0 bad  0  ch39  48 weak   1 bad  9
++0x508 = 0x30:     ch37  49 weak   1 bad  5  ch38  53 weak   0 bad  1  ch39  51 weak   0 bad  4
++0x508 = 0x31:     ch37  47 weak   2 bad  6  ch38  51 weak   0 bad  2  ch39  45 weak   0 bad  8
++0x508 = 0x32:     ch37  54 weak   1 bad  7  ch38  58 weak   0 bad  3  ch39  57 weak   0 bad  4
++0x508 = 0x33:     ch37  58 weak   3 bad  3  ch38  60 weak   0 bad  1  ch39  60 weak   0 bad  1
++0x508 = 0x34:     ch37  55 weak   5 bad  4  ch38  58 weak   0 bad  1  ch39  59 weak   0 bad  0
++0x508 = 0x35:     ch37  58 weak   1 bad  2  ch38  58 weak   0 bad  1  ch39  56 weak   1 bad  3
++0x508 = 0x36:     ch37  66 weak   2 bad  5  ch38  71 weak   0 bad  0  ch39  70 weak   0 bad  1
++0x508 = 0x37:     ch37  57 weak   1 bad  6  ch38  62 weak   0 bad  2  ch39  62 weak   0 bad  1
+nothing sent:      ch37  56 weak   2 bad  5  ch38  58 weak   0 bad  2  ch39  59 weak   1 bad  2
++0x508 = 0x38:     ch37  58 weak   3 bad  3  ch38  62 weak   0 bad  0  ch39  62 weak   1 bad  0
++0x508 = 0x39:     ch37  56 weak   2 bad  7  ch38  63 weak   0 bad  0  ch39  61 weak   1 bad  2
++0x508 = 0x3a:     ch37  54 weak   4 bad  4  ch38  57 weak   1 bad  1  ch39  58 weak   0 bad  0
++0x508 = 0x3b:     ch37  61 weak   1 bad  8  ch38  69 weak   0 bad  0  ch39  67 weak   0 bad  2
++0x508 = 0x3c:     ch37  56 weak   1 bad  6  ch38  60 weak   0 bad  1  ch39  56 weak   0 bad  5
++0x508 = 0x3d:     ch37  60 weak   1 bad  2  ch38  62 weak   0 bad  1  ch39  63 weak   0 bad  0
++0x508 = 0x3e:     ch37  63 weak   3 bad  5  ch38  67 weak   1 bad  1  ch39  68 weak   0 bad  0
++0x508 = 0x3f:     ch37  59 weak   2 bad  2  ch38  59 weak   0 bad  2  ch39  57 weak   0 bad  3
+nothing sent:      ch37  61 weak   2 bad  4  ch38  64 weak   0 bad  1  ch39  66 weak   0 bad  0
++0x508 = 0x40:     ch37  59 weak   5 bad  3  ch38  61 weak   1 bad  1  ch39  61 weak   0 bad  1
++0x508 = 0x41:     ch37  56 weak   4 bad  4  ch38  58 weak   1 bad  2  ch39  58 weak   0 bad  2
++0x508 = 0x42:     ch37  59 weak   4 bad  4  ch38  62 weak   0 bad  0  ch39  62 weak   0 bad  0
++0x508 = 0x43:     ch37  54 weak   5 bad  3  ch38  56 weak   0 bad  2  ch39  55 weak   0 bad  3
++0x508 = 0x44:     ch37  55 weak   5 bad  7  ch38  61 weak   0 bad  1  ch39  59 weak   1 bad  2
++0x508 = 0x45:     ch37  56 weak   5 bad  5  ch38  59 weak   0 bad  2  ch39  59 weak   0 bad  3
++0x508 = 0x46:     ch37  62 weak   5 bad  5  ch38  67 weak   0 bad  0  ch39  66 weak   0 bad  0
++0x508 = 0x47:     ch37  63 weak  12 bad  1  ch38  64 weak   0 bad  0  ch39  64 weak   0 bad  1
+nothing sent:      ch37  63 weak  12 bad  3  ch38  66 weak   2 bad  0  ch39  63 weak   0 bad  3
++0x508 = 0x48:     ch37  60 weak  11 bad  3  ch38  58 weak   0 bad  4  ch39  61 weak   0 bad  1
++0x508 = 0x49:     ch37  62 weak   8 bad  3  ch38  65 weak   0 bad  1  ch39  64 weak   1 bad  2
++0x508 = 0x4a:     ch37  60 weak   6 bad  4  ch38  63 weak   0 bad  0  ch39  62 weak   1 bad  1
++0x508 = 0x4b:     ch37  58 weak   6 bad  7  ch38  65 weak   1 bad  1  ch39  66 weak   1 bad  0
++0x508 = 0x4c:     ch37  59 weak   6 bad  4  ch38  61 weak   0 bad  2  ch39  61 weak   0 bad  2
++0x508 = 0x4d:     ch37  58 weak   4 bad  3  ch38  61 weak   0 bad  0  ch39  60 weak   0 bad  1
++0x508 = 0x4e:     ch37  52 weak   5 bad  4  ch38  52 weak   0 bad  3  ch39  50 weak   0 bad  5
++0x508 = 0x4f:     ch37  58 weak   6 bad  4  ch38  60 weak   0 bad  3  ch39  61 weak   0 bad  2
+nothing sent:      ch37  58 weak   3 bad  4  ch38  59 weak   0 bad  3  ch39  60 weak   0 bad  2
++0x508 = 0x50:     ch37  61 weak   8 bad  4  ch38  63 weak   0 bad  2  ch39  64 weak   0 bad  0
++0x508 = 0x51:     ch37  62 weak   7 bad  5  ch38  64 weak   0 bad  2  ch39  67 weak   0 bad  0
++0x508 = 0x52:     ch37  55 weak   9 bad  2  ch38  54 weak   0 bad  4  ch39  55 weak   0 bad  3
++0x508 = 0x53:     ch37  63 weak   6 bad  1  ch38  63 weak   0 bad  0  ch39  63 weak   1 bad  0
++0x508 = 0x54:     ch37  57 weak  11 bad  1  ch38  58 weak   0 bad  1  ch39  55 weak   0 bad  3
++0x508 = 0x55:     ch37  59 weak   7 bad  4  ch38  61 weak   0 bad  2  ch39  64 weak   0 bad  0
++0x508 = 0x56:     ch37  60 weak   7 bad  4  ch38  61 weak   1 bad  3  ch39  62 weak   0 bad  2
++0x508 = 0x57:     ch37  64 weak   5 bad  5  ch38  67 weak   0 bad  2  ch39  65 weak   0 bad  3
+nothing sent:      ch37  54 weak   7 bad  2  ch38  55 weak   0 bad  1  ch39  56 weak   0 bad  1
++0x508 = 0x58:     ch37  60 weak  10 bad  4  ch38  63 weak   0 bad  1  ch39  62 weak   0 bad  2
++0x508 = 0x59:     ch37  57 weak   7 bad  3  ch38  58 weak   0 bad  2  ch39  58 weak   0 bad  2
++0x508 = 0x5a:     ch37  56 weak   5 bad  5  ch38  60 weak   0 bad  1  ch39  60 weak   1 bad  1
++0x508 = 0x5b:     ch37  57 weak  13 bad  4  ch38  60 weak   0 bad  1  ch39  60 weak   0 bad  1
++0x508 = 0x5c:     ch37  56 weak  11 bad  3  ch38  57 weak   0 bad  2  ch39  57 weak   1 bad  2
++0x508 = 0x5d:     ch37  62 weak   7 bad  0  ch38  61 weak   0 bad  1  ch39  62 weak   1 bad  0
++0x508 = 0x5e:     ch37  56 weak   8 bad  3  ch38  57 weak   0 bad  2  ch39  57 weak   0 bad  2
++0x508 = 0x5f:     ch37  62 weak  12 bad  2  ch38  60 weak   0 bad  4  ch39  59 weak   1 bad  4
+nothing sent:      ch37  53 weak   9 bad  5  ch38  54 weak   0 bad  3  ch39  56 weak   7 bad  2
++0x508 = 0x60:     ch37  52 weak   9 bad  4  ch38  56 weak   1 bad  1  ch39  51 weak   4 bad  6
++0x508 = 0x61:     ch37  57 weak  10 bad  3  ch38  58 weak   3 bad  2  ch39  54 weak   2 bad  6
++0x508 = 0x62:     ch37  92 weak  12 bad  4  ch38  93 weak   0 bad  3  ch39  92 weak   1 bad  4
++0x508 = 0x63:     ch37  97 weak  11 bad  9  ch38 104 weak   1 bad  1  ch39 101 weak   1 bad  4
++0x508 = 0x64:     ch37  55 weak  20 bad  6  ch38  59 weak   1 bad  3  ch39  59 weak   0 bad  3
++0x508 = 0x65:     ch37  55 weak  12 bad  5  ch38  60 weak   0 bad  0  ch39  60 weak   2 bad  0
++0x508 = 0x66:     ch37  80 weak  16 bad  4  ch38  83 weak   1 bad  1  ch39  80 weak   0 bad  3
++0x508 = 0x67:     ch37  96 weak  10 bad  5  ch38  97 weak   0 bad  3  ch39  97 weak   1 bad  4
+nothing sent:      ch37 112 weak   8 bad  2  ch38 112 weak   0 bad  3  ch39 112 weak   1 bad  3
++0x508 = 0x68:     ch37  91 weak  12 bad  5  ch38  94 weak   1 bad  2  ch39  92 weak   0 bad  3
++0x508 = 0x69:     ch37  92 weak   9 bad  7  ch38  98 weak   2 bad  1  ch39  96 weak   0 bad  4
++0x508 = 0x6a:     ch37  97 weak   7 bad  7  ch38 104 weak   0 bad  0  ch39 103 weak   1 bad  1
++0x508 = 0x6b:     ch37  98 weak   7 bad  4  ch38  97 weak   1 bad  4  ch39 100 weak   0 bad  1
++0x508 = 0x6c:     ch37  75 weak   9 bad  2  ch38  74 weak   0 bad  4  ch39  73 weak   1 bad  5
++0x508 = 0x6d:     ch37  59 weak   6 bad 10  ch38  67 weak   1 bad  2  ch39  68 weak   0 bad  1
++0x508 = 0x6e:     ch37 101 weak   4 bad  6  ch38 104 weak   0 bad  3  ch39 105 weak   1 bad  2
++0x508 = 0x6f:     ch37 103 weak   8 bad  5  ch38 108 weak   2 bad  0  ch39 106 weak   2 bad  1
+nothing sent:      ch37  81 weak   3 bad  6  ch38  87 weak   3 bad  0  ch39  85 weak   2 bad  2
++0x508 = 0x70:     ch37  61 weak   2 bad  6  ch38  67 weak   3 bad  0  ch39  67 weak   0 bad  1
++0x508 = 0x71:     ch37  56 weak   0 bad  9  ch38  64 weak   0 bad  1  ch39  64 weak   1 bad  1
++0x508 = 0x72:     ch37  58 weak   2 bad  6  ch38  63 weak   1 bad  1  ch39  63 weak   0 bad  1
++0x508 = 0x73:     ch37  57 weak   4 bad  5  ch38  60 weak   0 bad  2  ch39  60 weak   0 bad  2
++0x508 = 0x74:     ch37  54 weak   5 bad  3  ch38  55 weak   0 bad  1  ch39  56 weak   1 bad  0
++0x508 = 0x75:     ch37  61 weak   5 bad  2  ch38  64 weak   0 bad  0  ch39  62 weak   0 bad  2
++0x508 = 0x76:     ch37  63 weak   5 bad  4  ch38  67 weak   1 bad  0  ch39  65 weak   1 bad  1
++0x508 = 0x77:     ch37  56 weak   1 bad  7  ch38  61 weak   0 bad  2  ch39  63 weak   1 bad  1
+nothing sent:      ch37  50 weak   6 bad  8  ch38  57 weak   0 bad  1  ch39  58 weak   0 bad  0
++0x508 = 0x78:     ch37  62 weak   4 bad  4  ch38  64 weak   0 bad  2  ch39  61 weak   1 bad  4
++0x508 = 0x79:     ch37  57 weak   0 bad  4  ch38  61 weak   0 bad  0  ch39  61 weak   0 bad  0
++0x508 = 0x7a:     ch37  55 weak   0 bad  5  ch38  57 weak   0 bad  2  ch39  59 weak   0 bad  1
++0x508 = 0x7b:     ch37  59 weak   3 bad  3  ch38  61 weak   0 bad  2  ch39  61 weak   1 bad  1
++0x508 = 0x7c:     ch37  57 weak   2 bad  4  ch38  61 weak   0 bad  0  ch39  61 weak   0 bad  1
++0x508 = 0x7d:     ch37  65 weak   0 bad  7  ch38  72 weak   0 bad  0  ch39  69 weak   0 bad  3
++0x508 = 0x7e:     ch37  98 weak   2 bad  3  ch38 101 weak   0 bad  0  ch39 100 weak   1 bad  1
++0x508 = 0x7f:     ch37  95 weak   3 bad  7  ch38 102 weak   0 bad  0  ch39  99 weak   0 bad  2
+DONE
+# 3. tools/trace/e216_quiet.py PORT SNIFFER 1f 0,1,2,c,27,50 20; then 0 0,1,7f 20; then 1f 0,71,79,7a,7d,7f 20
+nothing sent, 20 windows, +0x50c = 0x1f: ch37 good  66.2 weak  3.8 (sd 2.3) bad  4.9  ch38 good  69.0 weak  0.2 (sd 0.4) bad  2.0  ch39 good  66.7 weak  0.8 (sd 1.8) bad  4.3
++0x508 = 0x00, 20 windows, +0x50c = 0x1f: ch37 good  59.0 weak  0.5 (sd 0.7) bad  5.5  ch38 good  63.2 weak  0.1 (sd 0.4) bad  1.4  ch39 good  61.9 weak  0.7 (sd 1.3) bad  2.7
++0x508 = 0x01, 20 windows, +0x50c = 0x1f: ch37 good  62.6 weak  3.0 (sd 2.0) bad  4.7  ch38 good  65.2 weak  0.3 (sd 1.2) bad  2.0  ch39 good  63.8 weak  1.1 (sd 1.3) bad  3.3
++0x508 = 0x02, 20 windows, +0x50c = 0x1f: ch37 good  68.9 weak  4.2 (sd 3.5) bad  5.5  ch38 good  72.0 weak  0.2 (sd 0.8) bad  2.2  ch39 good  70.5 weak  0.8 (sd 1.4) bad  3.9
++0x508 = 0x0c, 20 windows, +0x50c = 0x1f: ch37 good  71.5 weak  4.5 (sd 2.9) bad  5.2  ch38 good  75.0 weak  0.2 (sd 0.5) bad  1.8  ch39 good  73.2 weak  0.7 (sd 1.2) bad  3.8
++0x508 = 0x27, 20 windows, +0x50c = 0x1f: ch37 good  66.2 weak  4.0 (sd 2.1) bad  4.7  ch38 good  69.8 weak  0.8 (sd 2.3) bad  1.3  ch39 good  68.2 weak  1.4 (sd 1.7) bad  3.0
++0x508 = 0x50, 20 windows, +0x50c = 0x1f: ch37 good  68.0 weak  3.5 (sd 2.2) bad  5.9  ch38 good  72.1 weak  0.7 (sd 2.1) bad  1.8  ch39 good  70.2 weak  0.7 (sd 0.9) bad  3.5
+DONE
+nothing sent, 20 windows, +0x50c = 0x0: ch37 good  73.3 weak  4.9 (sd 2.5) bad  6.0  ch38 good  77.2 weak  0.1 (sd 0.4) bad  2.0  ch39 good  76.4 weak  0.1 (sd 0.2) bad  2.9
++0x508 = 0x00, 20 windows, +0x50c = 0x0: ch37 good  73.0 weak  4.9 (sd 2.3) bad  6.2  ch38 good  77.3 weak  0.2 (sd 0.5) bad  1.6  ch39 good  76.8 weak  0.1 (sd 0.2) bad  2.2
++0x508 = 0x01, 20 windows, +0x50c = 0x0: ch37 good  68.9 weak  4.9 (sd 2.3) bad  4.8  ch38 good  72.5 weak  0.1 (sd 0.3) bad  1.4  ch39 good  72.0 weak  0.1 (sd 0.3) bad  1.7
++0x508 = 0x7f, 20 windows, +0x50c = 0x0: ch37 good  68.4 weak  4.4 (sd 1.9) bad  5.9  ch38 good  73.2 weak  0.1 (sd 0.3) bad  1.2  ch39 good  72.6 weak  0.1 (sd 0.2) bad  1.9
+DONE
+nothing sent, 20 windows, +0x50c = 0x1f: ch37 good  73.1 weak  5.0 (sd 4.0) bad  7.2  ch38 good  78.2 weak  0.2 (sd 0.6) bad  2.2  ch39 good  78.2 weak  0.2 (sd 0.5) bad  2.2
++0x508 = 0x00, 20 windows, +0x50c = 0x1f: ch37 good  64.3 weak  0.8 (sd 0.9) bad  7.3  ch38 good  69.9 weak  0.1 (sd 0.4) bad  1.7  ch39 good  69.9 weak  0.1 (sd 0.3) bad  1.8
++0x508 = 0x71, 20 windows, +0x50c = 0x1f: ch37 good  73.0 weak  4.8 (sd 3.9) bad  8.3  ch38 good  79.0 weak  0.6 (sd 1.0) bad  2.2  ch39 good  79.0 weak  0.3 (sd 0.6) bad  2.0
++0x508 = 0x79, 20 windows, +0x50c = 0x1f: ch37 good  73.9 weak  4.7 (sd 3.6) bad  6.6  ch38 good  78.1 weak  0.3 (sd 0.6) bad  2.4  ch39 good  78.6 weak  0.1 (sd 0.2) bad  1.9
++0x508 = 0x7a, 20 windows, +0x50c = 0x1f: ch37 good  68.8 weak  5.2 (sd 2.2) bad  6.8  ch38 good  73.5 weak  0.2 (sd 0.9) bad  1.9  ch39 good  73.2 weak  0.2 (sd 0.5) bad  2.2
++0x508 = 0x7d, 20 windows, +0x50c = 0x1f: ch37 good  68.1 weak  5.1 (sd 2.4) bad  6.3  ch38 good  73.0 weak  0.3 (sd 1.0) bad  1.6  ch39 good  73.0 weak  0.4 (sd 0.7) bad  1.4
++0x508 = 0x7f, 20 windows, +0x50c = 0x1f: ch37 good  70.7 weak  4.5 (sd 2.2) bad  7.0  ch38 good  76.0 weak  0.3 (sd 0.7) bad  1.5  ch39 good  75.5 weak  0.1 (sd 0.3) bad  1.9
+DONE
+# 4. tools/trace/e216_rx.py PORT: which command sets +0x13c, and what the +0x004 start needs before an event follows +0x100
+P returned
++0x200[0] = 0, commands +0x008[0]: events +0x13c=1
++0x200[0] = 0, commands +0x004[0]: events +0x100=1
++0x200[0] = 0, commands +0x004[0], +0x000[0]: events +0x100=1 +0x13c=1
++0x200[0] = 0, commands +0x004[0], +0x008[0]: events +0x100=1
++0x200[0] = 0, commands +0x000[0], +0x000[0]: events +0x100=1 +0x13c=1
++0x200[0] = 0, commands +0x000[0], +0x004[0]: events +0x100=1 +0x13c=1
++0x200[0] = 0, commands +0x000[0], +0x008[0], +0x008[0]: events +0x100=1 +0x104=1 +0x10c=1
++0x200[0] = 1, commands +0x008[0]: events +0x13c=1
++0x200[0] = 1, commands +0x004[0]: events +0x100=1
++0x200[0] = 1, commands +0x004[0], +0x000[0]: events +0x100=1 +0x13c=1
++0x200[0] = 1, commands +0x004[0], +0x008[0]: events +0x100=1 +0x13c=1
++0x200[0] = 1, commands +0x000[0], +0x000[0]: events +0x100=1 +0x104=1 +0x10c=1 +0x13c=1
++0x200[0] = 1, commands +0x000[0], +0x004[0]: events +0x100=1 +0x104=1 +0x10c=1 +0x13c=1
++0x200[0] = 1, commands +0x000[0], +0x008[0], +0x008[0]: events +0x100=1 +0x104=1 +0x10c=1
+BASELINE +0x104 never; events +0x100=1
+WORD +0x800 <- 803ffbff: +0x104 never; events all zero
+WORD +0x854 <- ffffffff: +0x104 never; events +0x100=1 +0x10c=1
+DONE
+# 5. tools/trace/e216_window.py PORT: +0x854 against the end event of the +0x004 start
+P returned
++0x004, +0x854 = 1<<0: +0x10c after 142.4 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<1: +0x10c after 143.2 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<2: +0x10c after 145.1 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<3: +0x10c after 148.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<4: +0x10c after 155.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<5: +0x10c after 169.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<6: +0x10c after 199.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<7: +0x10c after 258.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<8: +0x10c after 370.2 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<9: +0x10c after 609.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<10: +0x10c after 1089.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<11: +0x10c after 2049.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<12: +0x10c after 3841.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<13: +0x10c after 7681.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<14: +0x10c after 15361.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<15: +0x10c after 30721.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = ffffffff: +0x10c after 61440.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 000000ff: +0x10c after 368.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 0000ff00: +0x10c after 61201.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 00ff0000: +0x10c after never; events +0x100=1
++0x004, +0x854 = ff000000: +0x10c after never; events +0x100=1
++0x000, +0x854 = ffffffff: +0x10c after 180.5 us; events +0x100=1 +0x104=1 +0x10c=1
++0x000, +0x854 = 0: +0x10c after 180.5 us; events +0x100=1 +0x104=1 +0x10c=1
+DONE
+# 6. tools/trace/e216_addr.py PORT SNIFFER at +0x50c = 0 on 11 values of +0x508 (tally only: nothing stood out), and ways 0 to 7 at +0x50c = 1f, 10, 8
+ways 0 to 7: 8 ways, 0 hits, most common bad body at most 1 times
+ways 8 to 255: 248 ways, 0 hits, most common bad body at most 2 times
+ways 0 to 7 at three other values of +0x50c: 20 ways, 0 hits, most common bad body at most 1 times (the last pass stopped at way 3 of 8 on a lost console line)
+# 7. tools/trace/e216_addr.py PORT SNIFFER 0 255 1f 0,0,0,0: all 256 ways at +0x50c = 1f on +0x508 = 0. No repeat, because at this level the sniffer reads our frames with bit errors; the ways that raise the bad-CRC count are 6, 27, 29, 35, 37
+P returned
+nothing sent: 279 frames, 17 bad CRC, most common bad body 1 times, our AdvA 0
+nothing sent: 277 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+nothing sent: 277 frames, 21 bad CRC, most common bad body 1 times, our AdvA 0
+way 0: all four words the same, bytes rotated by 0, first byte low: 110 frames, 14 bad CRC, most common bad body 1 times, our AdvA 0
+way 1: all four words the same, bytes rotated by 0, first byte high: 113 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 2: all four words the same, bytes rotated by 1, first byte low: 105 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 3: all four words the same, bytes rotated by 1, first byte high: 123 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 4: all four words the same, bytes rotated by 2, first byte low: 112 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 5: all four words the same, bytes rotated by 2, first byte high: 116 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 6: all four words the same, bytes rotated by 3, first byte low: 132 frames, 32 bad CRC, most common bad body 1 times, our AdvA 0
+way 7: all four words the same, bytes rotated by 3, first byte high: 108 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 8: three bytes then one, the three low, single byte in +0x530 and in words 0000: 102 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 9: three bytes then one, the three low, single byte in +0x530 and in words 0001: 117 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 10: three bytes then one, the three low, single byte in +0x530 and in words 0010: 102 frames, 2 bad CRC, most common bad body 1 times, our AdvA 0
+way 11: three bytes then one, the three low, single byte in +0x530 and in words 0011: 111 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 12: three bytes then one, the three low, single byte in +0x530 and in words 0100: 120 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 13: three bytes then one, the three low, single byte in +0x530 and in words 0101: 99 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 14: three bytes then one, the three low, single byte in +0x530 and in words 0110: 117 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 15: three bytes then one, the three low, single byte in +0x530 and in words 0111: 102 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 16: three bytes then one, the three low, single byte in +0x530 and in words 1000: 105 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 17: three bytes then one, the three low, single byte in +0x530 and in words 1001: 114 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 18: three bytes then one, the three low, single byte in +0x530 and in words 1010: 108 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 19: three bytes then one, the three low, single byte in +0x530 and in words 1011: 111 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 20: three bytes then one, the three low, single byte in +0x530 and in words 1100: 105 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 21: three bytes then one, the three low, single byte in +0x530 and in words 1101: 96 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 22: three bytes then one, the three low, single byte in +0x530 and in words 1110: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 23: three bytes then one, the three high, single byte in +0x530 and in words 0000: 102 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 24: three bytes then one, the three high, single byte in +0x530 and in words 0001: 131 frames, 2 bad CRC, most common bad body 1 times, our AdvA 0
+way 25: three bytes then one, the three high, single byte in +0x530 and in words 0010: 113 frames, 2 bad CRC, most common bad body 1 times, our AdvA 0
+way 26: three bytes then one, the three high, single byte in +0x530 and in words 0011: 107 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 27: three bytes then one, the three high, single byte in +0x530 and in words 0100: 99 frames, 24 bad CRC, most common bad body 1 times, our AdvA 0
+way 28: three bytes then one, the three high, single byte in +0x530 and in words 0101: 110 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 29: three bytes then one, the three high, single byte in +0x530 and in words 0110: 118 frames, 27 bad CRC, most common bad body 1 times, our AdvA 0
+way 30: three bytes then one, the three high, single byte in +0x530 and in words 0111: 129 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 31: three bytes then one, the three high, single byte in +0x530 and in words 1000: 116 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 32: three bytes then one, the three high, single byte in +0x530 and in words 1001: 106 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 33: three bytes then one, the three high, single byte in +0x530 and in words 1010: 138 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 34: three bytes then one, the three high, single byte in +0x530 and in words 1011: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 35: three bytes then one, the three high, single byte in +0x530 and in words 1100: 132 frames, 32 bad CRC, most common bad body 1 times, our AdvA 0
+way 36: three bytes then one, the three high, single byte in +0x530 and in words 1101: 129 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 37: three bytes then one, the three high, single byte in +0x530 and in words 1110: 131 frames, 37 bad CRC, most common bad body 1 times, our AdvA 0
+way 38: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0000: 142 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 39: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0001: 109 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 40: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0010: 113 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 41: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0011: 121 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 42: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0100: 110 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 43: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0101: 106 frames, 2 bad CRC, most common bad body 1 times, our AdvA 0
+way 44: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0110: 112 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 45: three bytes then one, the three low, reversed, single byte in +0x530 and in words 0111: 103 frames, 3 bad CRC, most common bad body 1 times, our AdvA 0
+way 46: three bytes then one, the three low, reversed, single byte in +0x530 and in words 1000: 134 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 47: three bytes then one, the three low, reversed, single byte in +0x530 and in words 1001: 97 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 48: three bytes then one, the three low, reversed, single byte in +0x530 and in words 1010: 131 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 49: three bytes then one, the three low, reversed, single byte in +0x530 and in words 1011: 131 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 50: three bytes then one, the three low, reversed, single byte in +0x530 and in words 1100: 143 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 51: three bytes then one, the three low, reversed, single byte in +0x530 and in words 1101: 129 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 52: three bytes then one, the three low, reversed, single byte in +0x530 and in words 1110: 144 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 53: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0000: 144 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 54: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0001: 148 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 55: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0010: 137 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 56: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0011: 137 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 57: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0100: 133 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 58: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0101: 138 frames, 3 bad CRC, most common bad body 1 times, our AdvA 0
+way 59: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0110: 135 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 60: three bytes then one, the three high, reversed, single byte in +0x530 and in words 0111: 141 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 61: three bytes then one, the three high, reversed, single byte in +0x530 and in words 1000: 132 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 62: three bytes then one, the three high, reversed, single byte in +0x530 and in words 1001: 136 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 63: three bytes then one, the three high, reversed, single byte in +0x530 and in words 1010: 116 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 64: three bytes then one, the three high, reversed, single byte in +0x530 and in words 1011: 111 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 65: three bytes then one, the three high, reversed, single byte in +0x530 and in words 1100: 111 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 66: three bytes then one, the three high, reversed, single byte in +0x530 and in words 1101: 94 frames, 2 bad CRC, most common bad body 1 times, our AdvA 0
+way 67: three bytes then one, the three high, reversed, single byte in +0x530 and in words 1110: 92 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 68: one byte then three, the three low, single byte in +0x530 and in words 0000: 126 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 69: one byte then three, the three low, single byte in +0x530 and in words 0001: 96 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 70: one byte then three, the three low, single byte in +0x530 and in words 0010: 106 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 71: one byte then three, the three low, single byte in +0x530 and in words 0011: 107 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 72: one byte then three, the three low, single byte in +0x530 and in words 0100: 102 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 73: one byte then three, the three low, single byte in +0x530 and in words 0101: 120 frames, 13 bad CRC, most common bad body 1 times, our AdvA 0
+way 74: one byte then three, the three low, single byte in +0x530 and in words 0110: 99 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 75: one byte then three, the three low, single byte in +0x530 and in words 0111: 105 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 76: one byte then three, the three low, single byte in +0x530 and in words 1000: 110 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 77: one byte then three, the three low, single byte in +0x530 and in words 1001: 107 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 78: one byte then three, the three low, single byte in +0x530 and in words 1010: 101 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 79: one byte then three, the three low, single byte in +0x530 and in words 1011: 108 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 80: one byte then three, the three low, single byte in +0x530 and in words 1100: 102 frames, 2 bad CRC, most common bad body 1 times, our AdvA 0
+way 81: one byte then three, the three low, single byte in +0x530 and in words 1101: 115 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 82: one byte then three, the three low, single byte in +0x530 and in words 1110: 108 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 83: one byte then three, the three high, single byte in +0x530 and in words 0000: 104 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 84: one byte then three, the three high, single byte in +0x530 and in words 0001: 99 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 85: one byte then three, the three high, single byte in +0x530 and in words 0010: 112 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 86: one byte then three, the three high, single byte in +0x530 and in words 0011: 110 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 87: one byte then three, the three high, single byte in +0x530 and in words 0100: 117 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 88: one byte then three, the three high, single byte in +0x530 and in words 0101: 108 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 89: one byte then three, the three high, single byte in +0x530 and in words 0110: 102 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 90: one byte then three, the three high, single byte in +0x530 and in words 0111: 98 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 91: one byte then three, the three high, single byte in +0x530 and in words 1000: 109 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 92: one byte then three, the three high, single byte in +0x530 and in words 1001: 123 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 93: one byte then three, the three high, single byte in +0x530 and in words 1010: 138 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 94: one byte then three, the three high, single byte in +0x530 and in words 1011: 120 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 95: one byte then three, the three high, single byte in +0x530 and in words 1100: 124 frames, 14 bad CRC, most common bad body 1 times, our AdvA 0
+way 96: one byte then three, the three high, single byte in +0x530 and in words 1101: 124 frames, 13 bad CRC, most common bad body 1 times, our AdvA 0
+way 97: one byte then three, the three high, single byte in +0x530 and in words 1110: 115 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 98: one byte then three, the three low, reversed, single byte in +0x530 and in words 0000: 123 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 99: one byte then three, the three low, reversed, single byte in +0x530 and in words 0001: 117 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 100: one byte then three, the three low, reversed, single byte in +0x530 and in words 0010: 126 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 101: one byte then three, the three low, reversed, single byte in +0x530 and in words 0011: 117 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 102: one byte then three, the three low, reversed, single byte in +0x530 and in words 0100: 122 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 103: one byte then three, the three low, reversed, single byte in +0x530 and in words 0101: 132 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 104: one byte then three, the three low, reversed, single byte in +0x530 and in words 0110: 127 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 105: one byte then three, the three low, reversed, single byte in +0x530 and in words 0111: 126 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 106: one byte then three, the three low, reversed, single byte in +0x530 and in words 1000: 130 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 107: one byte then three, the three low, reversed, single byte in +0x530 and in words 1001: 119 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 108: one byte then three, the three low, reversed, single byte in +0x530 and in words 1010: 130 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 109: one byte then three, the three low, reversed, single byte in +0x530 and in words 1011: 116 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 110: one byte then three, the three low, reversed, single byte in +0x530 and in words 1100: 118 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 111: one byte then three, the three low, reversed, single byte in +0x530 and in words 1101: 126 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 112: one byte then three, the three low, reversed, single byte in +0x530 and in words 1110: 123 frames, 15 bad CRC, most common bad body 1 times, our AdvA 0
+way 113: one byte then three, the three high, reversed, single byte in +0x530 and in words 0000: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 114: one byte then three, the three high, reversed, single byte in +0x530 and in words 0001: 129 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 115: one byte then three, the three high, reversed, single byte in +0x530 and in words 0010: 116 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 116: one byte then three, the three high, reversed, single byte in +0x530 and in words 0011: 117 frames, 13 bad CRC, most common bad body 1 times, our AdvA 0
+way 117: one byte then three, the three high, reversed, single byte in +0x530 and in words 0100: 117 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 118: one byte then three, the three high, reversed, single byte in +0x530 and in words 0101: 118 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 119: one byte then three, the three high, reversed, single byte in +0x530 and in words 0110: 125 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 120: one byte then three, the three high, reversed, single byte in +0x530 and in words 0111: 132 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 121: one byte then three, the three high, reversed, single byte in +0x530 and in words 1000: 118 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 122: one byte then three, the three high, reversed, single byte in +0x530 and in words 1001: 135 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 123: one byte then three, the three high, reversed, single byte in +0x530 and in words 1010: 125 frames, 14 bad CRC, most common bad body 1 times, our AdvA 0
+way 124: one byte then three, the three high, reversed, single byte in +0x530 and in words 1011: 114 frames, 14 bad CRC, most common bad body 1 times, our AdvA 0
+way 125: one byte then three, the three high, reversed, single byte in +0x530 and in words 1100: 138 frames, 20 bad CRC, most common bad body 1 times, our AdvA 0
+way 126: one byte then three, the three high, reversed, single byte in +0x530 and in words 1101: 132 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 127: one byte then three, the three high, reversed, single byte in +0x530 and in words 1110: 117 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 128: bits reversed, all four words the same, bytes rotated by 0, first byte low: 132 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 129: bits reversed, all four words the same, bytes rotated by 0, first byte high: 180 frames, 16 bad CRC, most common bad body 1 times, our AdvA 0
+way 130: bits reversed, all four words the same, bytes rotated by 1, first byte low: 192 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 131: bits reversed, all four words the same, bytes rotated by 1, first byte high: 188 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 132: bits reversed, all four words the same, bytes rotated by 2, first byte low: 100 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 133: bits reversed, all four words the same, bytes rotated by 2, first byte high: 121 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 134: bits reversed, all four words the same, bytes rotated by 3, first byte low: 116 frames, 15 bad CRC, most common bad body 1 times, our AdvA 0
+way 135: bits reversed, all four words the same, bytes rotated by 3, first byte high: 129 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 136: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0000: 108 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 137: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0001: 105 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 138: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0010: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 139: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0011: 122 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 140: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0100: 115 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 141: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0101: 122 frames, 3 bad CRC, most common bad body 1 times, our AdvA 0
+way 142: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0110: 132 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 143: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 0111: 103 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 144: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 1000: 119 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 145: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 1001: 130 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 146: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 1010: 124 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 147: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 1011: 117 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 148: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 1100: 125 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 149: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 1101: 111 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 150: bits reversed, three bytes then one, the three low, single byte in +0x530 and in words 1110: 132 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 151: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0000: 117 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 152: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0001: 123 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 153: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0010: 111 frames, 13 bad CRC, most common bad body 1 times, our AdvA 0
+way 154: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0011: 124 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 155: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0100: 111 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 156: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0101: 119 frames, 19 bad CRC, most common bad body 1 times, our AdvA 0
+way 157: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0110: 120 frames, 15 bad CRC, most common bad body 1 times, our AdvA 0
+way 158: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 0111: 123 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 159: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 1000: 129 frames, 17 bad CRC, most common bad body 1 times, our AdvA 0
+way 160: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 1001: 106 frames, 14 bad CRC, most common bad body 1 times, our AdvA 0
+way 161: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 1010: 111 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 162: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 1011: 134 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 163: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 1100: 114 frames, 13 bad CRC, most common bad body 1 times, our AdvA 0
+way 164: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 1101: 120 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 165: bits reversed, three bytes then one, the three high, single byte in +0x530 and in words 1110: 138 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 166: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0000: 132 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 167: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0001: 111 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 168: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0010: 111 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 169: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0011: 129 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 170: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0100: 135 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 171: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0101: 123 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 172: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0110: 109 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 173: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 0111: 117 frames, 13 bad CRC, most common bad body 1 times, our AdvA 0
+way 174: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 1000: 109 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 175: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 1001: 118 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 176: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 1010: 102 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 177: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 1011: 117 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 178: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 1100: 100 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 179: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 1101: 122 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 180: bits reversed, three bytes then one, the three low, reversed, single byte in +0x530 and in words 1110: 105 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 181: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0000: 108 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 182: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0001: 108 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 183: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0010: 117 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 184: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0011: 138 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 185: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0100: 117 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 186: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0101: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 187: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0110: 130 frames, 16 bad CRC, most common bad body 1 times, our AdvA 0
+way 188: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 0111: 128 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 189: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 1000: 117 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 190: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 1001: 126 frames, 15 bad CRC, most common bad body 1 times, our AdvA 0
+way 191: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 1010: 120 frames, 14 bad CRC, most common bad body 1 times, our AdvA 0
+way 192: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 1011: 129 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 193: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 1100: 111 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 194: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 1101: 132 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 195: bits reversed, three bytes then one, the three high, reversed, single byte in +0x530 and in words 1110: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 196: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0000: 132 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 197: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0001: 113 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 198: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0010: 132 frames, 15 bad CRC, most common bad body 1 times, our AdvA 0
+way 199: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0011: 125 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 200: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0100: 128 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 201: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0101: 118 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 202: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0110: 125 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 203: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 0111: 111 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 204: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 1000: 132 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 205: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 1001: 112 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 206: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 1010: 123 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 207: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 1011: 122 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 208: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 1100: 111 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 209: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 1101: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 210: bits reversed, one byte then three, the three low, single byte in +0x530 and in words 1110: 129 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 211: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0000: 129 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 212: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0001: 112 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 213: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0010: 114 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 214: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0011: 112 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 215: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0100: 113 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 216: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0101: 116 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 217: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0110: 120 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 218: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 0111: 114 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 219: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 1000: 123 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 220: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 1001: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 221: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 1010: 117 frames, 18 bad CRC, most common bad body 1 times, our AdvA 0
+way 222: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 1011: 117 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 223: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 1100: 114 frames, 4 bad CRC, most common bad body 1 times, our AdvA 0
+way 224: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 1101: 105 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 225: bits reversed, one byte then three, the three high, single byte in +0x530 and in words 1110: 120 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 226: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0000: 120 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 227: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0001: 123 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 228: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0010: 122 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 229: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0011: 122 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 230: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0100: 110 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 231: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0101: 131 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 232: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0110: 107 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 233: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 0111: 122 frames, 7 bad CRC, most common bad body 1 times, our AdvA 0
+way 234: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 1000: 120 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 235: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 1001: 124 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 236: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 1010: 150 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 237: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 1011: 113 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 238: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 1100: 117 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 239: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 1101: 114 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 240: bits reversed, one byte then three, the three low, reversed, single byte in +0x530 and in words 1110: 141 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 241: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0000: 115 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 242: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0001: 118 frames, 13 bad CRC, most common bad body 1 times, our AdvA 0
+way 243: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0010: 112 frames, 9 bad CRC, most common bad body 1 times, our AdvA 0
+way 244: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0011: 123 frames, 10 bad CRC, most common bad body 1 times, our AdvA 0
+way 245: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0100: 116 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 246: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0101: 113 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 247: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0110: 117 frames, 8 bad CRC, most common bad body 1 times, our AdvA 0
+way 248: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 0111: 124 frames, 14 bad CRC, most common bad body 1 times, our AdvA 0
+way 249: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 1000: 108 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+way 250: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 1001: 142 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 251: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 1010: 114 frames, 11 bad CRC, most common bad body 1 times, our AdvA 0
+way 252: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 1011: 127 frames, 5 bad CRC, most common bad body 1 times, our AdvA 0
+way 253: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 1100: 107 frames, 6 bad CRC, most common bad body 1 times, our AdvA 0
+way 254: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 1101: 123 frames, 16 bad CRC, most common bad body 1 times, our AdvA 0
+way 255: bits reversed, one byte then three, the three high, reversed, single byte in +0x530 and in words 1110: 135 frames, 12 bad CRC, most common bad body 1 times, our AdvA 0
+DONE
+# 8. tools/trace/e216_adv.py PORT SNIFFER: the advertisement at each value of +0x50c (first run of the script: the level sweep only)
+P returned
++0x50c = 0x00: 0 frames of ours, 0 with a good CRC
++0x50c = 0x01: 0 frames of ours, 0 with a good CRC
++0x50c = 0x02: 0 frames of ours, 0 with a good CRC
++0x50c = 0x03: 0 frames of ours, 0 with a good CRC
++0x50c = 0x04: 0 frames of ours, 0 with a good CRC
++0x50c = 0x05: 0 frames of ours, 0 with a good CRC
++0x50c = 0x06: 0 frames of ours, 0 with a good CRC
++0x50c = 0x07: 0 frames of ours, 0 with a good CRC
++0x50c = 0x08: 0 frames of ours, 0 with a good CRC
++0x50c = 0x09: 0 frames of ours, 0 with a good CRC
++0x50c = 0x0a: 0 frames of ours, 0 with a good CRC
++0x50c = 0x0b: 0 frames of ours, 0 with a good CRC
++0x50c = 0x0c: 11 frames of ours, 0 with a good CRC, level at the sniffer -89 dBm (median), -88 dBm (best)
++0x50c = 0x0d: 49 frames of ours, 13 with a good CRC, level at the sniffer -87 dBm (median), -85 dBm (best)
+   a frame with a good CRC, access address first, as the sniffer gives it: d6be898e42060015e2c5eeffc0508fee
++0x50c = 0x0e: 74 frames of ours, 59 with a good CRC, level at the sniffer -84 dBm (median), -84 dBm (best)
++0x50c = 0x0f: 63 frames of ours, 58 with a good CRC, level at the sniffer -82 dBm (median), -82 dBm (best)
++0x50c = 0x10: 0 frames of ours, 0 with a good CRC
++0x50c = 0x11: 0 frames of ours, 0 with a good CRC
++0x50c = 0x12: 0 frames of ours, 0 with a good CRC
++0x50c = 0x13: 0 frames of ours, 0 with a good CRC
++0x50c = 0x14: 0 frames of ours, 0 with a good CRC
++0x50c = 0x15: 0 frames of ours, 0 with a good CRC
++0x50c = 0x16: 0 frames of ours, 0 with a good CRC
++0x50c = 0x17: 0 frames of ours, 0 with a good CRC
++0x50c = 0x18: 0 frames of ours, 0 with a good CRC
++0x50c = 0x19: 0 frames of ours, 0 with a good CRC
++0x50c = 0x1a: 0 frames of ours, 0 with a good CRC
++0x50c = 0x1b: 0 frames of ours, 0 with a good CRC
++0x50c = 0x1c: 0 frames of ours, 0 with a good CRC
++0x50c = 0x1d: 0 frames of ours, 0 with a good CRC
++0x50c = 0x1e: 0 frames of ours, 0 with a good CRC
++0x50c = 0x1f: 1 frames of ours, 0 with a good CRC, level at the sniffer -90 dBm (median), -90 dBm (best)
+DONE
+# 9. tools/trace/e216_adv.py PORT SNIFFER c d e f: the level again, the advertisement with flags and name, and channels 38 and 39
+P returned
++0x50c = 0x0c: 14 frames of ours, 0 with a good CRC, level at the sniffer -90 dBm (median), -89 dBm (best)
++0x50c = 0x0d: 38 frames of ours, 12 with a good CRC, level at the sniffer -87 dBm (median), -85 dBm (best)
+   a frame with a good CRC, access address first, as the sniffer gives it: d6be898e42060015e2c5eeffc0508fee
++0x50c = 0x0e: 47 frames of ours, 33 with a good CRC, level at the sniffer -85 dBm (median), -84 dBm (best)
++0x50c = 0x0f: 59 frames of ours, 49 with a good CRC, level at the sniffer -83 dBm (median), -82 dBm (best)
+with flags and the name, +0x50c = 0xf: 66 frames with a good CRC; tools/sniff.py reads the first as ch37 -82 dBm AA=8e89bed6 ADV_NONCONN_IND c0:ff:ee:c5:e2:15 flags=0x06 name='E215'
+channel 38, +0x554 = 0x66, +0x508 = 12: 0 frames with a good CRC
+channel 38, +0x554 = 0x66, +0x508 = 24: 42 frames with a good CRC
+channel 38, +0x554 = 0x66, +0x508 = 26: 0 frames with a good CRC
+channel 39, +0x554 = 0x67, +0x508 = 39: 0 frames with a good CRC
+channel 39, +0x554 = 0x67, +0x508 = 78: 34 frames with a good CRC
+channel 39, +0x554 = 0x67, +0x508 = 80: 0 frames with a good CRC
+DONE
+# 10. tools/trace/e216_onair.py PORT SNIFFER 518=010300ff 518=020300ff,554=7f 518=020300ff,554=65 728=1: the bytes on air
+P returned
+PDU as written, then its CRC: 420f15e2c5eeffc002010605094532313597f5b9
+as set up: 377 such frames while sending, 5 in the pauses
+   on air:        420f15e2c5eeffc002010605094532313597f5b9
+   on air xor PDU: 0000000000000000000000000000000000000000
++0x518 <- 010300ff: 457 such frames while sending, 11 in the pauses
+   on air:        42f0a847a377ff03408060a090a24c8cac440390
+   on air xor PDU: 00ffbda5669900c3428166a599e77ebd99d3f629
++0x518 <- 020300ff +0x554 <- 0000007f: 462 such frames while sending, 3 in the pauses
+   on air:        8582c7b564d358a6b274371441d345c9d6d11c12
+   on air xor PDU: c78dd257a13da766b0753111489677f8e346e9ab
++0x518 <- 020300ff +0x554 <- 00000065: 466 such frames while sending, 9 in the pauses
+   on air:        cfdd4243f84999707730174d9f32cad2737e5e69
+   on air xor PDU: 8dd257a13da766b0753111489677f8e346e9abd0
++0x728 <- 00000001: 376 such frames while sending, 10 in the pauses
+   on air:        4213c09a37e3ff558e6d566b3f33ac9cfb690726
+   on air xor PDU: 001cd578f20d00958c6c506e36769eadcefef29f
+DONE
+# 11. tools/trace/e216_whiten.py PORT SNIFFER words 554=7f,560=fff: every MAC word inverted, which change the bytes on air
+P returned
++0x554 <- 0000007f +0x560 <- 00000fff: 38 bad CRC, 38 of them our PDU not whitened, 0 good CRC with our AdvA
++0x554 <- 0000007f +0x560 <- 00000fff: 44 bad CRC, 44 of them our PDU not whitened, 0 good CRC with our AdvA
+WORD +0x728 <- 00000003: 41 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+DONE
+# 12. tools/trace/e216_whiten.py PORT SNIFFER bits OFFSET 554=7f,560=fff for 508, 514, 518, 534, 52c, 728; then 518=000200ff alone
+== bits 508
++0x554 <- 0000007f +0x560 <- 00000fff: 35 bad CRC, 33 of them our PDU not whitened, 0 good CRC with our AdvA
++0x554 <- 0000007f +0x560 <- 00000fff: 36 bad CRC, 35 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x508[0] <- 1: 3 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x508[1] <- 1: 4 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x508[2] <- 1: 5 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x508[3] <- 1: 5 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x508[4] <- 1: 5 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x508[5] <- 1: 6 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x508[6] <- 1: 6 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+== bits 514
++0x554 <- 0000007f +0x560 <- 00000fff: 41 bad CRC, 34 of them our PDU not whitened, 0 good CRC with our AdvA
++0x554 <- 0000007f +0x560 <- 00000fff: 37 bad CRC, 35 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x514[0] <- 1: 40 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x514[1] <- 1: 35 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x514[2] <- 1: 37 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x514[3] <- 0: 46 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+== bits 518
++0x554 <- 0000007f +0x560 <- 00000fff: 40 bad CRC, 36 of them our PDU not whitened, 0 good CRC with our AdvA
++0x554 <- 0000007f +0x560 <- 00000fff: 49 bad CRC, 48 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x518[17] <- 0: 3 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x518[18] <- 1: 2 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x518[24] <- 1: 41 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x518[25] <- 1: 40 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+== bits 534
++0x554 <- 0000007f +0x560 <- 00000fff: 37 bad CRC, 37 of them our PDU not whitened, 0 good CRC with our AdvA
++0x554 <- 0000007f +0x560 <- 00000fff: 35 bad CRC, 33 of them our PDU not whitened, 0 good CRC with our AdvA
+== bits 52c
++0x554 <- 0000007f +0x560 <- 00000fff: 35 bad CRC, 32 of them our PDU not whitened, 0 good CRC with our AdvA
++0x554 <- 0000007f +0x560 <- 00000fff: 29 bad CRC, 27 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x52c[0] <- 1: 3 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x52c[1] <- 1: 3 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x52c[2] <- 1: 4 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+== bits 728
++0x554 <- 0000007f +0x560 <- 00000fff: 39 bad CRC, 38 of them our PDU not whitened, 0 good CRC with our AdvA
++0x554 <- 0000007f +0x560 <- 00000fff: 38 bad CRC, 38 of them our PDU not whitened, 0 good CRC with our AdvA
+BIT +0x728[0] <- 1: 36 bad CRC, 0 of them our PDU not whitened, 0 good CRC with our AdvA
+P returned
++0x518 <- 000200ff: 10 bad CRC, 10 of them our PDU not whitened, 0 good CRC with our AdvA
++0x518 <- 000200ff: 14 bad CRC, 13 of them our PDU not whitened, 0 good CRC with our AdvA
+DONE

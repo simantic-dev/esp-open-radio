@@ -1,0 +1,228 @@
+# counts only: the values stored by the vendor's code are not kept in this repository (CONTRIBUTING.md)
+== across esp_phy_enable: addresses (170): addr loads stores changes
+  0x60006000  R    66  W    64  changes    40
+  0x60006014  R     0  W     1  changes     0
+  0x60006018  R     0  W     1  changes     0
+  0x6000601c  R     0  W     1  changes     0
+  0x60006020  R     0  W     1  changes     0
+  0x60006024  R     0  W     1  changes     0
+  0x60006028  R     0  W     1  changes     0
+  0x6000602c  R     0  W     1  changes     0
+  0x60006030  R     0  W     1  changes     0
+  0x60006040  R   826  W   789  changes   736
+  0x60006044  R    37  W    37  changes     0
+  0x60006048  R    10  W    10  changes     1
+  0x60006050  R    98  W    98  changes     0
+  0x60006078  R     1  W     1  changes     1
+  0x6000607c  R    87  W    87  changes    46
+  0x6000608c  R     2  W     2  changes     2
+  0x60006094  R     1  W     1  changes     1
+  0x600060c8  R    84  W   660  changes   660
+  0x600060cc  R     0  W   618  changes   617
+  0x600060e0  R     3  W     2  changes     2
+  0x600060e4  R     3  W     2  changes     2
+  0x600060e8  R     3  W     2  changes     2
+  0x600060ec  R     3  W     2  changes     2
+  0x600060f0  R     3  W     2  changes     2
+  0x600060f4  R     3  W     2  changes     2
+  0x600060f8  R     2  W     2  changes     1
+  0x600060fc  R     2  W     2  changes     2
+  0x60006100  R    15  W    15  changes     2
+  0x60006104  R  3206  W  3206  changes  3206
+  0x6000610c  R    29  W    29  changes    29
+  0x60006110  R  1633  W    44  changes    57
+  0x60006118  R    48  W     0  changes    42
+  0x6000611c  R    45  W     0  changes    36
+  0x60006140  R   301  W   301  changes     1
+  0x60006144  R  1806  W  1806  changes  1213
+  0x60006148  R     8  W     0  changes     7
+  0x6000614c  R     8  W     0  changes     7
+  0x60006150  R     8  W     0  changes     7
+  0x60006154  R     8  W     0  changes     7
+  0x6000615c  R   291  W     0  changes   290
+  0x60006160  R   291  W     0  changes   290
+  0x60006164  R   293  W     0  changes   292
+  0x60006174  R   333  W     0  changes    16
+  0x60006180  R     0  W     1  changes     0
+  0x60006184  R     0  W     1  changes     0
+  0x60006188  R     0  W     1  changes     0
+  0x6000618c  R     0  W     1  changes     0
+  0x60006190  R     0  W     1  changes     0
+  0x60006194  R     0  W     1  changes     0
+  0x60006198  R     0  W     1  changes     0
+  0x6000619c  R     0  W     1  changes     0
+  0x600061a0  R     0  W     1  changes     0
+  0x600061a4  R     0  W     1  changes     0
+  0x600061a8  R     0  W     1  changes     0
+  0x600061ac  R     0  W     1  changes     0
+  0x600061b0  R     0  W     1  changes     0
+  0x600061b4  R     0  W     1  changes     0
+  0x600061b8  R     0  W     1  changes     0
+  0x600061bc  R     0  W     1  changes     0
+  0x600061e4  R    59  W    59  changes    38
+  0x60008000  R     1  W     1  changes     1
+  0x60008034  R     1  W     1  changes     1
+  0x60008830  R    20  W    20  changes    20
+  0x60008834  R    20  W    20  changes    19
+  0x6000e000  R   157  W    68  changes   183
+  0x6000e004  R  1755  W   693  changes  2059
+  0x6000e040  R     3  W     3  changes     2
+  0x6000e044  R     1  W   409  changes    44
+  0x6000e048  R   746  W   746  changes     5
+  0x6000e04c  R  1089  W   441  changes   585
+  0x6000e050  R  2678  W   687  changes  2656
+  0x6000e054  R     1  W     1  changes     1
+  0x6000e058  R     3  W     3  changes     3
+  0x6000e05c  R    49  W    49  changes    35
+  0x6000e060  R    37  W    34  changes     6
+  0x6000e080  R   333  W     0  changes   307
+  0x6000e084  R   333  W     0  changes   303
+  0x6000e088  R   333  W     0  changes   300
+  0x6000e08c  R   333  W     0  changes   300
+  0x6000e090  R   333  W     0  changes     0
+  0x6000e094  R   333  W     0  changes     0
+  0x6000e098  R   333  W     0  changes     0
+  0x6000e09c  R   333  W     0  changes     0
+  0x6000e0c0  R    85  W     0  changes    57
+  0x6000e0c4  R  1112  W  1112  changes  1122
+  0x6000e0c8  R    14  W    14  changes     4
+  0x6000e0cc  R     2  W     2  changes     1
+  0x6000e0d0  R    16  W    16  changes     6
+  0x6000e0d4  R     4  W     4  changes     2
+  0x6000e0d8  R     4  W     4  changes     2
+  0x6000e0dc  R     4  W     4  changes     2
+  0x6000e0e0  R     4  W     4  changes     2
+  0x6000e0e4  R     4  W     4  changes     2
+  0x6000e0e8  R     4  W     4  changes     2
+  0x6000e100  R    16  W    16  changes     8
+  0x6000e104  R     4  W     4  changes     2
+  0x6000e118  R     4  W     4  changes     0
+  0x6000e11c  R    16  W    16  changes     6
+  0x6000e120  R     4  W     4  changes     2
+  0x6000e128  R    20  W    20  changes     5
+  0x6000e12c  R    20  W    20  changes     5
+  0x6000e130  R     2  W     2  changes     2
+  0x6000e148  R     0  W   340  changes   317
+  0x6000e150  R    20  W    20  changes    18
+  0x6000e164  R     0  W     2  changes     0
+  0x6000e168  R    98  W     0  changes    40
+  0x6000e170  R    20  W     0  changes    17
+  0x6001104c  R     2  W     2  changes     1
+  0x60011848  R     1  W     1  changes     1
+  0x6001c018  R     4  W     4  changes     1
+  0x6001c01c  R     2  W     2  changes     2
+  0x6001c02c  R   925  W   925  changes   625
+  0x6001c030  R     4  W     4  changes     1
+  0x6001c034  R     3  W     3  changes     1
+  0x6001c044  R     2  W     2  changes     2
+  0x6001c05c  R     7  W     7  changes     7
+  0x6001c064  R     0  W     2  changes     0
+  0x6001c068  R     1  W     3  changes     0
+  0x6001c080  R     2  W     2  changes     2
+  0x6001c08c  R   132  W     0  changes     1
+  0x6001c094  R     3  W     3  changes     2
+  0x6001c0a0  R     1  W     1  changes     1
+  0x6001c0a4  R     1  W     4  changes     1
+  0x6001c0d0  R     2  W     2  changes     2
+  0x6001c104  R     1  W     1  changes     1
+  0x6001c114  R     0  W     2  changes     0
+  0x6001c11c  R     2  W     2  changes     1
+  0x6001c120  R     2  W     2  changes     0
+  0x6001c124  R     2  W     2  changes     2
+  0x6001c134  R     1  W     1  changes     1
+  0x6001c13c  R     4  W     4  changes     1
+  0x6001c1b0  R     1  W     1  changes     1
+  0x6001c400  R     2  W     2  changes     0
+  0x6001c804  R     1  W     1  changes     1
+  0x6001c85c  R     2  W     2  changes     0
+  0x6001cc48  R     4  W     4  changes     1
+  0x6001ccb8  R     2  W     2  changes     2
+  0x6001cd0c  R     0  W     1  changes     0
+  0x6001d000  R     2  W     2  changes     1
+  0x6001d014  R     2  W     2  changes     0
+  0x6001d018  R     2  W     2  changes     0
+  0x6001d03c  R     2  W     2  changes     1
+  0x6001d040  R     2  W     2  changes     1
+  0x6001d044  R     2  W     2  changes     0
+  0x6001d050  R     2  W     2  changes     3
+  0x6001d06c  R     2  W     2  changes     1
+  0x60020048  R   104  W   104  changes   103
+  0x60020050  R     0  W    26  changes     0
+  0x60020054  R     0  W    26  changes     0
+  0x60020060  R     0  W    26  changes     0
+  0x60020064  R     0  W    52  changes    51
+  0x60023000  R     2  W     2  changes     1
+  0x60023004  R     6  W     3  changes     6
+  0x60023008  R    52  W    26  changes    52
+  0x6002302c  R     1  W     1  changes     0
+  0x60023030  R     0  W     1  changes     0
+  0x60023034  R    26  W     0  changes     0
+  0x60023040  R     3  W     0  changes     0
+  0x60023044  R     6  W     0  changes     2
+  0x60023048  R    26  W     0  changes     0
+  0x6002304c  R    52  W     0  changes    25
+  0x60023058  R     0  W     1  changes     0
+  0x6002306c  R    26  W    26  changes    51
+  0x60023070  R    26  W     0  changes     0
+  0x6002600c  R    23  W     9  changes     5
+  0x60026010  R     2  W     2  changes     2
+  0x60026014  R     4  W     3  changes     0
+  0x60026018  R     3  W     3  changes     0
+  0x60033400  R     2  W     2  changes     1
+  0x6003509c  R     1  W     1  changes     1
+== across esp_phy_enable, a second boot: analog-I2C commands (613)
+  block 0x62 reg   0  reads   20  writes   22
+  block 0x62 reg   1  reads    0  writes   62
+  block 0x62 reg   2  reads   65  writes   66
+  block 0x62 reg   3  reads    0  writes    1
+  block 0x62 reg   4  reads    0  writes    1
+  block 0x62 reg   5  reads   27  writes    0
+  block 0x62 reg   6  reads    1  writes    0
+  block 0x62 reg   7  reads   36  writes    0
+  block 0x62 reg   8  reads    0  writes    1
+  block 0x62 reg   9  reads    0  writes    1
+  block 0x62 reg  10  reads    0  writes    1
+  block 0x62 reg  11  reads   14  writes   13
+  block 0x62 reg  12  reads   56  writes    0
+  block 0x63 reg   0  reads    3  writes   10
+  block 0x63 reg   1  reads    0  writes    1
+  block 0x63 reg   3  reads    0  writes    5
+  block 0x63 reg   4  reads    0  writes    5
+  block 0x63 reg   5  reads    0  writes    5
+  block 0x64 reg   4  reads    0  writes    1
+  block 0x64 reg   8  reads    0  writes    1
+  block 0x67 reg   0  reads    4  writes    4
+  block 0x67 reg   2  reads    1  writes    2
+  block 0x67 reg   3  reads    3  writes    2
+  block 0x67 reg   4  reads    0  writes    1
+  block 0x67 reg   5  reads    0  writes    1
+  block 0x67 reg   6  reads    0  writes    1
+  block 0x67 reg   7  reads    0  writes    1
+  block 0x67 reg  12  reads    0  writes    1
+  block 0x67 reg  13  reads    0  writes    1
+  block 0x67 reg  14  reads    0  writes    1
+  block 0x67 reg  15  reads    0  writes    1
+  block 0x67 reg  20  reads    0  writes    1
+  block 0x67 reg  21  reads    0  writes    1
+  block 0x67 reg  22  reads    0  writes    1
+  block 0x67 reg  23  reads    0  writes    1
+  block 0x67 reg  28  reads    2  writes    5
+  block 0x67 reg  29  reads    2  writes    5
+  block 0x67 reg  30  reads    1  writes    3
+  block 0x67 reg  31  reads    1  writes    3
+  block 0x67 reg  36  reads    0  writes    1
+  block 0x67 reg  37  reads    0  writes    1
+  block 0x67 reg  40  reads    0  writes    1
+  block 0x67 reg  41  reads    0  writes    1
+  block 0x67 reg  44  reads    0  writes    1
+  block 0x67 reg  45  reads    0  writes    1
+  block 0x67 reg  48  reads    0  writes    1
+  block 0x67 reg  49  reads    0  writes    1
+  block 0x67 reg  52  reads    0  writes    1
+  block 0x67 reg  53  reads    0  writes    1
+  block 0x67 reg  54  reads    0  writes    1
+  block 0x67 reg  55  reads    0  writes    1
+  block 0x67 reg  56  reads    0  writes    1
+  block 0x6b reg   1  reads   32  writes   32
+  block 0x6b reg   2  reads   28  writes   36
+  block 0x6b reg   9  reads    2  writes    2

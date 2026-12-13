@@ -8,7 +8,7 @@ ScriptedBlePeer (tools/conformance_peer.py) and medium faults, verdicts only fro
 Every case names its requirement (conformance row or R- ID) and spec section; its verdict follows from the spec text.
 Cases a stimulus hook is missing for are generated and reported `skip (peer: <hook>)` (HOOKS). Model run, not silicon.
 
-usage: ll_brute.py --quick|--full [--role periph|central] [--control ELF] [--out DIR] [--only PREFIX] [--list] ELF
+usage: ll_brute.py --quick|--full [--chip CHIP] [--role periph|central] [--control ELF] [--out DIR] [--only PREFIX] [--list] ELF
   --role  the DUT's role on the link: periph (default; the peer is the central) or central (the DUT scans and connects
           to an advertising peer, e.g. stock blecent). Cases of the other role are not run.
   Writes OUT/summary.md and OUT/cases.csv like fault_matrix.py. Exit 0 always (report-only).

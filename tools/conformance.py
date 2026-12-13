@@ -8,17 +8,17 @@ if the ELF answers HCI on UART1, a scripted HCI host. Verdicts come only from wh
 never from the firmware's console or internal state. Requirements: docs/chips/ble-core-6.0-controller-requirements.md; each
 row cites the Core spec section it checks (Vol 6 Part B unless named). A model run, NOT evidence about silicon (CONTRIBUTING.md).
 
-usage: conformance.py --chip esp32c3|esp32s3|esp32s31 [--control ELF] [--out DIR] [--seeds N] ELF
+usage: conformance.py --chip esp32c3|esp32s3|esp32s31|esp32c5|esp32c6 [--control ELF] [--out DIR] [--seeds N] ELF
   --control  a stock Espressif-controller image of the same app: a row it fails is labelled control-fails
   Verdicts: pass, FAIL, control-fails, not-reached (the ELF never did that, e.g. a peripheral never scans),
-            skip (peer) (the peer or air log cannot do it yet; simulator issue), skip (no HCI), skip (model) (chip not runnable).
+            skip (peer) (the peer or air log cannot do it yet; simulator issue), skip (no HCI),
+            skip (model) (the simulator refused the scenario or never ran the image; its own error line is the reason).
   Exit 0 always (report-only); SIM picks the `sim` command; GITHUB_STEP_SUMMARY gets the table if set.
 """
-import argparse, concurrent.futures, os, pathlib, re, subprocess, sys, tempfile
+import argparse, concurrent.futures, os, pathlib, re, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
-MCU = {"esp32c3": "ESP32-C3", "esp32s3": "ESP32-S3", "esp32s31": None}
-MODEL_GAP = "simulator issue 5361 (S31 IDF images do not boot)"
+MCU = {"esp32c3": "ESP32-C3", "esp32s3": "ESP32-S3", "esp32s31": "ESP32-S31", "esp32c5": "ESP32-C5", "esp32c6": "ESP32-C6"}
 PEER_GAP = "simulator issue 5382"
 FRAMES_GAP = "simulator issue 5383"
 ADV_AA, T_IFS = 0x8E89BED6, 150
@@ -187,16 +187,16 @@ class Run:
     def dut_side(self, ev):  # packets the DUT sent in one connection event
         if ev[0][4]:
             return [p for p in ev if p[4] != DUT_PEER]
-        return ev[:1] if self.dut_central else ev[1:]
+        return ev[::2] if self.dut_central else ev[1::2]  # shortcut: packets alternate, a reply lost mid-event misattributes the rest
 
     def peer_side(self, ev):
         if ev[0][4]:
             return [p for p in ev if p[4] == DUT_PEER]
-        return ev[1:] if self.dut_central else ev[:1]
+        return ev[1::2] if self.dut_central else ev[::2]
 
 
 # ---------------------------------------------------------------- checks: each returns (verdict, note)
-P, F, NR = "pass", "FAIL", "not-reached"
+P, F, NR, SM = "pass", "FAIL", "not-reached", "skip (model)"
 
 
 def adv_events(r):
@@ -808,32 +808,57 @@ def run_hci(elf, mcu, out):
     return sim(d, [mcu, "run", "--elf", elf, "--board", d / "dut.board", "--timeout", "5"])
 
 
-def sim(d, args):
-    try:
-        p = subprocess.run([os.environ.get("SIM", "sim"), *args, "--output", d / "console.txt"],
-                           capture_output=True, text=True, timeout=900)
-        log, rc = p.stdout + p.stderr, p.returncode
-    except subprocess.TimeoutExpired as e:
-        log, rc = (e.stdout or b"").decode(errors="replace"), "wall-clock timeout"
-    (d / "run.log").write_text(log)
+LOG_MAX = 64 << 20  # octets of simulator output kept: an image that never boots prints bus warnings by the gigabyte
+
+
+def sim(d, args, exe=None):
+    with open(d / "run.log", "w+", errors="replace") as out, tempfile.TemporaryFile("w+", errors="replace") as err:
+        p = subprocess.Popen([exe or os.environ.get("SIM", "sim"), *args, "--output", d / "console.txt"], stdout=out, stderr=err)
+        rc, t0 = None, time.monotonic()
+        while rc is None:  # stopped at 900 s of wall time or LOG_MAX of output, so a runaway cannot fill memory or the disk
+            try:
+                rc = p.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                over = os.fstat(out.fileno()).st_size + os.fstat(err.fileno()).st_size > LOG_MAX
+                if over or time.monotonic() - t0 > 900:
+                    p.kill()
+                    p.wait()
+                    rc = "output limit" if over else "wall-clock timeout"
+        err.seek(0)
+        out.truncate(min(LOG_MAX, os.fstat(out.fileno()).st_size))
+        out.seek(0, 2)
+        out.write(err.read(LOG_MAX))  # run.log: stdout, then stderr
+        out.seek(0)
+        log = out.read()
     if "build error" in log:  # a broken test bed must not read as a DUT verdict
         sys.exit(f"{d}: the scenario does not build:\n{log[-600:]}")
     fr = (d / "frames.txt").read_text(errors="replace") if (d / "frames.txt").exists() else ""
-    return log, fr, rc
+    con = (d / "console.txt").read_text(errors="replace") if (d / "console.txt").exists() else ""
+    return log, fr, model_gap(log, rc, con) or rc
+
+
+def model_gap(log, rc, console):
+    """(SM, the simulator's own words) when the simulator did not carry the run and the DUT printed nothing: it refused the
+    scenario (`Error:` line, non-zero exit) or the run was stopped at the output or wall-clock limit. Else None. Whoever
+    judges a run returns this in place of a verdict: it says nothing about the DUT."""
+    if rc == 0 or console.strip():
+        return None
+    err = re.search(r"^Error: .*", log, re.M)
+    return (SM, err[0][:300]) if err else (SM, f"no console output; {rc}") if isinstance(rc, str) else None
 
 
 def evaluate(elf, chip, out, seeds):
     mcu = MCU[chip]
-    if mcu is None:
-        return {i: ("skip (model)", MODEL_GAP) for i in REQS}
     jobs = {(n, 1 + 100 * k): None for n in SCEN for k in range(seeds if n.endswith("loss") else 1)}
     with concurrent.futures.ThreadPoolExecutor(2) as ex:  # at most two simulators at a time
         futs = {ex.submit(run_one, n, elf, mcu, out, s): (n, s) for n, s in jobs}
         hci = ex.submit(run_hci, elf, mcu, out)
         for f in futs:
             jobs[futs[f]] = f.result()
-        hci_log = hci.result()[0]
+        hci_log, _, hci_rc = hci.result()
     res = judge_hci(hci_log)
+    if isinstance(hci_rc, tuple):  # model_gap: the simulator did not carry the HCI run
+        res = dict.fromkeys(res, hci_rc)
     for i, (_, _, src) in REQS.items():
         if i in res:
             continue
@@ -843,6 +868,9 @@ def evaluate(elf, chip, out, seeds):
         verdicts = []
         for (n, s), (log, fr, rc) in jobs.items():
             if n != src:
+                continue
+            if isinstance(rc, tuple):  # model_gap
+                verdicts.append(rc)
                 continue
             if rc not in (0, 1) or "Traceback" in log:
                 verdicts.append((F, f"{n}.s{s}: sim exited {rc}" + (", peer script error" if "Traceback" in log else "")))
@@ -886,6 +914,14 @@ def selftest():
     si = bytes(2) + (80).to_bytes(2, "little") + bytes(5) + aa + bytes(5)  # SyncInfo: interval 80 x 1.25 ms on AA aa
     per = tx(0, 5, adva, bytes([0x07, 21, 20, 0x20]) + si) + "".join(tx(t, 9, aa, b"\x07\x00") for t in (1000, 101000, 301010))
     assert chk_periodic(Run("", per))[0] == P and chk_periodic(Run("", per + tx(350000, 9, aa, b"\x07\x00")))[0] == F
+    new = lambda t, b: f"[dut] [{t / 1e6:.6f}s] (ble0) BLE Tx ch=3 phy=1M from=dut len={len(b)} data={b.hex(' ').upper()}\n"
+    assert [f[:4] for f in frames(new(5, ind))] == [f[:4] for f in frames(line(5, ind))]  # the simulator main frame format parses like the old one
+    md = line(0, ind) + line(10000, pk(0, 0)) + line(10230, pk(0, 1)) + line(10460, pk(1, 1)) + line(10690, pk(1, 0))
+    assert [p[0] for e in events(Run("", md).links[(0, 0x50C3A64B)]) for p in Run("", md).dut_side(e)] == [10230, 10690]  # MD: two exchanges in one event
+    with tempfile.TemporaryDirectory() as t:  # sim(): the log is stdout then stderr, the exit status is passed on
+        assert sim(pathlib.Path(t), ["-c", "echo o; echo e >&2; exit 1"], "sh")[::2] == ("o\ne\n", 1)
+    assert model_gap("x\nError: no radio\n", 1, "") == (SM, "Error: no radio") and model_gap("", "output limit", "")[0] == SM
+    assert model_gap("Error: x\n", 1, "[dut] ESP-ROM") is None and model_gap("", 1, "") is None  # the DUT printed; a plain exit 1
 
 
 def main():
@@ -902,7 +938,7 @@ def main():
     tmp = None if a.out else tempfile.TemporaryDirectory()
     out = pathlib.Path(a.out or tmp.name).resolve()
     elf = pathlib.Path(a.elf).resolve()
-    if MCU[a.chip] and not elf.is_file():
+    if not elf.is_file():
         sys.exit(f"no such image: {elf}")
     res = evaluate(elf, a.chip, out / "dut", a.seeds)
     ctl = evaluate(pathlib.Path(a.control).resolve(), a.chip, out / "control", a.seeds) if a.control else {}

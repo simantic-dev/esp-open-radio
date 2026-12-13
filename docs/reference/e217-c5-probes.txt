@@ -1,0 +1,97 @@
+# E217, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-04, own firmware fw/poke after modem_clock_module_enable(PERIPH_BT_MODULE).
+# Own writes only. "P returned" marks ESP-IDF's esp_phy_enable(PHY_MODEM_BT), "E returned" ESP-IDF's esp_btbb_enable() (vendor
+# libraries; what they write is not recorded). The second receiver is an nRF Sniffer for Bluetooth LE next to the board.
+# Printed: counts, event and status words of the MAC block, PDU types, lengths and levels. No byte and no CRC of a received
+# packet is in this file.
+# 1. tools/trace/e217_find.py PORT: which MAC word lets the +0x004 start match an address, and which pointer word receives the bytes
+P returned
+E returned
+UNTOUCHED +0x104 never; events +0x100=1
+WORD +0x530 <- 000000ff: +0x104 after 27.8 ms; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1 +0x130=1
+WORD +0x800 <- 803ffbff: +0x104 never; events all zero
+WORD +0x854 <- ffffffff: +0x104 never; events +0x100=1 +0x10c=1
+POINTERS, start 0: +0x10c after 33.1 ms; the slot of +0x834 changed: PDU type 0, length byte 25
+POINTERS, start 1: +0x10c after 7.2 ms; the slot of +0x834 changed: PDU type 2, length byte 33
+POINTERS, start 2: +0x10c after 11.2 ms; the slot of +0x834 changed: PDU type 0, length byte 25
+DONE
+# 2. tools/trace/e217_rx.py PORT SNIFFER 50 nobb; then 50; then 50 nobb: the baseband block reset each time, without, with and again without esp_btbb_enable()
+P returned
+no baseband call
+== as set up: 0 of 50 starts ended with a packet within 100 ms; 50 x [no event but +0x100] (14 s; the sniffer heard 32 distinct good PDUs)
+DONE
+P returned
+E returned
+== as set up: 50 of 50 starts ended with a packet within 100 ms (8 s; the sniffer heard 32 distinct good PDUs)
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 7:0): 0 of 50
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 23:16): 0 of 50
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 0): 0 of 50
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 23): 50 of 50
+   events set: 50 x [+0x100 +0x104 +0x108 +0x10c +0x130]
+   status: 50 x [+0x400 = 1, +0x860 = 0, CRC as in +0x40c: True]
+   PDU type: 47 x [ADV_IND, CRC as in +0x40c: True]; 3 x [ADV_NONCONN_IND, CRC as in +0x40c: True]
+   with the CRC as in +0x40c: 50; length byte 22 to 33; heard by the sniffer too: 50, at 48 to 62 dB below 0 dBm there; time from the start to the end event: 2.9 to 34.8 ms
+DONE
+P returned
+no baseband call
+== as set up: 0 of 50 starts ended with a packet within 100 ms; 50 x [no event but +0x100] (13 s; the sniffer heard 34 distinct good PDUs)
+DONE
+# 3. tools/trace/e217_rx.py PORT SNIFFER 100 nobb
+P returned
+no baseband call
+== as set up: 0 of 100 starts ended with a packet within 100 ms; 100 x [no event but +0x100] (25 s; the sniffer heard 43 distinct good PDUs)
+DONE
+# 4. tools/trace/e217_rx.py PORT SNIFFER 100 530=2 530=fe 524=8f 524=71 51c=76412900 518=000300ff 508=18,554=66 508=4e,554=67 508=c 854=400
+P returned
+E returned
+== as set up: 100 of 100 starts ended with a packet within 100 ms (16 s; the sniffer heard 35 distinct good PDUs)
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 7:0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 23:16): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 23): 100 of 100
+   events set: 100 x [+0x100 +0x104 +0x108 +0x10c +0x130]
+   status: 100 x [+0x400 = 1, +0x860 = 0, CRC as in +0x40c: True]
+   PDU type: 97 x [ADV_IND, CRC as in +0x40c: True]; 3 x [ADV_NONCONN_IND, CRC as in +0x40c: True]
+   with the CRC as in +0x40c: 100; length byte 14 to 37; heard by the sniffer too: 100, at 49 to 57 dB below 0 dBm there; time from the start to the end event: 0.4 to 35.7 ms
+== +0x530 <- 00000002: 0 of 100 starts ended with a packet within 100 ms; 100 x [no event but +0x100] (24 s; the sniffer heard 41 distinct good PDUs)
+== +0x530 <- 000000fe: 0 of 100 starts ended with a packet within 100 ms; 100 x [no event but +0x100] (24 s; the sniffer heard 39 distinct good PDUs)
+== +0x524 <- 0000008f: 100 of 100 starts ended with a packet within 100 ms (16 s; the sniffer heard 35 distinct good PDUs)
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 7:0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 23:16): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 23): 100 of 100
+   events set: 100 x [+0x100 +0x104 +0x108 +0x10c +0x130]
+   status: 100 x [+0x400 = 1, +0x860 = 0, CRC as in +0x40c: True]
+   PDU type: 92 x [ADV_IND, CRC as in +0x40c: True]; 7 x [ADV_NONCONN_IND, CRC as in +0x40c: True]; 1 x [SCAN_RSP, CRC as in +0x40c: True]
+   with the CRC as in +0x40c: 100; length byte 24 to 33; heard by the sniffer too: 99, at 54 to 55 dB below 0 dBm there; time from the start to the end event: 0.5 to 34.0 ms
+== +0x524 <- 00000071: 0 of 100 starts ended with a packet within 100 ms; 100 x [no event but +0x100] (24 s; the sniffer heard 40 distinct good PDUs)
+== +0x51c <- 76412900: 0 of 100 starts ended with a packet within 100 ms; 100 x [no event but +0x100] (25 s; the sniffer heard 38 distinct good PDUs)
+== +0x518 <- 000300ff: 100 of 100 starts ended with a packet within 100 ms (17 s; the sniffer heard 35 distinct good PDUs)
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 7:0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 23:16): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 23): 0 of 100
+   events set: 100 x [+0x100 +0x104 +0x108 +0x10c]
+   status: 100 x [+0x400 = 0, +0x860 = 10, CRC as in +0x40c: False]
+   PDU type: 95 x [13, CRC as in +0x40c: False]; 5 x [15, CRC as in +0x40c: False]
+   with the CRC as in +0x40c: 0; length byte - to -; heard by the sniffer too: 0, at - to - dB below 0 dBm there; time from the start to the end event: 2.9 to 37.4 ms
+== +0x508 <- 00000018 +0x554 <- 00000066: 100 of 100 starts ended with a packet within 100 ms (15 s; the sniffer heard 35 distinct good PDUs)
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 7:0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 23:16): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 23): 99 of 100
+   events set: 99 x [+0x100 +0x104 +0x108 +0x10c +0x130]; 1 x [+0x100 +0x104 +0x108 +0x10c]
+   status: 99 x [+0x400 = 1, +0x860 = 0, CRC as in +0x40c: True]; 1 x [+0x400 = 0, +0x860 = 10, CRC as in +0x40c: False]
+   PDU type: 92 x [ADV_IND, CRC as in +0x40c: True]; 7 x [ADV_NONCONN_IND, CRC as in +0x40c: True]; 1 x [ADV_IND, CRC as in +0x40c: False]
+   with the CRC as in +0x40c: 99; length byte 22 to 33; heard by the sniffer too: 99, at 51 to 55 dB below 0 dBm there; time from the start to the end event: 1.1 to 36.2 ms
+== +0x508 <- 0000004e +0x554 <- 00000067: 100 of 100 starts ended with a packet within 100 ms (16 s; the sniffer heard 37 distinct good PDUs)
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 7:0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bytes, first in bits 23:16): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 0): 0 of 100
+   +0x40c equals the specification's CRC of the bytes in RAM (on-air bits, first in bit 23): 100 of 100
+   events set: 100 x [+0x100 +0x104 +0x108 +0x10c +0x130]
+   status: 100 x [+0x400 = 1, +0x860 = 0, CRC as in +0x40c: True]
+   PDU type: 90 x [ADV_IND, CRC as in +0x40c: True]; 9 x [ADV_NONCONN_IND, CRC as in +0x40c: True]; 1 x [SCAN_RSP, CRC as in +0x40c: True]
+   with the CRC as in +0x40c: 100; length byte 22 to 33; heard by the sniffer too: 100, at 43 to 60 dB below 0 dBm there; time from the start to the end event: 0.5 to 39.1 ms
+== +0x508 <- 0000000c: 0 of 100 starts ended with a packet within 100 ms; 100 x [no event but +0x100] (24 s; the sniffer heard 38 distinct good PDUs)
+== +0x854 <- 00000400: 0 of 100 starts ended with a packet within 100 ms; 100 x [+0x10c alone, +0x860 = 1] (13 s; the sniffer heard 36 distinct good PDUs)
+DONE

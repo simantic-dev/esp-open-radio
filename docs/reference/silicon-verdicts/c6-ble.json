@@ -1,0 +1,7 @@
+{
+ "chip": "c6",
+ "dut": "fw/c6adv, own register writes, S3 observer (docs/reference/e230-c6-adv-silicon.txt)",
+ "rows": {
+  "ADV-ONAIR": {"silicon": "pass", "evidence": "545 ADV_IND from c0:ff:ee:c6:ad:01 heard in 60 s on channels 37/38/39", "source": "docs/reference/e230-c6-adv-silicon.txt:183"}
+ }
+}

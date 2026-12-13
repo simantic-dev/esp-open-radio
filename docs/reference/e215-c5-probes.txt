@@ -1,0 +1,203 @@
+# E215, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-04, own firmware fw/poke after modem_clock_module_enable(PERIPH_BT_MODULE).
+# Own writes only. "P returned" marks a run made after ESP-IDF's esp_phy_enable(PHY_MODEM_BT) (vendor PHY library; what it writes
+# is not recorded). Values are shown for Bluetooth MAC words and for times only; words of other blocks appear as addresses.
+# Times are CPU cycles at 240 MHz counted by the firmware between its own write and the first read that shows the event.
+# 1. tools/trace/e215_reach.py PORT 0: each writable MAC word inverted alone, then the start command +0x000[0]; which words of the front-end (fe, 0x600a0000), baseband (bb, 0x600a2000) and analog-control (ana, 0x600af000) blocks end up different
+P returned
+BASELINE start +0x000[0]: 36 words change; left out as unstable: ana+0x480 ana+0x580 ana+0x680 ana+0x780 fe+0x020 fe+0x028 fe+0x0a0 fe+0x0a8 fe+0x120 fe+0x128 and 14 more
+WORD +0x200 <- 000000ff: 19 words differ: bb+0x06c bb+0x26c bb+0x27c bb+0x47c bb+0x66c fe+0x8a0 fe+0x8a4 fe+0x994 fe+0x998 fe+0x9a0 and 9 more
+WORD +0x508 <- 0000017f: 4 words differ: bb+0x06c bb+0x26c bb+0x46c bb+0x66c
+WORD +0x50c <- 000000ff: 16 words differ: bb+0x06c bb+0x26c bb+0x46c bb+0x66c fe+0x898 fe+0x8a0 fe+0x8a4 fe+0x998 fe+0x9a0 fe+0x9a4 and 6 more
+WORD +0x800 <- 803ffbff: 36 words differ: ana+0x4d4 ana+0x4e0 ana+0x5d4 ana+0x5e0 ana+0x6d4 ana+0x6e0 ana+0x7d4 ana+0x7e0 bb+0x06c bb+0x070 and 26 more
+DONE
+# 2. tools/trace/e215_reach.py PORT 4: the same for the start command +0x004[0]
+P returned
+BASELINE start +0x004[0]: 12 words change; left out as unstable: ana+0x480 ana+0x580 ana+0x680 ana+0x780 fe+0x020 fe+0x028 fe+0x0a0 fe+0x0a8 fe+0x120 fe+0x128 and 10 more
+WORD +0x200 <- 000000ff: 43 words differ: bb+0x06c bb+0x070 bb+0x07c bb+0x080 bb+0x26c bb+0x270 bb+0x27c bb+0x280 bb+0x46c bb+0x470 and 33 more
+WORD +0x508 <- 0000017f: 4 words differ: bb+0x06c bb+0x26c bb+0x46c bb+0x66c
+WORD +0x50c <- 000000ff: 4 words differ: bb+0x06c bb+0x26c bb+0x46c bb+0x66c
+WORD +0x800 <- 803ffbff: 12 words differ: ana+0x4d4 ana+0x4e0 ana+0x5d4 ana+0x5e0 ana+0x6d4 ana+0x6e0 ana+0x7d4 ana+0x7e0 bb+0x06c bb+0x26c and 2 more
+DONE
+# 3. tools/trace/e215_reach.py PORT 0 508: every value of the writable bits of +0x508
+P returned
+BASELINE start +0x000[0]: 36 words change; left out as unstable: ana+0x480 ana+0x580 ana+0x680 ana+0x780 fe+0x020 fe+0x028 fe+0x0a0 fe+0x0a8 fe+0x120 fe+0x128 and 14 more
+WORD +0x508, bits [0, 1, 2, 3, 4, 5, 6, 8]: 256 values give 128 different outcomes; words that vary: bb+0x06c bb+0x26c bb+0x46c bb+0x66c
+   values 0 100
+   values 1 101
+   values 2 102
+   values 3 103
+   values 4 104
+   values 5 105
+   values 6 106
+   values 7 107
+   values 8 108
+   values 9 109
+   values a 10a
+   values b 10b
+   values c 10c
+   values d 10d
+   values e 10e
+   values f 10f
+   values 10 110
+   values 11 111
+   values 12 112
+   values 13 113
+   values 14 114
+   values 15 115
+   values 16 116
+   values 17 117
+   values 18 118
+   values 19 119
+   values 1a 11a
+   values 1b 11b
+   values 1c 11c
+   values 1d 11d
+   values 1e 11e
+   values 1f 11f
+   values 20 120
+   values 21 121
+   values 22 122
+   values 23 123
+   values 24 124
+   values 25 125
+   values 26 126
+   values 27 127
+# 4. tools/trace/e215_reach.py PORT 0 50c: every value of the writable bits of +0x50c
+P returned
+BASELINE start +0x000[0]: 36 words change; left out as unstable: ana+0x480 ana+0x580 ana+0x680 ana+0x780 fe+0x020 fe+0x028 fe+0x0a0 fe+0x0a8 fe+0x120 fe+0x128 and 14 more
+WORD +0x50c, bits [0, 1, 2, 3, 4, 5, 6, 7]: 256 values give 32 different outcomes; words that vary: bb+0x06c bb+0x26c bb+0x46c bb+0x66c fe+0x898 fe+0x8a0 fe+0x8a4 fe+0x998 fe+0x9a0 fe+0x9a4 fe+0xa98 fe+0xaa0 fe+0xaa4 fe+0xb98 fe+0xba0 fe+0xba4
+   values 0 20 40 60 80 a0 c0 e0
+   values 1 21 41 61 81 a1 c1 e1
+   values 2 22 42 62 82 a2 c2 e2
+   values 3 23 43 63 83 a3 c3 e3
+   values 4 24 44 64 84 a4 c4 e4
+   values 5 25 45 65 85 a5 c5 e5
+   values 6 26 46 66 86 a6 c6 e6
+   values 7 27 47 67 87 a7 c7 e7
+   values 8 28 48 68 88 a8 c8 e8
+   values 9 29 49 69 89 a9 c9 e9
+   values a 2a 4a 6a 8a aa ca ea
+   values b 2b 4b 6b 8b ab cb eb
+   values c 2c 4c 6c 8c ac cc ec
+   values d 2d 4d 6d 8d ad cd ed
+   values e 2e 4e 6e 8e ae ce ee
+   values f 2f 4f 6f 8f af cf ef
+   values 10 30 50 70 90 b0 d0 f0
+   values 11 31 51 71 91 b1 d1 f1
+   values 12 32 52 72 92 b2 d2 f2
+   values 13 33 53 73 93 b3 d3 f3
+   values 14 34 54 74 94 b4 d4 f4
+   values 15 35 55 75 95 b5 d5 f5
+   values 16 36 56 76 96 b6 d6 f6
+   values 17 37 57 77 97 b7 d7 f7
+   values 18 38 58 78 98 b8 d8 f8
+   values 19 39 59 79 99 b9 d9 f9
+   values 1a 3a 5a 7a 9a ba da fa
+   values 1b 3b 5b 7b 9b bb db fb
+   values 1c 3c 5c 7c 9c bc dc fc
+   values 1d 3d 5d 7d 9d bd dd fd
+   values 1e 3e 5e 7e 9e be de fe
+   values 1f 3f 5f 7f 9f bf df ff
+# 5. tools/trace/e215_latency.py PORT: time from a command to its event word, timed on the chip by the firmware's u command
+P returned
++0x000[0] to +0x100: 100.5 us;  +0x004[0] to +0x100: 100.5 us
++0x000[0], 2 ms, +0x008[0] to +0x104: 40.4 us; to +0x10c: 80.3 us
++0x200[0] set, +0x000[0] to +0x100: 100.5 us; to +0x104: 140.5 us; to +0x10c: 180.6 us
++0x004[0], 2 ms... +0x004[0] then +0x008[0] to +0x13c: 0.2 us
+# 6. tools/trace/e215_latency.py PORT words, as first run: the two times after +0x008[0] only (the time from a start to +0x100 was added to the script afterwards and was not run over all words)
+P returned
+BASELINE +0x008[0] to +0x104 40.4 us, to +0x10c 80.4 us
+WORD +0x514 <- 075f0007: to +0x104 42.4 us, to +0x10c 48.5 us
+WORD +0x518 <- 0304ff00: to +0x104 48.5 us, to +0x10c 88.4 us
+WORD +0x534 <- 00000200: to +0x104 40.4 us, to +0x10c 56.3 us
+WORD +0x800 <- 803ffbff: to +0x104 never us, to +0x10c never us
+DONE
+# 7. tools/trace/e215_latency.py PORT bits 514 | 518 | 534 | 800: each writable bit of the four words of part 6 alone
+P returned
+BASELINE to +0x100 100.5 us, +0x008[0] to +0x104 40.3 us, to +0x10c 80.3 us
+WORD +0x514 after reset 60800108, writable 67df010f
+BIT +0x514[1] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 82.4 us
+BIT +0x514[2] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 84.4 us
+BIT +0x514[3] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 72.3 us
+BIT +0x514[8] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 72.3 us
+BIT +0x514[24] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 48.4 us, to +0x10c 88.4 us
+BIT +0x514[26] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 55.4 us
+DONE
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.3 us, to +0x10c 80.3 us
+WORD +0x518 after reset 000300ff, writable 0307ffff
+BIT +0x518[8] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 88.4 us
+BIT +0x518[9] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 96.4 us
+BIT +0x518[10] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 112.4 us
+BIT +0x518[11] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 144.4 us
+BIT +0x518[12] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 208.3 us
+BIT +0x518[13] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 336.3 us
+BIT +0x518[14] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 592.4 us
+BIT +0x518[15] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 1104.3 us
+BIT +0x518[16] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 32.3 us, to +0x10c 72.3 us
+BIT +0x518[17] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 24.4 us, to +0x10c 64.4 us
+BIT +0x518[18] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 72.3 us, to +0x10c 112.4 us
+DONE
+P returned
+BASELINE to +0x100 100.5 us, +0x008[0] to +0x104 40.3 us, to +0x10c 80.3 us
+WORD +0x534 after reset 00000103, writable 00000303
+BIT +0x534[0] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.3 us, to +0x10c 72.3 us
+BIT +0x534[1] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.3 us, to +0x10c 64.4 us
+DONE
+P returned
+BASELINE to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+WORD +0x800 after reset 00000000, writable 803ffbff
+BIT +0x800[31] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 0.2 us, to +0x10c 0.2 us
+DONE
+# 8. tools/trace/e215_latency.py PORT field 514 24 3, then bits 654
+P returned
+BASELINE to +0x100 100.5 us, +0x008[0] to +0x104 40.3 us, to +0x10c 80.3 us
+FIELD +0x514[26:24] = 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.5 us
+FIELD +0x514[26:24] = 1: to +0x100 100.5 us, +0x008[0] to +0x104 48.4 us, to +0x10c 88.4 us
+FIELD +0x514[26:24] = 2: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.5 us
+FIELD +0x514[26:24] = 3: to +0x100 100.5 us, +0x008[0] to +0x104 42.4 us, to +0x10c 82.4 us
+FIELD +0x514[26:24] = 4: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 55.4 us
+FIELD +0x514[26:24] = 5: to +0x100 100.5 us, +0x008[0] to +0x104 48.4 us, to +0x10c 63.4 us
+FIELD +0x514[26:24] = 6: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 55.4 us
+FIELD +0x514[26:24] = 7: to +0x100 100.5 us, +0x008[0] to +0x104 42.4 us, to +0x10c 57.5 us
+DONE
+P returned
+BASELINE to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+WORD +0x654 after reset 00000000, writable 00ffffff
+BIT +0x654[10] <- 1: to +0x100 104.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[11] <- 1: to +0x100 108.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[12] <- 1: to +0x100 116.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[13] <- 1: to +0x100 132.6 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[14] <- 1: to +0x100 164.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+DONE
+# 9. tools/trace/e215_latency.py PORT pointer: the firmware's RAM buffer (0x40812410 in this build) filled with 10, its address in each word whose low 16 bits are writable
+P returned
+BASELINE to +0x100 100.5 us, +0x008[0] to +0x104 40.3 us, to +0x10c 80.3 us
+buffer filled with 10
++0x844 as reset: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.5 us
+WORD +0x654 <- 00812410: to +0x100 136.6 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.4 us
++0x844 <- 40800000: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.4 us
+WORD +0x654 <- 00812410: to +0x100 136.6 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.4 us
+WORD +0x830 <- 00012410: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 208.4 us
+DONE
+# 10. tools/trace/e215_length.py PORT: which buffer byte is the length
+all zero: end event 80.4 us
+byte 0 = 10: end event 80.4 us
+byte 1 = 10: end event 208.4 us
+byte 2 = 10: end event 80.4 us
+byte 3 = 10: end event 80.4 us
+byte 1 = 25: end event 376.4 us
+byte 1 = ff: end event 2120.3 us
+byte 1 = 01: end event 88.4 us
+byte 1 = 25, +0x518[7:0] = 20: 56.5 us
+byte 1 = 10, +0x518[15:8] = 4: 240.4 us
+byte 1 = ff, +0x514[3:0] = 6: 582.4 us
+byte 0 = 10, +0x514[8] = 0: 200.4 us
+# 11. tools/trace/e215_repeat.py PORT: what a second packet needs
+first +0x000 to +0x10c: 212.6 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1
+second +0x000 at once: to +0x10c 0.2 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1 +0x13c=1
+after writing 0 to +0x100, +0x104, +0x10c: events +0x108=1 +0x13c=1
++0x000 again to +0x10c: never ; events +0x108=1 +0x13c=1
++0x010[0] to +0x110: 8.6 us ; events +0x108=1 +0x110=1 +0x13c=1
+after +0x010 and clearing: +0x000 to +0x100 100.5 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1 +0x13c=1
+after +0x010, cleared: +0x000 to +0x10c 212.5 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1 +0x13c=1

@@ -1,0 +1,28 @@
+# E218, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-05, own firmware fw/poke after modem_clock_module_enable(PERIPH_BT_MODULE).
+# Own writes only. "P returned" marks ESP-IDF's esp_phy_enable(PHY_MODEM_BT), "E returned" ESP-IDF's esp_btbb_enable() (vendor
+# libraries; what they write is not recorded). The peer is the Bluetooth of the Mac the bench hangs on, scanning actively through
+# the bleak package. No sniffer (it did not answer on this day).
+# Printed: counts, PDU types, +0x400, the Mac's reports of our own packets and their level there. No byte of a received packet
+# is in this file.
+# tools/trace/e218_scan.py PORT SCAN_PYTHON 100
+P returned E returned
+== part 1: send, then receive (+0x200 = b, then 3 after W us), 100 starts each
+W = 250: 100 x nothing
+   the Mac: {'reports of ours': 3} at -78 to -76 dBm
+W = 350: 88 x nothing; 7 x PDU type 0; 3 x a SCAN_REQ to us, +0x400 = 1; 2 x PDU type 2
+   the Mac: {'reports of ours': 3} at -76 to -76 dBm
+W = 450: 87 x nothing; 7 x PDU type 0; 4 x PDU type 2; 2 x a SCAN_REQ to us, +0x400 = 1
+   the Mac: {'reports of ours': 2} at -77 to -76 dBm
+W = 600: 81 x nothing; 9 x PDU type 0; 6 x PDU type 2; 4 x a SCAN_REQ to us, +0x400 = 1
+   the Mac: {'reports of ours': 4} at -78 to -76 dBm
+== part 2: send, receive, send (+0x830 at the response and +0x200 = 7 or 3 after 450 us, then 3 after 450 us more), 100 starts each
+response byte b2, +0x200 = 3: 92 x nothing; 5 x PDU type 0; 2 x a SCAN_REQ to us, +0x400 = 1; 1 x PDU type 2
+   the Mac: {'reports of ours': 3} at -77 to -76 dBm
+response byte a1, +0x200 = 7: 90 x nothing; 5 x PDU type 0; 3 x a SCAN_REQ to us, +0x400 = 1; 2 x PDU type 2
+   the Mac: {'reports of ours': 7, 'with response byte a1': 5} at -83 to -76 dBm
+response byte d4, +0x200 = 3: 89 x nothing; 5 x PDU type 0; 3 x PDU type 2; 2 x a SCAN_REQ to us, +0x400 = 1; 1 x PDU type 4
+   the Mac: {'reports of ours': 3} at -81 to -76 dBm
+== part 3: +0x200 = 7 and one send start; time from clearing +0x10c to its next setting, 200 times on the chip
+payload 6 bytes (128 us on air): 0 of 200 without an end event within 100 ms; shortest 5 us, longest 235 us; longest minus the time on air 107 us
+payload 30 bytes (320 us on air): 0 of 200 without an end event within 100 ms; shortest 1 us, longest 426 us; longest minus the time on air 106 us
+DONE

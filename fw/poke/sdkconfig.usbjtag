@@ -1,0 +1,2 @@
+# Console on the chip's own USB serial/JTAG port, for boards attached only through it.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

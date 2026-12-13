@@ -1,0 +1,48 @@
+# phy_poke.py, 2026-12-01. C3: page sweeps and full analog ranges (power bits on, PLL clock, WIFI_CLK_EN ffffffdf).
+PAGE 60006000 1024 words, 328 non-zero, last non-zero +0xffc, repeats every 0x200
+PAGE 60005000 1024 words, 0 non-zero, last non-zero +0x0, repeats every 0x40
+PAGE 6001c000 1024 words, 193 non-zero, last non-zero +0xffc, repeats every None
+PAGE 6001d000 1024 words, 34 non-zero, last non-zero +0x3fc, repeats every None
+PAGE 60011000 1024 words, 552 non-zero, last non-zero +0xffc, repeats every None
+PAGE 6000e000 1024 words, 80 non-zero, last non-zero +0xffc, repeats every 0x400
+PAGE 60033000 1024 words, 78 non-zero, last non-zero +0xff8, repeats every None
+PAGE 60035000 1024 words, 56 non-zero, last non-zero +0xff8, repeats every None
+ANAFULL 62 repeats every None: 70 00 18 71 2c 7f 04 04 80 f0 a0 24 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ANAFULL 63 repeats every 32: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ANAFULL 64 repeats every 32: 00 00 00 00 48 12 10 48 84 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ANAFULL 65 repeats every 32: 63 88 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ANAFULL 67 repeats every 64: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+ANAFULL 6b repeats every 32: 00 68 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+# ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode, state left by its own application. First tries, then scan on master 1, then master 0.
+chip ESP32-C6
+600af010=00000000 600af018=00000004 600af01c=00000000 600af024=00000000
+600af01c <- 00000004/00000004; reads 00000004
+600af81c <- 00ffff7f/ffffffff; reads 00ffff7f
+600af81c=00ffff7f 600af820=00000004
+block 66 sel  6: ff ff ff ff
+block 66 sel  7: ff ff ff ff
+block 66 sel  8: ff ff ff ff
+block 66 sel  9: ff ff ff ff
+600af010 <- 00000001/00000001; reads 00000001
+600af81c <- 00ffff7f/ffffffff; reads 00ffff7f
+600af81c=00ffff7f 600af820=00000004
+block 66 sel  6: ff ff ff ff
+block 66 sel  7: ff ff ff ff
+block 66 sel  8: ff ff ff ff
+block 66 sel  9: ff ff ff ff
+chip ESP32-C6
+600af820=00000004
+block 61 sel  8: answers (values as an application left them: not kept)
+block 62 sel  5: answers (values as an application left them: not kept)
+block 63 sel  4: answers (values as an application left them: not kept)
+block 66 sel  7: answers (values as an application left them: not kept)
+block 67 sel  2: answers (values as an application left them: not kept)
+block 69 sel  9: answers (values as an application left them: not kept)
+block 6a sel  6: answers (values as an application left them: not kept)
+block 6b sel  3: answers (values as an application left them: not kept)
+block 6d sel 10: answers (values as an application left them: not kept)
+# master 0: no block answered
+600af81c <- 00000000/ffffffff; reads 00000000
+600af01c <- 00000000/00000004; reads 00000000
+600af018=00000004 600af01c=00000000 600af81c=00ff036f 600af820=00ff036f

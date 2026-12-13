@@ -1,0 +1,16 @@
+# e206: ESP32-C3 BT power/clock words before init, after esp_bt_controller_init, after esp_bt_controller_enable
+# date: 2026-12-04
+# board: ESP32-C3 rev v0.4, MAC 14:63:93:c8:90:00, native USB serial/JTAG /dev/cu.usbmodem1101, 115200
+# firmware: tools/bench/c3_bt_enable_regs (ESP-IDF 5.4.4, BT controller only, ESP_BT_MODE_BLE), idf.py build + flash;
+#   raw serial from the chip reset that opens the port (the app waits 2 s, nvs_flash_init, prints, then init, enable)
+# words: 60008088 RTC_CNTL_DIG_PWC, 6000808c RTC_CNTL_DIG_ISO, 600c0020 SYSTEM_BT_LPCK_DIV_INT, 600c0024 SYSTEM_BT_LPCK_DIV_FRAC
+BEFORE_INIT 60008088 00020800 6000808c 10400080 600c0020 00000000 600c0024 01001001
+I (2107) BLE_INIT: BT controller compile version [b7de11e]
+I (2107) BLE_INIT: Using main XTAL as clock source
+I (2107) BLE_INIT: Feature Config, ADV:1, BLE_50:1, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (2107) BLE_INIT: Bluetooth MAC: 14:63:93:c8:90:02
+init=0
+AFTER_INIT 60008088 00000000 6000808c 00000080 600c0020 00000028 600c0024 04001000
+I (2107) phy_init: phy_version 1232,d493f299,Aug 25 2025,19:01:20
+enable=0
+AFTER_ENABLE 60008088 00000000 6000808c 00000080 600c0020 00000028 600c0024 04001000

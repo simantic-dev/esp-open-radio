@@ -45,6 +45,7 @@ typedef struct {
     /* the event program */
     uint64_t entry;         /* time of the next exchange-table entry, half-microseconds on the core's clock */
     uint32_t T;             /* the same as (half-slot, fine) */
+    uint64_t resume;        /* nonzero: event 0 was a dummy; the central's real first entry time */
     uint16_t fine;
     uint16_t dur_us;        /* entry +a */
     uint16_t fire_dur;      /* entry +a as written for the event now running (wider than dur_us with several PDUs queued) */
@@ -143,6 +144,8 @@ unsigned blecore_conn_fire(blecore_conn_t *c);
 /* The event-end handler. If a central packet arrived this event pass its RX
  * timestamp: the next entry is re-anchored on it; otherwise the window widens. */
 void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t rx_fine);
+/* Vol 6 Part B 5.1.3.1: packets received after the peripheral sent LL_START_ENC_REQ are encrypted, also within the same event. Call before delivering the nth reception of an event. */
+void blecore_conn_enc_rx_check(blecore_conn_t *c, unsigned nth_rx);
 
 /* E97/E102: handle one RX descriptor's payload from a connection event. `hdr`
  * is the descriptor's data-PDU header byte (LLID bits 0-1, NESN 2, SN 3, MD

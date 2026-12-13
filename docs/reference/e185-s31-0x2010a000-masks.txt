@@ -1,0 +1,32 @@
+chip ESP32-S31
+clocks 20109c04=ffe01fff 20109c08=f00003ff 20109c14=003fffff 2010f018=0000000f 2010f01c=0000001f
+MASK 2010a008 was 00000000 ff->3fffffff 00->00000000 writable 3fffffff restored 00000000
+MASK 2010a00c was 00000000 ff->3fffffff 00->00000000 writable 3fffffff restored 00000000
+MASK 2010a010 was 00000000 ff->3fffffff 00->00000000 writable 3fffffff restored 00000000
+MASK 2010a014 was 00000000 ff->00000003 00->00000000 writable 00000003 restored 00000000
+MASK 2010a018 was 00000000 ff->6fffffff 00->00000000 writable 6fffffff restored 00000000
+MASK 2010a01c was 00000000 ff->fffff000 00->00000000 writable fffff000 restored 00000000
+MASK 2010a020 was 00000000 ff->07feffff 00->00000000 writable 07feffff restored 00000000
+MASK 2010a028 was 007000c8 ff->0fffffff 00->00000000 writable 0fffffff restored 007000c8
+MASK 2010a02c was 14140000 ff->ffffffff 00->00000000 writable ffffffff restored 14140000
+MASK 2010a030 was 001c0624 ff->001fffff 00->00000000 writable 001fffff restored 001c0624
+MASK 2010a034 was 00000000 ff->000001ff 00->00000000 writable 000001ff restored 00000000
+MASK 2010a038 was 00000000 ff->07feffff 00->00000000 writable 07feffff restored 00000000
+MASK 2010a048 was 00000000 ff->0001ffff 00->00000000 writable 0001ffff restored 00000000
+MASK 2010a04c was 00000000 ff->e001ffff 00->00000000 writable e001ffff restored 00000000
+MASK 2010a054 was 00000000 ff->000002ff 00->00000000 writable 000002ff restored 00000000
+MASK 2010a058 was 0001ffff ff->83ffffff 00->00000000 writable 83ffffff restored 0001ffff
+MASK 2010a060 was 00000000 ff->80000000 00->00000000 writable 80000000 restored 00000000
+MASK 2010a064 was 07ff2710 ff->ffffffff 00->00000000 writable ffffffff restored 07ff2710
+MASK 2010a068 was 07ff2710 ff->ffffffff 00->00000000 writable ffffffff restored 07ff2710
+MASK 2010a06c was 000f001e ff->ffffffff 00->00000000 writable ffffffff restored 000f001e
+MASK 2010a070 was 00004311 ff->0000ffff 00->00000000 writable 0000ffff restored 00004311
+MASK 2010a078 was 0000ffff ff->0001ffff 00->00000000 writable 0001ffff restored 0000ffff
+MASK 2010a07c was bfeff000 ff->fffff000 00->00000000 writable fffff000 restored bfeff000
+MASK 2010a080 was 0028c822 ff->03ffffff 00->00000000 writable 03ffffff restored 0028c822
+MASK 2010a084 was 00000000 ff->00000003 00->00000000 writable 00000003 restored 00000000
+MASK 2010a0f4 was 00000000 ff->00000001 00->00000000 writable 00000001 restored 00000000
+CHANGED 2010a03c 00000000 -> 00008000
+MASK 2010a880 was 0000ffff ff->0000ffff 00->00000000 writable 0000ffff restored 0000ffff
+MASK 2010a884 was 0000002e ff->000000ff 00->00000000 writable 000000ff restored 0000002e
+MASK 2010a8a8 was 00ff0000 ff->00ff0000 00->00ff0000 writable 00000000 restored 00ff0000

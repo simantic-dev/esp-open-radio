@@ -1,0 +1,14 @@
+chip ESP32-S3
+power word 60008034 = d8440000
+crystal clock: 6001c02c=00000000 6001c08c=00000000 6001d000=00000000
+answers at 115200: SYSCLK_CONF=000a8400
+PLL clock: 6001c02c=30404ffe 6001c08c=03fffa00 6001d000=07e0a001
+RF page non-zero words: 193
+WORD 60006040 = 00000000
+  words that move by themselves: none
+WORD 60006140 = 08000000
+  words that move by themselves: none
+WORD 60006144 = 00000000
+  words that move by themselves: none
+WORD 6001c02c = 30404ffe
+  words that move by themselves: none

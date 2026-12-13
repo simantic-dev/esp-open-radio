@@ -50,6 +50,7 @@ typedef struct {
     uint16_t dur_us;        /* entry +a */
     uint16_t fire_dur;      /* entry +a as written for the event now running (wider than dur_us with several PDUs queued) */
     uint16_t counter;       /* CS1 +0x50 */
+    bool     csa1;          /* the CONNECT_IND had ChSel=0: channel selection algorithm #1 (Vol 6 Part B 4.5.8.1) */
     bool     synced;        /* a central packet has been received since the CONNECT_IND */
     unsigned slot;          /* last exchange-table slot STARTed */
     /* M5/E97: LL control TX (blecore_conn_rx), the TX ring (E93) */
@@ -136,7 +137,7 @@ typedef struct {
  * ring, arms the timer for the first event. False if the transmit window is
  * already too close to arm. `slot` is the exchange-table slot last used by
  * advertising (blecore_adv_fire's return). */
-bool blecore_conn_start(blecore_conn_t *c, const uint8_t *pdu, uint32_t rx_hs, uint16_t rx_fine, unsigned slot);
+bool blecore_conn_start(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot);
 
 /* The timer-fire handler: per-event CS1 fields, the entry for this event, START. */
 unsigned blecore_conn_fire(blecore_conn_t *c);

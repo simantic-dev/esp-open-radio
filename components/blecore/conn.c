@@ -490,13 +490,14 @@ void blecore_evcap_dump(void)
 }
 #endif
 
-bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint32_t rx_hs, uint16_t rx_fine, unsigned slot)
+bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot)
 {
     memset(c, 0, sizeof *c);
 #ifdef BLECORE_EVCAP
     blecore_evcap_reset();
 #endif
     c->slot = slot;
+    c->csa1 = !(hdr_lo & 0x20u);   /* ChSel=0: Vol 6 Part B 4.5 says channel selection algorithm #1, whatever we advertised */
     c->tx_octets = c->rx_octets = 27u; c->tx_time = c->rx_time = 328u; c->phy_tx = c->phy_rx = 1u;
     const uint8_t *ll = p + 12;                       /* after InitA and AdvA */
     c->aa        = (uint32_t)ll[0] | (uint32_t)ll[1] << 8 | (uint32_t)ll[2] << 16 | (uint32_t)ll[3] << 24;
@@ -520,7 +521,8 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint32_t rx_hs, uin
     blecore_em_w16(EM_CS1 + 0x0eu, (uint16_t)(c->aa >> 16));
     blecore_em_w16(EM_CS1 + 0x10u, (uint16_t)c->crcinit);
     blecore_em_w16(EM_CS1 + 0x12u, (uint16_t)(c->crcinit >> 16));
-    blecore_em_w16(EM_CS1 + 0x16u, 0xce00u);        /* E92b/E95 value; E91 had 0xc500. Meaning unknown. */
+    /* E92b/E95 value 0xce00; E91 had 0xc500. Bit 14 set = algorithm #2 (hop ignored); clear with Hop in bits 12:8 = algorithm #1 (#155, silicon C3: 5 of 5 links answered, 0 off the sequence). */
+    blecore_em_w16(EM_CS1 + 0x16u, c->csa1 ? (uint16_t)(0x8000u | c->hop << 8) : 0xce00u);
     blecore_em_w16(EM_CS1 + 0x18u, 0x0000u);
     blecore_em_w16(EM_CS1 + 0x18u, 0x000bu);
 #ifdef BLECORE_KEEP_PARITY

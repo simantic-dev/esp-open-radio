@@ -260,7 +260,7 @@ void app_main(void)
             if (rx.connect_ind) {
                 CORE(O_EVTHANDSHAKE) = CORE(O_EVTHANDSHAKE) | 1u;    /* the adv event's end, without re-arming advertising */
                 CORE(O_INTACK) = INT_EVTEND;
-                bool ok = blecore_conn_start(&conn, rx.pdu, rx.hs, rx.fine, slot);
+                bool ok = blecore_conn_start(&conn, rx.pdu, rx.hdr_lo, rx.hs, rx.fine, slot);
                 if (ok) { break; }          /* E96b: nothing printed before the first event -- one line of UART is 17 ms, more than a short WinOffset */
                 blecore_time_t late; blecore_time_now(&late);   /* E103: how late, in half-slots past the fire time T-3 */
                 printf("CONNECT_IND at %06lx.%03u WinOffset %u WinSize %u: too late to arm (T %06lx, now %06lx.%03u, %ld hs past T-3)\n",

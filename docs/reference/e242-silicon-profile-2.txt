@@ -1,0 +1,304 @@
+e242: silicon profile 2 -- #153 (S3 silent after CONNECT_IND), #154 (SN reuse after an unacknowledged PDU), CSA#1, connection update, PHY, encryption; nRF Sniffer + C6 central bench modes
+date           2026-12-08
+DUTs          ESP32-S3 rev v0.2 /dev/cu.usbserial-0001 (public address e8:3d:c1:e2:b0:42); ESP32-C3 rev v0.4 /dev/cu.usbmodem1101 (14:63:93:c8:90:02)
+central        ESP32-C6 /dev/cu.usbmodem5B8F0881531 (ac:eb:e6:0c:8e:42), tools/bench/c6_central built with BENCH_MODE=1 (connect stress), 2 (traffic), 3 (probes); stock ESP-IDF 5.4.4 NimBLE + Espressif controller
+sniffer        nRF Sniffer for Bluetooth LE (nRF52840 dongle) /dev/cu.usbmodem144201; tools/sniff_follow.py now re-issues REQ_FOLLOW after 4 s without a frame (the sniffer stays locked on a link the central gave up after 6 events and missed the next ones)
+firmware       OUR: examples/nimble-peripheral at silicon/sniffed f2747b8 (the nimble-peripheral sources are those of fix/adv-2 f9f74d9; only fw/c6adv differs), built with ESP-IDF v5.4.4 (tools/sim_images.sh steps periph and periph-s3 equivalents); STOCK control: ESP-IDF v5.4.4 bleprph (esp32c3 and esp32s3 images of esp32-open-ble-captures/reference/*/bleprph)
+tools          tools/sniffed_stress.py (runs a bench mode with the sniffer), tools/sniffed_links.py (per-link table), tools/sn_reuse.py (unacknowledged PDUs and what came next), tools/sniffed_judge.py (CON-18 now judged: CSA#1 sequence; CON-1 and CON-18 fail on a link that is silent for the 6 events the central waits)
+commands       python tools/sniffed_stress.py --dut-port P --c6-port /dev/cu.usbmodem5B8F0881531 --sniffer /dev/cu.usbmodem144201 --addr ADDR --secs N --out cap/NAME [--dut-reset-every S]
+               python tools/sniffed_links.py --dut-addr ADDR cap/NAME.jsonl     python tools/sn_reuse.py cap/NAME.jsonl     python tools/sniffed_judge.py --dut-addr ADDR --follow cap/NAME.jsonl
+captures       docs/reference/pcap/e242-*.pcap: short excerpts only (CONNECT_IND plus the first events of silent links, the frames around SN reuse and around the lost update instant); the full JSONL (about 10 MB each) is not kept
+sniffer facts  as in e241 (one radio, 1 us timestamps, no CRC); "silent link" below = the sniffer heard master PDUs in the 6 events the central waits (it then gives up, host status -2000) and no DUT PDU at all; event 0 itself is mostly not heard
+
+====================================================================================================
+== #153: S3 silent after CONNECT_IND -- connect stress (BENCH_MODE=1: connect, hold 5 s, terminate, interval cycles 7.5/15/30/50/100/200/500 ms; the C6 restarts after a failed attempt)
+====================================================================================================
+== S3 ours, 25 minutes, one DUT boot (cap/s3stressA)
+== s3stressA.jsonl 157 links; no answer at all on 40 ; chan {37: 69, 38: 42, 39: 46}
+== C3 ours, 15 minutes (cap/c3stressA)
+== c3stressA.jsonl 112 links; no answer at all on 0 ; chan {38: 26, 37: 86}
+== S3 STOCK bleprph, 13 minutes (cap/s3ctlstress)
+== s3ctlstress.jsonl 109 links; no answer at all on 0 ; chan {37: 48, 38: 25, 39: 36}
+-- s3stressA
+cap/s3stressA links heard 157 silent 40
+ by CONNECT_IND channel (silent/links): 37: 8/69, 38: 9/42, 39: 23/46
+ by interval (1.25 ms units): 6: 8/17, 12: 10/20, 24: 5/21, 40: 6/25, 80: 3/25, 160: 5/27, 400: 3/22
+ WinOffset values [0] WinSize [2] ChSel [1]
+ chan x (interval <= 15 ms): 37/long: 3/51, 37/short: 5/18, 38/long: 7/37, 38/short: 2/5, 39/long: 12/32, 39/short: 11/14
+
+-- c3stressA
+cap/c3stressA links heard 112 silent 0
+ by CONNECT_IND channel (silent/links): 37: 0/86, 38: 0/26
+ by interval (1.25 ms units): 6: 0/18, 12: 0/15, 24: 0/14, 40: 0/16, 80: 0/17, 160: 0/16, 400: 0/16
+ WinOffset values [0] WinSize [2] ChSel [1]
+ chan x (interval <= 15 ms): 37/long: 0/58, 37/short: 0/28, 38/long: 0/21, 38/short: 0/5
+
+-- s3ctlstress
+cap/s3ctlstress links heard 109 silent 0
+ by CONNECT_IND channel (silent/links): 37: 0/48, 38: 0/25, 39: 0/36
+ by interval (1.25 ms units): 6: 0/14, 12: 0/16, 24: 0/16, 40: 0/15, 80: 0/16, 160: 0/16, 400: 0/16
+ WinOffset values [0] WinSize [2] ChSel [1]
+ chan x (interval <= 15 ms): 37/long: 0/34, 37/short: 0/14, 38/long: 0/21, 38/short: 0/4, 39/long: 0/24, 39/short: 0/12
+
+C6 side: s3stressA 126 connects ok, 45 failed to establish (status -2000), 143 attempts refused by the C6 host while busy after a failure (status -1014, no CONNECT_IND sent; that is why the C6 now restarts); c3stressA 127 ok, 0 failed; s3ctlstress 112 ok, 0 failed
+DUT side (s3stressA): every link, silent ones included, is counted by the DUT as seen and started: connind: link ended (seen N started N rejected 0 late 0)
+Silent links cluster: P(silent | previous link silent) = 18/39, against 40/157 overall.
+
+====================================================================================================
+== CSA#1 (CON-18) and the other probes (BENCH_MODE=3): five links with ChSel=0 in the CONNECT_IND, then a link at 7.5 ms with PHY request, channel map, encryption, connection updates to 500 ms / 10 ms / 200 ms
+====================================================================================================
+== judge C3 ours (c3probe1, c3probe2)
+CON-1   FAIL            over 15 capture(s)
+          [1] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 9 ChSel 0)
+          [2] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 38 interval 24 hop 11 ChSel 0)
+          [3] FAIL: first anchor 1255 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 1)
+          [4] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 9 ChSel 0)
+          [5] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 6 ChSel 0)
+          [6] FAIL: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 0)
+          [7] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 13 ChSel 0)
+          [8] not reached: the sniffer did not hear connection event 0
+          [9] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 12 ChSel 0)
+          [10] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 38 interval 24 hop 8 ChSel 0)
+          [11] FAIL: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 0)
+          [12] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 5 ChSel 0)
+          [13] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 6 ChSel 0)
+          [14] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 5 ChSel 0)
+          [15] pass: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=True
+CON-3   FAIL            over 2 capture(s)
+          [1] pass: R2 new SN after every acknowledged DUT PDU: 0 violations of 522; R1 same SN and content when not acknowledged: 0 violations of 10 (a retransmission needs a lost frame)
+          [2] FAIL: R2 new SN after every acknowledged DUT PDU: 0 violations of 6666; R1 same SN and content when not acknowledged: 1 violations of 81 (a retransmission needs a lost frame); e.g. (58392, 3747, 'sn 0->0', 'len 0->9')
+CON-10  pass            over 2 capture(s)
+          [1] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 9001900100005802001e02ffffffffffffffffffffffff; then CONNECTION_UPDATE_IND, CONNECTION_UPDATE_IND
+          [2] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 0800080000005802003002ffffffffffffffffffffffff; then CONNECTION_UPDATE_IND
+CON-14  pass            over 15 capture(s)
+          [1] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [2] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [3] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [4] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [5] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [6] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [7] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [8] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 568 DUT packets in 551 events, 0 off the CSA#2 sequence
+          [9] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [10] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [11] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [12] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [13] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [14] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [15] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 1938 DUT packets in 1902 events, 0 off the CSA#2 sequence
+CON-15  not observable  over 2 capture(s)
+          [1] not observable: the central's CONNECT_IND carries WinOffset [0, 0, 0, 0, 0, 0, 0, 0] WinSize [2, 2, 2, 2, 2, 2, 2, 2]: NimBLE cannot set a larger one
+          [2] not observable: the central's CONNECT_IND carries WinOffset [0, 0, 0, 0, 0, 0, 0] WinSize [2, 2, 2, 2, 2, 2, 2]: NimBLE cannot set a larger one
+CON-18  FAIL            over 15 capture(s)
+          [1] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 9, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [2] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 11, chan 38: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [3] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 8; 1 DUT packets in 1 events, 0 off the CSA#1 sequence
+          [4] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 9, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [5] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 6, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [6] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 11, chan 38: the DUT sent nothing in the 7 connection events heard (the sniffer did not hear event 0)
+          [7] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 13, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [8] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [9] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 12, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [10] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 8, chan 38: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [11] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 14, chan 38: the DUT sent nothing in the 7 connection events heard (the sniffer did not hear event 0)
+          [12] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 5, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [13] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 6, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [14] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 5, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [15] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+== judge C3 STOCK bleprph (c3ctlprobe1)
+CON-1   not reached     over 5 capture(s)
+          [1] not reached: the sniffer did not hear connection event 0
+          [2] not reached: the sniffer did not hear connection event 0
+          [3] not reached: the sniffer did not hear connection event 0
+          [4] not reached: the sniffer did not hear connection event 0
+          [5] not reached: the sniffer did not hear connection event 0
+CON-3   pass            over 1 capture(s)
+          [1] pass: R2 new SN after every acknowledged DUT PDU: 0 violations of 2154; R1 same SN and content when not acknowledged: 0 violations of 24 (a retransmission needs a lost frame)
+CON-10  pass            over 3 capture(s)
+          [1] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 9001900100005802011a02a500ffffffffffffffffffff; then CONNECTION_UPDATE_IND, CONNECTION_UPDATE_IND, CONNECTION_UPDATE_IND
+          [2] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 0800080000005802012b020500ffffffffffffffffffff; then CONNECTION_UPDATE_IND, CONNECTION_UPDATE_IND
+          [3] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP a000a0000000580201c5032100ffffffffffffffffffff; then CONNECTION_UPDATE_IND
+CON-14  pass            over 5 capture(s)
+          [1] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [2] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [3] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [4] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [5] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 1000 DUT packets in 981 events, 0 off the CSA#2 sequence
+CON-15  not observable  over 1 capture(s)
+          [1] not observable: the central's CONNECT_IND carries WinOffset [0, 0, 0, 0, 0] WinSize [2, 2, 2, 2, 2]: NimBLE cannot set a larger one
+CON-18  pass            over 5 capture(s)
+          [1] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 16; 271 DUT packets in 267 events, 0 off the CSA#1 sequence
+          [2] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 15; 270 DUT packets in 265 events, 0 off the CSA#1 sequence
+          [3] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 6; 269 DUT packets in 265 events, 0 off the CSA#1 sequence
+          [4] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 9; 269 DUT packets in 264 events, 0 off the CSA#1 sequence
+          [5] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+== judge S3 ours (s3probe1, s3probe2, s3probe3; s3probe3 skips the CSA#1 links)
+CON-1   FAIL            over 19 capture(s)
+          [1] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 38 interval 24 hop 9 ChSel 0)
+          [2] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 14 ChSel 0)
+          [3] not reached: the sniffer did not hear connection event 0
+          [4] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 39 interval 24 hop 14 ChSel 0)
+          [5] FAIL: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 0)
+          [6] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 39 interval 24 hop 6 ChSel 0)
+          [7] FAIL: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 0)
+          [8] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 38 interval 24 hop 13 ChSel 0)
+          [9] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 6 ChSel 0)
+          [10] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 38 interval 6 hop 16 ChSel 1)
+          [11] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 24 hop 15 ChSel 0)
+          [12] not reached: the sniffer did not hear connection event 0
+          [13] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 39 interval 24 hop 10 ChSel 0)
+          [14] FAIL: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 0)
+          [15] FAIL: first anchor 1256 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 0)
+          [16] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 38 interval 24 hop 8 ChSel 0)
+          [17] FAIL: first anchor 1255 us after CONNECT_IND end (window 1250..3750), DUT answered it=False (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: 0)
+          [18] FAIL: the DUT sent nothing in the first 6 connection events the sniffer heard (event 0 not heard; CONNECT_IND chan 37 interval 6 hop 12 ChSel 1)
+          [19] not reached: the sniffer did not hear connection event 0
+CON-3   pass            over 3 capture(s)
+          [1] not reached: R2 new SN after every acknowledged DUT PDU: 0 violations of 0; R1 same SN and content when not acknowledged: 0 violations of 0 (a retransmission needs a lost frame)
+          [2] not reached: R2 new SN after every acknowledged DUT PDU: 0 violations of 0; R1 same SN and content when not acknowledged: 0 violations of 0 (a retransmission needs a lost frame)
+          [3] pass: R2 new SN after every acknowledged DUT PDU: 0 violations of 6611; R1 same SN and content when not acknowledged: 0 violations of 0 (a retransmission needs a lost frame)
+CON-14  pass            over 19 capture(s)
+          [1] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [2] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [3] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [4] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [5] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [6] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [7] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [8] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [9] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [10] not reached: no DUT packet heard on this link
+          [11] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [12] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [13] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [14] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [15] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [16] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [17] not reached: ChSel central=0 DUT ADV_IND all=True: CSA#1 in use, no DUT packet heard
+          [18] not reached: no DUT packet heard on this link
+          [19] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 1945 DUT packets in 1919 events, 0 off the CSA#2 sequence
+CON-15  not observable  over 3 capture(s)
+          [1] not observable: the central's CONNECT_IND carries WinOffset [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] WinSize [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]: NimBLE cannot set a larger one
+          [2] not observable: the central's CONNECT_IND carries WinOffset [0, 0, 0, 0, 0, 0, 0, 0] WinSize [2, 2, 2, 2, 2, 2, 2, 2]: NimBLE cannot set a larger one
+          [3] not observable: the central's CONNECT_IND carries WinOffset [0] WinSize [2]: NimBLE cannot set a larger one
+CON-18  FAIL            over 19 capture(s)
+          [1] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 9, chan 38: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [2] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 14, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [3] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 7; 1 DUT packets in 1 events, 0 off the CSA#1 sequence
+          [4] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 14, chan 39: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [5] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 15, chan 38: the DUT sent nothing in the 7 connection events heard (the sniffer did not hear event 0)
+          [6] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 6, chan 39: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [7] not reached: this link used CSA#1 and no DUT packet was heard
+          [8] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 13, chan 38: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [9] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 6, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [10] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [11] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 15, chan 37: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [12] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 12; 1 DUT packets in 1 events, 0 off the CSA#1 sequence
+          [13] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 10, chan 39: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [14] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 8, chan 39: the DUT sent nothing in the 7 connection events heard (the sniffer did not hear event 0)
+          [15] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 15, chan 37: the DUT sent nothing in the 7 connection events heard (the sniffer did not hear event 0)
+          [16] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 8, chan 38: the DUT sent nothing in the 6 connection events heard (the sniffer did not hear event 0)
+          [17] FAIL: ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop 16, chan 39: the DUT sent nothing in the 7 connection events heard (the sniffer did not hear event 0)
+          [18] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+          [19] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+== judge S3 STOCK bleprph (s3ctlprobe1)
+CON-1   not reached     over 6 capture(s)
+          [1] not reached: the sniffer did not hear connection event 0
+          [2] not reached: the sniffer did not hear connection event 0
+          [3] not reached: the sniffer did not hear connection event 0
+          [4] not reached: the sniffer did not hear connection event 0
+          [5] not reached: the sniffer did not hear connection event 0
+          [6] not reached: the sniffer did not hear connection event 0
+CON-3   FAIL            over 1 capture(s)
+          [1] FAIL: R2 new SN after every acknowledged DUT PDU: 1 violations of 2541; R1 same SN and content when not acknowledged: 0 violations of 0 (a retransmission needs a lost frame); e.g. (45047, 1101, 'sn stays 1')
+CON-10  pass            over 3 capture(s)
+          [1] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 9001900100005802011c022201ffffffffffffffffffff; then CONNECTION_UPDATE_IND, CONNECTION_UPDATE_IND, CONNECTION_UPDATE_IND
+          [2] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP 0800080000005802012d020600ffffffffffffffffffff; then CONNECTION_UPDATE_IND, CONNECTION_UPDATE_IND
+          [3] pass: central sent LL_CONNECTION_PARAM_REQ, DUT answered CONN_PARAM_RSP a000a0000000580201c7032000ffffffffffffffffffff; then CONNECTION_UPDATE_IND
+CON-14  pass            over 6 capture(s)
+          [1] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [2] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [3] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [4] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [5] not reached: ChSel=0 in CONNECT_IND: CSA#1 in use
+          [6] pass: ChSel=1 in CONNECT_IND and every ADV_IND; 1019 DUT packets in 1001 events, 0 off the CSA#2 sequence
+CON-15  not observable  over 1 capture(s)
+          [1] not observable: the central's CONNECT_IND carries WinOffset [0, 0, 0, 0, 0, 0] WinSize [2, 2, 2, 2, 2, 2]: NimBLE cannot set a larger one
+CON-18  pass            over 6 capture(s)
+          [1] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 10; 274 DUT packets in 270 events, 0 off the CSA#1 sequence
+          [2] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 7; 273 DUT packets in 269 events, 0 off the CSA#1 sequence
+          [3] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 14; 274 DUT packets in 270 events, 0 off the CSA#1 sequence
+          [4] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 5; 273 DUT packets in 269 events, 0 off the CSA#1 sequence
+          [5] pass: ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop 5; 274 DUT packets in 270 events, 0 off the CSA#1 sequence
+          [6] not reached: ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)
+
+C6 log, C3 ours, second probe run (c3probe2, step lines only):
+[+   8.122] @@ csa1_connect fail n=0 status=-2000 itvl=24
+[+   9.649] @@ csa1_set ok rc=0
+[+  16.686] @@ csa1_connect fail n=0 status=-2000 itvl=24
+[+  27.191] @@ csa1_connect fail n=1 status=-2000 itvl=24
+[+  38.061] @@ csa1_connect fail n=2 status=-2000 itvl=24
+[+  46.028] @@ csa1_connect ok n=3 status=0 itvl=24
+[+  53.720] @@ csa1_hold ok held_s=8
+[+  62.417] @@ csa1_connect fail n=4 status=-2000 itvl=24
+[+  65.918] @@ csa2_set ok rc=0
+[+  68.247] @@ b_connect ok status=0 itvl=6
+[+  71.982] @@ b_hold ok held_s=4
+[+  71.982] @@ b_phy_req info rc=0
+[+  76.982] @@ b_phy_hold ok held_s=5
+[+  76.982] @@ b_chanmap_all info rc=0
+[+  82.226] @@ b_chanmap_hold ok held_s=5
+[+  82.725] @@ b_enc ok rc=0 status=0
+[+ 102.702] @@ b_enc_traffic fail reads=0 bad=1001 conn=1 reason=0xffffffff
+[+ 103.037] @@ b_update ok rc=0 status=0 want=400
+[+ 106.981] @@ b_update_hold ok held_s=4
+[+ 111.881] @@ b_update ok rc=0 status=0 want=8
+[+ 116.068] @@ b_update_hold ok held_s=4
+[+ 117.779] @@ b_update fail rc=0 status=520 want=160
+[+ 117.779] @@ b_update_hold fail link_lost reason=0x208 held_lt_s=4
+[+ 117.779] @@ done info mode=probe
+C6 log, S3 ours, probe without CSA#1 (s3probe3):
+[+  15.936] @@ b_hold ok held_s=4
+[+  15.936] @@ b_phy_req info rc=0
+[+  20.933] @@ b_phy_hold ok held_s=5
+[+  20.933] @@ b_chanmap_all info rc=0
+[+  25.614] @@ b_chanmap_hold ok held_s=5
+[+  26.133] @@ b_enc ok rc=0 status=0
+[+  46.544] @@ b_enc_traffic fail reads=0 bad=1001 conn=1 reason=0xffffffff
+[+  46.544] @@ b_update ok rc=0 status=0 want=400
+[+  50.358] @@ b_update_hold ok held_s=4
+[+  55.325] @@ b_update ok rc=0 status=0 want=8
+[+  59.636] @@ b_update_hold ok held_s=4
+[+  61.596] @@ b_update fail rc=0 status=520 want=160
+[+  61.596] @@ b_update_hold fail link_lost reason=0x208 held_lt_s=4
+[+  61.596] @@ done info mode=probe
+C6 log, S3 STOCK (s3ctlprobe1): csa1_connect ok x5, csa1_hold ok x5, b_update ok x3 (400, 8, 160), b_phy_req, b_chanmap_hold ok, b_enc ok; C3 STOCK (c3ctlprobe1): the same, all ok
+PHY: our DUT answers LL_PHY_REQ(2M,2M) with LL_PHY_RSP 1M/1M and the C6 sends LL_PHY_UPDATE_IND with no change (FeatureSet 0x407f has no 2M); stock answers 2M/2M and updates (c3probe2, s3probe3, c3ctlprobe1).
+Lost link: with our firmware on C3 (c3probe1, c3probe2) and S3 (s3probe3) the link dies at the instant of the update 500 ms -> 10 ms (C6: status 520 = 0x208, supervision timeout); the sniffer (c3probe1) hears the master at the instant event and every 10 ms after it, no DUT PDU after it; both other updates (7.5 ms -> 500 ms, 10 ms -> 200 ms) work when they do not follow this one; stock does all three.
+    docs/reference/pcap/e242-c3-update-instant-lost.pcap: LL_CONNECTION_UPDATE_IND (instant 567) and the master PDUs after it
+
+====================================================================================================
+== #154: SN reuse after an unacknowledged PDU (BENCH_MODE=2: request/response reads of the bench characteristic plus 20 notifications per 50 reads at 15 ms, C6 TX power swept 0 / -6 / -12 / -15 / -18 dBm per link; at -12 dBm and below the C6 could not connect at bench distance)
+====================================================================================================
+== c3traffic2
+TOTAL                        R1 retransmit: 20 violations of 119 checks  R2 toggle: 0 violations of 7320 checks  R3 duplicate: 19 violations of 33 checks  R4 T_IFS: 0 violations of 7677 checks
+== c3traffic3
+TOTAL                        R1 retransmit: 83 violations of 375 checks  R2 toggle: 0 violations of 20518 checks  R4 T_IFS: 0 violations of 21339 checks
+== s3traffic1
+TOTAL                        R1 retransmit: 18 violations of 18 checks  R2 toggle: 0 violations of 15500 checks  R4 T_IFS: 0 violations of 17551 checks
+tools/sn_reuse.py outcome per kind of the unacknowledged DUT PDU (PDU kind, what the next DUT PDU was; "retransmitted" = same SN and same content):
+c3traffic2
+TOTAL {('ATT', 'acked'): 1904, ('ATT', 'retransmitted'): 50, ('ATT', 'same SN, other content'): 2, ('LL', 'acked'): 3, ('empty', 'acked'): 5413, ('empty', 'retransmitted'): 49, ('empty', 'same SN, other content'): 18}
+c3traffic3
+TOTAL {('ATT', 'acked'): 5141, ('ATT', 'retransmitted'): 161, ('ATT', 'same SN, other content'): 11, ('LL', 'acked'): 23, ('LL', 'retransmitted'): 2, ('empty', 'acked'): 15354, ('empty', 'retransmitted'): 129, ('empty', 'same SN, other content'): 72}
+s3traffic1
+TOTAL {('ATT', 'acked'): 3843, ('ATT', 'same SN, other content'): 8, ('LL', 'acked'): 8, ('empty', 'acked'): 11649, ('empty', 'same SN, other content'): 10}
+Sequences (first of each kind; frames are DUT S>M or master M>S: SN, NESN, length):
+C3, empty PDU not acknowledged (pcap e242-c3-sn-reuse-empty.pcap):
+  not acked: pc 21122 ev 237 S>M 17 sn1 nesn0 len0  | master: pc 21123 ev 238 M>S 29 sn1 nesn1 len7 READ_REQ | next DUT: pc 21124 ev 238 S>M 29 sn1 nesn0 len25 READ_RSP
+    context: S>M sn1 nesn0 len25 ; M>S sn0 nesn0 len0 ; S>M sn0 nesn1 len0 ; M>S sn1 nesn1 len7 ; S>M sn1 nesn0 len0 ; M>S sn1 nesn1 len7 ; S>M sn1 nesn0 len25 ; M>S sn0 nesn0 len0 ; S>M sn0 nesn1 len0
+S3, ATT response not acknowledged, then an empty PDU under the same SN: the response is never delivered (pcap e242-s3-sn-reuse-att-lost.pcap):
+  not acked: pc 36963 ev 618 S>M 30 sn1 nesn0 len25 READ_RSP | master: pc 36964 ev 619 M>S 34 sn1 nesn1 len7 READ_REQ | next DUT: pc 36965 ev 619 S>M 34 sn1 nesn0 len0 
+    context: S>M sn1 nesn0 len0 ; M>S sn0 nesn0 len0 ; S>M sn0 nesn1 len0 ; M>S sn1 nesn1 len0 ; S>M sn1 nesn0 len25 ; M>S sn1 nesn1 len7 ; S>M sn1 nesn0 len0 ; M>S sn0 nesn0 len0 ; S>M sn0 nesn1 len0
+Consequence on the C6: after such a loss NimBLE keeps the read procedure open until the 30 s ATT timeout, every later ble_gattc_read returns busy (the bad= counters of the traffic lines), and the host ends the link with reason 0x216/0x208.
+Stock control: C3 R1 0 violations of 24 (c3ctlprobe1), 0 of 8 (e240); S3 1 of 1 (e241). A stock S3 traffic run was not made (the stock image has no bench characteristic; the traffic mode falls back to GAP-name reads but was not run).

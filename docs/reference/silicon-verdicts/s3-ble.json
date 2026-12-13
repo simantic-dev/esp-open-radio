@@ -1,0 +1,377 @@
+{
+ "chip": "s3",
+ "dut": "examples/nimble-peripheral on silicon, C6 central (docs/reference/e213-s3-silicon-conformance.txt); rows ADV-3..CLK-2 listed in docs/reference/e241-s3-sniffed-conformance.txt are from the nRF Sniffer (2026-12-07); rows CON-1, CON-3, CON-9, CON-12, CON-15, CON-18 re-judged with the bench modes of e242 (nRF Sniffer, 2026-12-08)",
+ "rows": {
+  "ADV-1": {
+   "silicon": "pass",
+   "evidence": "224 reports from the DUT address in 8 s (access address itself not observable)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:59"
+  },
+  "ADV-2": {
+   "silicon": "pass",
+   "evidence": "218 same-channel gaps min 29806 median 35215 max 40749 us, p5..p95 30305..39999 (host-timestamp based, jitter ~1 ms; advDelay constancy not separable from jitter)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:60"
+  },
+  "ADV-3": {
+   "silicon": "pass",
+   "evidence": "6 follow captures: 5556 advertising events, 5223 heard on 37,38,39 in order; PDU-to-PDU gap inside an event median 729 max 1047 us (limit 10000)",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:24",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:157"
+   }
+  },
+  "ADV-4": {
+   "silicon": "pass",
+   "evidence": "every ADV_IND (16160 heard in the follow captures, length 25) has ChSel=1; FeatureSet octet 1 = 0x40 (bit 14, CSA#2) read from the air",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:31",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:161"
+   }
+  },
+  "ADV-5": {
+   "silicon": "pass",
+   "evidence": "sniffer camped on ch37: 4 CONNECT_IND to the DUT heard; next DUT advertising PDU 35.4 s / 35.4 s / 9.1 s / 3.18 s later (the link lengths), none within 3 s, no ADV 482 us after it",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:43",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:168"
+   }
+  },
+  "CON-1": {
+   "silicon": "fail",
+   "evidence": "connect stress with the CSA#2 links the central normally makes (BENCH_MODE=1, 25 min, one boot): 157 links heard, 40 silent (no DUT PDU in the 6 events the central waits, host status -2000); by CONNECT_IND channel 37: 8 of 69, 38: 9 of 42, 39: 23 of 46; by interval 7.5/15 ms: 18 of 37, 30 ms and longer: 22 of 120; WinOffset is always 0 (not variable from this central). Same firmware on C3: 0 of 112; stock S3: 0 of 109 (36 on channel 39). The DUT console counts the silent links as seen and started (rejected 0, late 0)",
+   "source": "docs/reference/e242-silicon-profile-2.txt:22",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e242-silicon-profile-2.txt:36"
+   }
+  },
+  "CON-2": {
+   "silicon": "pass",
+   "evidence": "4624 DUT responses in 5 runs: T_IFS-150 us min -1 median 0 max 1, none outside +-2 us (sniffer clock 1 us)",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:63",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:181"
+   }
+  },
+  "CON-3": {
+   "silicon": "fail",
+   "evidence": "request/response traffic with natural loss (BENCH_MODE=2, C6 at 0 dBm): R1 18 violations of 18 evaluated unacknowledged DUT PDUs, 0 retransmitted: 10 empty PDUs replaced by a new READ_RSP under the same SN, and 8 READ_RSP (25 octets) replaced by an empty PDU under the same SN, i.e. the response is lost for the central (ATT timeout 30 s). R2 0 violations of 15500. Stock S3 1 of 1 (e241); a stock S3 traffic run was not made",
+   "source": "docs/reference/e242-silicon-profile-2.txt:287",
+   "stock_control": {
+    "verdict": "fail",
+    "source": "docs/reference/e242-silicon-profile-2.txt:212"
+   }
+  },
+  "CON-4": {
+   "silicon": "pass",
+   "evidence": "host read remote version at connect: {'ver': '9', 'comp': '0x02e5', 'sub': '0x0016'}",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:67"
+  },
+  "CON-5": {
+   "silicon": "pass",
+   "evidence": "remote features read at connect: octets 0-3 7f:40:00:00",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:68"
+  },
+  "CON-6": {
+   "silicon": "pass",
+   "evidence": "link held 8 s, no disconnect",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:69"
+  },
+  "CON-7": {
+   "silicon": "pass",
+   "evidence": "C6 terminate acked, DUT logged disconnect reason 0x213 (remote user terminated); DUT silence afterwards needs raw air (sniffer)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:70"
+  },
+  "CON-8": {
+   "silicon": "pass",
+   "evidence": "DUT advertised again after terminate and accepted a second CONNECT_IND, held 3 s (379 ms after terminate)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:71"
+  },
+  "CON-9": {
+   "silicon": "fail",
+   "evidence": "C6 updates 7.5 ms -> 500 ms (ok), then 500 ms -> 10 ms: after the instant the DUT sent nothing and the link ended by supervision timeout (status 0x208); reproduced in s3probe3 (C6 log). The 30 ms -> 50 ms update of e213 passes. Stock control passes 500 ms, 10 ms and 200 ms in turn",
+   "source": "docs/reference/e242-silicon-profile-2.txt:277",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e242-silicon-profile-2.txt:227"
+   }
+  },
+  "CON-10": {
+   "silicon": "pass",
+   "evidence": "5 captures: C6 sent LL_CONNECTION_PARAM_REQ, DUT answered LL_CONNECTION_PARAM_RSP, C6 then sent LL_CONNECTION_UPDATE_IND",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:77",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:189"
+   }
+  },
+  "CON-11": {
+   "silicon": "pass",
+   "evidence": "Data Length Change event tx 251/2120 us rx 251/2120 us (effective values, not the PDU fields)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:74"
+  },
+  "CON-12": {
+   "silicon": "not observable",
+   "evidence": "the C6 cannot send an unknown LL opcode (no HCI or vendor command for it); tried LL_PHY_REQ: our DUT answers LL_PHY_RSP 1M/1M and the C6 sends LL_PHY_UPDATE_IND with no change (not an LL_UNKNOWN_RSP; FeatureSet 0x407f has no 2M)",
+   "source": "docs/reference/e242-silicon-profile-2.txt:276",
+   "stock_control": {
+    "verdict": "not observable",
+    "source": "docs/reference/e242-silicon-profile-2.txt:227"
+   }
+  },
+  "CON-13": {
+   "silicon": "not observable",
+   "evidence": "malformed LL PDUs needs raw air (sniffer)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:76"
+  },
+  "CON-14": {
+   "silicon": "pass",
+   "evidence": "ChSel=1 in CONNECT_IND and every ADV_IND (CSA#2): 4625 DUT packets on 9 links, 0 off the CSA#2 sequence, also across the channel map change",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:90",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:197"
+   }
+  },
+  "CON-15": {
+   "silicon": "not observable",
+   "evidence": "WinOffset 0 and WinSize 2 in every one of about 400 CONNECT_INDs of e242 (intervals 7.5 ms to 500 ms, CSA#1 and CSA#2): the Espressif controller chooses them, no host command changes them",
+   "source": "docs/reference/e242-silicon-profile-2.txt:22",
+   "stock_control": {
+    "verdict": "not observable",
+    "source": "docs/reference/e242-silicon-profile-2.txt:36"
+   }
+  },
+  "CON-16": {
+   "silicon": "pass",
+   "evidence": "5 captures: LL_CHANNEL_MAP_IND ch0-8 at instants 562/564; 182 DUT packets from the instant on in each, all on ch0-8",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:113",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:210"
+   }
+  },
+  "CON-17": {
+   "silicon": "pass",
+   "evidence": "C6 reset -> DUT 'gap: disconnect reason 0x208' after 4171 ms (connSupervisionTimeout 4000 ms); DUT advertise restarted=True; reconnect after silence=('ok', {'status': '0'})",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:80"
+  },
+  "CON-18": {
+   "silicon": "fail",
+   "evidence": "C6 sets ChSel=0 with the Espressif vendor command ble_gap_set_chan_select(0); CSA#1 links (3 runs): 13 silent (no DUT PDU in the 6 events the central waits), 2 with a single DUT PDU on the CSA#1 channel, 4 not judged. Stock S3: 5 of 5 links answered, 0 packets off the CSA#1 sequence (274 DUT packets per link)",
+   "source": "docs/reference/e242-silicon-profile-2.txt:184",
+   "stock_control": {
+    "verdict": "pass",
+    "source": "docs/reference/e242-silicon-profile-2.txt:227"
+   }
+  },
+  "ENC-1": {
+   "silicon": "pass",
+   "evidence": "just-works pairing + encryption start: {'status': '0', 'encrypted': '1', 'authenticated': '0', 'key_size': '16'}",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:82"
+  },
+  "ENC-2": {
+   "silicon": "pass",
+   "evidence": "encrypted link held 8 s, no disconnect (MIC failure would be 0x3d)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:83"
+  },
+  "ENC-3": {
+   "silicon": "not observable",
+   "evidence": "packet loss cannot be injected on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:84"
+  },
+  "CLK-1": {
+   "silicon": "not observable",
+   "evidence": "DUT sleep clock cannot be changed on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:85"
+  },
+  "CLK-2": {
+   "silicon": "not observable",
+   "evidence": "the C6 central's anchors run +60 ppm against the sniffer clock (crystal errors not separable); +50 ppm cannot be set; link held and 20/20 ATT reads answered",
+   "source": "docs/reference/e241-s3-sniffed-conformance.txt:135",
+   "stock_control": {
+    "verdict": "not observable",
+    "source": "docs/reference/e241-s3-sniffed-conformance.txt:223"
+   }
+  },
+  "SCN-1": {
+   "silicon": "not reached",
+   "evidence": "active scanner: the DUT firmware does not exercise it (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:87"
+  },
+  "INI-1": {
+   "silicon": "not reached",
+   "evidence": "initiator: the DUT firmware does not exercise it (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:88"
+  },
+  "INI-2": {
+   "silicon": "not reached",
+   "evidence": "initiator: the DUT firmware does not exercise it (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:89"
+  },
+  "INI-3": {
+   "silicon": "not reached",
+   "evidence": "initiator: the DUT firmware does not exercise it (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:90"
+  },
+  "INI-4": {
+   "silicon": "not reached",
+   "evidence": "initiator: the DUT firmware does not exercise it (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:91"
+  },
+  "INI-5": {
+   "silicon": "not reached",
+   "evidence": "initiator: the DUT firmware does not exercise it (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:92"
+  },
+  "ADV-6": {
+   "silicon": "not reached",
+   "evidence": "extended advertising: the DUT firmware does not exercise it (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:93"
+  },
+  "GATT-1": {
+   "silicon": "pass",
+   "evidence": "MTU exchange: {'mtu': '256'}",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:115"
+  },
+  "GATT-2": {
+   "silicon": "pass",
+   "evidence": "write 20 and 200 octets with response and read back (last): {'octets': '200', 'write_rc': '0', 'read_rc': '0', 'back': '200'}",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:116"
+  },
+  "GATT-3": {
+   "silicon": "pass",
+   "evidence": "10 notifications of 20 octets: {'received': '10 of 10', 'cccd_rc': '0', 'cmd_rc': '0'}",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:117"
+  },
+  "S3-2": {
+   "silicon": "pass",
+   "evidence": "VersNr 9 CompId 0x02e5",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:119"
+  },
+  "S3-3": {
+   "silicon": "not reached",
+   "evidence": "extended/periodic advertising: not exercised by this DUT image (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:120"
+  },
+  "S3-4": {
+   "silicon": "not reached",
+   "evidence": "extended/periodic advertising: not exercised by this DUT image (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:121"
+  },
+  "S3-5": {
+   "silicon": "not reached",
+   "evidence": "extended/periodic advertising: not exercised by this DUT image (same as sim)",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:122"
+  },
+  "HCI-1": {
+   "silicon": "not observable",
+   "evidence": "Reset: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:94"
+  },
+  "HCI-2": {
+   "silicon": "not observable",
+   "evidence": "Read Local Version: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:95"
+  },
+  "HCI-3": {
+   "silicon": "not observable",
+   "evidence": "Read BD_ADDR: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:96"
+  },
+  "HCI-4": {
+   "silicon": "not observable",
+   "evidence": "LE Read Local Features: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:97"
+  },
+  "HCI-5": {
+   "silicon": "not observable",
+   "evidence": "LE Read Supported States: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:98"
+  },
+  "HCI-6": {
+   "silicon": "not observable",
+   "evidence": "LE Read FAL Size: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:99"
+  },
+  "HCI-7": {
+   "silicon": "not observable",
+   "evidence": "unsupported opcode: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:100"
+  },
+  "HCI-8": {
+   "silicon": "not observable",
+   "evidence": "Set Event Mask: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:101"
+  },
+  "HCI-9": {
+   "silicon": "not observable",
+   "evidence": "Read Local Features: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:102"
+  },
+  "HCI-10": {
+   "silicon": "not observable",
+   "evidence": "LE Clear FAL: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:103"
+  },
+  "HCI-11": {
+   "silicon": "not observable",
+   "evidence": "LE Add FAL: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:104"
+  },
+  "HCI-12": {
+   "silicon": "not observable",
+   "evidence": "LE Remove FAL: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:105"
+  },
+  "HCI-13": {
+   "silicon": "not observable",
+   "evidence": "LE Test End: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:106"
+  },
+  "HCI-14": {
+   "silicon": "not observable",
+   "evidence": "LE Rand: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:107"
+  },
+  "HCI-15": {
+   "silicon": "not observable",
+   "evidence": "LE Encrypt: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:108"
+  },
+  "HCI-16": {
+   "silicon": "not observable",
+   "evidence": "Read RSSI: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:109"
+  },
+  "HCI-17": {
+   "silicon": "not observable",
+   "evidence": "Read Tx Power: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:110"
+  },
+  "HCI-18": {
+   "silicon": "not observable",
+   "evidence": "LE Read Channel Map: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:111"
+  },
+  "HCI-19": {
+   "silicon": "not observable",
+   "evidence": "Disconnect: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:112"
+  },
+  "HCI-20": {
+   "silicon": "not observable",
+   "evidence": "Read Remote Version: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:113"
+  },
+  "HCI-21": {
+   "silicon": "not observable",
+   "evidence": "LE Read Remote Features: no HCI access to the DUT on silicon",
+   "source": "docs/reference/e213-s3-silicon-conformance.txt:114"
+  }
+ }
+}

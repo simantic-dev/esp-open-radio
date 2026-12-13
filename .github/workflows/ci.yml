@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir -p build && tar -C build -xzf sim-images.tgz
           sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
-          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
@@ -141,3 +141,137 @@ jobs:
             sim-fault-matrix/cases.csv
             sim-ll-brute/summary.md
             sim-ll-brute/cases.csv
+
+  wifi:
+    name: Wi-Fi simulator checks
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        chip: [esp32s3, esp32c3]
+    steps:
+      - uses: actions/checkout@v4
+
+      # fw/poke twice per chip: the command server (wifi_silicon_checks.py) and -DPOKE_AUTO=1 (the mask survey, sim_wifi_mac.py).
+      # The stock control images come from tools/wifi_reference_images.sh, which arrives with the Wi-Fi conformance PR (#103).
+      - name: Build the probe and control images
+        run: |
+          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
+            set -e
+            for auto in 0 1; do
+              ( cd fw/poke && idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig \
+                  -DPOKE_AUTO=$auto set-target ${{ matrix.chip }} && \
+                idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig -DPOKE_AUTO=$auto build ) >/dev/null
+            done
+            if [ -f tools/wifi_reference_images.sh ]; then tools/wifi_reference_images.sh build/wifi ${{ matrix.chip }}; fi'
+
+      # Needs sim >= 0.11.1 for the Wi-Fi medium and scripted UART peers used here.
+      - name: Install the simulator
+        env:
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+
+      # A mismatch is a simulator bug to file against the silicon capture it cites; report-only until the open ones are fixed.
+      - name: Silicon facts as simulator tests
+        continue-on-error: true
+        run: >-
+          tools/wifi_silicon_checks.py sim ${{ matrix.chip }} build/poke0/poke.elf wifi-checks-${{ matrix.chip }}
+          --masks build/poke1/poke.elf
+
+      # BLE core reset values from a C3 or S3 board (docs/ble-learned.md). Report only.
+      - name: BLE silicon facts as simulator tests
+        if: always()
+        continue-on-error: true
+        run: tools/ble_silicon_checks.py sim ${{ matrix.chip }} build/poke0/poke.elf ble-checks-${{ matrix.chip }}
+
+      - name: Wi-Fi conformance (report only)
+        if: always() && hashFiles('tools/conformance_wifi.py') != ''
+        continue-on-error: true
+        run: tools/conformance_wifi.py --chip ${{ matrix.chip }} --out wifi-conformance-${{ matrix.chip }} build/wifi/${{ matrix.chip }}
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wifi-${{ matrix.chip }}
+          path: |
+            wifi-checks-${{ matrix.chip }}/
+            ble-checks-${{ matrix.chip }}/
+            wifi-conformance-${{ matrix.chip }}/
+
+  # Where the simulator differs from recorded silicon, per chip and per requirement (tools/silicon_vs_sim.py, rows in
+  # docs/reference/silicon-verdicts/). Report only: no step or job here can fail the build.
+  silicon-vs-sim:
+    name: Silicon vs simulator (${{ matrix.chip }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        chip: [c3, s3, c6]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the images
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
+            set -e
+            case ${{ matrix.chip }} in
+              c6) ( cd fw/c6adv && idf.py -B /project/build/c6adv -DSDKCONFIG=/project/build/c6adv.sdkconfig set-target esp32c6 && \
+                    idf.py -B /project/build/c6adv -DSDKCONFIG=/project/build/c6adv.sdkconfig build ) >/dev/null ;;
+              *)  tools/sim_images.sh build/sim
+                  ( cd fw/poke && idf.py -B /project/build/poke0 -DSDKCONFIG=/project/build/poke0.sdkconfig -DPOKE_AUTO=0 \
+                      set-target esp32${{ matrix.chip }} && \
+                    idf.py -B /project/build/poke0 -DSDKCONFIG=/project/build/poke0.sdkconfig -DPOKE_AUTO=0 build ) >/dev/null ;;
+            esac'
+
+      - name: Install the simulator
+        env:
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+
+      - name: Run the simulator
+        continue-on-error: true
+        run: |
+          mkdir -p svs
+          if [ ${{ matrix.chip }} = c6 ]; then
+            timeout 900 sim ESP32-C6 run --elf build/c6adv/c6adv.elf --ascii --timeout 2 --frames svs/frames.txt 2>&1 | tail -c 20000 > svs/console-tail.txt || true  # the unhandled-write spam is hundreds of MB
+          else
+            [ ${{ matrix.chip }} = c3 ] && ctl="--control build/sim/ctl/bleprph.elf" && dir=periph || { ctl=""; dir=periph-s3; }
+            tools/conformance.py --chip esp32${{ matrix.chip }} $ctl --out svs/conformance build/sim/$dir/nimble-peripheral.elf > svs/conformance.txt || true
+            tools/ble_silicon_checks.py sim esp32${{ matrix.chip }} build/poke0/poke.elf svs/ble-checks > svs/ble-checks.txt || true
+            tools/wifi_silicon_checks.py sim esp32${{ matrix.chip }} build/poke0/poke.elf svs/wifi-checks > svs/wifi-checks.txt || true
+          fi
+
+      - name: Compare with silicon
+        if: always()
+        continue-on-error: true
+        run: |
+          tools/silicon_vs_sim.py --selftest
+          tools/silicon_vs_sim.py --chip ${{ matrix.chip }} --conformance svs/conformance.txt --ble-checks svs/ble-checks.txt \
+            --wifi-checks svs/wifi-checks.txt $([ -f svs/frames.txt ] && echo --frames svs/frames.txt) --md svs/silicon-vs-sim-${{ matrix.chip }}.md > /dev/null
+          cat svs/silicon-vs-sim-${{ matrix.chip }}.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: silicon-vs-sim-${{ matrix.chip }}
+          path: svs/

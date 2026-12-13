@@ -1,0 +1,1897 @@
+# e213-s3-silicon-conformance: BLE conformance requirements on ESP32-S3 silicon
+# date 2026-12-04
+# DUT: ESP32-S3 rev v0.2, BLE public e8:3d:c1:e2:b0:42, /dev/cu.usbserial-0001 (CP2102); our open BLE controller, examples/nimble-peripheral app version f9f74d9 as flashed (not reflashed)
+# Central: ESP32-C6 on /dev/cu.usbmodem5B8F0881531, stock ESP-IDF v5.4.4 NimBLE host, tools/bench/c6_central (built for the DUT address with build.sh)
+# Commit: silicon-conformance branch on top of ble-silicon-conn 54b5c8d (tools/silicon_conformance.py, tools/bench/c6_central)
+# Commands: tools/bench/c6_central/build.sh <DUT addr> /dev/cu.usbmodem5B8F0881531 ; python3 tools/silicon_conformance.py --dut s3 --dut-port /dev/cu.usbserial-0001 --c6-port /dev/cu.usbmodem5B8F0881531 --runs 3 --raw <this file>
+# No over-the-air sniffer: verdicts come only from the C6 central log and the DUT serial log. Timestamps [+s] are host receive times.
+
+===== silicon vs sim 0.11.3 (captures/2026-12-04/ble-esp32s3.txt), same on all 3 runs =====
+id      silicon         sim             note
+ADV-1   pass            pass            
+ADV-2   pass            pass            
+ADV-3   not observable  pass            sim passes; silicon needs a sniffer
+ADV-4   pass            pass            
+ADV-5   pass            control-fails   sim control-fails, silicon passes
+CON-1   not observable  control-fails   
+CON-2   not observable  pass            sim passes; silicon needs a sniffer
+CON-3   not observable  pass            sim passes; silicon needs a sniffer
+CON-4   pass            pass            
+CON-5   pass            pass            
+CON-6   pass            pass            
+CON-7   pass            pass            
+CON-8   pass            pass            
+CON-9   pass            pass            
+CON-10  not observable  pass            sim passes; silicon needs a sniffer
+CON-11  pass            pass            
+CON-12  not observable  pass            sim passes; silicon needs a sniffer
+CON-13  not observable  skip (peer)     
+CON-14  not observable  pass            sim passes; silicon needs a sniffer
+CON-15  not observable  pass            sim passes; silicon needs a sniffer
+CON-16  not observable  pass            sim passes; silicon needs a sniffer
+CON-17  pass            pass            
+CON-18  not observable  pass            sim passes; silicon needs a sniffer
+ENC-1   pass            pass            
+ENC-2   pass            pass            
+ENC-3   not observable  pass            sim passes; silicon needs a sniffer
+CLK-1   not observable  skip (peer)     
+CLK-2   not observable  pass            sim passes; silicon needs a sniffer
+SCN-1   not reached     not-reached     
+INI-1   not reached     not-reached     
+INI-2   not reached     not-reached     
+INI-3   not reached     not-reached     
+INI-4   not reached     not-reached     
+INI-5   not reached     not-reached     
+ADV-6   not reached     not-reached     
+GATT-1  pass            (no sim row)    
+GATT-2  pass            (no sim row)    
+GATT-3  pass            (no sim row)    
+S3-1    FAIL            FAIL            both fail
+S3-2    pass            pass            
+S3-3    not reached     not-reached     
+S3-4    not reached     not-reached     
+S3-5    not reached     not-reached     
+HCI-1..21  not observable  skip (no HCI)   no HCI access on silicon
+
+
+===== run 1: silicon conformance s3 =====
+id      verdict         observation
+ADV-1   pass            224 reports from the DUT address in 8 s (access address itself not observable)
+ADV-2   pass            218 same-channel gaps min 29806 median 35215 max 40749 us, p5..p95 30305..39999 (host-timestamp based, jitter ~1 ms; advDelay constancy not separable from jitter)
+ADV-3   not observable  one report per event on the scanned channel only; needs raw air (sniffer)
+ADV-4   pass            C6 reported ADV_IND (type 0), AdvData 19 octets; ChSel bit needs raw air (sniffer)
+ADV-5   pass            0 DUT advertising reports seen by the C6 scanning during the 8 s link
+CON-1   not observable  C6 reports the connection on its own CONNECT_IND; first-event answer needs raw air (sniffer)
+CON-2   not observable  T_IFS needs raw air (sniffer)
+CON-3   not observable  SN/NESN needs raw air (sniffer)
+CON-4   pass            host read remote version at connect: {'ver': '9', 'comp': '0x02e5', 'sub': '0x0016'}
+CON-5   pass            remote features read at connect: octets 0-3 7f:40:00:00
+CON-6   pass            link held 8 s, no disconnect
+CON-7   pass            C6 terminate acked, DUT logged disconnect reason 0x213 (remote user terminated); DUT silence afterwards needs raw air (sniffer)
+CON-8   pass            DUT advertised again after terminate and accepted a second CONNECT_IND, held 3 s (379 ms after terminate)
+CON-9   pass            C6 requested 50 ms (40 x 1.25 ms): host reports itvl 40, link held 4 s after
+CON-10  not observable  which LL procedure the C6 controller used (UPDATE_IND vs PARAM_REQ) and the DUT's reply PDU needs raw air (sniffer)
+CON-11  pass            Data Length Change event tx 251/2120 us rx 251/2120 us (effective values, not the PDU fields)
+CON-12  not observable  unknown-opcode LL_UNKNOWN_RSP needs raw air (sniffer)
+CON-13  not observable  malformed LL PDUs needs raw air (sniffer)
+CON-14  not observable  CSA#2 sequence needs raw air (sniffer)
+CON-15  not observable  NimBLE cannot set WinOffset/WinSize; needs raw air (sniffer)
+CON-16  not observable  C6 set channel map ch0-8 and the link held 8 s; DUT channel use and whether LL_CHANNEL_MAP_IND was sent needs raw air (sniffer)
+CON-17  pass            C6 reset -> DUT 'gap: disconnect reason 0x208' after 4171 ms (connSupervisionTimeout 4000 ms); DUT advertise restarted=True; reconnect after silence=('ok', {'status': '0'})
+CON-18  not observable  CSA#1 sequence needs raw air (sniffer)
+ENC-1   pass            just-works pairing + encryption start: {'status': '0', 'encrypted': '1', 'authenticated': '0', 'key_size': '16'}
+ENC-2   pass            encrypted link held 8 s, no disconnect (MIC failure would be 0x3d)
+ENC-3   not observable  packet loss cannot be injected on silicon
+CLK-1   not observable  DUT sleep clock cannot be changed on silicon
+CLK-2   not observable  central clock accuracy is fixed by the C6 crystal; 20/20 ATT reads answered
+SCN-1   not reached     active scanner: the DUT firmware does not exercise it (same as sim)
+INI-1   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-2   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-3   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-4   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-5   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+ADV-6   not reached     extended advertising: the DUT firmware does not exercise it (same as sim)
+HCI-1   not observable  Reset: no HCI access to the DUT on silicon
+HCI-2   not observable  Read Local Version: no HCI access to the DUT on silicon
+HCI-3   not observable  Read BD_ADDR: no HCI access to the DUT on silicon
+HCI-4   not observable  LE Read Local Features: no HCI access to the DUT on silicon
+HCI-5   not observable  LE Read Supported States: no HCI access to the DUT on silicon
+HCI-6   not observable  LE Read FAL Size: no HCI access to the DUT on silicon
+HCI-7   not observable  unsupported opcode: no HCI access to the DUT on silicon
+HCI-8   not observable  Set Event Mask: no HCI access to the DUT on silicon
+HCI-9   not observable  Read Local Features: no HCI access to the DUT on silicon
+HCI-10  not observable  LE Clear FAL: no HCI access to the DUT on silicon
+HCI-11  not observable  LE Add FAL: no HCI access to the DUT on silicon
+HCI-12  not observable  LE Remove FAL: no HCI access to the DUT on silicon
+HCI-13  not observable  LE Test End: no HCI access to the DUT on silicon
+HCI-14  not observable  LE Rand: no HCI access to the DUT on silicon
+HCI-15  not observable  LE Encrypt: no HCI access to the DUT on silicon
+HCI-16  not observable  Read RSSI: no HCI access to the DUT on silicon
+HCI-17  not observable  Read Tx Power: no HCI access to the DUT on silicon
+HCI-18  not observable  LE Read Channel Map: no HCI access to the DUT on silicon
+HCI-19  not observable  Disconnect: no HCI access to the DUT on silicon
+HCI-20  not observable  Read Remote Version: no HCI access to the DUT on silicon
+HCI-21  not observable  LE Read Remote Features: no HCI access to the DUT on silicon
+GATT-1  pass            MTU exchange: {'mtu': '256'}
+GATT-2  pass            write 20 and 200 octets with response and read back (last): {'octets': '200', 'write_rc': '0', 'read_rc': '0', 'back': '200'}
+GATT-3  pass            10 notifications of 20 octets: {'received': '10 of 10', 'cccd_rc': '0', 'cmd_rc': '0'}
+S3-1    FAIL            FeatureSet octets 0-3 7f:40:00:00, want octets 1-3 = f9:01:00 (octets 4-7 not readable from the host)
+S3-2    pass            VersNr 9 CompId 0x02e5
+S3-3    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+S3-4    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+S3-5    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+silicon 64 rows: 1 FAIL, 35 not observable, 10 not reached, 18 pass
+
+----- C6 central console, run 1 (verbatim; [+s] = host receive time) -----
+[+   0.000] ESP-ROM:esp32c6-20220919
+[+   0.000] Build:Sep 19 2022
+[+   0.000] rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)
+[+   0.000] SPIWP:0xee
+[+   0.000] mode:DIO, clock div:2
+[+   0.000] load:0x40875720,len:0x16d0
+[+   0.000] load:0x4086c110,len:0xee8
+[+   0.000] load:0x4086e610,len:0x3068
+[+   0.000] entry 0x4086c11a
+[+   0.000] I (23) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+   0.000] I (24) boot: compile time Dec  4 2026 11:03:21
+[+   0.000] I (24) boot: chip revision: v0.2
+[+   0.000] I (24) boot: efuse block revision: v0.3
+[+   0.000] I (27) boot.esp32c6: SPI Speed      : 80MHz
+[+   0.000] I (31) boot.esp32c6: SPI Mode       : DIO
+[+   0.000] I (35) boot.esp32c6: SPI Flash Size : 2MB
+[+   0.000] I (38) boot: Enabling RNG early entropy source...
+[+   0.000] I (43) boot: Partition Table:
+[+   0.000] I (46) boot: ## Label            Usage          Type ST Offset   Length
+[+   0.000] I (52) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+   0.000] I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+   0.000] I (65) boot:  2 factory          factory app      00 00 00010000 00100000
+[+   0.000] I (72) boot: End of partition table
+[+   0.270] I (75) esp_image: segment 0: paddr=00010020 vaddr=42070020 size=10ecch ( 69324) map
+[+   0.270] I (95) esp_image: segment 1: paddr=00020ef4 vaddr=40800000 size=07124h ( 28964) load
+[+   0.270] I (102) esp_image: segment 2: paddr=00028020 vaddr=42000020 size=6c620h (443936) map
+[+   0.270] I (188) esp_image: segment 3: paddr=00094648 vaddr=40807124 size=0c8e0h ( 51424) load
+[+   0.270] I (199) esp_image: segment 4: paddr=000a0f30 vaddr=40813a10 size=02388h (  9096) load
+[+   0.270] I (206) boot: Loaded app from partition at offset 0x10000
+[+   0.270] I (207) boot: Disabling RNG early entropy source...
+[+   0.270] I (217) cpu_start: Unicore app
+[+   0.270] I (226) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[+   0.270] I (226) cpu_start: Pro cpu start user code
+[+   0.270] I (226) cpu_start: cpu freq: 160000000 Hz
+[+   0.270] I (228) app_init: Application information:
+[+   0.270] I (232) app_init: Project name:     c6central
+[+   0.270] I (236) app_init: App version:      54b5c8d
+[+   0.270] I (240) app_init: Compile time:     Dec  4 2026 11:03:01
+[+   0.270] I (245) app_init: ELF file SHA256:  7ca834de1...
+[+   0.270] I (249) app_init: ESP-IDF:          v5.4.4
+[+   0.270] I (253) efuse_init: Min chip rev:     v0.0
+[+   0.270] I (257) efuse_init: Max chip rev:     v0.99 
+[+   0.270] I (261) efuse_init: Chip rev:         v0.2
+[+   0.270] I (265) heap_init: Initializing. RAM available for dynamic allocation:
+[+   0.270] I (271) heap_init: At 408185E0 len 00064030 (400 KiB): RAM
+[+   0.270] I (276) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[+   0.270] I (281) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[+   0.270] I (287) spi_flash: detected chip: generic
+[+   0.270] I (290) spi_flash: flash io: dio
+[+   0.270] W (293) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+   0.270] I (306) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+   0.270] I (312) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+   0.270] I (318) coexist: coex firmware version: 2de0784
+[+   0.270] I (323) coexist: coexist rom version 5b8dcfa
+[+   0.270] I (327) main_task: Started on CPU0
+[+   0.270] I (327) main_task: Calling app_main()
+[+   0.270] I (337) BLE_INIT: Using main XTAL as clock source, chip ver: 2
+[+   0.270] I (337) BLE_INIT: ble controller commit:[3b7f4b2]
+[+   0.270] I (347) BLE_INIT: Bluetooth MAC: ac:eb:e6:0c:8e:42
+[+   0.613] I (347) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[+   0.613] I (427) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[+   0.613] I (437) NimBLE: GAP procedure initiated: stop advertising.
+[+   0.613] 
+[+   0.613] I (437) main_task: Returned from app_main()
+[+   0.866] @@ boot info peer=e8:3d:c1:e2:b0:42
+[+   0.866] I (937) NimBLE: GAP procedure initiated: discovery; 
+[+   0.866] I (937) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+   0.866] I (937) NimBLE: duration=8000ms
+[+   0.866] I (937) NimBLE: 
+[+   0.866] 
+[+   2.478] ESP-ROM:esp32c6-20220919
+[+   2.478] Build:Sep 19 2022
+[+   2.478] rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)
+[+   2.478] SPIWP:0xee
+[+   2.478] mode:DIO, clock div:2
+[+   2.478] load:0x40875720,len:0x16d0
+[+   2.478] load:0x4086c110,len:0xee8
+[+   2.478] load:0x4086e610,len:0x3068
+[+   2.478] entry 0x4086c11a
+[+   2.553] I (23) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+   2.553] I (24) boot: compile time Dec  4 2026 11:03:21
+[+   2.553] I (24) boot: chip revision: v0.2
+[+   2.553] I (24) boot: efuse block revision: v0.3
+[+   2.553] I (27) boot.esp32c6: SPI Speed      : 80MHz
+[+   2.553] I (31) boot.esp32c6: SPI Mode       : DIO
+[+   2.553] I (35) boot.esp32c6: SPI Flash Size : 2MB
+[+   2.553] I (38) boot: Enabling RNG early entropy source...
+[+   2.553] I (43) boot: Partition Table:
+[+   2.553] I (46) boot: ## Label            Usage          Type ST Offset   Length
+[+   2.651] I (52) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+   2.651] I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+   2.651] I (65) boot:  2 factory          factory app      00 00 00010000 00100000
+[+   2.651] I (72) boot: End of partition table
+[+   2.651] I (75) esp_image: segment 0: paddr=00010020 vaddr=42070020 size=10ecch ( 69324) map
+[+   2.651] I (95) esp_image: segment 1: paddr=00020ef4 vaddr=40800000 size=07124h ( 28964) load
+[+   2.651] I (102) esp_image: segment 2: paddr=00028020 vaddr=42000020 size=6c620h (443936) map
+[+   2.819] I (188) esp_image: segment 3: paddr=00094648 vaddr=40807124 size=0c8e0h ( 51424) load
+[+   2.819] I (199) esp_image: segment 4: paddr=000a0f30 vaddr=40813a10 size=02388h (  9096) load
+[+   2.819] I (206) boot: Loaded app from partition at offset 0x10000
+[+   2.819] I (207) boot: Disabling RNG early entropy source...
+[+   2.819] I (217) cpu_start: Unicore app
+[+   2.819] I (226) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[+   2.819] I (226) cpu_start: Pro cpu start user code
+[+   2.819] I (226) cpu_start: cpu freq: 160000000 Hz
+[+   2.819] I (228) app_init: Application information:
+[+   2.819] I (232) app_init: Project name:     c6central
+[+   2.819] I (236) app_init: App version:      54b5c8d
+[+   2.819] I (240) app_init: Compile time:     Dec  4 2026 11:03:01
+[+   2.819] I (245) app_init: ELF file SHA256:  7ca834de1...
+[+   2.819] I (249) app_init: ESP-IDF:          v5.4.4
+[+   2.819] I (253) efuse_init: Min chip rev:     v0.0
+[+   2.819] I (257) efuse_init: Max chip rev:     v0.99 
+[+   2.819] I (261) efuse_init: Chip rev:         v0.2
+[+   2.819] I (265) heap_init: Initializing. RAM available for dynamic allocation:
+[+   2.819] I (271) heap_init: At 408185E0 len 00064030 (400 KiB): RAM
+[+   2.819] I (276) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[+   2.819] I (281) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[+   2.819] I (287) spi_flash: detected chip: generic
+[+   2.819] I (290) spi_flash: flash io: dio
+[+   2.819] W (293) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+   2.819] I (306) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+   2.819] I (312) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+   2.819] I (318) coexist: coex firmware version: 2de0784
+[+   3.164] I (323) coexist: coexist rom version 5b8dcfa
+[+   3.164] I (327) main_task: Started on CPU0
+[+   3.164] I (327) main_task: Calling app_main()
+[+   3.164] I (337) BLE_INIT: Using main XTAL as clock source, chip ver: 2
+[+   3.164] I (337) BLE_INIT: ble controller commit:[3b7f4b2]
+[+   3.164] I (347) BLE_INIT: Bluetooth MAC: ac:eb:e6:0c:8e:42
+[+   3.164] I (347) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[+   3.164] I (427) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[+   3.164] I (437) NimBLE: GAP procedure initiated: stop advertising.
+[+   3.164] 
+[+   3.164] I (437) main_task: Returned from app_main()
+[+   3.417] @@ boot info peer=e8:3d:c1:e2:b0:42
+[+   3.417] I (937) NimBLE: GAP procedure initiated: discovery; 
+[+   3.417] I (937) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+   3.417] I (937) NimBLE: duration=8000ms
+[+   3.417] I (937) NimBLE: 
+[+   3.417] 
+[+  11.577] @@ scan ok reports=224 adv_type=0 adv_data_len=19 rssi=-18
+[+  11.577] @@ adv_gaps_us info 38546,30308,40749,33420,39675,33294,38380,33547,33424,40011,31043,33124,37488,32629,38099,34380,30107,31873,35313,39163,37184,35624,40108,31253,38234,39369,32185,35116,34058,32800,40728,36919,35585,35118,36868,33118,33253,34977,40735,36866,35007,36663,35312,33117,40435,39680,35613,40734,36881,33539,36553,35317,33241,38420,35011,40735,35346,31511,33872,36244,37186,37285,33745,34492,31866,31246,61678,37492,36674,30305,38432,37928,32182,36564,36975,31563,32502,36971,36567,34370,35742,35623,38426,29806,30309,37801,37916,30944,31560,35416,36250,37925,71244,30734,30924,33754,34804,38740,35941,38545,31247,37187,71354,29988,37608,38120,30637,33871,29977,32811,37603,39382,31355,34380,29989,36984,30325,31857,38230,35629,34049,36683,37795,30318,31988,31555,36562,39488,39988,37190,30747,35958,38126,36311,34687,31670,32817,34991,33550,29987,33448,36043,31550,32819,35738,30939,32174,35464,37135,39999,31993,35935,34694,36344,34683,35308,37629,36544,69175,38741,31359,38119,30313,39487,37535,31203,30733,35623,31243,37933,34358,33444,34796,38113,32817,38556,33106,32187,35123,38117,38230,35962,29962,35429,35937,37175,35733,34995,32820,40433,36538,30007,36674,34997,31562,32284,37502,32187,38847,31874,33125,72609,32607,34072,35931,40729,33118,30002,38547,30936,35624,38857,30930,34055,38566,31850,38171,36950,33114,31243,32311,31543,29999,
+[+  11.577] I (9077) NimBLE: GAP procedure initiated: connect; 
+[+  11.577] I (9077) NimBLE: peer_addr_type=0 peer_addr=
+[+  11.825] I (9087) NimBLE: e8:3d:c1:e2:b0:42
+[+  11.825] I (9087) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  11.825] I (9097) NimBLE: 
+[+  11.825] 
+[+  11.825] @@ connect ok status=0 handle=0 ms=137
+[+  11.825] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.825] @@ features ok octets0_3=7f:40:00:00
+[+  11.825] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.825] I (9217) NimBLE: GATT procedure initiated: exchange mtu
+[+  11.825] 
+[+  11.825] @@ mtu ok mtu=256
+[+  12.061] I (9347) NimBLE: GATT procedure initiated: discover all characteristics; 
+[+  12.061] I (9347) NimBLE: start_handle=1 end_handle=65535
+[+  12.061] 
+[+  12.061] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  12.061] I (9527) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.061] I (9527) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.062] I (9527) NimBLE: 0x2a00
+[+  12.062] I (9527) NimBLE: 
+[+  12.062] 
+[+  12.062] I (9587) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.062] I (9587) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.236] I (9587) NimBLE: 0x2a00
+[+  12.236] I (9587) NimBLE: 
+[+  12.236] 
+[+  12.236] I (9647) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.236] I (9647) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.236] I (9647) NimBLE: 0x2a00
+[+  12.236] I (9647) NimBLE: 
+[+  12.236] 
+[+  12.236] I (9707) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.236] I (9707) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.236] I (9707) NimBLE: 0x2a00
+[+  12.236] I (9707) NimBLE: 
+[+  12.236] 
+[+  12.236] I (9767) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.236] I (9767) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.236] I (9767) NimBLE: 0x2a00
+[+  12.476] I (9767) NimBLE: 
+[+  12.476] 
+[+  12.476] I (9827) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.476] I (9827) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.476] I (9827) NimBLE: 0x2a00
+[+  12.476] I (9827) NimBLE: 
+[+  12.476] 
+[+  12.476] I (9887) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.476] I (9887) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.476] I (9887) NimBLE: 0x2a00
+[+  12.476] I (9887) NimBLE: 
+[+  12.476] 
+[+  12.476] I (9947) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.476] I (9947) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.476] I (9947) NimBLE: 0x2a00
+[+  12.476] I (9947) NimBLE: 
+[+  12.476] 
+[+  12.661] I (10007) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.661] I (10007) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.661] I (10007) NimBLE: 0x2a00
+[+  12.661] I (10007) NimBLE: 
+[+  12.661] 
+[+  12.661] I (10067) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.661] I (10067) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.661] I (10067) NimBLE: 0x2a00
+[+  12.661] I (10067) NimBLE: 
+[+  12.661] 
+[+  12.661] I (10127) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.661] I (10127) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.661] I (10127) NimBLE: 0x2a00
+[+  12.661] I (10127) NimBLE: 
+[+  12.661] 
+[+  12.836] I (10187) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.836] I (10187) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.836] I (10187) NimBLE: 0x2a00
+[+  12.836] I (10187) NimBLE: 
+[+  12.836] 
+[+  12.836] I (10247) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.836] I (10247) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.836] I (10247) NimBLE: 0x2a00
+[+  12.836] I (10247) NimBLE: 
+[+  12.836] 
+[+  12.836] I (10307) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.836] I (10307) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.836] I (10307) NimBLE: 0x2a00
+[+  12.836] I (10307) NimBLE: 
+[+  12.836] 
+[+  13.016] I (10367) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.016] I (10367) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.016] I (10367) NimBLE: 0x2a00
+[+  13.016] I (10367) NimBLE: 
+[+  13.016] 
+[+  13.016] I (10427) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.016] I (10427) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.016] I (10427) NimBLE: 0x2a00
+[+  13.016] I (10427) NimBLE: 
+[+  13.016] 
+[+  13.016] I (10487) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.016] I (10487) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.016] I (10487) NimBLE: 0x2a00
+[+  13.016] I (10487) NimBLE: 
+[+  13.016] 
+[+  13.016] I (10547) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.205] I (10547) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.205] I (10547) NimBLE: 0x2a00
+[+  13.205] I (10547) NimBLE: 
+[+  13.205] 
+[+  13.205] I (10607) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.205] I (10607) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.205] I (10607) NimBLE: 0x2a00
+[+  13.205] I (10607) NimBLE: 
+[+  13.205] 
+[+  13.205] I (10667) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.205] I (10667) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.205] I (10667) NimBLE: 0x2a00
+[+  13.205] I (10667) NimBLE: 
+[+  13.205] 
+[+  13.205] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  13.446] I (10727) NimBLE: GATT procedure initiated: discover characteristics by uuid; 
+[+  13.446] I (10727) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.446] I (10727) NimBLE: 6f70656e-626c-6500-0000-000000000003
+[+  13.446] I (10737) NimBLE: 
+[+  13.446] 
+[+  13.446] I (10937) NimBLE: GATT procedure initiated: write; 
+[+  13.446] I (10937) NimBLE: att_handle=18 len=20
+[+  13.446] 
+[+  15.005] I (12437) NimBLE: GATT procedure initiated: read; 
+[+  15.005] I (12437) NimBLE: att_handle=18
+[+  15.005] 
+[+  15.005] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  15.005] I (12537) NimBLE: GATT procedure initiated: write; 
+[+  15.005] I (12537) NimBLE: att_handle=18 len=200
+[+  15.005] 
+[+  16.500] I (14037) NimBLE: GATT procedure initiated: read; 
+[+  16.500] I (14037) NimBLE: att_handle=18
+[+  16.500] 
+[+  16.853] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  16.853] I (14137) NimBLE: GATT procedure initiated: write; 
+[+  16.853] I (14137) NimBLE: att_handle=19 len=2
+[+  16.853] 
+[+  17.100] I (14637) NimBLE: GATT procedure initiated: write; 
+[+  17.100] I (14637) NimBLE: att_handle=18 len=5
+[+  17.100] 
+[+  17.429] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  17.429] I (14737) NimBLE: GAP procedure initiated: discovery; 
+[+  17.429] I (14737) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  17.429] I (14737) NimBLE: duration=10240ms
+[+  17.429] I (14737) NimBLE: 
+[+  17.429] 
+[+  25.822] @@ hold ok held_s=8
+[+  25.822] @@ adv_while_connected info n=0 scanning=1
+[+  25.822] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  25.822] I (23047) NimBLE: GAP procedure initiated: 
+[+  25.822] I (23047) NimBLE: connection parameter update; conn_handle=0 itvl_min=40 itvl_max=40 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0
+[+  25.822] I (23057) NimBLE: 
+[+  25.822] 
+[+  25.822] @@ conn_update ok status=0 itvl=40
+[+  30.080] @@ conn_update_hold ok held_s=4
+[+  30.080] @@ chan_map info rc=0 map=ch0-8
+[+  37.823] @@ chan_map_hold ok held_s=8
+[+  39.079] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  46.823] @@ enc_hold ok held_s=8
+[+  46.823] I (44357) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+[+  46.823] 
+[+  47.069] @@ terminate ok reason=0x216
+[+  47.069] I (44397) NimBLE: GAP procedure initiated: discovery; 
+[+  47.069] I (44397) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  47.069] I (44397) NimBLE: duration=15000ms
+[+  47.069] I (44397) NimBLE: 
+[+  47.069] 
+[+  47.069] I (44587) NimBLE: GAP procedure initiated: connect; 
+[+  47.069] I (44587) NimBLE: peer_addr_type=0 peer_addr=
+[+  47.069] I (44587) NimBLE: e8:3d:c1:e2:b0:42
+[+  47.417] I (44587) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  47.417] I (44597) NimBLE: 
+[+  47.417] 
+[+  47.417] @@ reconnect ok status=0 ms_since_terminate=379
+[+  50.206] @@ reconnect_hold ok held_s=3
+[+  50.206] @@ ready_for_reset info conn=0
+[+  51.906] ESP-ROM:esp32c6-20220919
+[+  51.998] Build:Sep 19 2022
+[+  51.998] rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)
+[+  51.998] SPIWP:0xee
+[+  51.998] mode:DIO, clock div:2
+[+  51.998] load:0x40875720,len:0x16d0
+[+  51.998] load:0x4086c110,len:0xee8
+[+  51.998] load:0x4086e610,len:0x3068
+[+  51.998] entry 0x4086c11a
+[+  51.998] I (23) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+  51.998] I (24) boot: compile time Dec  4 2026 11:03:21
+[+  51.998] I (24) boot: chip revision: v0.2
+[+  51.998] I (24) boot: efuse block revision: v0.3
+[+  51.998] I (27) boot.esp32c6: SPI Speed      : 80MHz
+[+  51.998] I (31) boot.esp32c6: SPI Mode       : DIO
+[+  51.998] I (35) boot.esp32c6: SPI Flash Size : 2MB
+[+  52.014] I (38) boot: Enabling RNG early entropy source...
+[+  52.014] I (43) boot: Partition Table:
+[+  52.014] I (46) boot: ## Label            Usage          Type ST Offset   Length
+[+  52.014] I (52) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+  52.014] I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+  52.014] I (65) boot:  2 factory          factory app      00 00 00010000 00100000
+[+  52.014] I (72) boot: End of partition table
+[+  52.014] I (75) esp_image: segment 0: paddr=00010020 vaddr=42070020 size=10ecch ( 69324) map
+[+  52.251] I (95) esp_image: segment 1: paddr=00020ef4 vaddr=40800000 size=07124h ( 28964) load
+[+  52.251] I (102) esp_image: segment 2: paddr=00028020 vaddr=42000020 size=6c620h (443936) map
+[+  52.251] I (188) esp_image: segment 3: paddr=00094648 vaddr=40807124 size=0c8e0h ( 51424) load
+[+  52.251] I (199) esp_image: segment 4: paddr=000a0f30 vaddr=40813a10 size=02388h (  9096) load
+[+  52.251] I (206) boot: Loaded app from partition at offset 0x10000
+[+  52.251] I (207) boot: Disabling RNG early entropy source...
+[+  52.251] I (217) cpu_start: Unicore app
+[+  52.251] I (226) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[+  52.251] I (226) cpu_start: Pro cpu start user code
+[+  52.251] I (226) cpu_start: cpu freq: 160000000 Hz
+[+  52.251] I (228) app_init: Application information:
+[+  52.251] I (232) app_init: Project name:     c6central
+[+  52.251] I (236) app_init: App version:      54b5c8d
+[+  52.251] I (240) app_init: Compile time:     Dec  4 2026 11:03:01
+[+  52.251] I (245) app_init: ELF file SHA256:  7ca834de1...
+[+  52.251] I (249) app_init: ESP-IDF:          v5.4.4
+[+  52.251] I (253) efuse_init: Min chip rev:     v0.0
+[+  52.251] I (257) efuse_init: Max chip rev:     v0.99 
+[+  52.251] I (261) efuse_init: Chip rev:         v0.2
+[+  52.251] I (265) heap_init: Initializing. RAM available for dynamic allocation:
+[+  52.251] I (271) heap_init: At 408185E0 len 00064030 (400 KiB): RAM
+[+  52.251] I (276) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[+  52.251] I (281) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[+  52.251] I (287) spi_flash: detected chip: generic
+[+  52.251] I (290) spi_flash: flash io: dio
+[+  52.251] W (293) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+  52.275] I (306) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+  52.275] I (312) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+  52.275] I (318) coexist: coex firmware version: 2de0784
+[+  52.275] I (323) coexist: coexist rom version 5b8dcfa
+[+  52.275] I (327) main_task: Started on CPU0
+[+  52.275] I (327) main_task: Calling app_main()
+[+  52.275] I (347) BLE_INIT: Using main XTAL as clock source, chip ver: 2
+[+  52.275] I (347) BLE_INIT: ble controller commit:[3b7f4b2]
+[+  52.275] I (347) BLE_INIT: Bluetooth MAC: ac:eb:e6:0c:8e:42
+[+  52.612] I (347) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[+  52.612] I (437) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[+  52.612] I (437) NimBLE: GAP procedure initiated: stop advertising.
+[+  52.612] 
+[+  52.612] I (437) main_task: Returned from app_main()
+[+  52.865] @@ boot info post_reset=1
+[+  52.865] I (937) NimBLE: GAP procedure initiated: discovery; 
+[+  52.865] I (937) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  52.865] I (937) NimBLE: duration=40000ms
+[+  52.865] I (937) NimBLE: 
+[+  52.865] 
+[+  55.945] @@ readvertise_seen ok ms_after_boot=2959
+[+  55.945] I (3897) NimBLE: GAP procedure initiated: connect; 
+[+  55.945] I (3897) NimBLE: peer_addr_type=0 peer_addr=
+[+  55.945] I (3897) NimBLE: e8:3d:c1:e2:b0:42
+[+  55.945] I (3897) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  55.945] I (3907) NimBLE: 
+[+  55.945] 
+[+  55.945] @@ reconnect_after_silence ok status=0
+[+  59.132] @@ reconnect_after_silence_hold ok held_s=3
+[+  59.132] I (7037) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+[+  59.132] 
+[+  59.767] @@ done info phase=2
+
+----- DUT console, run 1 (verbatim; [+s] = host receive time; <<C6 RESET>> = driver marker) -----
+[+   0.115] ESP-ROM:esp32s3-20210327
+[+   0.115] Build:Mar 27 2021
+[+   0.115] rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[+   0.115] SPIWP:0xee
+[+   0.115] mode:DIO, clock div:1
+[+   0.115] load:0x3fce2810,len:0x1564
+[+   0.115] load:0x403c8700,len:0x4
+[+   0.115] load:0x403c8704,len:0xd24
+[+   0.115] load:0x403cb700,len:0x2ed4
+[+   0.115] entry 0x403c8928
+[+   0.115] I (27) boot: ESP-IDF v5.4.4 2nd stage b�ESP-ROM:esp32s3-20210327
+[+   0.164] Build:Mar 27 2021
+[+   0.164] rst:0x1 (POWERON),boot:0x29 (SPI_FAST_FLASH_BOOT)
+[+   0.164] SPIWP:0xee
+[+   0.164] mode:DIO, clock div:1
+[+   0.164] load:0x3fce2810,len:0x1564
+[+   0.164] load:0x403c8700,len:0x4
+[+   0.164] load:0x403c8704,len:0xd24
+[+   0.164] load:0x403cb700,len:0x2ed4
+[+   0.164] entry 0x403c8928
+[+   0.164] I (27) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+   0.164] I (27) boot: compile time Dec  4 2026 01:37:06
+[+   0.164] I (27) boot: Multicore bootloader
+[+   0.164] I (27) boot: chip revision: v0.2
+[+   0.164] I (30) boot: efuse block revision: v1.4
+[+   0.164] I (34) boot.esp32s3: Boot SPI Speed : 80MHz
+[+   0.206] I (37) boot.esp32s3: SPI Mode       : DIO
+[+   0.206] I (41) boot.esp32s3: SPI Flash Size : 2MB
+[+   0.206] I (45) boot: Enabling RNG early entropy source...
+[+   0.206] I (49) boot: Partition Table:
+[+   0.206] I (52) boot: ## Label            Usage          Type ST Offset   Length
+[+   0.206] I (58) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+   0.206] I (65) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+   0.206] I (71) boot:  2 factory          factory app      00 00 00010000 00100000
+[+   0.206] I (78) boot: End of partition table
+[+   0.293] I (81) esp_image: segment 0: paddr=00010020 vaddr=3c050020 size=10bach ( 68524) map
+[+   0.293] I (101) esp_image: segment 1: paddr=00020bd4 vaddr=3fc95000 size=042f4h ( 17140) load
+[+   0.293] I (104) esp_image: segment 2: paddr=00024ed0 vaddr=40374000 size=0b148h ( 45384) load
+[+   0.293] I (115) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=403dch (263132) map
+[+   0.293] I (161) esp_image: segment 4: paddr=00070404 vaddr=4037f148 size=05e50h ( 24144) load
+[+   0.293] I (167) esp_image: segment 5: paddr=0007625c vaddr=50000000 size=0001ch (    28) load
+[+   0.341] I (174) boot: Loaded app from partition at offset 0x10000
+[+   0.341] I (174) boot: Disabling RNG early entropy source...
+[+   0.341] I (187) cpu_start: Multicore app
+[+   0.341] I (195) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+[+   0.341] I (196) cpu_start: Pro cpu start user code
+[+   0.341] I (196) cpu_start: cpu freq: 160000000 Hz
+[+   0.341] I (197) app_init: Application information:
+[+   0.341] I (201) app_init: Project name:     nimble-peripheral
+[+   0.341] I (206) app_init: App version:      f9f74d9
+[+   0.341] I (210) app_init: Compile time:     Dec  4 2026 01:36:31
+[+   0.385] I (215) app_init: ELF file SHA256:  f22dd3ebf...
+[+   0.385] I (219) app_init: ESP-IDF:          v5.4.4
+[+   0.385] I (223) efuse_init: Min chip rev:     v0.0
+[+   0.385] I (227) efuse_init: Max chip rev:     v0.99 
+[+   0.385] I (231) efuse_init: Chip rev:         v0.2
+[+   0.385] I (235) heap_init: Initializing. RAM available for dynamic allocation:
+[+   0.385] I (241) heap_init: At 3FC9AD18 len 0004E9F8 (314 KiB): RAM
+[+   0.385] I (246) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+[+   0.385] I (251) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+[+   0.385] I (256) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+[+   0.428] I (263) spi_flash: detected chip: generic
+[+   0.428] I (266) spi_flash: flash io: dio
+[+   0.428] W (268) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+   0.428] I (281) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+   0.428] I (287) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+   0.428] I (294) coexist: coex firmware version: 2de0784
+[+   0.428] I (298) coexist: coexist rom version e7ae62f
+[+   0.428] I (302) main_task: Started on CPU0
+[+   0.518] I (312) main_task: Calling app_main()
+[+   0.518] === open-ble nimble-peripheral: e8:3d:c1:e2:b0:42 ===
+[+   0.518] I (320) blecore: bring-up: cpu on PLL
+[+   0.518] I (320) blecore: VERSION before bring-up: 0x00000000
+[+   0.518] I (322) blecore: bring-up: version read done
+[+   0.518] I (326) blecore: VERSION after clocks: 0x09001b00
+[+   0.518] I (330) blecore: RW-BLE core up: TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00
+[+   0.518] I (337) blecore.em: EM at 0x3fca0400, 56 pages of 1024 B, mapped
+[+   0.518] I (342) phy_init: phy_version 711,97bcf0a2,Aug 25 2025,19:04:10
+[+   0.518] blecore: libphy 711,97bcf0a2,Aug 25 2025,19:04:10
+[+   0.868] gatts count_cfg 0 add_svcs 0
+[+   0.868] I (405) NimBLE: GAP procedure initiated: stop advertising.
+[+   0.868] 
+[+   0.868] nimble synced (infer_auto 0, own addr type 0)
+[+   0.868] I (406) NimBLE: GAP procedure initiated: set whitelist; 
+[+   0.868] I (411) NimBLE: count=0 
+[+   0.868] I (413) NimBLE: 
+[+   0.868] 
+[+   0.868] advertise: stage 0
+[+   0.868] I (417) NimBLE: GAP procedure initiated: advertise; 
+[+   0.868] I (422) NimBLE: disc_mode=2
+[+   0.868] I (424) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+   0.868] I (433) NimBLE: 
+[+   0.868] 
+[+   0.868] adv_start 0
+[+  11.845] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  11.845] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  11.845] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  11.845] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  11.845] gap: connect status 0 handle 1
+[+  11.845] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08gap: att mtu 256
+[+  11.845] 
+[+  13.413] chr3 write 20 octets
+[+  15.257] chr3 write 200 octets
+[+  17.141] chr3 write 5 octets
+[+  17.141] I (16985) NimBLE: GATT procedure initiated: notify; 
+[+  17.141] I (16986) NimBLE: att_handle=18
+[+  17.141] 
+[+  17.141] I (16986) NimBLE: GATT procedure initiated: notify; 
+[+  17.141] I (16988) NimBLE: att_handle=18
+[+  17.141] 
+[+  17.141] I (16991) NimBLE: GATT procedure initiated: notify; 
+[+  17.141] I (16996) NimBLE: att_handle=18
+[+  17.141] 
+[+  17.141] I (16999) NimBLE: GATT procedure initiated: notify; 
+[+  17.141] I (17004) NimBLE: att_handle=18
+[+  17.141] 
+[+  17.141] I (17007) NimBLE: GATT procedure initiated: notify; 
+[+  17.141] I (17011) NimBLE: att_handle=18
+[+  17.141] 
+[+  17.477] I (17015) NimBLE: GATT procedure initiated: notify; 
+[+  17.477] I (17019) NimBLE: att_handle=18
+[+  17.477] 
+[+  17.477] I (17022) NimBLE: GATT procedure initiated: notify; 
+[+  17.477] I (17027) NimBLE: att_handle=18
+[+  17.477] 
+[+  17.477] I (17030) NimBLE: GATT procedure initiated: notify; 
+[+  17.477] I (17035) NimBLE: att_handle=18
+[+  17.477] 
+[+  17.477] I (17038) NimBLE: GATT procedure initiated: notify; 
+[+  17.477] I (17042) NimBLE: att_handle=18
+[+  17.477] 
+[+  17.477] I (17045) NimBLE: GATT procedure initiated: notify; 
+[+  17.477] I (17050) NimBLE: att_handle=18
+[+  17.477] 
+[+  17.477] notify task done
+[+  25.614] hci ev le-06 len 14: 01 00 28 00 28 00 00 00 90 01
+[+  25.860] hci ev le-03 len 13: 00 01 00 28 00 00 00 90 01
+[+  38.902] hci ev le-05 len 16: 01 00 00 00 00 00 00 00 00 00 00 00
+[+  38.902] hci ev 08: 00 01 00 01
+[+  38.902] gap: enc change status 0
+[+  47.088] connind: link ended (seen 1 started 1 rejected 0 late 0, rf on 46335 ms)
+[+  47.088] gap: disconnect reason 0x213
+[+  47.088] I (46737) NimBLE: GAP procedure initiated: set whitelist; 
+[+  47.088] I (46739) NimBLE: count=0 
+[+  47.088] I (46741) NimBLE: 
+[+  47.088] 
+[+  47.088] advertise: stage 0
+[+  47.088] I (46745) NimBLE: GAP procedure initiated: advertise; 
+[+  47.088] I (46750) NimBLE: disc_mode=2
+[+  47.088] I (46753) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  47.088] I (46762) NimBLE: 
+[+  47.088] 
+[+  47.088] adv_start 0
+[+  47.427] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  47.427] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  47.427] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  47.427] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  47.427] gap: connect status 0 handle 1
+[+  47.427] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08
+[+  51.673] <<C6 RESET>>
+[+  55.844] connind: link ended (seen 2 started 2 rejected 0 late 0, rf on 55128 ms)
+[+  55.844] gap: disconnect reason 0x208
+[+  55.844] I (55530) NimBLE: GAP procedure initiated: set whitelist; 
+[+  55.844] I (55533) NimBLE: count=0 
+[+  55.844] I (55535) NimBLE: 
+[+  55.844] 
+[+  55.844] advertise: stage 0
+[+  55.844] I (55539) NimBLE: GAP procedure initiated: advertise; 
+[+  55.844] I (55543) NimBLE: disc_mode=2
+[+  55.844] I (55546) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  55.844] I (55555) NimBLE: 
+[+  55.844] 
+[+  55.844] adv_start 0
+[+  56.076] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  56.076] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  56.076] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  56.076] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  56.076] gap: connect status 0 handle 1
+[+  56.076] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08
+[+  59.173] connind: link ended (seen 3 started 3 rejected 0 late 0, rf on 58450 ms)
+[+  59.173] gap: disconnect reason 0x213
+[+  59.173] I (58852) NimBLE: GAP procedure initiated: set whitelist; 
+[+  59.173] I (58854) NimBLE: count=0 
+[+  59.173] I (58857) NimBLE: 
+[+  59.173] 
+[+  59.173] advertise: stage 0
+[+  59.173] I (58861) NimBLE: GAP procedure initiated: advertise; 
+[+  59.173] I (58865) NimBLE: disc_mode=2
+[+  59.173] I (58868) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  59.173] I (58877) NimBLE: 
+[+  59.173] 
+[+  59.173] adv_start 0
+
+===== run 2: silicon conformance s3 =====
+id      verdict         observation
+ADV-1   pass            224 reports from the DUT address in 8 s (access address itself not observable)
+ADV-2   pass            217 same-channel gaps min 28859 median 34987 max 40737 us, p5..p95 30303..39487 (host-timestamp based, jitter ~1 ms; advDelay constancy not separable from jitter)
+ADV-3   not observable  one report per event on the scanned channel only; needs raw air (sniffer)
+ADV-4   pass            C6 reported ADV_IND (type 0), AdvData 19 octets; ChSel bit needs raw air (sniffer)
+ADV-5   pass            0 DUT advertising reports seen by the C6 scanning during the 8 s link
+CON-1   not observable  C6 reports the connection on its own CONNECT_IND; first-event answer needs raw air (sniffer)
+CON-2   not observable  T_IFS needs raw air (sniffer)
+CON-3   not observable  SN/NESN needs raw air (sniffer)
+CON-4   pass            host read remote version at connect: {'ver': '9', 'comp': '0x02e5', 'sub': '0x0016'}
+CON-5   pass            remote features read at connect: octets 0-3 7f:40:00:00
+CON-6   pass            link held 8 s, no disconnect
+CON-7   pass            C6 terminate acked, DUT logged disconnect reason 0x213 (remote user terminated); DUT silence afterwards needs raw air (sniffer)
+CON-8   pass            DUT advertised again after terminate and accepted a second CONNECT_IND, held 3 s (339 ms after terminate)
+CON-9   pass            C6 requested 50 ms (40 x 1.25 ms): host reports itvl 40, link held 4 s after
+CON-10  not observable  which LL procedure the C6 controller used (UPDATE_IND vs PARAM_REQ) and the DUT's reply PDU needs raw air (sniffer)
+CON-11  pass            Data Length Change event tx 251/2120 us rx 251/2120 us (effective values, not the PDU fields)
+CON-12  not observable  unknown-opcode LL_UNKNOWN_RSP needs raw air (sniffer)
+CON-13  not observable  malformed LL PDUs needs raw air (sniffer)
+CON-14  not observable  CSA#2 sequence needs raw air (sniffer)
+CON-15  not observable  NimBLE cannot set WinOffset/WinSize; needs raw air (sniffer)
+CON-16  not observable  C6 set channel map ch0-8 and the link held 8 s; DUT channel use and whether LL_CHANNEL_MAP_IND was sent needs raw air (sniffer)
+CON-17  pass            C6 reset -> DUT 'gap: disconnect reason 0x208' after 4004 ms (connSupervisionTimeout 4000 ms); DUT advertise restarted=True; reconnect after silence=('ok', {'status': '0'})
+CON-18  not observable  CSA#1 sequence needs raw air (sniffer)
+ENC-1   pass            just-works pairing + encryption start: {'status': '0', 'encrypted': '1', 'authenticated': '0', 'key_size': '16'}
+ENC-2   pass            encrypted link held 8 s, no disconnect (MIC failure would be 0x3d)
+ENC-3   not observable  packet loss cannot be injected on silicon
+CLK-1   not observable  DUT sleep clock cannot be changed on silicon
+CLK-2   not observable  central clock accuracy is fixed by the C6 crystal; 20/20 ATT reads answered
+SCN-1   not reached     active scanner: the DUT firmware does not exercise it (same as sim)
+INI-1   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-2   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-3   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-4   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-5   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+ADV-6   not reached     extended advertising: the DUT firmware does not exercise it (same as sim)
+HCI-1   not observable  Reset: no HCI access to the DUT on silicon
+HCI-2   not observable  Read Local Version: no HCI access to the DUT on silicon
+HCI-3   not observable  Read BD_ADDR: no HCI access to the DUT on silicon
+HCI-4   not observable  LE Read Local Features: no HCI access to the DUT on silicon
+HCI-5   not observable  LE Read Supported States: no HCI access to the DUT on silicon
+HCI-6   not observable  LE Read FAL Size: no HCI access to the DUT on silicon
+HCI-7   not observable  unsupported opcode: no HCI access to the DUT on silicon
+HCI-8   not observable  Set Event Mask: no HCI access to the DUT on silicon
+HCI-9   not observable  Read Local Features: no HCI access to the DUT on silicon
+HCI-10  not observable  LE Clear FAL: no HCI access to the DUT on silicon
+HCI-11  not observable  LE Add FAL: no HCI access to the DUT on silicon
+HCI-12  not observable  LE Remove FAL: no HCI access to the DUT on silicon
+HCI-13  not observable  LE Test End: no HCI access to the DUT on silicon
+HCI-14  not observable  LE Rand: no HCI access to the DUT on silicon
+HCI-15  not observable  LE Encrypt: no HCI access to the DUT on silicon
+HCI-16  not observable  Read RSSI: no HCI access to the DUT on silicon
+HCI-17  not observable  Read Tx Power: no HCI access to the DUT on silicon
+HCI-18  not observable  LE Read Channel Map: no HCI access to the DUT on silicon
+HCI-19  not observable  Disconnect: no HCI access to the DUT on silicon
+HCI-20  not observable  Read Remote Version: no HCI access to the DUT on silicon
+HCI-21  not observable  LE Read Remote Features: no HCI access to the DUT on silicon
+GATT-1  pass            MTU exchange: {'mtu': '256'}
+GATT-2  pass            write 20 and 200 octets with response and read back (last): {'octets': '200', 'write_rc': '0', 'read_rc': '0', 'back': '200'}
+GATT-3  pass            10 notifications of 20 octets: {'received': '10 of 10', 'cccd_rc': '0', 'cmd_rc': '0'}
+S3-1    FAIL            FeatureSet octets 0-3 7f:40:00:00, want octets 1-3 = f9:01:00 (octets 4-7 not readable from the host)
+S3-2    pass            VersNr 9 CompId 0x02e5
+S3-3    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+S3-4    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+S3-5    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+silicon 64 rows: 1 FAIL, 35 not observable, 10 not reached, 18 pass
+
+----- C6 central console, run 2 (verbatim; [+s] = host receive time) -----
+[+   2.301] ESP-ROM:esp32c6-20220919
+[+   2.392] Build:Sep 19 2022
+[+   2.392] rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)
+[+   2.392] SPIWP:0xee
+[+   2.392] mode:DIO, clock div:2
+[+   2.392] load:0x40875720,len:0x16d0
+[+   2.392] load:0x4086c110,len:0xee8
+[+   2.392] load:0x4086e610,len:0x3068
+[+   2.392] entry 0x4086c11a
+[+   2.392] I (23) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+   2.392] I (24) boot: compile time Dec  4 2026 11:03:21
+[+   2.392] I (24) boot: chip revision: v0.2
+[+   2.392] I (24) boot: efuse block revision: v0.3
+[+   2.392] I (27) boot.esp32c6: SPI Speed      : 80MHz
+[+   2.392] I (31) boot.esp32c6: SPI Mode       : DIO
+[+   2.392] I (35) boot.esp32c6: SPI Flash Size : 2MB
+[+   2.409] I (38) boot: Enabling RNG early entropy source...
+[+   2.409] I (43) boot: Partition Table:
+[+   2.409] I (46) boot: ## Label            Usage          Type ST Offset   Length
+[+   2.409] I (52) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+   2.409] I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+   2.409] I (65) boot:  2 factory          factory app      00 00 00010000 00100000
+[+   2.409] I (72) boot: End of partition table
+[+   2.409] I (75) esp_image: segment 0: paddr=00010020 vaddr=42070020 size=10ecch ( 69324) map
+[+   2.663] I (95) esp_image: segment 1: paddr=00020ef4 vaddr=40800000 size=07124h ( 28964) load
+[+   2.663] I (102) esp_image: segment 2: paddr=00028020 vaddr=42000020 size=6c620h (443936) map
+[+   2.663] I (188) esp_image: segment 3: paddr=00094648 vaddr=40807124 size=0c8e0h ( 51424) load
+[+   2.663] I (199) esp_image: segment 4: paddr=000a0f30 vaddr=40813a10 size=02388h (  9096) load
+[+   2.663] I (206) boot: Loaded app from partition at offset 0x10000
+[+   2.663] I (207) boot: Disabling RNG early entropy source...
+[+   2.663] I (217) cpu_start: Unicore app
+[+   2.663] I (226) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[+   2.663] I (226) cpu_start: Pro cpu start user code
+[+   2.663] I (226) cpu_start: cpu freq: 160000000 Hz
+[+   2.663] I (228) app_init: Application information:
+[+   2.663] I (232) app_init: Project name:     c6central
+[+   2.663] I (236) app_init: App version:      54b5c8d
+[+   2.663] I (240) app_init: Compile time:     Dec  4 2026 11:03:01
+[+   2.663] I (245) app_init: ELF file SHA256:  7ca834de1...
+[+   2.663] I (249) app_init: ESP-IDF:          v5.4.4
+[+   2.663] I (253) efuse_init: Min chip rev:     v0.0
+[+   2.663] I (257) efuse_init: Max chip rev:     v0.99 
+[+   2.663] I (261) efuse_init: Chip rev:         v0.2
+[+   2.663] I (265) heap_init: Initializing. RAM available for dynamic allocation:
+[+   2.663] I (271) heap_init: At 408185E0 len 00064030 (400 KiB): RAM
+[+   2.663] I (276) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[+   2.663] I (281) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[+   2.663] I (287) spi_flash: detected chip: generic
+[+   2.663] I (290) spi_flash: flash io: dio
+[+   2.663] W (293) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+   2.663] I (306) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+   2.663] I (312) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+   2.663] I (318) coexist: coex firmware version: 2de0784
+[+   2.663] I (323) coexist: coexist rom version 5b8dcfa
+[+   2.663] I (327) main_task: Started on CPU0
+[+   2.663] I (327) main_task: Calling app_main()
+[+   2.663] I (337) BLE_INIT: Using main XTAL as clock source, chip ver: 2
+[+   2.663] I (337) BLE_INIT: ble controller commit:[3b7f4b2]
+[+   2.663] I (347) BLE_INIT: Bluetooth MAC: ac:eb:e6:0c:8e:42
+[+   3.012] I (347) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[+   3.012] I (427) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[+   3.012] I (437) NimBLE: GAP procedure initiated: stop advertising.
+[+   3.012] 
+[+   3.012] I (437) main_task: Returned from app_main()
+[+   3.533] @@ boot info peer=e8:3d:c1:e2:b0:42
+[+   3.533] I (937) NimBLE: GAP procedure initiated: discovery; 
+[+   3.533] I (937) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+   3.533] I (937) NimBLE: duration=8000ms
+[+   3.533] I (937) NimBLE: 
+[+   3.533] 
+[+  11.415] @@ scan ok reports=224 adv_type=0 adv_data_len=19 rssi=-22
+[+  11.415] @@ adv_gaps_us info 36666,34679,37313,32802,34475,34680,34061,31992,39374,36250,31975,33440,36576,34157,38747,39686,36356,35306,38546,34068,37801,32922,37187,39061,28859,33428,35316,36359,33738,36870,32931,31240,35944,30731,29987,34698,39481,32174,36561,65740,31564,38554,35294,33435,38854,35631,36667,37187,35936,31672,37178,30941,38560,32162,32502,35746,34987,33433,32929,30617,32187,35742,38729,38125,35128,36534,35428,35943,32799,35430,74051,32605,33149,34665,35105,38425,35943,31680,32480,36255,37912,30631,35000,35733,38125,39167,33432,29999,30735,35318,32169,35116,30631,39989,32920,30308,33441,38539,30935,36575,66334,33765,35415,33448,33107,31048,33748,32175,31683,32801,35627,37597,31579,33427,40422,35307,37500,35110,36556,38230,30303,34387,31975,37809,32807,33561,29998,30307,36980,39062,37181,32296,32814,34998,36967,36570,32816,35732,34992,33747,34499,38111,33125,29810,30602,32493,39497,36544,39487,35021,36845,60121,31557,30626,31672,37800,36672,32179,38127,37609,30933,31868,33552,33113,39386,34476,31873,39692,29167,31870,78534,33444,31868,34498,36249,36871,29477,38741,39487,35949,36576,33511,37521,34357,35434,35287,31570,34837,36509,38433,34503,33420,35730,32496,38445,33230,33129,39364,35425,39996,35612,29803,34063,31250,31666,32818,39056,37621,37475,35622,37940,29975,40112,35316,29992,40737,67181,31039,38745,34068,33857,31248,39692,
+[+  11.415] I (9077) NimBLE: GAP procedure initiated: connect; 
+[+  11.415] I (9077) NimBLE: peer_addr_type=0 peer_addr=
+[+  11.678] I (9087) NimBLE: e8:3d:c1:e2:b0:42
+[+  11.678] I (9087) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  11.678] I (9097) NimBLE: 
+[+  11.678] 
+[+  11.678] @@ connect ok status=0 handle=0 ms=157
+[+  11.678] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.678] @@ features ok octets0_3=7f:40:00:00
+[+  11.678] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.678] I (9237) NimBLE: GATT procedure initiated: exchange mtu
+[+  11.678] 
+[+  11.678] @@ mtu ok mtu=256
+[+  11.924] I (9367) NimBLE: GATT procedure initiated: discover all characteristics; 
+[+  11.924] I (9367) NimBLE: start_handle=1 end_handle=65535
+[+  11.924] 
+[+  11.924] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  11.924] I (9547) NimBLE: GATT procedure initiated: read by uuid; 
+[+  11.924] I (9547) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  11.924] I (9547) NimBLE: 0x2a00
+[+  11.924] I (9547) NimBLE: 
+[+  11.924] 
+[+  11.924] I (9607) NimBLE: GATT procedure initiated: read by uuid; 
+[+  11.924] I (9607) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.100] I (9607) NimBLE: 0x2a00
+[+  12.100] I (9607) NimBLE: 
+[+  12.100] 
+[+  12.100] I (9667) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.100] I (9667) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.100] I (9667) NimBLE: 0x2a00
+[+  12.100] I (9667) NimBLE: 
+[+  12.100] 
+[+  12.100] I (9727) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.100] I (9727) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.100] I (9727) NimBLE: 0x2a00
+[+  12.100] I (9727) NimBLE: 
+[+  12.100] 
+[+  12.100] I (9787) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.100] I (9787) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.100] I (9787) NimBLE: 0x2a00
+[+  12.340] I (9787) NimBLE: 
+[+  12.340] 
+[+  12.340] I (9847) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.340] I (9847) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.340] I (9847) NimBLE: 0x2a00
+[+  12.340] I (9847) NimBLE: 
+[+  12.340] 
+[+  12.340] I (9907) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.340] I (9907) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.340] I (9907) NimBLE: 0x2a00
+[+  12.340] I (9907) NimBLE: 
+[+  12.340] 
+[+  12.340] I (9967) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.340] I (9967) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.340] I (9967) NimBLE: 0x2a00
+[+  12.340] I (9967) NimBLE: 
+[+  12.340] 
+[+  12.525] I (10027) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.525] I (10027) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.525] I (10027) NimBLE: 0x2a00
+[+  12.525] I (10027) NimBLE: 
+[+  12.525] 
+[+  12.525] I (10087) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.525] I (10087) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.525] I (10087) NimBLE: 0x2a00
+[+  12.525] I (10087) NimBLE: 
+[+  12.525] 
+[+  12.525] I (10147) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.525] I (10147) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.525] I (10147) NimBLE: 0x2a00
+[+  12.525] I (10147) NimBLE: 
+[+  12.525] 
+[+  12.700] I (10207) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.700] I (10207) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.700] I (10207) NimBLE: 0x2a00
+[+  12.700] I (10207) NimBLE: 
+[+  12.700] 
+[+  12.700] I (10267) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.700] I (10267) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.700] I (10267) NimBLE: 0x2a00
+[+  12.700] I (10267) NimBLE: 
+[+  12.700] 
+[+  12.700] I (10327) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.700] I (10327) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.700] I (10327) NimBLE: 0x2a00
+[+  12.700] I (10327) NimBLE: 
+[+  12.700] 
+[+  12.880] I (10387) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.880] I (10387) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.880] I (10387) NimBLE: 0x2a00
+[+  12.880] I (10387) NimBLE: 
+[+  12.880] 
+[+  12.880] I (10447) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.880] I (10447) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.880] I (10447) NimBLE: 0x2a00
+[+  12.880] I (10447) NimBLE: 
+[+  12.880] 
+[+  12.880] I (10507) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.880] I (10507) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.880] I (10507) NimBLE: 0x2a00
+[+  12.880] I (10507) NimBLE: 
+[+  12.880] 
+[+  12.880] I (10567) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.069] I (10567) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.069] I (10567) NimBLE: 0x2a00
+[+  13.069] I (10567) NimBLE: 
+[+  13.069] 
+[+  13.069] I (10627) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.069] I (10627) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.069] I (10627) NimBLE: 0x2a00
+[+  13.069] I (10627) NimBLE: 
+[+  13.069] 
+[+  13.069] I (10687) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.069] I (10687) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.069] I (10687) NimBLE: 0x2a00
+[+  13.069] I (10687) NimBLE: 
+[+  13.069] 
+[+  13.069] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  13.271] I (10747) NimBLE: GATT procedure initiated: discover characteristics by uuid; 
+[+  13.271] I (10747) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.271] I (10747) NimBLE: 6f70656e-626c-6500-0000-000000000003
+[+  13.271] I (10757) NimBLE: 
+[+  13.271] 
+[+  13.271] I (10917) NimBLE: GATT procedure initiated: write; 
+[+  13.271] I (10917) NimBLE: att_handle=18 len=20
+[+  13.271] 
+[+  14.723] I (12417) NimBLE: GATT procedure initiated: read; 
+[+  14.723] I (12417) NimBLE: att_handle=18
+[+  14.723] 
+[+  15.066] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  15.066] I (12517) NimBLE: GATT procedure initiated: write; 
+[+  15.066] I (12517) NimBLE: att_handle=18 len=200
+[+  15.066] 
+[+  16.413] I (14017) NimBLE: GATT procedure initiated: read; 
+[+  16.413] I (14017) NimBLE: att_handle=18
+[+  16.413] 
+[+  16.729] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  16.729] I (14117) NimBLE: GATT procedure initiated: write; 
+[+  16.729] I (14117) NimBLE: att_handle=19 len=2
+[+  16.729] 
+[+  16.940] I (14617) NimBLE: GATT procedure initiated: write; 
+[+  16.940] I (14617) NimBLE: att_handle=18 len=5
+[+  16.940] 
+[+  17.148] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  17.148] I (14817) NimBLE: GAP procedure initiated: discovery; 
+[+  17.148] I (14817) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  17.148] I (14817) NimBLE: duration=10240ms
+[+  17.148] I (14817) NimBLE: 
+[+  17.148] 
+[+  25.454] @@ hold ok held_s=8
+[+  25.454] @@ adv_while_connected info n=0 scanning=1
+[+  25.454] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  25.454] I (23127) NimBLE: GAP procedure initiated: 
+[+  25.454] I (23127) NimBLE: connection parameter update; conn_handle=0 itvl_min=40 itvl_max=40 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0
+[+  25.454] I (23137) NimBLE: 
+[+  25.454] 
+[+  25.739] @@ conn_update ok status=0 itvl=40
+[+  29.745] @@ conn_update_hold ok held_s=4
+[+  29.745] @@ chan_map info rc=0 map=ch0-8
+[+  37.982] @@ chan_map_hold ok held_s=8
+[+  38.935] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  46.747] @@ enc_hold ok held_s=8
+[+  46.747] I (44437) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+[+  46.747] 
+[+  46.973] @@ terminate ok reason=0x216
+[+  46.973] I (44477) NimBLE: GAP procedure initiated: discovery; 
+[+  46.973] I (44477) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  46.973] I (44477) NimBLE: duration=15000ms
+[+  46.973] I (44477) NimBLE: 
+[+  46.973] 
+[+  46.973] I (44647) NimBLE: GAP procedure initiated: connect; 
+[+  46.973] I (44647) NimBLE: peer_addr_type=0 peer_addr=
+[+  46.973] I (44647) NimBLE: e8:3d:c1:e2:b0:42
+[+  47.318] I (44647) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  47.318] I (44657) NimBLE: 
+[+  47.318] 
+[+  47.318] @@ reconnect ok status=0 ms_since_terminate=339
+[+  50.324] @@ reconnect_hold ok held_s=3
+[+  50.324] @@ ready_for_reset info conn=0
+[+  52.138] ESP-ROM:esp32c6-20220919
+[+  52.138] Build:Sep 19 2022
+[+  52.138] rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)
+[+  52.138] SPIWP:0xee
+[+  52.138] mode:DIO, clock div:2
+[+  52.138] load:0x40875720,len:0x16d0
+[+  52.138] load:0x4086c110,len:0xee8
+[+  52.138] load:0x4086e610,len:0x3068
+[+  52.138] entry 0x4086c11a
+[+  52.138] I (23) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+  52.138] I (24) boot: compile time Dec  4 2026 11:03:21
+[+  52.138] I (24) boot: chip revision: v0.2
+[+  52.138] I (24) boot: efuse block revision: v0.3
+[+  52.138] I (27) boot.esp32c6: SPI Speed      : 80MHz
+[+  52.138] I (31) boot.esp32c6: SPI Mode       : DIO
+[+  52.138] I (35) boot.esp32c6: SPI Flash Size : 2MB
+[+  52.138] I (38) boot: Enabling RNG early entropy source...
+[+  52.138] I (43) boot: Partition Table:
+[+  52.138] I (46) boot: ## Label            Usage          Type ST Offset   Length
+[+  52.138] I (52) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+  52.138] I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+  52.138] I (65) boot:  2 factory          factory app      00 00 00010000 00100000
+[+  52.138] I (72) boot: End of partition table
+[+  52.381] I (75) esp_image: segment 0: paddr=00010020 vaddr=42070020 size=10ecch ( 69324) map
+[+  52.381] I (95) esp_image: segment 1: paddr=00020ef4 vaddr=40800000 size=07124h ( 28964) load
+[+  52.381] I (102) esp_image: segment 2: paddr=00028020 vaddr=42000020 size=6c620h (443936) map
+[+  52.381] I (188) esp_image: segment 3: paddr=00094648 vaddr=40807124 size=0c8e0h ( 51424) load
+[+  52.381] I (199) esp_image: segment 4: paddr=000a0f30 vaddr=40813a10 size=02388h (  9096) load
+[+  52.381] I (206) boot: Loaded app from partition at offset 0x10000
+[+  52.381] I (207) boot: Disabling RNG early entropy source...
+[+  52.381] I (217) cpu_start: Unicore app
+[+  52.381] I (226) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[+  52.381] I (226) cpu_start: Pro cpu start user code
+[+  52.381] I (226) cpu_start: cpu freq: 160000000 Hz
+[+  52.381] I (228) app_init: Application information:
+[+  52.381] I (232) app_init: Project name:     c6central
+[+  52.381] I (236) app_init: App version:      54b5c8d
+[+  52.381] I (240) app_init: Compile time:     Dec  4 2026 11:03:01
+[+  52.381] I (245) app_init: ELF file SHA256:  7ca834de1...
+[+  52.381] I (249) app_init: ESP-IDF:          v5.4.4
+[+  52.381] I (253) efuse_init: Min chip rev:     v0.0
+[+  52.381] I (257) efuse_init: Max chip rev:     v0.99 
+[+  52.381] I (261) efuse_init: Chip rev:         v0.2
+[+  52.381] I (265) heap_init: Initializing. RAM available for dynamic allocation:
+[+  52.381] I (271) heap_init: At 408185E0 len 00064030 (400 KiB): RAM
+[+  52.381] I (276) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[+  52.381] I (281) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[+  52.381] I (287) spi_flash: detected chip: generic
+[+  52.381] I (290) spi_flash: flash io: dio
+[+  52.411] W (293) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+  52.411] I (306) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+  52.411] I (312) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+  52.411] I (318) coexist: coex firmware version: 2de0784
+[+  52.411] I (323) coexist: coexist rom version 5b8dcfa
+[+  52.411] I (327) main_task: Started on CPU0
+[+  52.411] I (327) main_task: Calling app_main()
+[+  52.411] I (347) BLE_INIT: Using main XTAL as clock source, chip ver: 2
+[+  52.411] I (347) BLE_INIT: ble controller commit:[3b7f4b2]
+[+  52.411] I (347) BLE_INIT: Bluetooth MAC: ac:eb:e6:0c:8e:42
+[+  52.762] I (347) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[+  52.762] I (437) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[+  52.762] I (437) NimBLE: GAP procedure initiated: stop advertising.
+[+  52.762] 
+[+  52.762] I (437) main_task: Returned from app_main()
+[+  52.993] @@ boot info post_reset=1
+[+  52.993] I (937) NimBLE: GAP procedure initiated: discovery; 
+[+  52.993] I (937) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  52.993] I (937) NimBLE: duration=40000ms
+[+  52.993] I (937) NimBLE: 
+[+  52.993] 
+[+  56.137] @@ readvertise_seen ok ms_after_boot=3019
+[+  56.137] I (3957) NimBLE: GAP procedure initiated: connect; 
+[+  56.137] I (3957) NimBLE: peer_addr_type=0 peer_addr=
+[+  56.137] I (3957) NimBLE: e8:3d:c1:e2:b0:42
+[+  56.137] I (3957) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  56.137] I (3967) NimBLE: 
+[+  56.137] 
+[+  56.137] @@ reconnect_after_silence ok status=0
+[+  59.416] @@ reconnect_after_silence_hold ok held_s=3
+[+  59.416] I (7097) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+[+  59.416] 
+[+  59.637] @@ done info phase=2
+
+----- DUT console, run 2 (verbatim; [+s] = host receive time; <<C6 RESET>> = driver marker) -----
+[+   0.000] ESP-ROM:esp32s3-20210327
+[+   0.000] Build:Mar 27 2021
+[+   0.000] rst:0x1 (POWERON),boot:0x29 (SPI_FAST_FLASH_BOOT)
+[+   0.000] SPIWP:0xee
+[+   0.000] mode:DIO, clock div:1
+[+   0.000] load:0x3fce2810,len:0x1564
+[+   0.000] load:0x403c8700,len:0x4
+[+   0.000] load:0x403c8704,len:0xd24
+[+   0.000] load:0x403cb700,len:0x2ed4
+[+   0.000] entry 0x403c8928
+[+   0.000] I (27) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+   0.000] I (27) boot: compile time Dec  4 2026 01:37:06
+[+   0.000] I (27) boot: Multicore bootloader
+[+   0.000] I (27) boot: chip revision: v0.2
+[+   0.000] I (30) boot: efuse block revision: v1.4
+[+   0.000] I (34) boot.esp32s3: Boot SPI Speed : 80MHz
+[+   0.047] I (37) boot.esp32s3: SPI Mode       : DIO
+[+   0.047] I (41) boot.esp32s3: SPI Flash Size : 2MB
+[+   0.047] I (45) boot: Enabling RNG early entropy source...
+[+   0.047] I (49) boot: Partition Table:
+[+   0.047] I (52) boot: ## Label            Usage          Type ST Offset   Length
+[+   0.047] I (58) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+   0.047] I (65) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+   0.047] I (71) boot:  2 factory          factory app      00 00 00010000 00100000
+[+   0.047] I (78) boot: End of partition table
+[+   0.126] I (81) esp_image: segment 0: paddr=00010020 vaddr=3c050020 size=10bach ( 68524) map
+[+   0.126] I (101) esp_image: segment 1: paddr=00020bd4 vaddr=3fc95000 size=042f4h ( 17140) load
+[+   0.126] I (104) esp_image: segment 2: paddr=00024ed0 vaddr=40374000 size=0b148h ( 45384) load
+[+   0.126] I (115) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=403dch (263132) map
+[+   0.126] I (161) esp_image: segment 4: paddr=00070404 vaddr=4037f148 size=05e50h ( 24144) load
+[+   0.126] I (167) esp_image: segment 5: paddr=0007625c vaddr=50000000 size=0001ch (    28) load
+[+   0.180] I (174) boot: Loaded app from partition at offset 0x10000
+[+   0.180] I (174) boot: Disabling RNG early entropy source...
+[+   0.180] I (187) cpu_start: Multicore app
+[+   0.180] I (195) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+[+   0.180] I (196) cpu_start: Pro cpu start user code
+[+   0.180] I (196) cpu_start: cpu freq: 160000000 Hz
+[+   0.180] I (197) app_init: Application information:
+[+   0.180] I (201) app_init: Project name:     nimble-peripheral
+[+   0.180] I (206) app_init: App version:      f9f74d9
+[+   0.180] I (210) app_init: Compile time:     Dec  4 2026 01:36:31
+[+   0.221] I (215) app_init: ELF file SHA256:  f22dd3ebf...
+[+   0.221] I (219) app_init: ESP-IDF:          v5.4.4
+[+   0.221] I (223) efuse_init: Min chip rev:     v0.0
+[+   0.221] I (227) efuse_init: Max chip rev:     v0.99 
+[+   0.221] I (231) efuse_init: Chip rev:         v0.2
+[+   0.221] I (235) heap_init: Initializing. RAM available for dynamic allocation:
+[+   0.221] I (241) heap_init: At 3FC9AD18 len 0004E9F8 (314 KiB): RAM
+[+   0.221] I (246) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+[+   0.221] I (251) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+[+   0.266] I (256) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+[+   0.266] I (263) spi_flash: detected chip: generic
+[+   0.266] I (266) spi_flash: flash io: dio
+[+   0.266] W (268) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+   0.266] I (281) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+   0.266] I (287) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+   0.266] I (294) coexist: coex firmware version: 2de0784
+[+   0.266] I (298) coexist: coexist rom version e7ae62f
+[+   0.266] I (302) main_task: Started on CPU0
+[+   0.348] I (312) main_task: Calling app_main()
+[+   0.348] === open-ble nimble-peripheral: e8:3d:c1:e2:b0:42 ===
+[+   0.348] I (320) blecore: bring-up: cpu on PLL
+[+   0.348] I (320) blecore: VERSION before bring-up: 0x00000000
+[+   0.348] I (322) blecore: bring-up: version read done
+[+   0.348] I (326) blecore: VERSION after clocks: 0x09001b00
+[+   0.348] I (330) blecore: RW-BLE core up: TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00
+[+   0.348] I (337) blecore.em: EM at 0x3fca0400, 56 pages of 1024 B, mapped
+[+   0.348] I (342) phy_init: phy_version 711,97bcf0a2,Aug 25 2025,19:04:10
+[+   0.672] blecore: libphy 711,97bcf0a2,Aug 25 2025,19:04:10
+[+   0.672] gatts count_cfg 0 add_svcs 0
+[+   0.672] I (399) NimBLE: GAP procedure initiated: stop advertising.
+[+   0.672] 
+[+   0.672] nimble synced (infer_auto 0, own addr type 0)
+[+   0.672] I (401) NimBLE: GAP procedure initiated: set whitelist; 
+[+   0.672] I (406) NimBLE: count=0 
+[+   0.672] I (408) NimBLE: 
+[+   0.672] 
+[+   0.672] advertise: stage 0
+[+   0.672] I (412) NimBLE: GAP procedure initiated: advertise; 
+[+   0.672] I (416) NimBLE: disc_mode=2
+[+   0.672] I (419) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+   0.672] I (428) NimBLE: 
+[+   0.672] 
+[+   0.672] adv_start 0
+[+  11.456] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  11.456] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  11.804] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  11.804] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  11.804] gap: connect status 0 handle 1
+[+  11.804] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08gap: att mtu 256
+[+  11.804] 
+[+  13.568] chr3 write 20 octets
+[+  15.109] chr3 write 200 octets
+[+  16.980] chr3 write 5 octets
+[+  16.980] I (16986) NimBLE: GATT procedure initiated: notify; 
+[+  16.980] I (16986) NimBLE: att_handle=18
+[+  16.980] 
+[+  16.980] I (16986) NimBLE: GATT procedure initiated: notify; 
+[+  16.980] I (16989) NimBLE: att_handle=18
+[+  16.980] 
+[+  16.980] I (16992) NimBLE: GATT procedure initiated: notify; 
+[+  16.980] I (16996) NimBLE: att_handle=18
+[+  16.980] 
+[+  16.980] I (17000) NimBLE: GATT procedure initiated: notify; 
+[+  16.980] I (17004) NimBLE: att_handle=18
+[+  16.980] 
+[+  16.980] I (17007) NimBLE: GATT procedure initiated: notify; 
+[+  16.980] I (17012) NimBLE: att_handle=18
+[+  16.980] 
+[+  17.327] I (17015) NimBLE: GATT procedure initiated: notify; 
+[+  17.327] I (17019) NimBLE: att_handle=18
+[+  17.327] 
+[+  17.327] I (17023) NimBLE: GATT procedure initiated: notify; 
+[+  17.327] I (17027) NimBLE: att_handle=18
+[+  17.327] 
+[+  17.327] I (17030) NimBLE: GATT procedure initiated: notify; 
+[+  17.327] I (17035) NimBLE: att_handle=18
+[+  17.327] 
+[+  17.327] I (17038) NimBLE: GATT procedure initiated: notify; 
+[+  17.327] I (17043) NimBLE: att_handle=18
+[+  17.327] 
+[+  17.327] I (17046) NimBLE: GATT procedure initiated: notify; 
+[+  17.327] I (17050) NimBLE: att_handle=18
+[+  17.327] 
+[+  17.327] notify task done
+[+  25.686] hci ev le-06 len 14: 01 00 28 00 28 00 00 00 90 01
+[+  26.032] hci ev le-03 len 13: 00 01 00 28 00 00 00 90 01
+[+  38.875] hci ev le-05 len 16: 01 00 00 00 00 00 00 00 00 00 00 00
+[+  38.875] hci ev 08: 00 01 00 01
+[+  38.875] gap: enc change status 0
+[+  46.976] connind: link ended (seen 1 started 1 rejected 0 late 0, rf on 46430 ms)
+[+  46.976] gap: disconnect reason 0x213
+[+  46.976] I (46827) NimBLE: GAP procedure initiated: set whitelist; 
+[+  46.976] I (46829) NimBLE: count=0 
+[+  46.976] I (46832) NimBLE: 
+[+  46.976] 
+[+  46.976] advertise: stage 0
+[+  46.976] I (46835) NimBLE: GAP procedure initiated: advertise; 
+[+  46.976] I (46840) NimBLE: disc_mode=2
+[+  46.976] I (46843) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  46.976] I (46852) NimBLE: 
+[+  46.976] 
+[+  46.976] adv_start 0
+[+  47.285] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  47.285] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  47.285] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  47.285] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  47.285] gap: connect status 0 handle 1
+[+  47.285] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08
+[+  51.855] <<C6 RESET>>
+[+  55.859] connind: link ended (seen 2 started 2 rejected 0 late 0, rf on 55480 ms)
+[+  55.859] gap: disconnect reason 0x208
+[+  55.859] I (55876) NimBLE: GAP procedure initiated: set whitelist; 
+[+  55.859] I (55879) NimBLE: count=0 
+[+  55.859] I (55881) NimBLE: 
+[+  55.859] 
+[+  55.859] advertise: stage 0
+[+  55.859] I (55885) NimBLE: GAP procedure initiated: advertise; 
+[+  55.859] I (55890) NimBLE: disc_mode=2
+[+  56.124] I (55893) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  56.124] I (55902) NimBLE: 
+[+  56.124] 
+[+  56.124] adv_start 0
+[+  56.124] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  56.124] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  56.480] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  56.480] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  56.480] gap: connect status 0 handle 1
+[+  56.480] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08
+[+  59.486] connind: link ended (seen 3 started 3 rejected 0 late 0, rf on 58807 ms)
+[+  59.486] gap: disconnect reason 0x213
+[+  59.486] I (59204) NimBLE: GAP procedure initiated: set whitelist; 
+[+  59.486] I (59206) NimBLE: count=0 
+[+  59.486] I (59209) NimBLE: 
+[+  59.486] 
+[+  59.486] advertise: stage 0
+[+  59.486] I (59212) NimBLE: GAP procedure initiated: advertise; 
+[+  59.486] I (59217) NimBLE: disc_mode=2
+[+  59.486] I (59220) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  59.486] I (59229) NimBLE: 
+[+  59.486] 
+[+  59.486] adv_start 0
+
+===== run 3: silicon conformance s3 =====
+id      verdict         observation
+ADV-1   pass            227 reports from the DUT address in 8 s (access address itself not observable)
+ADV-2   pass            222 same-channel gaps min 28559 median 34683 max 40753 us, p5..p95 29997..39804 (host-timestamp based, jitter ~1 ms; advDelay constancy not separable from jitter)
+ADV-3   not observable  one report per event on the scanned channel only; needs raw air (sniffer)
+ADV-4   pass            C6 reported ADV_IND (type 0), AdvData 19 octets; ChSel bit needs raw air (sniffer)
+ADV-5   pass            0 DUT advertising reports seen by the C6 scanning during the 8 s link
+CON-1   not observable  C6 reports the connection on its own CONNECT_IND; first-event answer needs raw air (sniffer)
+CON-2   not observable  T_IFS needs raw air (sniffer)
+CON-3   not observable  SN/NESN needs raw air (sniffer)
+CON-4   pass            host read remote version at connect: {'ver': '9', 'comp': '0x02e5', 'sub': '0x0016'}
+CON-5   pass            remote features read at connect: octets 0-3 7f:40:00:00
+CON-6   pass            link held 8 s, no disconnect
+CON-7   pass            C6 terminate acked, DUT logged disconnect reason 0x213 (remote user terminated); DUT silence afterwards needs raw air (sniffer)
+CON-8   pass            DUT advertised again after terminate and accepted a second CONNECT_IND, held 3 s (359 ms after terminate)
+CON-9   pass            C6 requested 50 ms (40 x 1.25 ms): host reports itvl 40, link held 4 s after
+CON-10  not observable  which LL procedure the C6 controller used (UPDATE_IND vs PARAM_REQ) and the DUT's reply PDU needs raw air (sniffer)
+CON-11  pass            Data Length Change event tx 251/2120 us rx 251/2120 us (effective values, not the PDU fields)
+CON-12  not observable  unknown-opcode LL_UNKNOWN_RSP needs raw air (sniffer)
+CON-13  not observable  malformed LL PDUs needs raw air (sniffer)
+CON-14  not observable  CSA#2 sequence needs raw air (sniffer)
+CON-15  not observable  NimBLE cannot set WinOffset/WinSize; needs raw air (sniffer)
+CON-16  not observable  C6 set channel map ch0-8 and the link held 8 s; DUT channel use and whether LL_CHANNEL_MAP_IND was sent needs raw air (sniffer)
+CON-17  pass            C6 reset -> DUT 'gap: disconnect reason 0x208' after 4223 ms (connSupervisionTimeout 4000 ms); DUT advertise restarted=True; reconnect after silence=('ok', {'status': '0'})
+CON-18  not observable  CSA#1 sequence needs raw air (sniffer)
+ENC-1   pass            just-works pairing + encryption start: {'status': '0', 'encrypted': '1', 'authenticated': '0', 'key_size': '16'}
+ENC-2   pass            encrypted link held 8 s, no disconnect (MIC failure would be 0x3d)
+ENC-3   not observable  packet loss cannot be injected on silicon
+CLK-1   not observable  DUT sleep clock cannot be changed on silicon
+CLK-2   not observable  central clock accuracy is fixed by the C6 crystal; 20/20 ATT reads answered
+SCN-1   not reached     active scanner: the DUT firmware does not exercise it (same as sim)
+INI-1   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-2   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-3   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-4   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+INI-5   not reached     initiator: the DUT firmware does not exercise it (same as sim)
+ADV-6   not reached     extended advertising: the DUT firmware does not exercise it (same as sim)
+HCI-1   not observable  Reset: no HCI access to the DUT on silicon
+HCI-2   not observable  Read Local Version: no HCI access to the DUT on silicon
+HCI-3   not observable  Read BD_ADDR: no HCI access to the DUT on silicon
+HCI-4   not observable  LE Read Local Features: no HCI access to the DUT on silicon
+HCI-5   not observable  LE Read Supported States: no HCI access to the DUT on silicon
+HCI-6   not observable  LE Read FAL Size: no HCI access to the DUT on silicon
+HCI-7   not observable  unsupported opcode: no HCI access to the DUT on silicon
+HCI-8   not observable  Set Event Mask: no HCI access to the DUT on silicon
+HCI-9   not observable  Read Local Features: no HCI access to the DUT on silicon
+HCI-10  not observable  LE Clear FAL: no HCI access to the DUT on silicon
+HCI-11  not observable  LE Add FAL: no HCI access to the DUT on silicon
+HCI-12  not observable  LE Remove FAL: no HCI access to the DUT on silicon
+HCI-13  not observable  LE Test End: no HCI access to the DUT on silicon
+HCI-14  not observable  LE Rand: no HCI access to the DUT on silicon
+HCI-15  not observable  LE Encrypt: no HCI access to the DUT on silicon
+HCI-16  not observable  Read RSSI: no HCI access to the DUT on silicon
+HCI-17  not observable  Read Tx Power: no HCI access to the DUT on silicon
+HCI-18  not observable  LE Read Channel Map: no HCI access to the DUT on silicon
+HCI-19  not observable  Disconnect: no HCI access to the DUT on silicon
+HCI-20  not observable  Read Remote Version: no HCI access to the DUT on silicon
+HCI-21  not observable  LE Read Remote Features: no HCI access to the DUT on silicon
+GATT-1  pass            MTU exchange: {'mtu': '256'}
+GATT-2  pass            write 20 and 200 octets with response and read back (last): {'octets': '200', 'write_rc': '0', 'read_rc': '0', 'back': '200'}
+GATT-3  pass            10 notifications of 20 octets: {'received': '10 of 10', 'cccd_rc': '0', 'cmd_rc': '0'}
+S3-1    FAIL            FeatureSet octets 0-3 7f:40:00:00, want octets 1-3 = f9:01:00 (octets 4-7 not readable from the host)
+S3-2    pass            VersNr 9 CompId 0x02e5
+S3-3    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+S3-4    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+S3-5    not reached     extended/periodic advertising: not exercised by this DUT image (same as sim)
+silicon 64 rows: 1 FAIL, 35 not observable, 10 not reached, 18 pass
+
+----- C6 central console, run 3 (verbatim; [+s] = host receive time) -----
+[+   2.337] ESP-ROM:esp32c6-20220919
+[+   2.434] Build:Sep 19 2022
+[+   2.434] rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)
+[+   2.434] SPIWP:0xee
+[+   2.434] mode:DIO, clock div:2
+[+   2.434] load:0x40875720,len:0x16d0
+[+   2.434] load:0x4086c110,len:0xee8
+[+   2.434] load:0x4086e610,len:0x3068
+[+   2.434] entry 0x4086c11a
+[+   2.434] I (23) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+   2.434] I (24) boot: compile time Dec  4 2026 11:03:21
+[+   2.434] I (24) boot: chip revision: v0.2
+[+   2.434] I (24) boot: efuse block revision: v0.3
+[+   2.434] I (27) boot.esp32c6: SPI Speed      : 80MHz
+[+   2.434] I (31) boot.esp32c6: SPI Mode       : DIO
+[+   2.434] I (35) boot.esp32c6: SPI Flash Size : 2MB
+[+   2.445] I (38) boot: Enabling RNG early entropy source...
+[+   2.445] I (43) boot: Partition Table:
+[+   2.445] I (46) boot: ## Label            Usage          Type ST Offset   Length
+[+   2.445] I (52) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+   2.445] I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+   2.445] I (65) boot:  2 factory          factory app      00 00 00010000 00100000
+[+   2.445] I (72) boot: End of partition table
+[+   2.445] I (75) esp_image: segment 0: paddr=00010020 vaddr=42070020 size=10ecch ( 69324) map
+[+   2.669] I (95) esp_image: segment 1: paddr=00020ef4 vaddr=40800000 size=07124h ( 28964) load
+[+   2.669] I (102) esp_image: segment 2: paddr=00028020 vaddr=42000020 size=6c620h (443936) map
+[+   2.669] I (188) esp_image: segment 3: paddr=00094648 vaddr=40807124 size=0c8e0h ( 51424) load
+[+   2.669] I (199) esp_image: segment 4: paddr=000a0f30 vaddr=40813a10 size=02388h (  9096) load
+[+   2.669] I (206) boot: Loaded app from partition at offset 0x10000
+[+   2.669] I (207) boot: Disabling RNG early entropy source...
+[+   2.669] I (217) cpu_start: Unicore app
+[+   2.699] I (226) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[+   2.699] I (226) cpu_start: Pro cpu start user code
+[+   2.699] I (226) cpu_start: cpu freq: 160000000 Hz
+[+   2.699] I (228) app_init: Application information:
+[+   2.699] I (232) app_init: Project name:     c6central
+[+   2.699] I (236) app_init: App version:      54b5c8d
+[+   2.699] I (240) app_init: Compile time:     Dec  4 2026 11:03:01
+[+   2.699] I (245) app_init: ELF file SHA256:  7ca834de1...
+[+   2.699] I (249) app_init: ESP-IDF:          v5.4.4
+[+   2.699] I (253) efuse_init: Min chip rev:     v0.0
+[+   2.699] I (257) efuse_init: Max chip rev:     v0.99 
+[+   2.699] I (261) efuse_init: Chip rev:         v0.2
+[+   2.699] I (265) heap_init: Initializing. RAM available for dynamic allocation:
+[+   2.699] I (271) heap_init: At 408185E0 len 00064030 (400 KiB): RAM
+[+   2.699] I (276) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[+   2.699] I (281) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[+   2.699] I (287) spi_flash: detected chip: generic
+[+   2.699] I (290) spi_flash: flash io: dio
+[+   2.699] W (293) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+   2.699] I (306) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+   2.699] I (312) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+   2.699] I (318) coexist: coex firmware version: 2de0784
+[+   2.699] I (323) coexist: coexist rom version 5b8dcfa
+[+   2.699] I (327) main_task: Started on CPU0
+[+   2.699] I (327) main_task: Calling app_main()
+[+   2.699] I (337) BLE_INIT: Using main XTAL as clock source, chip ver: 2
+[+   2.699] I (337) BLE_INIT: ble controller commit:[3b7f4b2]
+[+   2.699] I (347) BLE_INIT: Bluetooth MAC: ac:eb:e6:0c:8e:42
+[+   3.016] I (347) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[+   3.016] I (427) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[+   3.016] I (437) NimBLE: GAP procedure initiated: stop advertising.
+[+   3.016] 
+[+   3.016] I (437) main_task: Returned from app_main()
+[+   3.292] @@ boot info peer=e8:3d:c1:e2:b0:42
+[+   3.292] I (937) NimBLE: GAP procedure initiated: discovery; 
+[+   3.292] I (937) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+   3.292] I (937) NimBLE: duration=8000ms
+[+   3.292] I (937) NimBLE: 
+[+   3.292] 
+[+  11.453] @@ scan ok reports=227 adv_type=0 adv_data_len=19 rssi=-22
+[+  11.453] @@ adv_gaps_us info 31246,38428,39804,31858,34691,34163,38132,33127,35118,29982,32498,40441,34044,34472,37502,38749,36981,30021,34357,72596,37187,31066,34357,33125,29788,34371,31882,36367,32792,30933,37930,32173,33132,30740,34361,33438,33866,34051,38118,31686,29992,35631,33524,35631,31562,36672,29988,30323,33236,34680,33432,29165,38124,37184,37007,32165,35305,39796,30627,33543,32192,39049,36679,38442,36557,30733,39371,36556,28873,30291,35326,40412,37180,40417,34687,34374,37293,34996,33444,38842,36882,36254,36361,39676,64159,30012,32495,34176,30940,30605,32320,39045,35925,31372,30299,36250,33878,37482,32488,30740,29995,38118,30436,36562,36660,38744,38122,39490,31554,39062,28859,33118,35318,30734,35308,34057,40097,35011,37808,37934,35612,39483,30615,32187,32923,37185,37194,31352,33741,38435,36378,29982,32493,40753,32471,37511,30730,37498,37605,32193,31868,37917,65619,30938,28559,37482,29997,31350,31879,35943,35435,32477,33123,36662,35006,39488,37184,36243,31669,35623,31874,29798,32499,38120,40739,30614,31879,35105,39999,35936,36357,36243,31879,38872,34039,40110,37824,31237,31667,39992,30007,32287,37191,31568,32599,29998,33745,64174,34990,31678,31869,33122,36042,38770,34045,31359,35608,40000,31066,38419,33747,38538,34073,35726,38771,38732,32287,37805,31261,38246,39033,39376,37290,31261,34789,37816,34987,32304,38124,39374,30422,34983,32507,40126,34350,35307,
+[+  11.453] I (9077) NimBLE: GAP procedure initiated: connect; 
+[+  11.705] I (9077) NimBLE: peer_addr_type=0 peer_addr=
+[+  11.705] I (9087) NimBLE: e8:3d:c1:e2:b0:42
+[+  11.705] I (9087) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  11.705] I (9097) NimBLE: 
+[+  11.705] 
+[+  11.705] @@ connect ok status=0 handle=0 ms=146
+[+  11.705] @@ version ok ver=9 comp=0x02e5 sub=0x0016
+[+  11.705] @@ features ok octets0_3=7f:40:00:00
+[+  11.705] @@ conn_params info itvl=24 latency=0 sup_to=400 enc=0
+[+  11.705] I (9227) NimBLE: GATT procedure initiated: exchange mtu
+[+  11.705] 
+[+  11.705] @@ mtu ok mtu=256
+[+  11.946] I (9357) NimBLE: GATT procedure initiated: discover all characteristics; 
+[+  11.946] I (9357) NimBLE: start_handle=1 end_handle=65535
+[+  11.946] 
+[+  11.946] @@ gatt_chrs info list=0x2a00:0x02;0x2a01:0x02;0x2a05:0x20;0x2b3a:0x02;0x2b29:0x0a;6f70656e-626c-6500-0000-000000000002:0x02;6f70656e-626c-6500-0000-000000000003:0x1a;
+[+  11.946] I (9537) NimBLE: GATT procedure initiated: read by uuid; 
+[+  11.946] I (9537) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  11.946] I (9537) NimBLE: 0x2a00
+[+  11.946] I (9537) NimBLE: 
+[+  11.946] 
+[+  11.946] I (9597) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.126] I (9597) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.126] I (9597) NimBLE: 0x2a00
+[+  12.126] I (9597) NimBLE: 
+[+  12.126] 
+[+  12.126] I (9657) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.126] I (9657) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.126] I (9657) NimBLE: 0x2a00
+[+  12.126] I (9657) NimBLE: 
+[+  12.126] 
+[+  12.126] I (9717) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.126] I (9717) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.126] I (9717) NimBLE: 0x2a00
+[+  12.126] I (9717) NimBLE: 
+[+  12.126] 
+[+  12.126] I (9777) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.126] I (9777) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.366] I (9777) NimBLE: 0x2a00
+[+  12.366] I (9777) NimBLE: 
+[+  12.366] 
+[+  12.366] I (9837) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.366] I (9837) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.366] I (9837) NimBLE: 0x2a00
+[+  12.366] I (9837) NimBLE: 
+[+  12.366] 
+[+  12.366] I (9897) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.366] I (9897) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.366] I (9897) NimBLE: 0x2a00
+[+  12.366] I (9897) NimBLE: 
+[+  12.366] 
+[+  12.366] I (9957) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.366] I (9957) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.366] I (9957) NimBLE: 0x2a00
+[+  12.366] I (9957) NimBLE: 
+[+  12.366] 
+[+  12.546] I (10017) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.546] I (10017) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.546] I (10017) NimBLE: 0x2a00
+[+  12.546] I (10017) NimBLE: 
+[+  12.546] 
+[+  12.546] I (10077) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.546] I (10077) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.546] I (10077) NimBLE: 0x2a00
+[+  12.546] I (10077) NimBLE: 
+[+  12.546] 
+[+  12.546] I (10137) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.546] I (10137) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.546] I (10137) NimBLE: 0x2a00
+[+  12.546] I (10137) NimBLE: 
+[+  12.546] 
+[+  12.726] I (10197) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.727] I (10197) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.727] I (10197) NimBLE: 0x2a00
+[+  12.727] I (10197) NimBLE: 
+[+  12.727] 
+[+  12.727] I (10257) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.727] I (10257) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.727] I (10257) NimBLE: 0x2a00
+[+  12.727] I (10257) NimBLE: 
+[+  12.727] 
+[+  12.727] I (10317) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.727] I (10317) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.727] I (10317) NimBLE: 0x2a00
+[+  12.727] I (10317) NimBLE: 
+[+  12.727] 
+[+  12.907] I (10377) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.907] I (10377) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.907] I (10377) NimBLE: 0x2a00
+[+  12.907] I (10377) NimBLE: 
+[+  12.907] 
+[+  12.907] I (10437) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.907] I (10437) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.907] I (10437) NimBLE: 0x2a00
+[+  12.907] I (10437) NimBLE: 
+[+  12.907] 
+[+  12.907] I (10497) NimBLE: GATT procedure initiated: read by uuid; 
+[+  12.907] I (10497) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  12.907] I (10497) NimBLE: 0x2a00
+[+  12.907] I (10497) NimBLE: 
+[+  12.907] 
+[+  13.105] I (10557) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.105] I (10557) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.105] I (10557) NimBLE: 0x2a00
+[+  13.105] I (10557) NimBLE: 
+[+  13.105] 
+[+  13.105] I (10617) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.105] I (10617) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.105] I (10617) NimBLE: 0x2a00
+[+  13.105] I (10617) NimBLE: 
+[+  13.105] 
+[+  13.105] I (10677) NimBLE: GATT procedure initiated: read by uuid; 
+[+  13.105] I (10677) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.105] I (10677) NimBLE: 0x2a00
+[+  13.105] I (10677) NimBLE: 
+[+  13.105] 
+[+  13.105] @@ gatt_read ok ok=20 bad=0 name=OPENBLE-NIMBLE
+[+  13.315] I (10737) NimBLE: GATT procedure initiated: discover characteristics by uuid; 
+[+  13.315] I (10737) NimBLE: start_handle=1 end_handle=65535 uuid=
+[+  13.315] I (10737) NimBLE: 6f70656e-626c-6500-0000-000000000003
+[+  13.315] I (10747) NimBLE: 
+[+  13.315] 
+[+  13.315] I (10947) NimBLE: GATT procedure initiated: write; 
+[+  13.315] I (10947) NimBLE: att_handle=18 len=20
+[+  13.315] 
+[+  14.903] I (12447) NimBLE: GATT procedure initiated: read; 
+[+  14.903] I (12447) NimBLE: att_handle=18
+[+  14.903] 
+[+  14.903] @@ gatt_write ok octets=20 write_rc=0 read_rc=0 back=20
+[+  14.903] I (12547) NimBLE: GATT procedure initiated: write; 
+[+  14.903] I (12547) NimBLE: att_handle=18 len=200
+[+  14.903] 
+[+  16.495] I (14047) NimBLE: GATT procedure initiated: read; 
+[+  16.495] I (14047) NimBLE: att_handle=18
+[+  16.495] 
+[+  16.495] @@ gatt_write ok octets=200 write_rc=0 read_rc=0 back=200
+[+  16.495] I (14147) NimBLE: GATT procedure initiated: write; 
+[+  16.495] I (14147) NimBLE: att_handle=19 len=2
+[+  16.495] 
+[+  17.105] I (14647) NimBLE: GATT procedure initiated: write; 
+[+  17.105] I (14647) NimBLE: att_handle=18 len=5
+[+  17.105] 
+[+  17.105] @@ gatt_notify ok received=10 of 10 cccd_rc=0 cmd_rc=0
+[+  17.105] I (14747) NimBLE: GAP procedure initiated: discovery; 
+[+  17.105] I (14747) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  17.105] I (14747) NimBLE: duration=10240ms
+[+  17.105] I (14747) NimBLE: 
+[+  17.105] 
+[+  25.420] @@ hold ok held_s=8
+[+  25.420] @@ adv_while_connected info n=0 scanning=1
+[+  25.420] @@ data_len ok tx=251/2120us rx=251/2120us
+[+  25.420] I (23057) NimBLE: GAP procedure initiated: 
+[+  25.420] I (23057) NimBLE: connection parameter update; conn_handle=0 itvl_min=40 itvl_max=40 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0
+[+  25.420] I (23067) NimBLE: 
+[+  25.420] 
+[+  25.705] @@ conn_update ok status=0 itvl=40
+[+  29.919] @@ conn_update_hold ok held_s=4
+[+  29.919] @@ chan_map info rc=0 map=ch0-8
+[+  37.950] @@ chan_map_hold ok held_s=8
+[+  38.914] @@ enc ok status=0 encrypted=1 authenticated=0 key_size=16
+[+  46.723] @@ enc_hold ok held_s=8
+[+  46.724] I (44367) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+[+  46.724] 
+[+  46.939] @@ terminate ok reason=0x216
+[+  46.939] I (44407) NimBLE: GAP procedure initiated: discovery; 
+[+  46.939] I (44407) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  46.939] I (44407) NimBLE: duration=15000ms
+[+  46.939] I (44407) NimBLE: 
+[+  46.939] 
+[+  46.939] I (44577) NimBLE: GAP procedure initiated: connect; 
+[+  46.939] I (44577) NimBLE: peer_addr_type=0 peer_addr=
+[+  46.939] I (44577) NimBLE: e8:3d:c1:e2:b0:42
+[+  47.273] I (44577) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  47.273] I (44587) NimBLE: 
+[+  47.273] 
+[+  47.273] @@ reconnect ok status=0 ms_since_terminate=359
+[+  50.282] @@ reconnect_hold ok held_s=3
+[+  50.282] @@ ready_for_reset info conn=0
+[+  52.165] ESP-ROM:esp32c6-20220919
+[+  52.256] Build:Sep 19 2022
+[+  52.256] rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)
+[+  52.256] SPIWP:0xee
+[+  52.256] mode:DIO, clock div:2
+[+  52.256] load:0x40875720,len:0x16d0
+[+  52.256] load:0x4086c110,len:0xee8
+[+  52.256] load:0x4086e610,len:0x3068
+[+  52.256] entry 0x4086c11a
+[+  52.256] I (23) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+  52.256] I (24) boot: compile time Dec  4 2026 11:03:21
+[+  52.256] I (24) boot: chip revision: v0.2
+[+  52.256] I (24) boot: efuse block revision: v0.3
+[+  52.256] I (27) boot.esp32c6: SPI Speed      : 80MHz
+[+  52.256] I (31) boot.esp32c6: SPI Mode       : DIO
+[+  52.256] I (35) boot.esp32c6: SPI Flash Size : 2MB
+[+  52.273] I (38) boot: Enabling RNG early entropy source...
+[+  52.273] I (43) boot: Partition Table:
+[+  52.273] I (46) boot: ## Label            Usage          Type ST Offset   Length
+[+  52.273] I (52) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+  52.273] I (58) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+  52.273] I (65) boot:  2 factory          factory app      00 00 00010000 00100000
+[+  52.273] I (72) boot: End of partition table
+[+  52.273] I (75) esp_image: segment 0: paddr=00010020 vaddr=42070020 size=10ecch ( 69324) map
+[+  52.507] I (95) esp_image: segment 1: paddr=00020ef4 vaddr=40800000 size=07124h ( 28964) load
+[+  52.507] I (102) esp_image: segment 2: paddr=00028020 vaddr=42000020 size=6c620h (443936) map
+[+  52.507] I (188) esp_image: segment 3: paddr=00094648 vaddr=40807124 size=0c8e0h ( 51424) load
+[+  52.507] I (199) esp_image: segment 4: paddr=000a0f30 vaddr=40813a10 size=02388h (  9096) load
+[+  52.507] I (206) boot: Loaded app from partition at offset 0x10000
+[+  52.507] I (207) boot: Disabling RNG early entropy source...
+[+  52.507] I (217) cpu_start: Unicore app
+[+  52.507] I (226) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[+  52.507] I (226) cpu_start: Pro cpu start user code
+[+  52.507] I (226) cpu_start: cpu freq: 160000000 Hz
+[+  52.507] I (228) app_init: Application information:
+[+  52.507] I (232) app_init: Project name:     c6central
+[+  52.507] I (236) app_init: App version:      54b5c8d
+[+  52.507] I (240) app_init: Compile time:     Dec  4 2026 11:03:01
+[+  52.507] I (245) app_init: ELF file SHA256:  7ca834de1...
+[+  52.507] I (249) app_init: ESP-IDF:          v5.4.4
+[+  52.507] I (253) efuse_init: Min chip rev:     v0.0
+[+  52.507] I (257) efuse_init: Max chip rev:     v0.99 
+[+  52.507] I (261) efuse_init: Chip rev:         v0.2
+[+  52.507] I (265) heap_init: Initializing. RAM available for dynamic allocation:
+[+  52.507] I (271) heap_init: At 408185E0 len 00064030 (400 KiB): RAM
+[+  52.507] I (276) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[+  52.507] I (281) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[+  52.507] I (287) spi_flash: detected chip: generic
+[+  52.507] I (290) spi_flash: flash io: dio
+[+  52.507] W (293) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+  52.531] I (306) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+  52.531] I (312) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+  52.531] I (318) coexist: coex firmware version: 2de0784
+[+  52.531] I (323) coexist: coexist rom version 5b8dcfa
+[+  52.531] I (327) main_task: Started on CPU0
+[+  52.531] I (327) main_task: Calling app_main()
+[+  52.531] I (347) BLE_INIT: Using main XTAL as clock source, chip ver: 2
+[+  52.531] I (347) BLE_INIT: ble controller commit:[3b7f4b2]
+[+  52.531] I (347) BLE_INIT: Bluetooth MAC: ac:eb:e6:0c:8e:42
+[+  52.875] I (347) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[+  52.875] I (437) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[+  52.875] I (437) NimBLE: GAP procedure initiated: stop advertising.
+[+  52.875] 
+[+  52.875] I (437) main_task: Returned from app_main()
+[+  53.119] @@ boot info post_reset=1
+[+  53.119] I (937) NimBLE: GAP procedure initiated: discovery; 
+[+  53.119] I (937) NimBLE: own_addr_type=0 filter_policy=0 passive=1 limited=0 filter_duplicates=0 
+[+  53.119] I (937) NimBLE: duration=40000ms
+[+  53.119] I (937) NimBLE: 
+[+  53.119] 
+[+  56.243] @@ readvertise_seen ok ms_after_boot=2979
+[+  56.243] I (3917) NimBLE: GAP procedure initiated: connect; 
+[+  56.243] I (3917) NimBLE: peer_addr_type=0 peer_addr=
+[+  56.243] I (3917) NimBLE: e8:3d:c1:e2:b0:42
+[+  56.243] I (3917) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=24 latency=0 supervision_timeout=400 min_ce_len=0 max_ce_len=0 own_addr_type=0
+[+  56.243] I (3927) NimBLE: 
+[+  56.243] 
+[+  56.243] @@ reconnect_after_silence ok status=0
+[+  59.252] @@ reconnect_after_silence_hold ok held_s=3
+[+  59.252] I (7077) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+[+  59.252] 
+[+  59.896] @@ done info phase=2
+
+----- DUT console, run 3 (verbatim; [+s] = host receive time; <<C6 RESET>> = driver marker) -----
+[+   0.000] ESP-ROM:esp32s3-20210327
+[+   0.000] Build:Mar 27 2021
+[+   0.000] rst:0x1 (POWERON),boot:0x29 (SPI_FAST_FLASH_BOOT)
+[+   0.000] SPIWP:0xee
+[+   0.000] mode:DIO, clock div:1
+[+   0.000] load:0x3fce2810,len:0x1564
+[+   0.000] load:0x403c8700,len:0x4
+[+   0.000] load:0x403c8704,len:0xd24
+[+   0.000] load:0x403cb700,len:0x2ed4
+[+   0.000] entry 0x403c8928
+[+   0.000] I (27) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[+   0.000] I (27) boot: compile time Dec  4 2026 01:37:06
+[+   0.000] I (27) boot: Multicore bootloader
+[+   0.000] I (27) boot: chip revision: v0.2
+[+   0.000] I (30) boot: efuse block revision: v1.4
+[+   0.000] I (34) boot.esp32s3: Boot SPI Speed : 80MHz
+[+   0.042] I (37) boot.esp32s3: SPI Mode       : DIO
+[+   0.042] I (41) boot.esp32s3: SPI Flash Size : 2MB
+[+   0.042] I (45) boot: Enabling RNG early entropy source...
+[+   0.042] I (49) boot: Partition Table:
+[+   0.042] I (52) boot: ## Label            Usage          Type ST Offset   Length
+[+   0.042] I (58) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[+   0.042] I (65) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[+   0.042] I (71) boot:  2 factory          factory app      00 00 00010000 00100000
+[+   0.042] I (78) boot: End of partition table
+[+   0.125] I (81) esp_image: segment 0: paddr=00010020 vaddr=3c050020 size=10bach ( 68524) map
+[+   0.125] I (101) esp_image: segment 1: paddr=00020bd4 vaddr=3fc95000 size=042f4h ( 17140) load
+[+   0.125] I (104) esp_image: segment 2: paddr=00024ed0 vaddr=40374000 size=0b148h ( 45384) load
+[+   0.125] I (115) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=403dch (263132) map
+[+   0.125] I (161) esp_image: segment 4: paddr=00070404 vaddr=4037f148 size=05e50h ( 24144) load
+[+   0.125] I (167) esp_image: segment 5: paddr=0007625c vaddr=50000000 size=0001ch (    28) load
+[+   0.179] I (174) boot: Loaded app from partition at offset 0x10000
+[+   0.179] I (174) boot: Disabling RNG early entropy source...
+[+   0.179] I (187) cpu_start: Multicore app
+[+   0.179] I (195) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+[+   0.179] I (196) cpu_start: Pro cpu start user code
+[+   0.179] I (196) cpu_start: cpu freq: 160000000 Hz
+[+   0.179] I (197) app_init: Application information:
+[+   0.179] I (201) app_init: Project name:     nimble-peripheral
+[+   0.179] I (206) app_init: App version:      f9f74d9
+[+   0.179] I (210) app_init: Compile time:     Dec  4 2026 01:36:31
+[+   0.220] I (215) app_init: ELF file SHA256:  f22dd3ebf...
+[+   0.220] I (219) app_init: ESP-IDF:          v5.4.4
+[+   0.220] I (223) efuse_init: Min chip rev:     v0.0
+[+   0.220] I (227) efuse_init: Max chip rev:     v0.99 
+[+   0.220] I (231) efuse_init: Chip rev:         v0.2
+[+   0.220] I (235) heap_init: Initializing. RAM available for dynamic allocation:
+[+   0.220] I (241) heap_init: At 3FC9AD18 len 0004E9F8 (314 KiB): RAM
+[+   0.220] I (246) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+[+   0.220] I (251) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+[+   0.265] I (256) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+[+   0.265] I (263) spi_flash: detected chip: generic
+[+   0.265] I (266) spi_flash: flash io: dio
+[+   0.265] W (268) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[+   0.265] I (281) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[+   0.265] I (287) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[+   0.265] I (294) coexist: coex firmware version: 2de0784
+[+   0.265] I (298) coexist: coexist rom version e7ae62f
+[+   0.265] I (302) main_task: Started on CPU0
+[+   0.345] I (312) main_task: Calling app_main()
+[+   0.345] === open-ble nimble-peripheral: e8:3d:c1:e2:b0:42 ===
+[+   0.345] I (320) blecore: bring-up: cpu on PLL
+[+   0.345] I (320) blecore: VERSION before bring-up: 0x00000000
+[+   0.345] I (322) blecore: bring-up: version read done
+[+   0.345] I (326) blecore: VERSION after clocks: 0x09001b00
+[+   0.345] I (330) blecore: RW-BLE core up: TYP=0x09 REL=0x00 UPG=0x1b BUILD=0x00
+[+   0.345] I (337) blecore.em: EM at 0x3fca0400, 56 pages of 1024 B, mapped
+[+   0.345] I (342) phy_init: phy_version 711,97bcf0a2,Aug 25 2025,19:04:10
+[+   0.615] blecore: libphy 711,97bcf0a2,Aug 25 2025,19:04:10
+[+   0.615] gatts count_cfg 0 add_svcs 0
+[+   0.615] I (398) NimBLE: GAP procedure initiated: stop advertising.
+[+   0.615] 
+[+   0.615] nimble synced (infer_auto 0, own addr type 0)
+[+   0.615] I (399) NimBLE: GAP procedure initiated: set whitelist; 
+[+   0.615] I (404) NimBLE: count=0 
+[+   0.615] I (406) NimBLE: 
+[+   0.615] 
+[+   0.615] advertise: stage 0
+[+   0.615] I (410) NimBLE: GAP procedure initiated: advertise; 
+[+   0.615] I (415) NimBLE: disc_mode=2
+[+   0.615] I (417) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+   0.615] I (426) NimBLE: 
+[+   0.615] 
+[+   0.615] adv_start 0
+[+  11.814] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  11.814] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  11.814] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  11.814] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  11.814] gap: connect status 0 handle 1
+[+  11.814] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08gap: att mtu 256
+[+  11.814] 
+[+  13.505] chr3 write 20 octets
+[+  15.010] chr3 write 200 octets
+[+  16.995] chr3 write 5 octets
+[+  16.995] I (17037) NimBLE: GATT procedure initiated: notify; 
+[+  17.040] I (17037) NimBLE: att_handle=18
+[+  17.040] 
+[+  17.040] I (17038) NimBLE: GATT procedure initiated: notify; 
+[+  17.040] I (17040) NimBLE: att_handle=18
+[+  17.040] 
+[+  17.040] I (17043) NimBLE: GATT procedure initiated: notify; 
+[+  17.040] I (17048) NimBLE: att_handle=18
+[+  17.040] 
+[+  17.040] I (17051) NimBLE: GATT procedure initiated: notify; 
+[+  17.040] I (17055) NimBLE: att_handle=18
+[+  17.040] 
+[+  17.040] I (17059) NimBLE: GATT procedure initiated: notify; 
+[+  17.040] I (17063) NimBLE: att_handle=18
+[+  17.040] 
+[+  17.040] I (17066) NimBLE: GATT procedure initiated: notify; 
+[+  17.040] I (17071) NimBLE: att_handle=18
+[+  17.040] 
+[+  17.040] I (17074) NimBLE: GATT procedure initiated: notify; 
+[+  17.362] I (17079) NimBLE: att_handle=18
+[+  17.362] 
+[+  17.362] I (17082) NimBLE: GATT procedure initiated: notify; 
+[+  17.362] I (17086) NimBLE: att_handle=18
+[+  17.362] 
+[+  17.362] I (17089) NimBLE: GATT procedure initiated: notify; 
+[+  17.362] I (17094) NimBLE: att_handle=18
+[+  17.362] 
+[+  17.362] I (17097) NimBLE: GATT procedure initiated: notify; 
+[+  17.362] I (17102) NimBLE: att_handle=18
+[+  17.362] 
+[+  17.362] notify task done
+[+  25.655] hci ev le-06 len 14: 01 00 28 00 28 00 00 00 90 01
+[+  25.995] hci ev le-03 len 13: 00 01 00 28 00 00 00 90 01
+[+  38.636] hci ev le-05 len 16: 01 00 00 00 00 00 00 00 00 00 00 00
+[+  38.963] hci ev 08: 00 01 00 01
+[+  38.963] gap: enc change status 0
+[+  46.959] connind: link ended (seen 1 started 1 rejected 0 late 0, rf on 46393 ms)
+[+  46.959] gap: disconnect reason 0x213
+[+  46.959] I (46788) NimBLE: GAP procedure initiated: set whitelist; 
+[+  46.959] I (46791) NimBLE: count=0 
+[+  46.959] I (46793) NimBLE: 
+[+  46.959] 
+[+  46.959] advertise: stage 0
+[+  46.959] I (46797) NimBLE: GAP procedure initiated: advertise; 
+[+  46.959] I (46802) NimBLE: disc_mode=2
+[+  46.959] I (46804) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  46.959] I (46813) NimBLE: 
+[+  46.959] 
+[+  46.959] adv_start 0
+[+  47.273] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  47.273] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  47.273] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  47.273] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  47.273] gap: connect status 0 handle 1
+[+  47.273] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08
+[+  51.912] <<C6 RESET>>
+[+  56.135] connind: link ended (seen 2 started 2 rejected 0 late 0, rf on 55558 ms)
+[+  56.135] gap: disconnect reason 0x208
+[+  56.135] I (55953) NimBLE: GAP procedure initiated: set whitelist; 
+[+  56.135] I (55955) NimBLE: count=0 
+[+  56.135] I (55957) NimBLE: 
+[+  56.135] 
+[+  56.135] advertise: stage 0
+[+  56.135] I (55961) NimBLE: GAP procedure initiated: advertise; 
+[+  56.135] I (55966) NimBLE: disc_mode=2
+[+  56.135] I (55969) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  56.135] I (55978) NimBLE: 
+[+  56.135] 
+[+  56.135] adv_start 0
+[+  56.426] cfg: md_policy 0 txq_max 6 txq_n 6 dur_widen 1 room_margin 2500 quota 1
+[+  56.426] hci ev le-0a len 34: 00 01 00 01 00 42 8e 0c e6 eb ac 00 00 00 00 00
+[+  56.426] hci ev 0c: 00 01 00 0e e5 02 00 00
+[+  56.426] hci ev le-04 len 15: 00 01 00 ff 7f 01 07 90 1b 00 00
+[+  56.426] gap: connect status 0 handle 1
+[+  56.426] hci ev le-07 len 14: 01 00 fb 00 48 08 fb 00 48 08
+[+  59.556] connind: link ended (seen 3 started 3 rejected 0 late 0, rf on 58914 ms)
+[+  59.556] gap: disconnect reason 0x213
+[+  59.556] I (59309) NimBLE: GAP procedure initiated: set whitelist; 
+[+  59.556] I (59311) NimBLE: count=0 
+[+  59.556] I (59314) NimBLE: 
+[+  59.556] 
+[+  59.556] advertise: stage 0
+[+  59.556] I (59318) NimBLE: GAP procedure initiated: advertise; 
+[+  59.556] I (59322) NimBLE: disc_mode=2
+[+  59.556] I (59325) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=0 adv_itvl_max=0
+[+  59.556] I (59334) NimBLE: 
+[+  59.556] 
+[+  59.556] adv_start 0
+

@@ -31,11 +31,11 @@ jobs:
     name: Simulator images
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the three images
+      - name: Build the four images
         run: docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 tools/sim_images.sh build/sim
 
       - name: Pack them without the object files
@@ -47,12 +47,19 @@ jobs:
           path: sim-images.tgz
           retention-days: 1
 
-  sim:
-    name: Simulator fault cases
+  sim:  # the same cases on each chip that has the C3's BLE core; the central is always a C3
+    name: Simulator fault cases${{ matrix.suffix }}
     needs: images
+    continue-on-error: ${{ !matrix.gate }}  # the S3's failures differ from the C3's (#127): shown, not yet a gate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mcu: ESP32-C3, dir: periph, suffix: "", gate: true}
+          - {mcu: ESP32-S3, dir: periph-s3, suffix: ", ESP32-S3 (report only)", gate: false}
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45  # the S3 took 28 minutes on its first run
     steps:
       - uses: actions/checkout@v4
 
@@ -76,13 +83,14 @@ jobs:
         env:
           SEEDS: "3"
           OUT: sim-consoles
-        run: tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
+          PERIPH_MCU: ${{ matrix.mcu }}
+        run: tools/sim_faults.py build/sim/${{ matrix.dir }}/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
 
       - name: Keep the consoles
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sim-consoles
+          name: sim-consoles-${{ matrix.mcu }}
           path: sim-consoles/
 
   reports:  # one job per table: together they ran past 60 minutes once the simulator reached more cases
@@ -95,10 +103,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {key: conformance, name: conformance and coverage, tool: "conformance.py --chip esp32c3", out: sim-conformance}
-          - {key: fault-matrix, name: "fault matrix, quick subset", tool: "fault_matrix.py --quick", out: sim-fault-matrix}
-          - {key: ll-brute, name: "link layer brute force, quick tier", tool: "ll_brute.py --quick", out: sim-ll-brute}
+        include:  # the S3 has no stock-controller image yet, so its table has no control column
+          - {key: conformance, name: conformance and coverage, tool: "conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf", out: sim-conformance, dir: periph}
+          - {key: conformance-s3, name: "conformance, ESP32-S3", tool: "conformance.py --chip esp32s3", out: sim-conformance-s3, dir: periph-s3}
+          - {key: fault-matrix, name: "fault matrix, quick subset", tool: "fault_matrix.py --quick --control build/sim/ctl/bleprph.elf", out: sim-fault-matrix, dir: periph}
+          - {key: ll-brute, name: "link layer brute force, quick tier", tool: "ll_brute.py --quick --control build/sim/ctl/bleprph.elf", out: sim-ll-brute, dir: periph}
     steps:
       - uses: actions/checkout@v4
 
@@ -122,8 +131,8 @@ jobs:
       - name: BLE ${{ matrix.name }}
         continue-on-error: true
         run: >-
-          tools/${{ matrix.tool }} --control build/sim/ctl/bleprph.elf --out ${{ matrix.out }}
-          build/sim/periph/nimble-peripheral.elf
+          tools/${{ matrix.tool }} --out ${{ matrix.out }}
+          build/sim/${{ matrix.dir }}/nimble-peripheral.elf
 
       - name: BLE spec test coverage
         if: always() && matrix.key == 'conformance'
@@ -137,6 +146,7 @@ jobs:
           name: sim-report-${{ matrix.key }}
           path: |
             sim-conformance/
+            sim-conformance-s3/
             sim-fault-matrix/summary.md
             sim-fault-matrix/cases.csv
             sim-ll-brute/summary.md

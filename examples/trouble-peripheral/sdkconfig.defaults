@@ -1,0 +1,6 @@
+# TrouBLE (Rust) host, no vendor controller and no NimBLE: blecore_bthci is the controller side.
+CONFIG_BT_ENABLED=n
+# the controller task sleeps in 1 ms ticks between events; the Rust host polls on the same tick
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_TASK_WDT_INIT=n
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=32768

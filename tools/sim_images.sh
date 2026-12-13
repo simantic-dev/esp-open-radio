@@ -5,6 +5,7 @@
 # usage: sim_images.sh OUTDIR  ->  OUTDIR/periph/nimble-peripheral.elf  OUTDIR/cent/sim_central_exerciser.elf
 #                                OUTDIR/periph-s3/nimble-peripheral.elf (the same example for the ESP32-S3: same BLE core)
 #                                OUTDIR/ctl/bleprph.elf (stock IDF bleprph on Espressif's controller: the control of tools/conformance.py)
+#                                OUTDIR/trouble/trouble-peripheral.elf (TrouBLE Rust host on blecore; needs cargo + riscv32imc-unknown-none-elf)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ $# = 1 ] || { echo "usage: sim_images.sh OUTDIR"; exit 2; }
@@ -21,3 +22,4 @@ build "$here/examples/nimble-peripheral" periph-s3 esp32s3
 "$here/tools/verify_no_bt_link.sh" "$out"/periph-s3/*.map
 build "$here/tools/sim_central_exerciser" cent
 build "$IDF_PATH/examples/bluetooth/nimble/bleprph" ctl
+build "$here/examples/trouble-peripheral" trouble

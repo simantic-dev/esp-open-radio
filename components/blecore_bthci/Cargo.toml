@@ -1,0 +1,12 @@
+[package]
+name = "blecore-bt-hci"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "bt-hci Transport over the esp-open-radio blecore controller (ESP-IDF app, C side in blecore_bthci.c)"
+
+[dependencies]
+bt-hci = "0.10"
+embedded-io = "0.7"
+embassy-time-driver = { version = "0.2", features = ["tick-hz-1_000_000"] }
+critical-section = { version = "1.2", features = ["restore-state-none"] }

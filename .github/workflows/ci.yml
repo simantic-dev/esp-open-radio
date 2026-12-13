@@ -35,8 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the four images
-        run: docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 tools/sim_images.sh build/sim
+      - name: Build the images
+        run: >-
+          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c
+          'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf
+          && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
 
       - name: Pack them without the object files
         run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
@@ -106,6 +109,7 @@ jobs:
         include:  # the S3 has no stock-controller image yet, so its table has no control column
           - {key: conformance, name: conformance and coverage, tool: "conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf", out: sim-conformance, dir: periph}
           - {key: conformance-s3, name: "conformance, ESP32-S3", tool: "conformance.py --chip esp32s3", out: sim-conformance-s3, dir: periph-s3}
+          - {key: conformance-trouble, name: "conformance, TrouBLE host", tool: "conformance.py --chip esp32c3 --control build/sim/ctl/bleprph.elf", out: sim-conformance-trouble, dir: trouble, elf: trouble-peripheral.elf}
           - {key: fault-matrix, name: "fault matrix, quick subset", tool: "fault_matrix.py --quick --control build/sim/ctl/bleprph.elf", out: sim-fault-matrix, dir: periph}
           - {key: ll-brute, name: "link layer brute force, quick tier", tool: "ll_brute.py --quick --control build/sim/ctl/bleprph.elf", out: sim-ll-brute, dir: periph}
     steps:
@@ -132,7 +136,7 @@ jobs:
         continue-on-error: true
         run: >-
           tools/${{ matrix.tool }} --out ${{ matrix.out }}
-          build/sim/${{ matrix.dir }}/nimble-peripheral.elf
+          build/sim/${{ matrix.dir }}/${{ matrix.elf || 'nimble-peripheral.elf' }}
 
       - name: BLE spec test coverage
         if: always() && matrix.key == 'conformance'
@@ -147,6 +151,7 @@ jobs:
           path: |
             sim-conformance/
             sim-conformance-s3/
+            sim-conformance-trouble/
             sim-fault-matrix/summary.md
             sim-fault-matrix/cases.csv
             sim-ll-brute/summary.md

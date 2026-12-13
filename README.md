@@ -40,6 +40,9 @@ idf.py set-target esp32c3 build flash monitor
 
 It advertises as `OPENBLE-NIMBLE`. Connect with nRF Connect or a phone.
 
+`examples/trouble-peripheral` is the same on the Rust host [TrouBLE](https://github.com/embassy-rs/trouble), through the bt-hci
+adapter in `components/blecore_bthci` (needs stable Rust with `riscv32imc-unknown-none-elf`). It advertises as `TrouBLE`.
+
 ## Contribute
 
 Pick a known bug, fix it, and delete its line from `KNOWN` in `tools/sim_faults.py`. CI runs the firmware in a

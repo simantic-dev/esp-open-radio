@@ -1,0 +1,29 @@
+[package]
+name = "trouble-peripheral"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[dependencies]
+blecore-bt-hci = { path = "../../components/blecore_bthci" }
+trouble-host = { version = "0.8", default-features = false, features = ["peripheral", "gatt", "derive", "default-packet-pool-mtu-255"] }
+bt-hci = "0.10"
+embassy-futures = "0.1"
+embassy-time = "0.5"
+static_cell = "2"
+# the C3 has no atomic CAS: portable-atomic (static_cell) goes through blecore-bt-hci's critical section
+portable-atomic = { version = "1", features = ["critical-section"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = 2
+
+[profile.dev]
+panic = "abort"

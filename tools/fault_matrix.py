@@ -8,7 +8,8 @@ the scripted peer and the scenario's medium impairments, verdicts come only from
 Cases the simulator cannot stimulate yet are still generated with their expected spec outcome and reported as
 `skip (peer: <hook>)`; HOOKS names each one. A model run, NOT evidence about silicon (CONTRIBUTING.md).
 
-usage: fault_matrix.py --quick|--full [--control ELF] [--out DIR] [--seeds N] [--list] ELF     (ESP32-C3 only)
+usage: fault_matrix.py --quick|--full [--control ELF] [--out DIR] [--seeds N] [--list] [--chip CHIP] ELF
+  --chip   a conformance.py chip (default esp32c3)
   --quick  the CI subset (one seed, coarse sweeps)     --full  the whole matrix, every seed (overnight)
   --list   print the generated cases and exit, no simulator
   Writes OUT/summary.md (one table) and OUT/cases.csv (one row per case). Exit 0 always (report-only).
@@ -21,6 +22,7 @@ import conformance as C  # noqa: E402
 S, MS = C.S, C.MS
 UPD = (40, 0, 200)  # update to 50 ms, latency 0, supervision timeout 2 s: every timed case runs on these known parameters
 TO = 2 * S
+MCU = "ESP32-C3"  # set by --chip
 
 # The simulator hooks a case still needs. Key -> what the simulator must add.
 HOOKS = {
@@ -474,6 +476,8 @@ def run_case(c, elf, out):
         log, fr, rc = run1(c, elf, d)
     except SystemExit as e:  # the scenario does not build: this `sim` predates a key the case needs (faults:, power:, ...)
         return "skip (peer: sim too old)", str(e).splitlines()[-1][:160]
+    if isinstance(rc, tuple):  # C.model_gap: the simulator did not carry the run
+        return rc
     v = judge(c, log, fr, rc)
     for f in ("frames.txt", "console.txt"):  # captures add up over thousands of cases: keep only failures
         if v[0] != C.F:
@@ -568,7 +572,7 @@ def run1(c, elf, d):
     (d / "dut.board").write_text(f'peer: Wireless.ScriptedBlePeer @ sysbus 0x21000000\n    file: "{d}/peer.py"\n')
     ppm = c["judge"].get("ppm", 0) if c.get("ppm", 1) else 0
     pw = "".join("  - {" + ", ".join(f"{k}: {v}" for k, v in e.items()) + "}\n" for e in c.get("power") or [])
-    (d / "s.yaml").write_text(f"machines:\n  dut: {{mcu: ESP32-C3, elf: {elf}, overlay: {d}/dut.board"
+    (d / "s.yaml").write_text(f"machines:\n  dut: {{mcu: {MCU}, elf: {elf}, overlay: {d}/dut.board"
                               + (f", clockPpm: {ppm}" if ppm else "") + "}\nmedia:\n"
                               f"  - type: ble\n    connect: [dut.radio, {PE}]\n{c['imp']}" + (f"power:\n{pw}" if pw else "")
                               + f"seed: {c['seed']}\n")
@@ -610,8 +614,11 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--only", help="run only case ids starting with this prefix")
+    ap.add_argument("--chip", default="esp32c3", choices=[k for k, v in C.MCU.items() if v])
     ap.add_argument("elf", nargs="?")
     a = ap.parse_args()
+    global MCU
+    MCU = C.MCU[a.chip]
     cases = generate(a.full)
     if a.only:
         cases = [c for c in cases if c["id"].startswith(a.only)]

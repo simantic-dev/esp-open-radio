@@ -12,8 +12,21 @@
  *   b                 address of a 4 KB zeroed buffer in RAM -> "B addr"
  *   m [b]             modem clocks on for the Wi-Fi module, or with b the Bluetooth module  -> "M ok"
  *   p [b]             nvs_flash_init + esp_phy_enable(WIFI), or with b (BT)                 -> "P calling" then "P returned"
+ *   e                 esp_btbb_enable(): ESP-IDF's public call that initialises the Bluetooth baseband (vendor library; what it
+ *                     writes is not recorded), after p b. Receive on the C5 needs it (E217)      -> "E returned"
  *   k BASE            survey of the 1024 words at BASE, all on the chip: writable bits ("K +off writable mask"), then every word
  *                     zeroed and each written all ones alone ("F +off <- ffffffff: +off before->after; ..."), then "K done"
+ *   u WADDR VALUE ADDR MASK   write VALUE to WADDR, then count CPU cycles until (word at ADDR & MASK) is non-zero, at most 100 ms
+ *                     -> "U cycles value-read cycles-per-us"; cycles 0 means it never was (E215: how long after a command an event comes)
+ *   s COUNT ADDR VALUE US [ADDR VALUE US ...]   COUNT times: each write (up to 4), then a wait of US microseconds (hex) after it
+ *                     -> "S count writes" (E215: packets back to back, at a rate the console cannot reach)
+ *   a COUNT MS        ESP32-C5 only (E219). COUNT scannable advertising events MS apart (plus 0 to 9 ms), each on channels 37, 38
+ *                     and 39, all on the chip: the PDU at the buffer of b, a receive after it, and the PDU at buffer + 0x100 as
+ *                     the response if and only if what arrived is a SCAN_REQ with a good CRC whose AdvA is ours. The host sets
+ *                     up the MAC block first.     -> "A sent S requests Q responses R other O none N late L"
+ *   c COUNT MS EVENTS ESP32-C5 only (E220). Up to COUNT connectable advertising events as for a, without the response; after a
+ *                     CONNECT_IND to us up to EVENTS connection events, an empty PDU of ours after each packet of the central.
+ *                     -> lines "c ..." (the CONNECT_IND's parameters, new packets by LLID, per channel), then "C advertisements N events E seen S good G replies R"
  * Built with -DPOKE_AUTO=1 it runs m and k on the chip's Wi-Fi MAC block at boot, for a run with no console input (a simulator).
  * A read of a clock-gated block faults; the chip reboots and prints the banner "POKE ready <target>" again. */
 #include <stdio.h>
@@ -35,6 +48,8 @@
 #endif
 #include "soc/periph_defs.h"
 #include "esp_phy_cert_test.h"
+#include "esp_cpu.h"
+#include "esp_rom_sys.h"
 
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
 static uint32_t snap[1024];
@@ -80,6 +95,130 @@ static void survey(uint32_t base)
     printf("K done\n");
 }
 
+#if CONFIG_IDF_TARGET_ESP32C5
+#include "esp_random.h"
+#define BM(o) RD(0x600a1000u + (o))   /* the Bluetooth MAC block; every offset and value below is from E214 to E218 */
+static int until(uint32_t off, uint32_t us)
+{
+    uint32_t t0 = esp_cpu_get_cycle_count(), lim = us * esp_rom_get_cpu_ticks_per_us();
+    while (!BM(off)) if (esp_cpu_get_cycle_count() - t0 > lim) return 0;
+    return 1;
+}
+
+/* Our packet at the buffer on channel 37 + ch, then a receive (+0x200 = 0xb, E218). 1 when the receive is starting. */
+static int adv_then_receive(int ch)
+{
+    static const uint8_t freq[3] = { 0, 24, 78 };
+    BM(0x508) = freq[ch]; BM(0x554) = 0x40 | (37 + ch); BM(0x830) = (uint32_t)(uintptr_t)buf & 0xfffff;
+    BM(0x104) = 0; BM(0x10c) = 0; BM(0x110) = 0; BM(0x130) = 0; buf[0x100] = 0;
+    BM(0x200) = 0xb; BM(0x000) = 1;
+    if (!until(0x10c, 2000) || !until(0x110, 200)) return 0;
+    BM(0x104) = 0; BM(0x10c) = 0; return 1;
+}
+
+/* The chain word +0x200 does the turnarounds (E218): 7 written during the receive arms the response for whatever arrives. The
+ * decision is ours: unless the packet is a request to us, the armed response is taken back with +0x010 before it is on air.
+ * "late" counts the times a packet started all the same. */
+static void advertise(uint32_t count, uint32_t ms)
+{
+    volatile uint8_t *tx = (uint8_t *)buf, *rx = (uint8_t *)buf + 0x400;
+    uint32_t sent = 0, req = 0, rsp = 0, other = 0, none = 0, late = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        for (int ch = 0; ch < 3; ch++) {
+            portDISABLE_INTERRUPTS();
+            if (adv_then_receive(ch)) {
+                sent++;
+                BM(0x830) = ((uint32_t)(uintptr_t)buf + 0x100) & 0xfffff; BM(0x200) = 7;
+                int end = until(0x10c, 600), match = end && BM(0x130) && (rx[0] & 0xf) == 3;
+                for (int k = 0; match && k < 6; k++) match = rx[8 + k] == tx[2 + k];
+                if (match) {
+                    BM(0x200) = 3; BM(0x10c) = 0; req++; rsp += until(0x10c, 1000);
+                } else {
+                    BM(0x200) = 1; BM(0x010) = 1; BM(0x104) = 0;
+                    if (end) other++; else none++;
+                    esp_rom_delay_us(600); late += BM(0x104) != 0;
+                }
+            }
+            BM(0x200) = 1; BM(0x010) = 1;
+            portENABLE_INTERRUPTS();
+        }
+        vTaskDelay(pdMS_TO_TICKS(ms + esp_random() % 10));
+    }
+    printf("A sent %" PRIu32 " requests %" PRIu32 " responses %" PRIu32 " other %" PRIu32 " none %" PRIu32 " late %" PRIu32 "\n", sent, req, rsp, other, none, late);
+}
+
+/* E220: connectable advertising until a CONNECT_IND to us arrives, then connection events as the Core specification lays them
+ * out (Vol 6 Part B 4.5.1, 4.5.3, 4.5.8.2: channel selection algorithm #1, 4.5.9: acknowledgement). Per event a receive on the
+ * event's channel with the connection's access address (+0x51c, +0x524) and CRC start value (+0x53c), opened 400 us before the
+ * packet is due, and an empty PDU of ours armed after it (+0x200 = 7). No control PDU is answered: this is the radio side only. */
+static void connectable(uint32_t count, uint32_t ms, uint32_t events)
+{
+    volatile uint8_t *tx = (uint8_t *)buf, *rx = (uint8_t *)buf + 0x400, *d = (uint8_t *)buf + 0x200;
+    uint8_t ll[22], used[37], op[8] = { 0 }; uint32_t per = esp_rom_get_cpu_ticks_per_us(), t0 = 0, adv = 0, nop = 0;
+    int got = 0, chsel = 0;
+    for (uint32_t i = 0; i < count && !got; i++) {
+        for (int ch = 0; ch < 3 && !got; ch++) {
+            portDISABLE_INTERRUPTS();
+            if (adv_then_receive(ch)) {
+                adv++; BM(0x200) = 3;
+                got = until(0x10c, 900) && BM(0x130) && (rx[0] & 0xf) == 5 && rx[1] == 34; t0 = esp_cpu_get_cycle_count();
+                for (int k = 0; got && k < 6; k++) got = rx[8 + k] == tx[2 + k];
+                for (int k = 0; got && k < 22; k++) ll[k] = rx[14 + k];
+                chsel = rx[0] >> 5 & 1;
+            }
+            BM(0x200) = 1; BM(0x010) = 1;
+            portENABLE_INTERRUPTS();
+        }
+        if (!got) vTaskDelay(pdMS_TO_TICKS(ms + esp_random() % 10));
+    }
+    if (!got) { printf("C no CONNECT_IND to us after %" PRIu32 " advertisements\n", adv); return; }
+    uint32_t aa = ll[0] | ll[1] << 8 | ll[2] << 16 | (uint32_t)ll[3] << 24, winsize = ll[7], winoff = ll[8] | ll[9] << 8, interval = ll[10] | ll[11] << 8;
+    uint32_t hop = ll[21] & 0x1f, nused = 0, unmapped = 0, nesn = 0, sn = 0, synced = 0, missed = 0;
+    uint32_t seen = 0, good = 0, replies = 0, llid[4] = { 0 }, ev;
+    static uint8_t evk[37], seenk[37]; memset(evk, 0, sizeof evk); memset(seenk, 0, sizeof seenk);
+    for (int k = 0; k < 37; k++) if (ll[16 + k / 8] >> (k % 8) & 1) used[nused++] = k;
+    BM(0x51c) = aa << 8; BM(0x524) = aa >> 24; BM(0x53c) = ll[4] | ll[5] << 8 | ll[6] << 16; BM(0x834) = ((uint32_t)(uintptr_t)buf + 0x400) & 0xfffff;
+    uint32_t next = t0 + (1250 + winoff * 1250 - 400) * per, open = winsize * 1250 + 800;
+    for (ev = 0; ev < events && nused && missed < (synced ? 50 : 8); ev++) {
+        unmapped = (unmapped + hop) % 37;
+        uint32_t k = (ll[16 + unmapped / 8] >> (unmapped % 8) & 1) ? unmapped : used[unmapped % nused];
+        while ((int32_t)(next - esp_cpu_get_cycle_count()) > (int32_t)(3000 * per)) vTaskDelay(1);
+        portDISABLE_INTERRUPTS();
+        BM(0x508) = k < 11 ? 2 + 2 * k : 4 + 2 * k; BM(0x554) = 0x40 | k; BM(0x830) = ((uint32_t)(uintptr_t)buf + 0x200) & 0xfffff;
+        d[0] = 1 | nesn << 2 | sn << 3; d[1] = 0;
+        BM(0x104) = 0; BM(0x10c) = 0; BM(0x130) = 0; buf[0x100] = 0; BM(0x200) = 7;
+        while ((int32_t)(esp_cpu_get_cycle_count() - next) < 0) ;
+        BM(0x004) = 1; evk[k]++;
+        if (until(0x104, open)) {
+            uint32_t anchor = esp_cpu_get_cycle_count(); seen++; seenk[k]++; missed = 0;
+            if (until(0x10c, 2500) && BM(0x130)) {
+                good++;
+                if ((rx[0] >> 3 & 1) == nesn) { nesn ^= 1; llid[rx[0] & 3]++; if ((rx[0] & 3) == 3 && nop < 8) op[nop++] = rx[2]; }
+                if ((rx[0] >> 2 & 1) != sn) sn ^= 1;
+            }
+            d[0] = 1 | nesn << 2 | sn << 3;
+            BM(0x200) = 3; BM(0x10c) = 0; replies += until(0x10c, 600);
+            next = anchor + (interval * 1250 - 440) * per; open = 800; synced = 1;
+        } else { missed++; next += interval * 1250 * per; }
+        BM(0x200) = 1; BM(0x010) = 1;
+        portENABLE_INTERRUPTS();
+    }
+    /* short lines with a pause between them: one long line was lost or held back on the USB serial/JTAG console */
+    printf("c interval %" PRIu32 " latency %u timeout %u winoffset %" PRIu32 " winsize %" PRIu32 " hop %" PRIu32 " channels %" PRIu32 " chsel %d\n",
+           interval, ll[12] | ll[13] << 8, ll[14] | ll[15] << 8, winoff, winsize, hop, nused, chsel);
+    fflush(stdout); vTaskDelay(pdMS_TO_TICKS(20));
+    printf("c new packets: llid1 %" PRIu32 " llid2 %" PRIu32 " llid3 %" PRIu32 " opcodes", llid[1], llid[2], llid[3]);
+    for (uint32_t k = 0; k < nop; k++) printf(" %02x", op[k]);
+    printf("\n"); fflush(stdout); vTaskDelay(pdMS_TO_TICKS(20));
+    for (int k = 0, n = 0; k < 37; k++) if (evk[k]) {
+        printf("%s %d:%u/%u", n % 8 ? "" : "c seen/events per channel", k, seenk[k], evk[k]);
+        if (++n % 8 == 0) { printf("\n"); fflush(stdout); vTaskDelay(pdMS_TO_TICKS(20)); }
+    }
+    printf("\n"); fflush(stdout); vTaskDelay(pdMS_TO_TICKS(20));
+    printf("C advertisements %" PRIu32 " events %" PRIu32 " seen %" PRIu32 " good %" PRIu32 " replies %" PRIu32 "\n", adv, ev, seen, good, replies);
+}
+#endif
+
 static void run(char *line)
 {
     char *end; uint32_t a = strtoul(line + 1, &end, 16), b = strtoul(end, &end, 16);
@@ -109,6 +248,9 @@ static void run(char *line)
         esp_err_t e = nvs_flash_init();
         if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) { nvs_flash_erase(); e = nvs_flash_init(); }
         printf("P calling nvs=%d\n", e); fflush(stdout); esp_phy_enable(strchr(line, 'b') ? PHY_MODEM_BT : PHY_MODEM_WIFI); printf("P returned\n"); break; }
+#if SOC_BT_SUPPORTED
+    case 'e': esp_btbb_enable(); printf("E returned\n"); break;   /* the second call of ESP-IDF's bt.c after esp_phy_enable(PHY_MODEM_BT) */
+#endif
     case 'x': {   /* ESP-IDF's public RF test calls (esp_phy_cert_test.h): the vendor PHY on a chosen channel with no Wi-Fi stack.
                    * x i | x r CHAN RATE | x t CHAN RATE LEN NUM | x s | x g.  Nothing the library writes is recorded.
                    * The receive and transmit calls do not return, so each runs in its own task. */
@@ -118,6 +260,20 @@ static void run(char *line)
         else if (k == 's') esp_phy_test_start_stop(0);
         else { strlcpy(xl, line, sizeof xl); xTaskCreate(xtask, "x", 20480, xl, 0, NULL)   /* below the command loop: the call spins */; }
         printf("X ok\n"); break; }
+#if CONFIG_IDF_TARGET_ESP32C5
+    case 'a': advertise(a, b); break;
+    case 'c': connectable(a, b, strtoul(end, NULL, 16)); break;
+#endif
+    case 'u': {
+        uint32_t addr = strtoul(end, &end, 16), mask = strtoul(end, NULL, 16), per = esp_rom_get_cpu_ticks_per_us(), v = 0;
+        uint32_t t0 = esp_cpu_get_cycle_count(), t1 = t0; RD(a) = b;
+        while (!((v = RD(addr)) & mask) && (t1 = esp_cpu_get_cycle_count()) - t0 < 100000 * per) ;
+        printf("U %" PRIu32 " %08" PRIx32 " %" PRIu32 "\n", (v & mask) ? esp_cpu_get_cycle_count() - t0 : 0, v, per); break; }
+    case 's': {
+        uint32_t ad[4] = { b }, va[4], us[4]; int n = 0;
+        while (n < 4 && ad[n]) { va[n] = strtoul(end, &end, 16); us[n] = strtoul(end, &end, 16); if (++n < 4) ad[n] = strtoul(end, &end, 16); }
+        for (uint32_t i = 0; i < a; i++) for (int j = 0; j < n; j++) { RD(ad[j]) = va[j]; esp_rom_delay_us(us[j]); }
+        printf("S %" PRIu32 " %d\n", a, n); break; }
     default: printf("? %s\n", line);
     }
     fflush(stdout);

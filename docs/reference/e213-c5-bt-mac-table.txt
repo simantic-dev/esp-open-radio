@@ -1,0 +1,171 @@
+# E213, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-03, own firmware fw/poke, own writes only.
+# tools/trace/e213_mac_table.py: the block 0x600a1000..0x600a1fff after both Bluetooth MAC reset bits. MACW offset, value, writable bits.
+# DEFAULT non-zero words 33, live 0: 
+# WRITABLE words 148, bits 2868; per 0x100: +0x000:0 +0x100:5 +0x200:1 +0x300:3 +0x400:0 +0x500:17 +0x600:20 +0x700:13 +0x800:33 +0x900:41 +0xa00:6 +0xb00:7 +0xc00:0 +0xd00:0 +0xe00:0 +0xf00:2
+# AFTER the mask pass and both reset bits: 1 words differ from the default
+# RST none: changed 142, back at default 0; per 0x100: +0x200:0/1 +0x300:0/3 +0x500:0/16 +0x600:0/20 +0x700:0/13 +0x800:0/33 +0x900:0/41 +0xa00:0/6 +0xb00:0/7 +0xf00:0/2
+# RST RST_BTMAC_APB(15): changed 142, back at default 142; per 0x100: +0x200:1/1 +0x300:3/3 +0x500:16/16 +0x600:20/20 +0x700:13/13 +0x800:33/33 +0x900:41/41 +0xa00:6/6 +0xb00:7/7 +0xf00:2/2
+# RST RST_BTMAC(16): changed 142, back at default 0; per 0x100: +0x200:0/1 +0x300:0/3 +0x500:0/16 +0x600:0/20 +0x700:0/13 +0x800:0/33 +0x900:0/41 +0xa00:0/6 +0xb00:0/7 +0xf00:0/2
+# RST RST_BTBB_APB(17): changed 142, back at default 0; per 0x100: +0x200:0/1 +0x300:0/3 +0x500:0/16 +0x600:0/20 +0x700:0/13 +0x800:0/33 +0x900:0/41 +0xa00:0/6 +0xb00:0/7 +0xf00:0/2
+# RST RST_BTBB(18): changed 142, back at default 0; per 0x100: +0x200:0/1 +0x300:0/3 +0x500:0/16 +0x600:0/20 +0x700:0/13 +0x800:0/33 +0x900:0/41 +0xa00:0/6 +0xb00:0/7 +0xf00:0/2
+# RST RST_BLE_TIMER(30): changed 142, back at default 0; per 0x100: +0x200:0/1 +0x300:0/3 +0x500:0/16 +0x600:0/20 +0x700:0/13 +0x800:0/33 +0x900:0/41 +0xa00:0/6 +0xb00:0/7 +0xf00:0/2
+# RST RST_ETM(22): changed 142, back at default 0; per 0x100: +0x200:0/1 +0x300:0/3 +0x500:0/16 +0x600:0/20 +0x700:0/13 +0x800:0/33 +0x900:0/41 +0xa00:0/6 +0xb00:0/7 +0xf00:0/2
+# RST RST_MODEM_SEC(29): changed 142, back at default 0; per 0x100: +0x200:0/1 +0x300:0/3 +0x500:0/16 +0x600:0/20 +0x700:0/13 +0x800:0/33 +0x900:0/41 +0xa00:0/6 +0xb00:0/7 +0xf00:0/2
+# PERIOD +0x000..+0x3ff: None
+# PERIOD +0x400..+0x7ff: None
+# PERIOD +0x800..+0xbff: None
+# PERIOD +0xc00..+0xfff: None
+# PERIOD +0x400..+0xfff: None
+MACW +0x100 00000000 writable 00000001
+MACW +0x104 00000000 writable 00000001
+MACW +0x10c 00000000 writable 00000001
+MACW +0x110 00000000 writable 00000001
+MACW +0x13c 00000000 writable 00000001
+MACW +0x200 00000000 writable 000000ff
+MACW +0x304 00000000 writable f97fffff
+MACW +0x314 00000000 writable 000007ff
+MACW +0x320 00000000 writable 000000f7
+MACW +0x508 00000000 writable 0000017f
+MACW +0x50c 00000000 writable 000000ff
+MACW +0x510 00000333 writable 00001fff
+MACW +0x514 60800108 writable 67df010f
+MACW +0x518 000300ff writable 0307ffff
+MACW +0x51c 00000000 writable ffffffff
+MACW +0x520 00000000 writable ffffffff
+MACW +0x524 00000000 writable ffffffff
+MACW +0x528 00000000 writable ffffffff
+MACW +0x52c 00000000 writable 00000007
+MACW +0x530 00000000 writable 000000ff
+MACW +0x534 00000103 writable 00000303
+MACW +0x538 0000065b writable 00ffffff
+MACW +0x53c 00555555 writable 00ffffff
+MACW +0x550 00000000 writable 80000000
+MACW +0x554 00000000 writable 0000007f
+MACW +0x560 00000000 writable 00000fff
+MACW +0x600 00000000 writable ffffffff
+MACW +0x604 00000000 writable ffffffff
+MACW +0x608 00000000 writable ffffffff
+MACW +0x60c 00000000 writable ffffffff
+MACW +0x610 00000000 writable ffffffff
+MACW +0x614 00000000 writable ffffffff
+MACW +0x618 00000000 writable ffffffff
+MACW +0x61c 00000000 writable ffffffff
+MACW +0x620 00000000 writable 0000ffff
+MACW +0x624 00000000 writable 0000ffff
+MACW +0x628 00000000 writable 0000ffff
+MACW +0x62c 00000000 writable 0000ffff
+MACW +0x630 00000000 writable 0000ffff
+MACW +0x634 00000000 writable 0000ffff
+MACW +0x638 00000000 writable 0000ffff
+MACW +0x63c 00000000 writable 0000ffff
+MACW +0x640 00000000 writable 0000ffff
+MACW +0x650 06280064 writable ffff03ff
+MACW +0x654 00000000 writable 00ffffff
+MACW +0x660 00000014 writable 000000ff
+MACW +0x700 00000000 writable ffffffff
+MACW +0x704 00000000 writable ffffffff
+MACW +0x708 00000000 writable ffffffff
+MACW +0x70c 00000000 writable ffffffff
+MACW +0x710 00000000 writable ffffffff
+MACW +0x714 00000000 writable 0000007f
+MACW +0x718 00000000 writable ffffffff
+MACW +0x71c 00000000 writable 0000007f
+MACW +0x720 00000000 writable ffffffff
+MACW +0x724 00000000 writable ffffffff
+MACW +0x728 00000000 writable 00000003
+MACW +0x730 00000000 writable 00000001
+MACW +0x750 000f0f0f writable 000f0f0f
+MACW +0x800 00000000 writable 803ffbff
+MACW +0x808 00000000 writable 3fffffff
+MACW +0x80c 00000000 writable ffffffff
+MACW +0x810 00000000 writable 0000ffff
+MACW +0x814 00000000 writable ffffffff
+MACW +0x818 00000000 writable 0000ffff
+MACW +0x81c 00000000 writable ffffffff
+MACW +0x820 00000000 writable 0000ffff
+MACW +0x828 00000000 writable 0000000f
+MACW +0x830 00000000 writable 000fffff
+MACW +0x834 00000000 writable 000fffff
+MACW +0x838 00000000 writable 000fffff
+MACW +0x83c 00000000 writable 000fffff
+MACW +0x840 00000000 writable 000fffff
+MACW +0x844 3fc00000 writable fff00000
+MACW +0x848 00fbfb25 writable 00ffff3f
+MACW +0x850 0000000f writable ffffffff
+MACW +0x854 00000000 writable ffffffff
+MACW +0x858 0000000f writable ffffffff
+MACW +0x85c 00000000 writable 03ffffff
+MACW +0x870 00000000 writable 003700ff
+MACW +0x874 00000000 writable 000fffff
+MACW +0x878 00000000 writable ffffffff
+MACW +0x87c 00000000 writable 0001ffff
+MACW +0x880 00000000 writable 000fffff
+MACW +0x884 00000000 writable 000fffff
+MACW +0x890 00000000 writable 0000003f
+MACW +0x894 00000000 writable 0003ffff
+MACW +0x8a0 00000000 writable 000fffff
+MACW +0x8a4 ffffffff writable ffffffff
+MACW +0x8a8 ffffffff writable ffffffff
+MACW +0x8ac 00000000 writable 00ff0003
+MACW +0x8fc 00000000 writable 000fffff
+MACW +0x908 03f01409 writable 03ffffff
+MACW +0x90c 00700000 writable c07fffff
+MACW +0x910 00000000 writable ffffffff
+MACW +0x914 00000000 writable ffffffff
+MACW +0x918 00000000 writable ffffffff
+MACW +0x91c 000000ff writable 000000ff
+MACW +0x920 00000000 writable ffffffff
+MACW +0x928 00000004 writable 78000007
+MACW +0x92c 00000000 writable ffffffff
+MACW +0x930 00000000 writable ffffffff
+MACW +0x934 00000000 writable ffffffff
+MACW +0x940 00000000 writable 003fffff
+MACW +0x944 00000000 writable 800fffff
+MACW +0x94c 00000202 writable 00001f1f
+MACW +0x950 00000000 writable 00ffffff
+MACW +0x954 00000000 writable ffffffff
+MACW +0x958 00000000 writable ffffffff
+MACW +0x95c 00000000 writable ffffffff
+MACW +0x960 00100000 writable 00000000
+MACW +0x964 00100000 writable 00000000
+MACW +0x970 00000100 writable 000001ff
+MACW +0x974 00000001 writable 000001ff
+MACW +0x978 00000000 writable 000001ff
+MACW +0x980 00000000 writable ff0fffff
+MACW +0x98c 00000044 writable 000000ff
+MACW +0x990 00000000 writable 8fffffff
+MACW +0x994 00000000 writable 00ffffff
+MACW +0x998 00000000 writable 000fffff
+MACW +0x99c 00006000 writable 00007000
+MACW +0x9a0 00000000 writable 000fffff
+MACW +0x9a4 00000000 writable 80000000
+MACW +0x9a8 00000000 writable 000fffff
+MACW +0x9ac 00000000 writable 80000000
+MACW +0x9b0 00000000 writable 000fffff
+MACW +0x9b4 00000000 writable 80000000
+MACW +0x9b8 00000000 writable 000fffff
+MACW +0x9bc 00000000 writable 80000000
+MACW +0x9c0 00000000 writable 000fffff
+MACW +0x9c4 00000000 writable 80000000
+MACW +0x9c8 00000000 writable 000fffff
+MACW +0x9cc 00000000 writable 80000000
+MACW +0x9d0 00000000 writable ffffffff
+MACW +0x9d4 00000000 writable ffffffff
+MACW +0xa00 00000000 writable ffffffff
+MACW +0xa08 00000000 writable 8300ff00
+MACW +0xa0c 00000000 writable 00ffffff
+MACW +0xa38 00000100 writable 00000000
+MACW +0xaa8 0c000000 writable 00000000
+MACW +0xadc 000fffff writable 00000000
+MACW +0xaf0 00000000 writable ffffffff
+MACW +0xaf4 00000000 writable 0000ffff
+MACW +0xaf8 00000000 writable ffffffff
+MACW +0xb00 00000000 writable ffffffff
+MACW +0xb10 00000000 writable 000007ff
+MACW +0xb14 00000078 writable 0000007f
+MACW +0xb20 00000000 writable 800fffff
+MACW +0xb24 000fffff writable 000fffff
+MACW +0xb30 00000000 writable 00000001
+MACW +0xb34 00000100 writable 000001ff
+MACW +0xff0 00000000 writable 0000000e
+MACW +0xffc 02408090 writable 0fffffff

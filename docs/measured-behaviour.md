@@ -8605,3 +8605,461 @@ Raw output `docs/reference/e181-s3-host.txt` (replaces the capture of E181).
 Not done: the C3, C6 and C5 from power-on (boards not attached); files that were on `main` before this branch
 (`docs/reference/e55`, `e65`, `e67`, `e68` store traces and the entries that quote them), which need the same pass before
 the repository is public.
+
+### E211 -- C5 Bluetooth on air: heard and hearing, about 30 dB low in both directions (2026-12-03)
+
+`MEASURED` on air, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal, core revision unknown), vendor firmware
+(stock ESP-IDF v6.1 `bleprph` with and without extended advertising; `tools/bench-extscan` on the stock controller).
+Receiver: the nRF Sniffer (`tools/sniff.py`) on the same USB hub. Summary `docs/reference/e211-c5-on-air.txt`.
+Supersedes the C5 line of E205 and of E207's RF test.
+
+- Legacy advertising: 117 `ADV_IND` with AdvA 10:bd:a3:c8:74:36 in 10 s, at -80 to -82 dBm on channel 39, -84 to -86 on
+  38 and -88 to -89 on 37. Seven more PDUs carry that address with one or two bits wrong.
+- Extended advertising: 188 `ADV_EXT_IND` in 10 s at the same levels per channel. With the legacy image on the same
+  board the sniffer counts 3 in 8 s, so the 188 are the C5's. E205 counted none; the difference is not explained.
+- As a passive scanner the C5 reports 694 legacy advertisements from the room in 21 s, the strongest at -83 dBm. The
+  sniffer in the same 20 s: 7562 PDUs, the strongest at -52 dBm, 3020 of them between -50 and -59.
+- So the C5 transmits and receives Bluetooth LE. Its receive level is about 30 dB below the sniffer's reading of the same
+  room, and its own PDUs arrive at the sniffer at the edge of decoding.
+- A chip left in the loader with `esptool --after no-reset` on the USB serial/JTAG port is not a silent control: the tool
+  printed `Staying in bootloader` and the sniffer counted 276 `ADV_EXT_IND` in the next 10 s. Why (a reset when the
+  port closes is the guess) was not checked.
+
+Not measured: the distance between the two boards, the antenna (which module variant, whether one is fitted), conducted
+power, a second C5, why channel 39 is 8 dB above channel 37, a connection.
+
+### E212 -- C5 Bluetooth block: which reset returns it to its default, and its three parts against the C6 and S31 (2026-12-03)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), download mode, `tools/phy_poke.py`, `CLK_BT_APB_FO` set as in
+E199. Raw output `docs/reference/e212-c5-bt-reset-map.txt` (own writes only). The comparison uses the writable masks of
+E199 and E198 (`MASK` lines), not values.
+
+- After the stock controller had run and the chip was reset over USB serial/JTAG into the loader, 114 of the 1024 words
+  of `0x600a2000` differ from E199's table. A chip reset does not return the block to its default.
+- Setting and clearing bits 15 to 18 of the published `MODEM_SYSCON_MODEM_RST_CONF` (`0x600a9c10`: `RST_BTMAC_APB`,
+  `RST_BTMAC`, `RST_BTBB_APB`, `RST_BTBB`): all 1024 words equal E199's. E199 is the block after its reset bits.
+- One bit at a time, 80 fully writable words inverted first: `RST_BTBB_APB` (17) restores every sampled word of
+  `+0x000`..`+0x7ff` (48 of 48), `RST_BTBB` (18) every sampled word of `+0x800`..`+0xfff` (32 of 32). `RST_BTMAC_APB`
+  (15), `RST_BTMAC` (16), `RST_BLE_TIMER` (30), `RST_FE` (14) and `RST_ETM` (22) restore none. No word of
+  `+0x900`..`+0x9ff` or `+0xb00`..`+0xbff` is fully writable, so none was sampled there.
+- Three parts on each chip, found by where the writable masks repeat and where a date-like word sits:
+
+  | part | C5 (E199) | C6 (E198) | S31 (E184) |
+  |---|---|---|---|
+  | A | `+0x000`, repeats every 0x200 up to `+0x7ff`, date word `+0x1fc`, 84 writable words | repeats every 0x200, date word `+0x158`, 72 writable words | repeats every 0x200, date word `+0x1fc`; `+0x400`..`+0x7ff` is a separate part there |
+  | B | `+0x800`, repeats every 0x200, date word `+0x908`, 51 writable words | repeats every 0x100, date word `+0x8fc`, 49 writable words | repeats every 0x200, date word `+0x908` |
+  | C | `+0xc00`, repeats every 0x100, date word `+0xcf8`, 17 writable words | the same period and date word, 17 writable words | the same period and date word |
+
+- C5 against C6, words writable on both and with the same mask: part A 41 of 70, part B 29 of 50, part C 14 of 17.
+- `INFERRED` from the published bit names: the block at `0x600a2000` is the Bluetooth baseband. Neither MAC reset bit
+  changes a sampled word of it.
+
+Not measured: the C6 and the S31 after their own reset bits (E198 and E184 read them as found; boards not attached), so
+no value comparison is made here; whether a mask depends on other words' state; where the C5's link-layer registers are.
+
+### E213 -- C5 Bluetooth MAC block at 0x600a1000: table, command bits, and what a start command does and does not do (2026-12-03)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), own firmware `fw/poke` after `modem_clock_module_enable(PERIPH_BT_MODULE)`,
+host scripts `tools/trace/e213_*.py`. Own writes only. Raw output `docs/reference/e213-c5-bt-mac-table.txt` (value after
+reset and writable bits of every word) and `docs/reference/e213-c5-bt-mac-probes.txt`. "PHY on" means after ESP-IDF's
+`esp_phy_enable(PHY_MODEM_BT)` (vendor PHY library; what it writes is not recorded; it leaves this block at its default).
+
+- **Where.** Pulsing `RST_BTMAC_APB` or `RST_BTMAC` changes words of `0x600a1800` and of no other block. From the host
+  with the force-on bits of E199 the block reads zero; from firmware with the module clock on it answers.
+- **Table.** `0x600a1000`..`0x600a1fff`: 148 words with writable bits (2868 bits), 33 non-zero after reset, none that
+  changes by itself, no repeat. `RST_BTMAC_APB` (15) returns all 142 inverted words to the default; `RST_BTMAC` (16),
+  the two baseband bits, `RST_BLE_TIMER`, `RST_ETM` and `RST_MODEM_SEC` return none.
+- **Two reset values are constants of the Core specification** (Vol 6, Part B, 3.1.1): `+0x538` = `00065b`, the CRC
+  polynomial, and `+0x53c` = `555555`, the advertising CRC initial value. `INFERRED`: `+0x500`..`+0x560` is the packet
+  configuration; `+0x600`..`+0x63c` (eight 32-bit and eight 16-bit words) is an eight-entry address list; `+0x9a0`..`+0x9cc`
+  (six pairs of a 20-bit word and a bit 31) are six timed entries. None of the three is tested.
+- **Single bits.** Each of the 2868 bits toggled alone, PHY off and on: `+0x800[21]` shows in `+0xa8c[30]`,
+  `+0x990[16..26]` in `+0xa90[20..30]`, and with the PHY on `+0x50c[0..4]` in baseband `+0x06c[16..20]`. Nothing else
+  follows, and no front-end word.
+- **Command words** hold no value; a write of bit 0 sets a one-bit state word: `+0x000[0]` and `+0x004[0]` set `+0x100`,
+  `+0x008[0]` sets `+0x13c`, `+0x010[0]` sets `+0x110`. No other bit of `+0x000`..`+0x03c` changes the block.
+  `+0x008[0]` after `+0x000[0]` sets `+0x104` and `+0x10c` and leaves `+0x100` clear.
+- **With the PHY on the two start bits switch the radio, differently.** `+0x000[0]`: front-end `+0x020`, `+0x028`,
+  `+0x894`..`+0x8a4`, baseband `+0x06c`, `+0x070`, `+0x07c`, and `0x600af4d4`, `0x600af4e0` change. `+0x004[0]`:
+  front-end `+0x020`, baseband `+0x06c` and the same two words. `+0x008[0]` after `+0x004[0]` changes baseband
+  `+0x080`, `+0x510`, `+0xc38`, `+0xc3c` as well. With the PHY off neither changes a word outside the block.
+- **Nothing runs by itself.** Idle and after either start bit, the only words of the modem window that change within
+  100 ms are `0x600ad800` (seen again at `0x600adc00`) and `0x600af480` (seen four times).
+- **No receive activity found.** With `8e89bed6` in `+0x51c`..`+0x528`, each value 0 to 100 in `+0x554`, `+0x508`,
+  `+0x50c`, `+0x530` and `+0x560`, and either start bit: no word changes within 60 ms and the state stays `+0x100` = 1,
+  in a room where the sniffer counts several hundred advertising PDUs a second.
+
+Not measured: whether either start bit puts anything on air; which word sets the frequency and which the access address;
+where a packet buffer is given; the interrupt words; the 64 words of `0x600a9800` that `RST_MODEM_SEC` changes; the C6
+and the S31.
+
+### E214 -- C5 Bluetooth timer block at 0x600a8400, the MAC's interrupt words, and every MAC bit against a start (2026-12-03)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)`, host scripts `tools/trace/e214_*.py`. Own writes only. Raw output
+`docs/reference/e214-c5-ble-timer-table.txt` and `docs/reference/e214-c5-probes.txt` (part numbers below). The list of
+words the stock controller touches was not used (owner's decision of this date, `docs/provenance-gen2.md`).
+
+- **A detector that needs no packet** (part 1). The published `INTERRUPT_CORE0_INT_STATUS_REG_0` (`0x60010150`) shows
+  each interrupt source before any enable in the CPU: bit 4 `BT_MAC`, 5 `BT_BB`, 7 `LP_TIMER`, 9 `BLE_TIMER`, 10
+  `BLE_SEC`. None is set at rest.
+- **The two counting words of E213 are not the Bluetooth timer** (parts 1, 2). `0x600ad800` counts 1,199,787 in 1000 ms
+  and `0x600af480` 959,829 (48 MHz / 40 and / 50). The first starts at zero when the module clock is enabled, and its
+  rate is the crystal divided by the published `MODEM_LPCON_TICK_CONF` target plus one: 39 gives 1.2 MHz, 47 gives
+  1.0 MHz, 23 gives 2.0 MHz. `RST_BLE_TIMER`, `RST_BTMAC`, `RST_BTMAC_APB` and `RST_ETM` neither stop nor clear either.
+- **Where the timer is** (part 3). The module clock call leaves `CLK_BLE_TIMER_EN` and `CLK_ETM_EN` set. Clearing the
+  first changes seven words per 0x200 of `0x600a8400`; clearing the second changes `0x600a88a0`; setting
+  `MODEM_LPCON` `CLK_LP_TIMER_EN` makes five words per 0x80 appear at `0x600ad058`. `INFERRED` from the bit names:
+  Bluetooth timer at `0x600a8400`, modem event matrix at `0x600a8800`, low-power timer at `0x600ad000`.
+- **Timer table.** 47 writable words (635 bits), all restored by `RST_BLE_TIMER`, nothing counting at rest. Three
+  identical units 0x70 apart. In a unit: `+0x00[0]` starts the counter, `+0x04[0]` stops it (a start resumes),
+  `+0x0c[0]` clears it, `+0x08[0]` shows no effect; `+0x10`..`+0x20` are five capture strobes (bit 0 is write-only,
+  bit 1 reads 1 once a strobe was taken) that copy the counter into `+0x40`..`+0x50`; `+0x28` 12 bits; `+0x2c` 5 bits,
+  set through `+0x68` and cleared through `+0x6c`; `+0x34` 2 bits; `+0x38` 2 bits, reset 3; `+0x3c` 16 bits, reset
+  `0x1f`. One bit at `+0x150` and a date-like word `02210310` at `+0x154` end the block (parts 4 to 7).
+- **Rate.** 1,500,000 per second on all three units (48 MHz / 32), measured against `0x600ad800`. None of `+0x28`,
+  `+0x3c`, `+0x34`, `+0x38`, written before the start, changes it. The low-power timer clock makes no difference.
+- **No compare effect found** (part 8). With every bit of `+0x2c` set and the five 32-bit words ahead of the counter,
+  in 64 settings: no word changes, `BLE_TIMER` stays clear, the counter neither stops nor clears.
+- **The timer is not what holds a MAC start** (part 9): with the units running or stopped and the six words at
+  `+0x9a0` set or clear, `+0x004[0]` and `+0x000[0]` set `+0x100` and nothing follows in 800 ms.
+- **MAC interrupt words** (part 12). `+0x304` enables (a set bit stays), all ones to `+0x308` clears the enables,
+  `+0x30c` reads the enabled events that are pending, and an enabled pending event sets `BT_MAC`. Bit 0 follows either
+  start command; bits 1 and 3 follow `+0x008[0]` after `+0x000[0]`.
+- **Every writable MAC bit against a start** (parts 10, 11; 2868 bits, PHY on, timers running). Besides the mirrors of
+  E213, only these change what a start command does: `+0x304[0]` (above); `+0x200[0]`, with which `+0x000[0]` alone
+  sets `+0x104` and `+0x10c`; `+0x800[31]`, with which `+0x000[0]` sets `+0x104`, `+0x10c`, `+0x110`, `+0x120` and
+  changes status word `+0xaa8`; and `+0x650`: with its top byte below 4 or its low ten bits zero either start command
+  ends at once with `+0x110` = 1, `+0x134` = `0x10`, status `+0xa38` one higher, and events 4 and 17.
+- **Method notes.** A `d` over a block that holds clock-gated words takes several hundred milliseconds, so rates are
+  taken from one word at a time. A read of `0x600a6000` from firmware hung the chip once and not on the next run. A
+  reset after a hang can leave the chip in the loader; a second reset starts the firmware.
+
+Not measured: whether either start command puts anything on air or receives; where a packet is given; what divides
+48 MHz to 1.5 MHz and whether it can be 1 MHz; the compare path of the timer and the event matrix at `0x600a8800`; the
+C6 and the S31.
+
+### E215 -- C5 Bluetooth MAC: the packet timeline, the words that set a packet's format, and where a packet is read from (2026-12-04)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)` and `esp_phy_enable`, MAC block at its reset default before every
+experiment, host scripts `tools/trace/e215_*.py`. Own writes only. Raw output `docs/reference/e215-c5-probes.txt` (part
+numbers below). Not inputs: the list of words the stock controller touches, and any other vendor's register
+documentation (`docs/provenance-gen2.md`). The instrument is new: the firmware command `u` writes a word and counts CPU
+cycles (240 MHz) until another word reads non-zero, so the time from a command to an event is known to a fraction of a
+microsecond, and a MAC word that moves that time is a word the packet timeline reads.
+
+- **Which MAC words reach the radio** (parts 1, 2). Each of the 148 writable words inverted alone before a start
+  command, the front-end, baseband and analog-control blocks watched for 5 ms. Four words change what the start leaves
+  there, the same four for `+0x000[0]` and `+0x004[0]`: `+0x200`, `+0x508`, `+0x50c`, `+0x800`.
+- **`+0x508` and `+0x50c`** (parts 3, 4). `+0x508`: 128 outcomes, one per value of bits 0 to 6 (bit 8 has no effect),
+  and only baseband `+0x06c` and its three repeats vary. `+0x50c`: 32 outcomes, one per value of bits 0 to 4; after
+  `+0x000[0]` it also varies twelve front-end words (`+0x898`, `+0x8a0`, `+0x8a4` and three repeats 0x100 apart), after
+  `+0x004[0]` only the baseband word. `INFERRED`: `+0x508` selects the frequency and `+0x50c` the output level. Neither
+  is confirmed on air.
+- **The timeline** (part 5). Either start command sets `+0x100` after 100.5 us. `+0x008[0]`, written 2 ms after
+  `+0x000[0]`, sets `+0x104` after 40.4 us and `+0x10c` after 80.3 us. With `+0x200[0]` set, the one write of
+  `+0x000[0]` gives 100.5, 140.5 and 180.6 us. (The last row of part 5 was taken with
+  `+0x000[0]` written between `+0x004[0]` and `+0x008[0]`; what sets `+0x13c` is in E216.)
+- **Words that move it** (parts 6 to 8), all in steps of 1 us per bit:
+
+  | word | reset | effect |
+  |---|---|---|
+  | `+0x518[18:16]` | 3 | `+0x104` comes 16 + 8 N us after `+0x008[0]` (24, 32, 40, 72 us at N = 1, 2, 3, 7); `+0x10c` moves with it |
+  | `+0x514[25:24]` | 0 | 1: both events 8 us later; 3: 2 us later; 2: as 0 |
+  | `+0x514[8]` | 1 | cleared: `+0x10c` 8 us earlier |
+  | `+0x514[3:0]` | 8 | `+0x10c` 1 us later per count (10: +2 us, 12: +4 us, 0: -8 us) |
+  | `+0x518[15:8]` | 0 | `+0x10c` 8 us later per count, up to 2040 us |
+  | `+0x534[1:0]` | 3 | `+0x10c` 8 us earlier per count removed |
+  | `+0x514[26]` | 0 | set: `+0x10c` comes 15 us after `+0x104`, not 40 us |
+  | `+0x654[14:10]` | 0 | `+0x100` 4 us later per count after a start (4, 8, 16, 32, 64 us for the five bits) |
+  | `+0x800[31]` | 0 | set: both events at once (0.2 us) |
+
+  No other word moves either time after `+0x008[0]` by more than 2 us. The time from a start to `+0x100` was taken
+  for the 60 words of part 9 only.
+- **Reading against the Core specification** (`INFERRED`). An LE 1M packet is 1 preamble byte, 4 address bytes, 2
+  header bytes, the payload and 3 CRC bytes, at 8 us per byte. 16 + 8 x 3 = 40 us is the preamble and the address;
+  the 40 us after it are the header and the CRC of an empty packet. So `+0x104` is the end of the access address and
+  `+0x10c` the end of the packet; `+0x518[18:16]` is the address length less one, `+0x514[25:24]` the preamble,
+  `+0x514[8]` the header's first byte, `+0x514[3:0]` the width of the length field, `+0x518[15:8]` a fixed number of
+  payload bytes, `+0x534[1:0]` the CRC length. The reset values are the LE advertising packet, as the CRC words of
+  E213 already were.
+- **Where a packet is read from** (parts 9, 10). `+0x844` has its top 12 bits writable and resets to `3fc00000`;
+  `+0x830` is 20 bits. With the top 12 bits of a RAM buffer's address in the first and the low 20 bits in the second,
+  and the buffer filled with `0x10`, the end event comes 128 us later: 16 bytes. No other of the 60 words whose low 16
+  bits are writable moves a time with the buffer's address in it, with `+0x844` at reset or set (`+0x654` does, by its
+  own field above). Byte 1 of the buffer is the length: `0x01` gives 88.4 us, `0x10` 208.4, `0x25` 376.4, `0xff`
+  2120.3; bytes 0, 2 and 3 change nothing. `+0x518[7:0]` (reset `0xff`) is a maximum: length `0x25` against `0x20`
+  ends at 56.5 us, after the header. With `+0x514[3:0]` = 6 a length byte of `0xff` counts as 63; with `+0x514[8]`
+  cleared the length is byte 0. So the packet in RAM is a PDU as the Core specification writes it: header byte,
+  length, payload.
+- **One packet after another** (part 11). Event words hold until written 0. `+0x108` also sets when the packet has
+  payload. After an end, another `+0x000[0]` does not run (it sets `+0x13c`); `+0x010[0]` sets `+0x110` after 8.6 us,
+  and a start after that runs the whole timeline again (212.5 us with 4 payload bytes and `+0x200[0]`).
+- **On air: not measured.** `tools/trace/e215_air.py` and the firmware command `s` (a list of writes repeated on the
+  chip) are written for it: 255-byte packets back to back at each value of `+0x508` while a sniffer counts the room's
+  advertisements per channel, so that a channel going quiet shows both that the board emits and what the word
+  selects. The board left the USB bus after the set-up writes of the first run and before any packet command; neither
+  the script nor `s` had completed a run when this entry was written. Both have run since: E216.
+- **Method notes.** Every experiment here is a register or RAM write that a reset clears, plus the application image
+  in flash: all of it can be undone over JTAG (owner's rule of this date for bench silicon). A time is the smallest of
+  three or five runs; repeats agree to 0.1 us.
+
+Not measured: whether anything is on air and the scale of `+0x508`; which word holds the access address and which the
+whitening; `+0x514` bits 16 to 23, 29, 30 and the words `+0x510`, `+0x51c`..`+0x530`, `+0x550`..`+0x560` (they move no
+time); where a received packet goes; the `+0x800` group, of which `+0x830` and `+0x844` are part; the C6 and the S31.
+
+### E216 -- C5: the first advertisement from our own register writes, on channels 37, 38 and 39 (2026-12-04)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)` and `esp_phy_enable`, host scripts `tools/trace/e215_air.py` and
+`tools/trace/e216_*.py`, an nRF Sniffer for Bluetooth LE next to the board as the receiver. Own writes only. Raw output
+`docs/reference/e216-c5-probes.txt` (part numbers below). Not inputs: the list of words the stock controller touches,
+and any other vendor's register documentation (`docs/provenance-gen2.md`). Captures that hold advertisements of the
+room are local only.
+
+- **The result** (parts 8, 9). With these writes to the MAC block at its reset default, the sniffer receives an
+  `ADV_NONCONN_IND` from AdvA c0:ff:ee:c5:e2:15 with a good CRC:
+
+  | write | what it is |
+  |---|---|
+  | `+0x844` = top 12 bits and `+0x830` = low 20 bits of the PDU's address in RAM | where the packet is (E215) |
+  | `+0x200` = 1 | one start command runs the whole packet (E214) |
+  | `+0x508` = 0, 24 or 78 | frequency: 2402 MHz plus the value in MHz (channels 37, 38, 39) |
+  | `+0x50c` = `0xf` | output level, the loudest value |
+  | `+0x51c` = `89bed600`, `+0x524` = `8e` | access address `8e89bed6` |
+  | `+0x518` = `020300ff` | bit 25: whitening on |
+  | `+0x554` = `0x40` + channel index | whitening start value |
+  | per packet: `+0x010[0]`, then `+0x000[0]` | (E215) |
+
+  The CRC polynomial and start value are the reset defaults. At `+0x50c` = `0xf`, of the frames of ours the sniffer
+  reports on channel 37, 58 of 63, 54 of 61 and 49 of 59 pass the CRC in three runs, at -82 to -83 dBm. The same PDU
+  with flags and the name "E215": 61 and 66 good frames in two runs, read by the parser of `tools/sniff.py` as
+  `ch37 -82 dBm AA=8e89bed6 ADV_NONCONN_IND c0:ff:ee:c5:e2:15 flags=0x06 name='E215'`. On channel 38 with `+0x508` =
+  24: 42 good frames (none at 12 or 26); on channel 39 with 78: 34 (none at 39 or 80). This is rung R2 of issue #117.
+- **Output level** (part 8). `+0x50c` = `0xc`, `0xd`, `0xe`, `0xf`: -89, -87, -84, -82 dBm at the sniffer. Nothing is
+  heard at 0 to `0xb`, nor at `0x10` to `0x1e`; at `0x1f` one frame at -90 dBm. With the stock controller this board
+  reached the same sniffer at -80 to -86 dBm (E211), so `0xf` is about what the stock controller uses, and the board
+  being about 30 dB low (issue #100) is not caused by a setting of ours.
+- **Is the board on air at all: the quiet-channel test** (parts 1 to 3). 255-byte packets back to back at each of the
+  128 values of `+0x508` while the sniffer counts the room's advertisements per channel. Counting every frame shows
+  nothing: each channel's share is the same with packets sent as without (0.322, 0.338, 0.340 against 0.321, 0.337,
+  0.341). It could not have: most of the room arrives at -50 to -59 dBm and this board at -80 or below. Counting only
+  frames weaker than -80 dBm does show it: over 20 windows each at `+0x50c` = `0x1f`, channel 37 has 3.8 such frames
+  per window with nothing sent, 3.0 to 4.5 at `+0x508` = 1, 2, 12, 39, 80, and 0.5 at `+0x508` = 0 (0.8 against 5.0 in
+  a second run, the values `0x71` to `0x7f` at 4.5 to 5.2). At `+0x50c` = 0 there is no effect at any value.
+- **Access address** (parts 6, 7, 10). The advertising access address written to the four 32-bit words `+0x51c`..
+  `+0x528` and to `+0x530` in 256 ways. No way gives a frame that repeats, at any level tried; at `+0x50c` = `0x1f`
+  the mean number of bad-CRC frames per way is 9.0 (sd 4.4), and the five ways at 24 to 37 are exactly those with the
+  first three address bytes in the upper three bytes of `+0x51c` and the fourth in `+0x524`. Their frames were ours,
+  with bit errors. `+0x51c[15:8]` goes out first, `+0x524[7:0]` last. A non-zero `+0x52c` removes our frames (`INFERRED`:
+  it selects which of several addresses is sent).
+- **What is on air without whitening** (part 10). The sniffer undoes channel 37's whitening on whatever it hears;
+  redoing it and taking each bit by majority over 377 frames gives `420f15e2c5eeffc0020106050945323135` `97f5b9`: the
+  PDU as written to RAM, and the CRC the Core specification gives for it from the start value `555555`.
+- **Whitening, bit order, encryption** (parts 10 to 12). Every writable MAC word inverted, and every bit of the format
+  words, with the bytes on air compared: `+0x518[25]` turns whitening on and `+0x554` is its start value. With `0x7f`
+  the sequence applied is the specification's from the all-ones state, over PDU and CRC; with `0x65` it is the
+  sequence of channel 37 (`8dd257a13da766b0`..) and frames pass the sniffer's CRC check. `+0x518[24]` sends each byte
+  most significant bit first (`0f` goes out as `f0`). `+0x728[0]` leaves the header byte, adds 4 to the length byte
+  and replaces the payload with payload xor a fixed sequence (`INFERRED`: encryption with a 4-byte check; the 32-bit
+  words below it would be its key). No other word changes the first 8 bytes on air.
+- **The `+0x004` start** (parts 4, 5). It sets `+0x100` and nothing else: no address event in 100 ms even with the
+  address shortened to one byte, whatever word is inverted. One word gives it an end: with `+0x854[15:0]` non-zero the
+  end event `+0x10c` comes about 141.7 us plus 0.94 us per count after the start (142.4 us at 1, 1089.8 at 1024,
+  61440.7 at `0xffff`). The `+0x000` start ignores that word. `INFERRED`: `+0x004` is the receive start and `+0x854` its
+  window. Nothing has been received yet.
+- **`+0x13c`** (part 4). It sets when a command is written that the state cannot take: `+0x008[0]` with no start; a
+  start command while a start is in progress or has ended; and, with `+0x200[0]` set, `+0x008[0]` after `+0x004[0]`.
+  It does not set for `+0x008[0]` after `+0x004[0]` with `+0x200[0]` clear, nor for a second `+0x008[0]` after a
+  packet. This replaces the row about `+0x13c` in E215.
+- **Corrections to E215.** `+0x518[25:24]` are not part of the length fields: they are the two bits above. `+0x508`
+  and `+0x50c` were inferred there and are measured here. The firmware command `s` and `e215_air.py` have now run.
+- **Method notes.** The sniffer forwards frames with a bad CRC (about 5% of what it hears in this room), which is
+  what made a packet with a right address and wrong whitening visible. A way of ours is recognised by what it does to
+  counts, not by one frame: the first search looked for a repeated frame body and missed the right way, because at
+  -87 dBm every copy arrives with different bit errors. Reception changed during the session (the same setting gave
+  -85 to -88 dBm, later -90 to -93), so every sweep prints its own untouched baseline. All experiments are register
+  and RAM writes that a reset clears (the owner's rule: only what JTAG can undo). The board left the USB bus once
+  (E215); the same writes repeated did not do it again.
+
+Not measured: anything received (no address event on the `+0x004` start, where a received packet would go); what
+`+0x520`, `+0x528`, `+0x52c` and `+0x530` hold; why an address one byte shorter is still heard at a third of the rate
+(part 12); the 2M and coded PHYs; a start at a programmed time; the level against a calibrated receiver; the C6 and the
+S31.
+
+### E217 -- C5: receiving advertisements through our own register writes, on channels 37, 38 and 39 (2026-12-04)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host scripts
+`tools/trace/e217_find.py` and `tools/trace/e217_rx.py`, an nRF Sniffer for Bluetooth LE next to the board as the second
+receiver. Own writes only. Raw output `docs/reference/e217-c5-probes.txt` (part numbers below). Not inputs: the list of
+words the stock controller touches, and any other vendor's register documentation (`docs/provenance-gen2.md`). No byte
+of a received packet is in the repository.
+
+- **The result** (part 4). With the words of E216 for a channel and three more things, the `+0x004` start delivers the
+  room's advertisements into our RAM: 100 of 100 starts end with a packet within 100 ms on channel 37, 100 with the CRC
+  good, and all 100 are packets the sniffer heard with a good CRC in the same run (same header, length and first six
+  payload bytes; at -49 to -57 dBm there). Channel 38 (`+0x508` = 24, `+0x554` = `0x66`): 100 packets, 99 good, 99 heard
+  by the sniffer. Channel 39 (78, `0x67`): 100, 100, 100. At `+0x508` = 12: none.
+
+  | what receive needs beyond E216 | value |
+  |---|---|
+  | the Bluetooth baseband initialised | ESP-IDF's public `esp_btbb_enable()`, once, after `esp_phy_enable(PHY_MODEM_BT)` |
+  | `+0x530[0]` | receive enable of the address in `+0x51c` / `+0x524` |
+  | `+0x834` | low 20 bits of where the packet is written (top 12 bits in `+0x844`, shared with the transmit pointer `+0x830`) |
+  | per packet | event words written 0, `+0x004[0]`; after the end event `+0x010[0]` |
+
+- **What says a packet came, and whether it is good** (parts 1, 4). `+0x104` sets at the address, `+0x108` and `+0x10c`
+  at the end, as for a packet sent. `+0x130` is a new event: it sets only when the CRC is good. `+0x400` reads 1 for a
+  good CRC and 0 for a bad one. `+0x40c` holds the CRC as received, first bit on air in bit 23: it equals the CRC the
+  Core specification gives for the bytes in RAM in every packet with `+0x130` set (100 of 100) and in none without.
+  `+0x860` reads 0 after a good packet, `0x10` after a bad CRC and 1 when the window of `+0x854` ran out.
+- **The bytes in RAM** are the PDU: header, length, payload, whitening removed. With whitening off (`+0x518[25]` clear)
+  100 of 100 starts still end with a packet, none with a good CRC, and the type field holds values no advertising PDU
+  has: the same bit, and `+0x554`, serve both directions.
+- **The baseband call is needed, and a chip reset does not undo it** (parts 2, 3). With the baseband block reset
+  (`RST_BTBB_APB` and `RST_BTBB`) before the PHY is enabled: 0 of 50 starts receive without `esp_btbb_enable()`, 50 of
+  50 with it, 0 of 50 without it again, 0 of 100 in a further run. Sending does not need it (E216 ran without). A first
+  control without the baseband reset received 100 of 100, because the state of the call survives a chip reset (E212);
+  that run is not in the raw file.
+- **The address** (part 4). Bits 1 to 7 of `+0x530` receive nothing (`+0x530` = 2 and `0xfe`: 0 of 100 each), so the
+  address of E216 is the first of eight. With every bit of `+0x524[7:0]` or of `+0x51c[31:8]` inverted: 0 of 100. With
+  one bit of the address wrong (`+0x524` = `8f`): 100 of 100, all good. `INFERRED`: the match allows one wrong bit; how
+  many it allows is not measured.
+- **The window** (part 4). `+0x854` = `0x400` (about 1.1 ms at E216's rate): 100 of 100 starts end with `+0x10c` alone
+  and `+0x860` = 1 (a run not kept in the raw file: 2 packets and 98 time-outs). This confirms what E216 inferred:
+  `+0x004` is the receive start and `+0x854[15:0]` its window.
+- **How they were found** (part 1). Every writable MAC word inverted alone on the `+0x004` start with the address event
+  awaited: only `+0x530` makes it set. Then each of the five 20-bit words `+0x830`..`+0x840` pointed at its own part of
+  our buffer: the packet arrives through `+0x834`. `INFERRED`: before `+0x834` was set the packets went to offset 0 of
+  the megabyte that `+0x844` selects, the start of the chip's RAM (no harm seen); a controller must set it before the
+  start.
+- **Corrections.** E213 ("no receive activity found") and E216 ("nothing has been received") were measured without
+  the baseband call and without `+0x530`.
+- **Method notes.** The first scans of this entry ran before the baseband call existed in the firmware and found
+  nothing; the call is in public ESP-IDF source (`components/bt/controller/esp32c5/bt.c` calls it after the PHY enable)
+  and was added as firmware command `e`. A baseband word (`+0x110[31:23]`) keeps changing in the receive state after
+  the call (a scratch run, not in the raw file). Experiments are register and RAM writes that a reset clears, and one flash of our own image (the owner's
+  rule: only what JTAG can undo); the board's MAC was read before the flash.
+
+Not measured: which words of the baseband block the call sets that receive needs (the call is the vendor's; replacing
+it by our own writes is open); the level at which reception stops (the weakest packet received was at -62 dBm at the
+sniffer, and this board hears about 30 dB less than the sniffer, E211); how many address bits may be wrong; the other
+seven addresses; the time from the address event to the end event against the length; a receive window placed after a
+packet of ours; the 2M and coded PHYs; the C6 and the S31.
+
+### E218 -- C5: send-receive-send turnaround through the chain word, against a scanner that is not ours (2026-12-05)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host script
+`tools/trace/e218_scan.py`. Own writes only. Raw output `docs/reference/e218-c5-probes.txt`. The peer is the Bluetooth of
+the Mac the bench hangs on, scanning actively (the `bleak` package): its controller sends a SCAN_REQ 150 us after a
+scannable advertisement and takes a SCAN_RSP only 150 us after its request (Core specification Vol 6 Part B 4.1.1),
+so it judges both turnarounds. No sniffer: the nRF Sniffer on the bench did not answer on this day.
+Channel 37, set up as E216 and E217, 100 starts per run, each start one host command.
+
+- **Send, then receive.** With `+0x200` = `0xb` one write of `+0x000[0]` sends our ADV_SCAN_IND and then receives
+  without another command. With `+0x200` rewritten to 3 on the chip W us after the start, that receive is the last
+  thing that happens. W = 250: nothing in the buffer in 100 of 100 (the rewrite comes before the receive has started).
+  W = 350, 450, 600: 3, 2 and 4 of 100 buffers hold a SCAN_REQ whose AdvA is ours, all with `+0x400` = 1; 9 to 15 hold
+  an advertisement of the room; the rest nothing. The Mac reported our advertisement in every run, at -78 to -76 dBm.
+- **Send, receive, send.** As above with W = 450, the send pointer `+0x830` moved to a SCAN_RSP of ours during the
+  receive and `+0x200` = 7 for 450 us before the 3. With the response byte `a1`: 7 reports of ours at the Mac, 5 of them
+  carrying `a1`. In the two control runs (`+0x200` = 3 instead of 7, bytes `b2` and `d4`): 3 reports each, none with a
+  response byte. So the response is sent inside the window the Mac's controller accepts, and only when the chain says so.
+- **What the bits of `+0x200` do**, from these runs and E214: bit 0 ready to go; bit 1 end of a packet to disable;
+  bit 2 disabled to a send start; bit 3 disabled to a receive start. `INFERRED` for bits 2 and 3 from the sequences
+  seen (`0xb`: send then receive; 7 after a receive: a send follows; 7 after a send: sends without end, below).
+- **The gap of a chained send.** `+0x200` = 7 and one send start: the block sends the same packet again and again (200
+  of 200 waits saw a next end event). The longest time from clearing `+0x10c` to its next setting is the period: 235 us
+  for a payload of 6 bytes (128 us on air) and 426 us for 30 bytes (320 us on air). The gap between two chained packets
+  of ours is 106 to 107 us, not 150.
+- **Not what a controller can ship.** The chain answers whatever was received, and a receive that ends without a
+  packet restarts. These runs answered room advertisements with a response a few times (short runs, channel 37 only).
+  The decision "is this a request to us" has to be taken by firmware between the end of the request and the start of
+  the response; that is the next step (firmware in the MAC interrupt).
+
+Not measured: the gap from a received packet to our response in microseconds (the Mac accepts it; its tolerance is not
+known to us, and a sniffer with a calibrated time field is needed for the number); which word sets either gap
+(`+0x654[14:10]` of E215 is a candidate); why only 2 to 4 of 100 advertisements draw a request (the Mac scans three
+channels, backs off, and hears this board at -77 dBm); bits 4 to 7 of `+0x200`; channels 38 and 39; a receive window
+(`+0x854`) in the chain.
+
+### E219 -- C5: scannable advertising on three channels, our firmware deciding inside the 150 us whether to answer (2026-12-05)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` with the new command `a`
+after `modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host script
+`tools/trace/e219_adv.py`. Own writes only. Raw output `docs/reference/e219-c5-probes.txt`. Peer as in E218: a Mac
+scanning actively. No sniffer.
+
+Command `a` runs whole advertising events on the chip, interrupts off, polling the event words. Per channel (37, 38,
+39: `+0x508` = 0, 24, 78 and `+0x554` = `0x40` plus the channel index): `+0x200` = `0xb` and a send start; after the
+end event `+0x10c` and the disabled event `+0x110` of our packet, `+0x830` is moved to the response and `+0x200` = 7 is
+written, which arms the response in hardware (E218). At the end event of the receive, or after 600 us without one, the
+firmware decides: if `+0x130` is set, the PDU type is SCAN_REQ and its AdvA is ours, `+0x200` = 3 and the response goes
+out; otherwise `+0x200` = 1 and `+0x010[0]` take the armed response back. 100 events 100 ms apart (plus 0 to 9 ms) per
+run:
+
+| run | advertisements sent | requests to us | responses sent | other packet | nothing in 600 us | started although taken back | the Mac's reports of ours | with the response byte |
+|---|---|---|---|---|---|---|---|---|
+| byte `19` | 283 of 300 | 26 | 26 | 2 | 255 | 0 | 51 | 50 |
+| byte `5c`, receive enable `+0x530` = 0 | 300 of 300 | 0 | 0 | 0 | 300 | 0 | 33 | 0 |
+| byte `e7` | 296 of 300 | 10 | 10 | 2 | 284 | 0 | 22 | 21 |
+
+- **The decision fits.** Every request to us was answered (36 of 36), and the Mac's reports carry the byte of the run
+  (71 of 73) and never the byte of the control run. So a response taken at the end event of the request still goes out
+  inside the window the Mac's controller accepts: the timing is the hardware's, the choice is the firmware's.
+- **Taking back works.** 843 armed responses were taken back in the three runs (4 after another packet, 839 after
+  nothing arrived within 600 us); in none did the address event `+0x104` set in the 600 us after, so no packet of
+  ours started.
+- **All three channels work in one event**, with only `+0x508` and `+0x554` rewritten between them.
+- **Not every start sends.** 17 and 4 of 300 starts in the two runs with receive enabled did not show the end event
+  within 2 ms or the disabled event within 200 us after it; in the control run all 300 did. Not looked into.
+
+Not measured: on which channel each request came; the time between the three channels of an event and the interval on
+air (no sniffer); the same from the MAC interrupt instead of polling with interrupts off; ADV_IND and CONNECT_IND; the
+17 and 4 starts that did not send.
+
+### E220 -- C5: the radio side of a connection, 200 of 200 events against a Mac as the central (2026-12-05)
+
+`MEASURED`, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34, 48 MHz crystal), own firmware `fw/poke` with the new command `c`
+after `modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, host script
+`tools/trace/e220_conn.py`. Own writes only. Raw output `docs/reference/e220-c5-probes.txt`. The central is the Mac the
+bench hangs on (the `bleak` package finds our ADV_IND by its name and connects). No sniffer.
+
+Command `c` advertises as in E219 (ADV_IND, no scan response) until a CONNECT_IND with a good CRC and our AdvA is in
+the receive buffer, then runs connection events on the chip. From the CONNECT_IND: the access address into `+0x51c`
+and `+0x524` (as E216 splits it), the CRC start value into `+0x53c` as the 24-bit number the specification gives. Per
+event: the channel of channel selection algorithm #1 (Core specification Vol 6 Part B 4.5.8.2), `+0x508` = MHz above
+2402 and `+0x554` = `0x40` plus the channel index; `+0x830` at an empty PDU of ours with the acknowledgement bits of
+4.5.9; `+0x200` = 7 and the receive start `+0x004[0]`, 400 us before the central's packet is due (the first from the
+transmit window of the CONNECT_IND, the later ones from the CPU cycle count at the last address event plus the
+interval); after the end event `+0x200` = 3. Three connections, 200 events each (interval 30 ms in runs 2 and 3, with 20 channels in use; the parameter line of run 1 did not
+reach the host, its channel line shows 12 channels):
+
+| run | advertisements before the CONNECT_IND | events | with an address event | good CRC | replies sent | new packets: empty, control |
+|---|---|---|---|---|---|---|
+| 1 | 14 | 200 | 200 | 200 | 200 | 195, 1 |
+| 2 | 7 | 200 | 200 | 200 | 200 | 196, 1 |
+| 3 | 8 | 200 | 200 | 200 | 200 | 194, 1 |
+
+- **`+0x53c` is the CRC start value**, for both directions: the central's packets pass the CRC with the value of the
+  CONNECT_IND written there, and the central takes our packets (below). E213 had read its reset default only.
+- **The access address words and `+0x508`/`+0x554` serve data channels as they serve advertising**: every channel the
+  central used was received on, each event (per-channel counts in the raw file; indexes 14 to 36 here, 0 to 21 in runs
+  not kept).
+- **The central accepts our packets.** Its sequence number advanced in 195 to 197 of 200 events, which it does only
+  when it has received our acknowledgement (4.5.9). The one control PDU per connection is opcode `0c`
+  (LL_VERSION_IND); nothing answers it here.
+- **Timing from the CPU cycle count is enough** at this interval: no event was missed in 600.
+- **What the Mac says.** `bleak` reports a time-out after 12 s in every run: our firmware stops after 200 events (6 s)
+  and answers no control PDU, so no connection is ever complete for the host. That is the link layer's part.
+- **Method notes.** The first build printed one long reply line; on the USB serial/JTAG console it arrived up to 120 s
+  late or not at all (taken for a firmware hang at first). The reply is now short lines with a pause between them; one such line was still lost in run 1.
+  The first run of the first build saw 136 of 200 events; it was not repeated and is not in the raw file.
+
+Not measured: more than one packet per event; anything with a payload from us; a control procedure; the supervision
+time-out; intervals other than 30 ms; latency; channel selection algorithm #2 (our ADV_IND does not offer it); the
+event taken from the MAC interrupt instead of polling with interrupts off; encryption; the gap of our reply in
+microseconds (no sniffer).

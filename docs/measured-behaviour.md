@@ -4765,18 +4765,18 @@ model returns 0 for every read below `+0x4c`, so the PHY times out.
 
 Peer: `fw/e81`, a vendor-stack advertiser over raw VHCI (ADV_IND, name
 `S3PEER`, 100 ms interval), first on the S3 (`98:a3:16:e2:75:26`). Device
-under test: the C3 running the vendor blob under `fw/e82`, the E65 instrument
+under test: the C3 running the vendor blob under `fw/e82` (removed), the E65 instrument
 extended with an execution gate (`E83_GATE=n`): breakpoint triggers on a blob
 function's entry and on its return address, exchange-memory (EM) windows
 armed only while inside, loads recorded as well as stores for gates >= 3,
 and each record carries the caller (`ra`). Passive scan, 16 ms interval and
 window, 350 ms on. Decoder: `e83em.py` resolves logical EM offsets from the
-mapping table the blob wrote at init. Gates: 1 `r_lld_scan_start`,
-2 `r_lld_scan_evt_start_cbk`, 3 `r_lld_scan_frm_rx_isr`,
-4 `r_lld_scan_process_pkt_rx_hack` (the ROM `r_lld_scan_process_pkt_rx` is
-never entered; the blob's `_hack` copy is), 5 `r_lld_scan_frm_eof_isr`,
-6 `r_rwble_isr_hack`, 7 `r_lld_rxdesc_free`,
-8 `r_lld_scan_process_pkt_rx_adv_rep_hack`.
+mapping table the blob wrote at init. Gates: 1 `scan_start_hook`,
+2 `scan_evt_start_cbk_hook`, 3 `scan_frm_rx_isr_hook`,
+4 `scan_process_pkt_rx_copy_hook` (the ROM `scan_process_pkt_rx_hook` is
+never entered; the blob's own copy is), 5 `scan_frm_eof_isr_hook`,
+6 `ble_isr_hook`, 7 `rxdesc_free_hook`,
+8 `scan_adv_rep_copy_hook`.
 
 **MEASURED (E82/E83, gate 1): scan start.** The same event machine as
 advertising (E66-E68): mapping-valid masks, +0x270 timer, +0x100 slot
@@ -4792,7 +4792,7 @@ push, +0x32c prefetch, INTACK. The control structure is CS0 at logical EM
 everything else 0. Core: `+0x124 <- 0x00010001`, `+0x364` RMW
 `0xc0007900`, `+0x00c |= 0x800`.
 
-**MEASURED (gate 2): one window every ~10 ms.** `r_lld_scan_evt_start_cbk`
+**MEASURED (gate 2): one window every ~10 ms.** `scan_evt_start_cbk_hook`
 writes EM `0x414 <- 0`, `0x400 <- 0x0208`, `0x418 <- 0x0b`, then the
 exchange-table entry for slot n at `0x10*n`:
 
@@ -4826,14 +4826,14 @@ pointers advance by one buffer per packet across descriptors (packet k
 uses buffer k mod 9), so the pointer is reassigned between consume and
 next use.
 
-**MEASURED (gate 7): `r_lld_rxdesc_free`.** Reads +0x12 (already 0) and
+**MEASURED (gate 7): `rxdesc_free_hook`.** Reads +0x12 (already 0) and
 stores 0, reads +0x00 and stores it unchanged, reads +0x02 (0x1000) and
 stores 0x9000. It does not refill the data pointer. Gate 6 (the whole
 BLE ISR) contains no store of a buffer pointer either: the refill is
 outside the ISR or done by hardware (E85 watches the descriptor list
 ungated, stores only, in every context).
 
-**MEASURED (gate 5): end of window.** `r_lld_scan_frm_eof_isr` reads the
+**MEASURED (gate 5): end of window.** `scan_frm_eof_isr_hook` reads the
 descriptor next pointers, rewrites CS `+0x404 <- 0x1000`, `+0x420 <- 0x10`,
 `+0x41a <- 0x8010`, `+0x446 <- 0`, `+0x414 <- 0`, `+0x400 <- 0x208` and
 programs the next window timer.
@@ -4844,9 +4844,9 @@ ESP-IDF 6.0 (the 5.4 bootloader refuses chip revision v1.0).
 
 ### E85 and M3 -- the descriptor refill rule; the open controller scans (2026-09-14)
 
-**MEASURED (E85, `fw/e82` built with `E85_DESC=1`).** Ungated store watch
+**MEASURED (E85, `fw/e82` (removed) built with `E85_DESC=1`).** Ungated store watch
 on the RX descriptor list (mapping entry 3), every context. Besides the
-HCI-reset build (`r_lld_core_init`), the stores on consume are: `+0x12 <- 0`,
+HCI-reset build (`core_init_hook`), the stores on consume are: `+0x12 <- 0`,
 `+0x00 <- next | 0x8000`, `+0x02 <- 0x9000` (the descriptor becomes the
 chain end, holding no buffer), then a refill of the PREVIOUS chain end:
 `+0x12 <- the consumed packet's buffer`, `+0x00 <- next & 0x7fff`. First
@@ -5071,12 +5071,12 @@ in the map), where advertising stored 0x25-0x27.
 0x140-0x400 and 0x840-0x1000 were not in the snapshot. Also unmeasured:
 which store programs the first event from CONNECT_IND, and what `+0x16`'s
 low byte, `+0x18..+0x20` and exchange-table `+0xa` mean. Next is E90:
-E82's gated tracer on `r_lld_adv_pkt_rx_connect_ind_hack`, `r_lld_con_start`
-and `r_lld_con_evt_start_cbk`, symbol entries only, as E83.
+E82's gated tracer on `adv_pkt_rx_connect_ind_hook`, `con_start_hook`
+and `con_evt_start_cbk_hook`, symbol entries only, as E83.
 
 ### E90 -- gated trace of the connection path (2026-09-15)
 
-`fw/e90` is E82's tracer with advertising in place of scanning, plus
+`fw/e90` (removed) is E82's tracer with advertising in place of scanning, plus
 `E90_GATE` over connection-path symbol entries, and `E90_NO_REG` to leave
 the register-block triggers off. `E90_GATE` must be in `EXTRA_CFLAGS` at
 *configure* time: a `set-target` without it silently builds gate 1.
@@ -5090,7 +5090,7 @@ about 2 s after advertising began, before the Mac connected. Those runs
 say nothing about the connection path. The loop now sleeps 50 ms per step.
 
 **MEASURED (gate 1, `E90_GATE=1 E90_NO_REG=1`): the CONNECT_IND is parsed,
-not acted on, in `r_lld_adv_pkt_rx_connect_ind_hack`.** Entered once per
+not acted on, in `adv_pkt_rx_connect_ind_hook`.** Entered once per
 connection. It reads the RX descriptor's data pointer (`+0x12`), then all
 34 payload bytes one at a time from the RX buffer, and they match the
 sniffed CONNECT_IND byte for byte (InitA, AdvA, AA, CRC init, WinSize,
@@ -5100,13 +5100,13 @@ RSSI), `+0x08`, `+0x0c`, `+0x0e`. No stores to exchange memory inside the
 gate: the control structure is programmed later.
 
 **MEASURED: gates on connection start crash the board.** Gate 2
-(`r_lld_con_start_eco`) and gate 8 (ROM `r_lld_con_start`) both reboot-loop
+(`con_start_eco_hook`) and gate 8 (ROM `con_start_hook`) both reboot-loop
 (the gate's exit breakpoint sits on the return address captured at entry).
 Not pursued.
 
 ### E91 -- every store to the control structures during a connection (2026-09-15)
 
-`fw/e90` with `E90_CS=1 E90_GATE=0 E90_NO_REG=1`: no gate, no breakpoints,
+`fw/e90` (removed) with `E90_CS=1 E90_GATE=0 E90_NO_REG=1`: no gate, no breakpoints,
 one store trigger on the 0x200 bytes at logical EM 0x400 (CS0..CS5), from
 advertising until 2 s into the connection. 827 records, LE Connection
 Complete at record 445, no crash, link normal.
@@ -5141,7 +5141,7 @@ and the TX descriptor path for the peripheral's replies.
 
 ### E92 -- the exchange table through a connection, with the same run's CONNECT_IND (2026-09-17)
 
-`fw/e90` with `E90_CS=2 E90_GATE=0 E90_NO_REG=1`: store triggers on EM block
+`fw/e90` (removed) with `E90_CS=2 E90_GATE=0 E90_NO_REG=1`: store triggers on EM block
 0 only (logical 0x000..0x153 = exchange table 16 x 16 B + the channel table
 0x100..0x14f), no gate, no register blocks. The nRF sniffer followed the
 advertiser from before the connection, so this run has the CONNECT_IND, the
@@ -5223,7 +5223,7 @@ Tools: `tools/e89_csa2_check.py`.
 
 ### E93 -- the peripheral's TX path: two descriptors, a buffer pool, four stores per PDU (2026-09-17)
 
-`fw/e90` with `E90_CS=3 E90_GATE=0 E90_NO_REG=1`: store triggers on the EM
+`fw/e90` (removed) with `E90_CS=3 E90_GATE=0 E90_NO_REG=1`: store triggers on the EM
 blocks at logical 0x1400 (mapping entry +0x214, 0x504 bytes) and 0x1c00
 (+0x218, 0x224 bytes), seven NAPOT chunks on triggers 1..7, no neighbours
 taken. 201 records from advertising through 30 s of connection, LE
@@ -5231,14 +5231,14 @@ Connection Complete at record 161, no crash, link normal. Only 46 records
 belong to the connection: **the empty PDUs the peripheral sends every event
 write nothing** -- the hardware produces them.
 
-**MEASURED: advertising TX descriptor at logical 0x1400** (`r_lld_adv_start_init_evt_param`,
-`r_lld_adv_adv_data_set`): +0x1400 next = 0x140e, +0x1402 header 0x1120
+**MEASURED: advertising TX descriptor at logical 0x1400** (`adv_start_init_evt_param_hook`,
+`adv_adv_data_set_hook`): +0x1400 next = 0x140e, +0x1402 header 0x1120
 (0x20 = ADV_IND with ChSel, 0x11 = 17 = AdvA + 11 bytes AdvData), +0x1404
 data pointer 0x2400, second descriptor +0x140e next = 0x1400, +0x1410
-0x0604, +0x1412 0. Per advertising event `r_lld_legacy_adv_dynamic_pti_process`
+0x0604, +0x1412 0. Per advertising event `legacy_adv_dynamic_pti_process_hook`
 writes +0x140a and +0x1418 to 0x0d00, twice each.
 
-**MEASURED: connection start (`r_lld_con_start`) lays out two 14-byte TX
+**MEASURED: connection start (`con_start_hook`) lays out two 14-byte TX
 descriptors in a ring**, both empty:
 
 ```
@@ -5256,13 +5256,13 @@ descriptors A, B, A, B:
    first, into the TX buffer pool at logical 0x1c00, stride 0x1b (27):
    0x1c00, 0x1c1b, 0x1c36, 0x1c51 -- one fresh slot per PDU, never reused
    in 30 s.
-2. `r_lld_con_tx_prog_new_packet_hack`: descriptor header = length << 8 |
+2. `con_tx_prog_new_packet_hook`: descriptor header = length << 8 |
    0x13 (0x0613, 0x0913, 0x0313, 0x0913: LLID 3 plus bit 4).
 3. same function: descriptor data pointer = the buffer (0x1c00, 0x1c1b ...).
 4. same function: the descriptor's own next word rewritten without bit 15
    (0x948c -> 0x148c; 0x947e -> 0x147e). On later uses the value is the
    same, so bit 15 is only cleared, never set again by software.
-5. `r_lld_con_tx`, later: header rewritten with bit 4 clear (0x0613 ->
+5. `con_tx_hook`, later: header rewritten with bit 4 clear (0x0613 ->
    0x0603, 0x0913 -> 0x0903, 0x0313 -> 0x0303).
 
 The on-air PDUs (sniffer, same run) carry these payloads with the header's

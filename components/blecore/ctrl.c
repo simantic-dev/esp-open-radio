@@ -553,7 +553,7 @@ static void run_adv(void)
             hci_conn_resolve(rx.pdu, ptype);
             blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);   /* the adv event's end, without re-arming */
             blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVTEND);
-            if (blecore_conn_start(&s_conn, rx.pdu, rx.hs, rx.fine, slot)) {
+            if (blecore_conn_start(&s_conn, rx.pdu, rx.hdr_lo, rx.hs, rx.fine, slot)) {
                 s_want_adv = false;                    /* HCI: connecting ends advertising */
                 s_ci.started++;
                 run_conn(peer, ptype);

@@ -6,7 +6,7 @@ docs/chips/ble-core-6.0-controller-requirements.md (table "Requirement IDs").
 
 A test covers a requirement when its spec cite names the requirement's section or a subsection of it, or names the R- ID.
 "runnable" counts only tests that run today; "skip" are tests that wait on a simulator hook.
-usage: coverage.py [--chip c5]   prints docs/test-coverage.md (c5: docs/test-coverage-c5.md, from the C5 requirements
+usage: coverage.py [--chip c5|esp32s3]   prints docs/test-coverage.md (c5: docs/test-coverage-c5.md, from the C5 requirements
        and tools/conformance_c5.py rows) to stdout (and to GITHUB_STEP_SUMMARY if set).
        --chip esp32c6 | esp32s31 (or c6, s31): the C5 requirements with the rows that chip's own document replaces or adds.
 Exit 1 only when a test cites an unknown requirement ID (an R- ID not in the doc, or a fault case whose req is not a
@@ -106,7 +106,10 @@ def main():
     selftest()
     chip = sys.argv[2].removeprefix("esp32") if len(sys.argv) == 3 and sys.argv[1] == "--chip" else None
     own = None
-    if chip:
+    if chip == "s3":  # S3 has its own full requirements document and S3-n rows in conformance.py, not the C5 table
+        DOC = HERE.parent / "docs/chips/esp32s3-ble-controller-requirements.md"
+        C.REQS.update(C.CHIP_REQS["esp32s3"])
+    elif chip:
         import conformance_c5
         if "esp32" + chip not in conformance_c5.CHIPS:
             sys.exit("--chip: one of " + ", ".join(conformance_c5.CHIPS))
@@ -119,7 +122,9 @@ def main():
         rows = {r[0]: r for r in requirements(own.read_text())}
         reqs = [rows.pop(r[0], r) for r in reqs] + list(rows.values())
     md = report(reqs, ts)
-    if chip:
+    if chip == "s3":
+        md = md.replace("ble-core-6.0-controller-requirements.md", DOC.name)
+    elif chip:
         md = md.replace("ble-core-6.0-controller-requirements.md", DOC.name + (f" with the rows of {own.name}" if own else "")).replace(
             "tools/conformance.py,", f"tools/conformance.py + tools/conformance_c5.py (--chip esp32{chip}),", 1)
     print(md, end="")

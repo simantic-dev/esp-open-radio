@@ -316,6 +316,8 @@ def judge(case, log, fr, rc):
     if not r.at("connect 1"):
         if j["ll"] == "illegal-connect":
             ind = [p[0] for p in r.adv if p[2][0] & 0xF == 5]
+            if not ind:  # the peer never sent the CONNECT_IND: no stimulus, not a DUT verdict
+                return C.NR, "no CONNECT_IND on air"
             readv = [p[0] for p in r.adv if ind and p[0] > ind[0] + 50 * MS and p[2][0] & 0xF in (0, 1, 2, 6)]
             return (C.P, "no link; advertising again") if readv else (C.F, "DUT neither answered nor advertised again")
         return C.NR, "peer never connected"

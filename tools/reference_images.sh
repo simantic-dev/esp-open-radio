@@ -6,10 +6,11 @@
 # (Espressif controller blob); this script plus docs/reference/README.md record exactly how each one was made.
 # With a second argument `c5`: ESP32-C5 images instead (ESP-IDF v6.1.1, the first line where these examples list C5 as
 # supported; 5.4.x only builds C5 as a preview target), plus each build's bootloader/bootloader.elf. `c6`: the same
-# examples and IDF for the ESP32-C6 (same controller generation and Kconfig names).
-# usage: reference_images.sh OUTDIR [c5|c6]  ->  OUTDIR/<name>/<app>.elf and OUTDIR/<name>.sdkconfig, for every name below
+# examples and IDF for the ESP32-C6 (same controller generation and Kconfig names). `s3`: ESP32-S3 images with the C3's
+# ESP-IDF v5.4.4 (the S3 control, docs/reference/stock-idf/esp32s3/).
+# usage: reference_images.sh OUTDIR [c5|c6|s3]  ->  OUTDIR/<name>/<app>.elf and OUTDIR/<name>.sdkconfig, for every name below
 set -euo pipefail
-[ $# = 1 ] || [ "${2:-}" = c5 ] || [ "${2:-}" = c6 ] || { echo "usage: reference_images.sh OUTDIR [c5|c6]"; exit 2; }
+[ $# = 1 ] || [ "${2:-}" = c5 ] || [ "${2:-}" = c6 ] || [ "${2:-}" = s3 ] || { echo "usage: reference_images.sh OUTDIR [c5|c6|s3]"; exit 2; }
 target=esp32c3; [ $# = 2 ] && target=esp32$2
 [ -n "${IDF_PATH:-}" ] || { echo "IDF_PATH is unset -- activate ESP-IDF first"; exit 2; }
 mkdir -p "$1"; out="$(cd "$1" && pwd)"
@@ -25,7 +26,7 @@ build() {  # name app-dir [extra sdkconfig line...]
     echo "$name: $(ls "$out/$name"/*.elf)"
     [ $target = esp32c3 ] || echo "$name bootloader: $out/$name/bootloader/bootloader.elf"
 }
-if [ $target != esp32c3 ]; then
+if [ $target != esp32c3 ] && [ $target != esp32s3 ]; then
     build bleprph      "$ex/nimble/bleprph"
     build multi_adv    "$ex/nimble/ble_multi_adv"
     build periodic_adv "$ex/nimble/ble_periodic_adv"

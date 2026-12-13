@@ -663,6 +663,113 @@ CHECKS = {"ADV-1": chk_adv1, "ADV-2": chk_adv2, "ADV-3": chk_adv3, "ADV-4": chk_
           "CON-16": chk_con16, "CON-17": chk_con17, "CON-18": lambda r: chk_csa(r, False), "CLK-2": chk_clk2}
 
 
+def own_features(r):
+    """(opcode, FeatureSet octets 1-7) of the first DUT LL_FEATURE_RSP / LL_PERIPHERAL_FEATURE_REQ: octets 1-7 are always the
+    sender's own (5.1.4); octet 0 of a RSP is FeatureSet_USED, so it is not compared."""
+    for aa in r.links:
+        for _, op, p in ll_ops(r, aa, "dut"):
+            if op in (0x09, 0x0E) and len(p[2]) >= 11:
+                return op, p[2][4:11]
+    return None
+
+
+def chk_feat(r, want):
+    if not r.links:
+        return NR, "no connection"
+    got = own_features(r)
+    if not got:
+        return NR, "the DUT sent no LL_FEATURE_RSP / LL_PERIPHERAL_FEATURE_REQ"
+    return (P if got[1] == want else F), f"opcode 0x{got[0]:02x} octets 1-7 {got[1].hex(' ')} (want {want.hex(' ')})"
+
+
+def chk_vers(r, vers, comp):
+    for aa in r.links:
+        for _, op, p in ll_ops(r, aa, "dut"):
+            if op == 0x0C and len(p[2]) >= 6:
+                v, c = p[2][3], p[2][4] | p[2][5] << 8
+                return (P if (v, c) == (vers, comp) else F), f"VersNr 0x{v:02x} CompId 0x{c:04x}"
+    return NR, "the DUT sent no LL_VERSION_IND" if r.links else "no connection"
+
+
+def ext_hdr(p):
+    """2.3.4 Common Extended Advertising Payload of a type-7 PDU: {"adi": (did, sid), "aux": (ch, unit_us, offset_us), "sync": bytes}."""
+    b = p[2]
+    if b[0] & 0xF != 7 or len(b) < 4 or not b[2] & 0x3F:
+        return {}
+    flags, i, out = b[3], 4, {}
+    for bit, n, name in ((0, 6, "adva"), (1, 6, "targeta"), (2, 1, "cte"), (3, 2, "adi"), (4, 3, "aux"), (5, 18, "sync"), (6, 1, "txpower")):
+        if flags >> bit & 1:
+            f, i = b[i:i + n], i + n
+            if len(f) < n:
+                return out
+            if name == "adi":
+                out["adi"] = (f[0] | (f[1] & 0xF) << 8, f[1] >> 4)
+            elif name == "aux":
+                unit = 300 if f[0] & 0x80 else 30
+                out["aux"] = (f[0] & 0x3F, unit, ((f[1] | f[2] << 8) & 0x1FFF) * unit)
+            elif name == "sync":
+                out["sync"] = f
+    return out
+
+
+def dut_ext(r):
+    return [p for p in r.fr if p[4] != DUT_PEER and p[2][0] & 0xF == 7]
+
+
+def chk_auxptr(r):
+    """2.3.4.5: the auxiliary packet starts no earlier than Aux Offset and no later than Aux Offset + one Offset Unit after
+    the start of the packet holding the AuxPtr, on the channel the AuxPtr names."""
+    ext = [p for p in dut_ext(r) if p[1] == ADV_AA]
+    pri = [(p, ext_hdr(p)["aux"]) for p in ext if p[5] is not None and p[5] >= 37 and "aux" in ext_hdr(p)]
+    if not pri:
+        return NR, "no ADV_EXT_IND with an AuxPtr from the DUT"
+    bad, ok = [], 0
+    for p, (ch, unit, off) in pri:
+        hit = [q for q in ext if q[5] == ch and off <= q[0] - p[0] <= off + unit]
+        if hit:
+            ok += 1
+        elif any(q[0] > p[0] + off + unit for q in r.fr):  # the log goes on past the window, so the packet was due
+            bad.append(f"t={p[0]} ch{ch} +{off}us")
+    return (F, f"{len(bad)}/{len(pri)} AuxPtr targets missing, first {bad[0]}") if bad else (P, f"{ok} AuxPtr targets found")
+
+
+def chk_sets(r):
+    """4.4.2.10: several advertising sets, each with its own SID in the ADI."""
+    sids = {ext_hdr(p)["adi"][1] for p in dut_ext(r) if "adi" in ext_hdr(p)}
+    if len(sids) < 2:
+        return NR, f"SIDs seen {sorted(sids)} (one set or none: not a multi-set image)"
+    return P, f"SIDs {sorted(sids)}"
+
+
+def chk_periodic(r):
+    """4.4.2.12, 2.3.4.6: SyncInfo names the train's AA and interval; AUX_SYNC_IND starts are whole intervals apart within the
+    advertiser's sleep clock (+/-500 ppm + 16 us, 4.2.2)."""
+    si = next((ext_hdr(p)["sync"] for p in dut_ext(r) if "sync" in ext_hdr(p)), None)
+    if not si:
+        return NR, "no SyncInfo from the DUT"
+    iv, aa = (si[2] | si[3] << 8) * 1250, int.from_bytes(si[9:13], "little")
+    ts = [p[0] for p in r.fr if p[1] == aa]
+    if len(ts) < 3:
+        return F, f"SyncInfo AA 0x{aa:08X} interval {iv} us but {len(ts)} packets on it"
+    bad = [b - a for a, b in zip(ts, ts[1:]) if abs((b - a) - round((b - a) / iv) * iv) > (b - a) * 500e-6 + 16]
+    return (F, f"{len(bad)} gaps off the {iv} us grid, first {bad[0]} us") if bad else (P, f"{len(ts)} AUX_SYNC_IND on 0x{aa:08X}, {iv} us")
+
+
+# --chip rows beyond the shared table (added only for that chip, so other chips' output is unchanged):
+# expected values come from silicon (docs/measured-behaviour.md) and the Assigned Numbers, never from a model run.
+CHIP_REQS = {"esp32s3": {
+    "S3-1": ("5.1.4, 2.4.2.10, 4.6", "own FeatureSet octets 1-7 = f9 01 00 00 00 00 00: 2M, Coded, ext + periodic adv, CSA#2, "
+             "Power Class 1, Min Used Channels; no CTE / ISO / power control (S3 silicon: E109, S31-E5; R-FEAT-1, R-PHY-4)", "base"),
+    "S3-2": ("5.1.5, 2.4.2.13", "LL_VERSION_IND VersNr 0x09 (Core 5.0, S3 silicon S31-E5), CompId 0x02E5 (Espressif, Assigned Numbers)", "base"),
+    "S3-3": ("2.3.4.5, 2.3.4", "every AuxPtr of the DUT's ADV_EXT_IND is followed by its auxiliary packet on the named channel, "
+             "inside [Aux Offset, Aux Offset + Offset Unit]", "base"),
+    "S3-4": ("4.4.2.10", "advertising sets: two or more SIDs in the DUT's ADIs (multi-set image)", "base"),
+    "S3-5": ("4.4.2.12, 2.3.4.6", "periodic advertising: AUX_SYNC_IND on the SyncInfo AA, whole intervals apart within 500 ppm + 16 us", "base"),
+}}
+CHIP_CHECKS = {"esp32s3": {"S3-1": lambda r: chk_feat(r, bytes.fromhex("f9010000000000")),
+                           "S3-2": lambda r: chk_vers(r, 0x09, 0x02E5), "S3-3": chk_auxptr, "S3-4": chk_sets,
+                           "S3-5": chk_periodic}}
+
 def judge_hci(log):
     rx = bytes.fromhex("".join(re.findall(r"HCIRX ([0-9a-f]+)", log)))
     if not re.search(rb"\x04\x0e.\x01\x03\x0c", rx, re.S):
@@ -793,6 +900,20 @@ def selftest():
     assert chk_con2(Run("", ok.replace("0.040230", "0.040240")))[0] == F  # T_IFS 160 us
     assert [csa2(k, 0x8E89BED6, list(range(37))) for k in (1, 2, 3)] == [20, 6, 21]  # Vol 6 Part C 3.1 sample data
     assert [csa2(k, 0x8E89BED6, [9, 10, 21, 22, 23, 33, 34, 35, 36]) for k in (6, 7, 8)] == [23, 9, 34]
+    rsp = lambda b: ok.replace(line(10230, pk(0, 1)), line(10230, aa + bytes([7, len(b)]) + b))
+    s3f = CHIP_CHECKS["esp32s3"]
+    assert s3f["S3-1"](Run("", rsp(bytes.fromhex("09fff9010000000000"))))[0] == P  # octet 0 (FeatureSet_USED) not compared
+    assert s3f["S3-1"](Run("", rsp(bytes.fromhex("09ffff010000000000"))))[0] == F  # bits 9/10 claimed
+    assert s3f["S3-2"](Run("", rsp(bytes.fromhex("0c09e5021600"))))[0] == P and s3f["S3-2"](Run("", ok))[0] == NR
+    tx = lambda t, ch, aa_, b: f"[dut] [{t / 1e6:.6f}s] (ble0) BLE Tx ch={ch} phy=1M from=dut.radio len={len(b) + 4} data={(aa_ + b).hex(' ').upper()}\n"
+    eind = lambda sid: bytes([0x07, 9, 8, 0x18, 0x01, sid << 4, 5, 0x14, 0x00])  # ADI did 1 + AuxPtr ch 5, 30 us units, offset 20 -> 600 us
+    adva = bytes.fromhex("D6BE898E")
+    ext = tx(0, 37, adva, eind(1)) + tx(610, 5, adva, bytes([0x07, 1, 0])) + tx(2000, 37, adva, eind(2))
+    assert chk_auxptr(Run("", ext + tx(9000, 38, adva, b"\x00\x00")))[0] == F  # the second AuxPtr's packet never came
+    assert chk_auxptr(Run("", ext))[0] == P and chk_sets(Run("", ext)) == (P, "SIDs [1, 2]")
+    si = bytes(2) + (80).to_bytes(2, "little") + bytes(5) + aa + bytes(5)  # SyncInfo: interval 80 x 1.25 ms on AA aa
+    per = tx(0, 5, adva, bytes([0x07, 21, 20, 0x20]) + si) + "".join(tx(t, 9, aa, b"\x07\x00") for t in (1000, 101000, 301010))
+    assert chk_periodic(Run("", per))[0] == P and chk_periodic(Run("", per + tx(350000, 9, aa, b"\x07\x00")))[0] == F
     new = lambda t, b: f"[dut] [{t / 1e6:.6f}s] (ble0) BLE Tx ch=3 phy=1M from=dut len={len(b)} data={b.hex(' ').upper()}\n"
     assert [f[:4] for f in frames(new(5, ind))] == [f[:4] for f in frames(line(5, ind))]  # the simulator main frame format parses like the old one
     md = line(0, ind) + line(10000, pk(0, 0)) + line(10230, pk(0, 1)) + line(10460, pk(1, 1)) + line(10690, pk(1, 0))
@@ -812,6 +933,8 @@ def main():
     ap.add_argument("--seeds", type=int, default=int(os.environ.get("SEEDS", "3")))
     ap.add_argument("elf")
     a = ap.parse_args()
+    REQS.update(CHIP_REQS.get(a.chip, {}))
+    CHECKS.update(CHIP_CHECKS.get(a.chip, {}))
     tmp = None if a.out else tempfile.TemporaryDirectory()
     out = pathlib.Path(a.out or tmp.name).resolve()
     elf = pathlib.Path(a.elf).resolve()

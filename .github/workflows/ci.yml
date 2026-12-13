@@ -43,7 +43,7 @@ jobs:
           SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
-          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.10.11
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
@@ -69,6 +69,64 @@ jobs:
           path: |
             sim-consoles/
             sim-conformance/
+
+  wifi:
+    name: Wi-Fi simulator checks
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        chip: [esp32s3, esp32c3]
+    steps:
+      - uses: actions/checkout@v4
+
+      # fw/poke twice per chip: the command server (wifi_silicon_checks.py) and -DPOKE_AUTO=1 (the mask survey, sim_wifi_mac.py).
+      # The stock control images come from tools/wifi_reference_images.sh, which arrives with the Wi-Fi conformance PR (#103).
+      - name: Build the probe and control images
+        run: |
+          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
+            set -e
+            for auto in 0 1; do
+              ( cd fw/poke && idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig \
+                  -DPOKE_AUTO=$auto set-target ${{ matrix.chip }} && \
+                idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig -DPOKE_AUTO=$auto build ) >/dev/null
+            done
+            if [ -f tools/wifi_reference_images.sh ]; then tools/wifi_reference_images.sh build/wifi ${{ matrix.chip }}; fi'
+
+      # Needs sim >= 0.11.1 for the Wi-Fi medium and scripted UART peers used here.
+      - name: Install the simulator
+        env:
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+
+      # A mismatch is a simulator bug to file against the silicon capture it cites; report-only until the open ones are fixed.
+      - name: Silicon facts as simulator tests
+        continue-on-error: true
+        run: >-
+          tools/wifi_silicon_checks.py sim ${{ matrix.chip }} build/poke0/poke.elf wifi-checks-${{ matrix.chip }}
+          --masks build/poke1/poke.elf
+
+      - name: Wi-Fi conformance (report only)
+        if: always() && hashFiles('tools/conformance_wifi.py') != ''
+        continue-on-error: true
+        run: tools/conformance_wifi.py --chip ${{ matrix.chip }} --out wifi-conformance-${{ matrix.chip }} build/wifi/${{ matrix.chip }}
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wifi-${{ matrix.chip }}
+          path: |
+            wifi-checks-${{ matrix.chip }}/
+            wifi-conformance-${{ matrix.chip }}/
 
   # Where the simulator differs from recorded silicon, per chip and per requirement (tools/silicon_vs_sim.py, rows in
   # docs/reference/silicon-verdicts/). Report only: no step or job here can fail the build.

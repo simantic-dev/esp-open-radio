@@ -144,6 +144,8 @@ unsigned blecore_conn_fire(blecore_conn_t *c);
 /* The event-end handler. If a central packet arrived this event pass its RX
  * timestamp: the next entry is re-anchored on it; otherwise the window widens. */
 void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t rx_fine);
+/* Vol 6 Part B 5.1.3.1: packets received after the peripheral sent LL_START_ENC_REQ are encrypted, also within the same event. Call before delivering the nth reception of an event. */
+void blecore_conn_enc_rx_check(blecore_conn_t *c, unsigned nth_rx);
 
 /* E97/E102: handle one RX descriptor's payload from a connection event. `hdr`
  * is the descriptor's data-PDU header byte (LLID bits 0-1, NESN 2, SN 3, MD

@@ -45,6 +45,7 @@ typedef struct {
     /* the event program */
     uint64_t entry;         /* time of the next exchange-table entry, half-microseconds on the core's clock */
     uint32_t T;             /* the same as (half-slot, fine) */
+    uint64_t resume;        /* nonzero: event 0 was a dummy; the central's real first entry time */
     uint16_t fine;
     uint16_t dur_us;        /* entry +a */
     uint16_t fire_dur;      /* entry +a as written for the event now running (wider than dur_us with several PDUs queued) */

@@ -550,13 +550,15 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint32_t rx_hs, uin
     blecore_time_t now;
     if (!blecore_time_now(&now)) { printf("cs-fail time_now\n"); return false; }
     uint32_t lead = (c->T - 3u - now.halfslot) & BLECORE_BASETIME_MASK;
-    if (lead > (1u << 20)) { printf("cs-fail past lead=%u T=%u now=%u rx_hs=%u rx_fine=%u win=%u int=%u slot=%u\n", (unsigned)lead, (unsigned)c->T, (unsigned)now.halfslot, (unsigned)rx_hs, (unsigned)rx_fine, c->winoffset, c->interval, slot); return false; }   /* the fire time is already past */
-    /* E103: a WinOffset-0 central (Zephyr) puts the fire half-slot T-3 about one half-slot after the
-     * CONNECT_IND ends, which is where this code runs; "same half-slot" is not "past" -- the timer also
-     * compares the fine counter (EVTNEXTCFG = c->fine, counting down), so the fire is still ahead while
-     * now.fine > c->fine. Measured 3/3 rejected here with 0 half-slots of lead before this was allowed. */
-    if (lead == 0u && now.fine <= c->fine) { printf("cs-fail same-hs fine now=%u c=%u\n", (unsigned)now.fine, (unsigned)c->fine); return false; }
-
+    /* The window already opened (WinOffset small: the controller stays in the advertising event until its third
+     * channel ends, 1.25-1.5 ms after the CONNECT_IND). Run event 0 as a dummy listen just ahead of now, so the
+     * hardware's channel sequence advances, and resume the central's schedule from the real first anchor. */
+    c->resume = 0;
+    if (lead > (1u << 20) || (lead == 0u && now.fine <= c->fine)) {
+        c->resume = c->entry;
+        set_entry_time(c, (uint64_t)(now.halfslot + 8u) * 625u);
+        c->dur_us = US_DUR_STEADY;
+    }
     blecore_wr(BLECORE_O_INTACK, INT_CONN);
     blecore_wr(BLECORE_O_INTACK2, INT_CONN);
     blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | INT_CONN);
@@ -780,12 +782,14 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
 #ifdef CONN_RXWIN_PROBE
         if (c->shift_probe_halfus) { nominal -= c->shift_probe_halfus; dur = (uint16_t)(dur + c->shift_probe_halfus / 2u); }   /* E105 probe: earlier entry, same window end */
 #endif
+        c->resume = 0;
         set_entry_time(c, nominal);
         c->dur_us = dur;
         c->synced = true;
     } else {
         /* no anchor: keep the interval, widen by both clocks' drift over it (spec SCA; ours taken as 500 ppm) */
-        set_entry_time(c, c->entry + 2u * (interval_us + win_us));
+        set_entry_time(c, (c->resume ? c->resume : c->entry) + 2u * (interval_us + win_us));
+        if (c->resume) { c->resume = 0; c->dur_us = (uint16_t)(US_DUR_STEADY + 1250u * c->winsize); }
         c->dur_us = (uint16_t)(c->dur_us + wide_us + 2u * (sca_ppm(c->sca) + 500u) * interval_us / 1000000u);
     }
     if (upd) {

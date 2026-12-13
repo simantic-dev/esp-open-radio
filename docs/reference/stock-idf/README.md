@@ -1,0 +1,32 @@
+# Stock Espressif reference images
+
+Unmodified ESP-IDF examples on Espressif's own controller, ESP32-C3, built with `tools/reference_images.sh`
+(ESP-IDF `v5.4.4`, see `IDF_VERSION`). The resolved `sdkconfig` of each build is in this directory. The ELFs are not in
+the repo (they link the Espressif controller blob); rebuild them with the script. The only config change from the
+example defaults is the HCI image's UART: 115200 8N1, no flow control, the speed the test bed's HCI host uses.
+
+They are the oracle for `tools/ll_brute.py`, `tools/fault_matrix.py` and `tools/conformance.py`: a case counts only if
+the reference passes it, or the reference's failure is listed below as a reference deviation with the spec text.
+
+Results on simulator main (2026-11-30, a model run, not silicon):
+
+| image | example | covers | result on its own rows |
+|---|---|---|---|
+| `bleprph` | nimble/bleprph | legacy advertising peripheral, pairing + encryption, DLE / PHY / ping answered by the controller | conformance 23 pass, 2 FAIL (known: ADV-5, CON-1); ll_brute --quick 289 pass, 3 FAIL (deviations below), 4 not-reached of 296 runnable |
+| `phy_prph` | nimble/ble_phy/phy_prph | peripheral advertising for 1M / 2M / Coded | conformance 21 pass, 2 FAIL (same two); ll_brute phy-req 10/10, dle 24/24 |
+| `multi_adv` | nimble/ble_multi_adv | four extended advertising sets | conformance ADV-1 pass, ADV-2/ADV-3 FAIL (rows written for one legacy set: several interleaved sets break the "one event" grouping; not judged as a deviation), the rest not-reached |
+| `periodic_adv` | nimble/ble_periodic_adv | extended + periodic advertising | nothing judged: every advertising row is legacy-only, and ADV_EXT_IND/AUX/periodic rows need hook `raw-adv` on the receive side (simulator issue 5497) |
+| `blecent` | nimble/blecent | scanner + initiator (DUT as central) | not reached: blecent only connects to an advertiser carrying its service UUID, and the peer's advertising data cannot be set (simulator issue 5497) |
+| `hci_uart` | hci/controller_hci_uart_esp32c3_and_esp32s3 | controller only, H4 over UART1 | no HCI answer on the simulated UART (simulator issue 5384, still open on main); HCI rows stay `skip (no HCI)` |
+
+## Reference deviations (stock fails, spec says otherwise)
+
+| case | spec | what stock does |
+|---|---|---|
+| `LL/prto/0c` | 5.2, 5.1.5 | its LL_VERSION_IND left unanswered: link still up after 40 s, no 0x22 |
+| `LL/prto/05` | 5.2, 5.1.3.1 | its LL_START_ENC_REQ left unanswered: no 0x22 after 40 s |
+| `LL/prto/17` | 5.2, 5.1.10 | after its LL_PHY_RSP no LL_PHY_UPDATE_IND comes: no 0x22 after 40 s |
+| CON-1, ADV-5 (conformance) | 4.5.5, 4.4.2 | first connection event unanswered; advertises once after the CONNECT_IND (known) |
+| `INST/*/instant-past` (fault_matrix) | 5.5.1 | a past instant does not end the link with 0x28 (known) |
+
+`LL/prto/08`, `0f`, `10`, `14` are not-reached on stock: bleprph never starts those procedures itself.

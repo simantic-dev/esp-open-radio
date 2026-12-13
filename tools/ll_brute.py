@@ -8,7 +8,7 @@ ScriptedBlePeer (tools/conformance_peer.py) and medium faults, verdicts only fro
 Every case names its requirement (conformance row or R- ID) and spec section; its verdict follows from the spec text.
 Cases a stimulus hook is missing for are generated and reported `skip (peer: <hook>)` (HOOKS). Model run, not silicon.
 
-usage: ll_brute.py --quick|--full [--role periph|central] [--control ELF] [--out DIR] [--only PREFIX] [--list] ELF
+usage: ll_brute.py --quick|--full [--chip CHIP] [--role periph|central] [--control ELF] [--out DIR] [--only PREFIX] [--list] ELF
   --role  the DUT's role on the link: periph (default; the peer is the central) or central (the DUT scans and connects
           to an advertising peer, e.g. stock blecent). Cases of the other role are not run.
   Writes OUT/summary.md and OUT/cases.csv like fault_matrix.py. Exit 0 always (report-only).
@@ -413,6 +413,7 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--control")
     ap.add_argument("--out")
+    ap.add_argument("--chip", default="esp32c3")
     ap.add_argument("elf", nargs="?")
     a = ap.parse_args()
     cases = [x for x in generate(a.full) if (x["role"] == a.role or x["hook"]) and x["id"].startswith(f"LL/{a.only or ''}")]
@@ -423,7 +424,7 @@ def main():
         return
     FM.judge, FM.HOOKS, FM.generate = judge, HOOKS, lambda full: cases
     sys.argv = [sys.argv[0], "--full" if a.full else "--quick", *(["--control", a.control] if a.control else []),
-                *(["--out", a.out] if a.out else []), a.elf]
+                *(["--out", a.out] if a.out else []), "--chip", a.chip, a.elf]
     FM.main()  # same runner, summary.md and cases.csv; FM.selftest checks the ids of these cases too
 
 

@@ -1,0 +1,14 @@
+# E219, ESP32-C5 rev v1.0 (MAC 10:bd:a3:c8:74:34), 2026-12-05, own firmware fw/poke (command a) after
+# modem_clock_module_enable(PERIPH_BT_MODULE). Own writes only. "P returned" marks ESP-IDF's esp_phy_enable(PHY_MODEM_BT),
+# "E returned" ESP-IDF's esp_btbb_enable() (vendor libraries; what they write is not recorded). The peer is the Bluetooth of
+# the Mac the bench hangs on, scanning actively through the bleak package. No sniffer.
+# Printed: the firmware's counts and the Mac's reports of our own packets. No byte of a received packet is in this file.
+# tools/trace/e219_adv.py PORT SCAN_PYTHON
+P returned E returned
+response byte 19, +0x530 = 1, 100 events: A sent 283 requests 26 responses 26 other 2 none 255 late 0
+   the Mac: {'reports of ours': 51, 'with response byte 19': 50} at -88 to -72 dBm
+response byte 5c, +0x530 = 0, 100 events: A sent 300 requests 0 responses 0 other 0 none 300 late 0
+   the Mac: {'reports of ours': 33} at -80 to -75 dBm
+response byte e7, +0x530 = 1, 100 events: A sent 296 requests 10 responses 10 other 2 none 284 late 0
+   the Mac: {'reports of ours': 22, 'with response byte e7': 21} at -81 to -76 dBm
+DONE

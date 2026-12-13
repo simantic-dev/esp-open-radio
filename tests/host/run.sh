@@ -14,3 +14,11 @@ for f in "" "-DBLECORE_MD_POLICY=1" "-DBLECORE_PHY_2M"; do
 done
 cc -std=c11 -Wall -Wextra -Werror -I../../components/blecore/include test_priv.c -o "$out/p" && "$out/p"
 cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_rx.c -o "$out/r" && "$out/r"
+cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_adv.c -o "$out/a" && "$out/a"
+# the report tools on a simulator that refuses every scenario: each row must read skip (model), none FAIL or not-reached
+printf '#!/bin/sh\necho "Error: machine dut: the platform has no radio yet"\nexit 1\n' > "$out/sim"; chmod +x "$out/sim"; touch "$out/x.elf"
+for t in "conformance_c5.py --chip esp32c6" "ll_brute.py --quick" "fault_matrix.py --quick"; do
+    SIM="$out/sim" GITHUB_STEP_SUMMARY= python3 ../../tools/$t --out "$out/o" "$out/x.elf" > "$out/t.txt" 2>/dev/null
+    { grep -q "skip (model)" "$out/t.txt" && ! grep -qE "FAIL|not-reached" "$out/t.txt"; } || { echo "$t: a refused scenario is not skip (model)"; exit 1; }
+done
+echo "refused-simulator check passed"

@@ -1,0 +1,149 @@
+# phy_poke.py scan, all four RTC_CNTL_ANA_CONF power bits set (ESP32-C3 rev v0.4, download mode, 2026-12-01)
+block 61 sel  8: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel  9: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 10: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 11: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 12: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 13: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 14: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 15: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 16: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 61 sel 17: 0f 02 08 49 4f 47 4e 0f 13 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 62 sel 11: 70 00 18 71 2c 00 04 05 80 f0 a0 24 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63 sel  9: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 64 sel  8: 00 00 00 00 48 12 10 48 84 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 65 sel 16: 63 88 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel 17: 18 25 50 08 6b 80 63 00 c2 92 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 67 sel 10: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 69 sel  8: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel  9: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 10: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 11: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 12: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 13: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 14: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 15: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 16: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 69 sel 17: 00 60 11 78 65 11 2f 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6a sel 13: 77 77 58 82 bc 2b 02 73 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b sel 12: 00 68 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 14: f0 04 80 04 95 19 98 00 1f 0f 00 04 16 42 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+# marks written, power bits cleared, then set one at a time
+wrote 62.1 = 55; block 62: 70 55 18 71 2c 7f 04 05 80 f0 a0 24 04 00 00 00
+wrote 6b.1 = 15; block 6b: 00 15 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00
+wrote 64.4 = 41; block 64: 00 00 00 00 41 12 10 48 84 00 ff 00 00 00 00 00
+RTC_ANA_CONF = 00c00000
+block 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 65: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+RTC_ANA_CONF = 80c00000
+block 62: 70 00 18 71 2c 7f 04 05 80 f0 a0 24 04 00 00 00
+block 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00
+block 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+RTC_ANA_CONF = c0c00000
+block 62: 70 00 18 71 2c 7f 04 07 80 f0 a0 24 06 00 00 00
+block 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00
+block 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 65: 63 88 10 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+RTC_ANA_CONF = d0c00000
+block 62: 70 00 18 71 2c 7f 04 05 80 f0 a0 24 04 00 00 00
+block 64: 00 00 00 00 48 12 10 48 84 00 ff 00 00 00 00 00
+block 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+RTC_ANA_CONF = d8c00000
+block 62: 70 00 18 71 2c 00 04 05 80 f0 a0 24 04 00 00 00
+block 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00
+block 64: 00 00 00 00 48 12 10 48 84 00 ff 00 00 00 00 00
+block 65: 63 88 10 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10
+block 6b: 00 68 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00
+
+# rwmask after a power-bit reset
+62.0  was 70  ff->ff  00->00  writable mask ff  restored 70  side effects: 5:00>7f>00>7f 6:04>04>08>04 7:05>05>04>05 12:04>04>06>04
+62.1  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: 5:00>7f>00>7f 7:04>05>05>05
+62.2  was 18  ff->ff  00->00  writable mask ff  restored 18  side effects: 5:7f>77>7f>7f 6:04>0f>04>04 12:04>06>04>04
+62.3  was 71  ff->ff  00->00  writable mask ff  restored 71  side effects: 5:7f>7f>00>7f 6:04>04>08>04 7:05>05>04>05 12:04>04>00>04
+62.4  was 2c  ff->ff  00->00  writable mask ff  restored 2c  side effects: 5:00>7f>7f>7f 6:04>08>02>04 7:04>05>05>05
+62.5  was 7f  ff->7f  00->7f  writable mask 00  restored 7f  side effects: 7:04>05>04>04
+62.6  was 04  ff->04  00->04  writable mask 00  restored 04  side effects: 5:7f>7f>00>7f 7:05>07>05>05
+62.7  was 05  ff->05  00->05  writable mask 00  restored 04  side effects: none
+62.8  was 80  ff->ff  00->00  writable mask ff  restored 80  side effects: 5:00>00>7f>7f 6:04>0f>04>04 7:05>05>04>04 12:04>05>04>04
+62.9  was f0  ff->ff  00->00  writable mask ff  restored f0  side effects: 5:7f>00>7f>00 6:04>04>08>04 7:05>05>04>05
+62.10 was a0  ff->ff  00->00  writable mask ff  restored a0  side effects: 5:7f>7f>7f>00 7:04>05>05>05
+62.11 was 24  ff->ff  00->00  writable mask ff  restored 24  side effects: 5:7f>00>7f>7f 7:05>07>05>05
+62.12 was 06  ff->04  00->04  writable mask 00  restored 04  side effects: 7:05>04>04>05
+63.0  was 37  ff->ff  00->00  writable mask ff  restored 37  side effects: none
+63.1  was a3  ff->ff  00->00  writable mask ff  restored a3  side effects: none
+63.2  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+63.3  was 29  ff->ff  00->00  writable mask ff  restored 29  side effects: none
+63.4  was 66  ff->ff  00->00  writable mask ff  restored 66  side effects: none
+63.5  was 66  ff->ff  00->00  writable mask ff  restored 66  side effects: none
+64.4  was 48  ff->ff  00->00  writable mask ff  restored 48  side effects: none
+64.5  was 12  ff->ff  00->00  writable mask ff  restored 12  side effects: none
+64.6  was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+64.7  was 48  ff->ff  00->00  writable mask ff  restored 48  side effects: none
+64.8  was 84  ff->ff  00->00  writable mask ff  restored 84  side effects: none
+64.9  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+64.10 was ff  ff->ff  00->00  writable mask ff  restored ff  side effects: none
+6b.1  was 68  ff->ff  00->00  writable mask ff  restored 68  side effects: none
+6b.2  was 36  ff->ff  00->00  writable mask ff  restored 36  side effects: none
+6b.3  was ab  ff->ff  00->00  writable mask ff  restored ab  side effects: none
+6b.4  was 08  ff->ff  00->00  writable mask ff  restored 08  side effects: none
+6b.5  was 78  ff->ff  00->00  writable mask ff  restored 78  side effects: none
+6b.6  was a8  ff->ff  00->00  writable mask ff  restored a8  side effects: none
+6b.7  was 59  ff->ff  00->00  writable mask ff  restored 59  side effects: none
+6b.8  was 04  ff->ff  00->00  writable mask ff  restored 04  side effects: none
+6b.9  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+6b.10 was d8  ff->ff  00->00  writable mask ff  restored d8  side effects: none
+6b.11 was 07  ff->ff  00->00  writable mask ff  restored 07  side effects: none
+
+# fw/ownphy arm 2 at power-on (boot = before any PHY code; the readback after the vendor call is not kept)
+boot OPTIONS0 1c008000 ANA_CONF 00c00000
+boot 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+boot 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+boot 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+boot 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+boot 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+# fw/ownphy arm 3, no vendor call
+boot OPTIONS0 1c008000 ANA_CONF 00c00000
+boot 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+boot 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+boot 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+boot 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+boot 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+pll-i2c OPTIONS0 1c008000 ANA_CONF 80c00000
+pll-i2c 62: 70 00 18 71 2c 7f 04 05 80 f0 a0 24 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+pll-i2c 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+pll-i2c 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+pll-i2c 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+pll-i2c 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ckgen-i2c OPTIONS0 1c008000 ANA_CONF c0c00000
+ckgen-i2c 62: 70 00 18 71 2c 7f 04 05 80 f0 a0 24 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ckgen-i2c 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ckgen-i2c 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ckgen-i2c 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+ckgen-i2c 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rfrx-pbus OPTIONS0 1c008000 ANA_CONF d0c00000
+rfrx-pbus 62: 70 00 18 71 2c 7f 04 04 80 f0 a0 24 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rfrx-pbus 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rfrx-pbus 64: 00 00 00 00 48 12 10 48 84 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rfrx-pbus 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+rfrx-pbus 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+txrf-i2c OPTIONS0 1c008000 ANA_CONF d8c00000
+txrf-i2c 62: 70 00 18 71 2c 7f 04 05 80 f0 a0 24 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+txrf-i2c 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+txrf-i2c 64: 00 00 00 00 48 12 10 48 84 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+txrf-i2c 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+txrf-i2c 6b: 00 68 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+bb-i2c OPTIONS0 1c008080 ANA_CONF d8c00000
+bb-i2c 62: 70 00 18 71 2c 7f 04 05 80 f0 a0 24 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+bb-i2c 63: 37 a3 00 29 66 66 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+bb-i2c 64: 00 00 00 00 48 12 10 48 84 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+bb-i2c 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+bb-i2c 6b: 00 68 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

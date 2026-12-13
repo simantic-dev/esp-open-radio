@@ -1,0 +1,815 @@
+# E230, ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40, Bluetooth address ac:eb:e6:0c:8e:42), 2026-12-06, own firmware fw/c6adv and fw/poke, own writes only.
+# Observer: ESP32-S3 rev v0.2 (CP2102, /dev/cu.usbserial-0001), ESP-IDF 5.4.4 NimBLE blecent patched to print every report (no duplicate filter, no connect).
+# Base commit 95834ef (agent/c5-r0-7c1e); firmware = this commit's fw/c6adv, fw/poke unchanged. Toolchain ESP-IDF v5.4.4.
+# Ports: C6 /dev/cu.usbmodem5B8F0881531 (UART bridge), S3 /dev/cu.usbserial-0001. Python host side: tools/fw_poke.py (poke commands m b, p b, e, r, w, t, u, k, b).
+# Sim: sim 0.11.3 (build 5f179971), ROM from esp-rom-elfs 20260528 via sim-fixtures scripts esp_rom_bin.py + esp32c6_build_image.py (images used as tools only).
+# Commands (each wrapped in perl alarm): idf.py -p PORT flash; python mon.py PORT SECS (RTS pulse reset, print lines); sim ESP32-C6 run --elf c6adv.elf --ascii --timeout 2.
+# Nothing here is a word list of the stock controller; the stock bleprph is used only as a control for the observer.
+
+## 1 MAC block 0x600a1000 after m b (module clock on): writable bits per word (poke command k), 123 words: K +offset writable mask
+K +0x110 writable 00000001
+K +0x13c writable 00000001
+K +0x200 writable 000000ff
+K +0x304 writable f97fffff
+K +0x314 writable 000001ff
+K +0x320 writable 000000f7
+K +0x508 writable 0000017f
+K +0x50c writable 000000ff
+K +0x510 writable 00001fff
+K +0x514 writable 67df010f
+K +0x518 writable 0307ffff
+K +0x51c writable ffffffff
+K +0x520 writable ffffffff
+K +0x524 writable ffffffff
+K +0x528 writable ffffffff
+K +0x52c writable 00000007
+K +0x530 writable 000000ff
+K +0x534 writable 00000303
+K +0x538 writable 00ffffff
+K +0x53c writable 00ffffff
+K +0x554 writable 0000007f
+K +0x560 writable 00000fff
+K +0x600 writable ffffffff
+K +0x604 writable ffffffff
+K +0x608 writable ffffffff
+K +0x60c writable ffffffff
+K +0x610 writable ffffffff
+K +0x614 writable ffffffff
+K +0x618 writable ffffffff
+K +0x61c writable ffffffff
+K +0x620 writable 0000ffff
+K +0x624 writable 0000ffff
+K +0x628 writable 0000ffff
+K +0x62c writable 0000ffff
+K +0x630 writable 0000ffff
+K +0x634 writable 0000ffff
+K +0x638 writable 0000ffff
+K +0x63c writable 0000ffff
+K +0x640 writable 0000ffff
+K +0x650 writable 01ff03ff
+K +0x654 writable 00ffffff
+K +0x660 writable 000000ff
+K +0x700 writable ffffffff
+K +0x704 writable ffffffff
+K +0x708 writable ffffffff
+K +0x70c writable ffffffff
+K +0x710 writable ffffffff
+K +0x714 writable 0000007f
+K +0x718 writable ffffffff
+K +0x71c writable 0000007f
+K +0x720 writable ffffffff
+K +0x724 writable ffffffff
+K +0x728 writable 00000003
+K +0x730 writable 00000001
+K +0x750 writable 000f0f0f
+K +0x800 writable 803ffbff
+K +0x808 writable 3fffffff
+K +0x80c writable ffffffff
+K +0x810 writable 0000ffff
+K +0x814 writable ffffffff
+K +0x818 writable 0000ffff
+K +0x81c writable ffffffff
+K +0x820 writable 0000ffff
+K +0x828 writable 0000000f
+K +0x830 writable 000fffff
+K +0x834 writable 000fffff
+K +0x838 writable 000fffff
+K +0x83c writable 000fffff
+K +0x840 writable 000fffff
+K +0x844 writable fff00000
+K +0x848 writable 00ffff3f
+K +0x850 writable ffffffff
+K +0x854 writable ffffffff
+K +0x858 writable ffffffff
+K +0x85c writable 01ffffff
+K +0x870 writable 003700ff
+K +0x874 writable 000fffff
+K +0x878 writable ffffffff
+K +0x87c writable 0001ffff
+K +0x880 writable 000fffff
+K +0x884 writable 000fffff
+K +0x890 writable 0000003f
+K +0x894 writable 0000ffff
+K +0x8a0 writable 000fffff
+K +0x8a4 writable ffffffff
+K +0x8a8 writable ffffffff
+K +0x8ac writable 00ff0003
+K +0x8fc writable 000fffff
+K +0x908 writable 0003ffff
+K +0x90c writable 807fffff
+K +0x910 writable ffffffff
+K +0x914 writable ffffffff
+K +0x918 writable ffffffff
+K +0x91c writable 000000ff
+K +0x920 writable ffffffff
+K +0x928 writable 70000007
+K +0x92c writable ffffffff
+K +0x930 writable ffffffff
+K +0x934 writable ffffffff
+K +0x940 writable 003fffff
+K +0x944 writable 800fffff
+K +0x94c writable 000000ff
+K +0x950 writable 00ffffff
+K +0x954 writable ffffffff
+K +0x958 writable ffffffff
+K +0x95c writable ffffffff
+K +0x970 writable 07ffffff
+K +0x980 writable ff0fffff
+K +0x990 writable 8000ffff
+K +0x994 writable 000fffff
+K +0x998 writable 000fffff
+K +0xa00 writable ffffffff
+K +0xa08 writable 8300ff00
+K +0xa0c writable 00ffffff
+K +0xaf0 writable ffffffff
+K +0xaf4 writable 0000ffff
+K +0xaf8 writable ffffffff
+K +0xb00 writable ffffffff
+K +0xb10 writable 0000003f
+K +0xb20 writable 800fffff
+K +0xb24 writable 000fffff
+K +0xff0 writable 0000000e
+K +0xffc writable 0fffffff
+K done
+
+## 2 Reset defaults (non-zero words) after RST_BTMAC_APB/RST_BTMAC pulse (0x600a9810 bits 15,16), PHY off then PHY on (p b, e)
+MACDEF 510:333 514:60800108 518:300ff 534:103 538:65b 53c:555555 650:280064 660:14 750:f0f0f 844:3fc00000 848:fbfb25 850:f 858:f 8a4:ffffffff 8a8:ffffffff 908:1409 90c:700000 91c:ff 928:4 94c:22 960:100000 964:100000 970:4000200 a38:100 aa8:c000000 adc:fffff b24:fffff ffc:2207081
+MACDEF_PHYON 510:333 514:60800108 518:300ff 534:103 538:65b 53c:555555 650:280064 660:14 750:f0f0f 844:3fc00000 848:fbfb25 850:f 858:f 8a4:ffffffff 8a8:ffffffff 908:1409 90c:700000 91c:ff 928:4 94c:22 960:100000 964:100000 970:4000200 a38:100 aa8:c000000 adc:fffff b24:fffff ffc:2207081
+
+## 3 Timeline, our PDU in RAM of 0, 6, 18, 37 payload bytes, +0x200=1, +0x010 then U = write +0x000 and count CPU cycles (160 MHz) until word set; columns: length, event word, cycles
+0 0x104 U 22459 00000001 160
+0 0x10c U 28872 00000001 160
+6 0x104 U 22471 00000001 160
+6 0x10c U 36552 00000001 160
+18 0x104 U 22471 00000001 160
+18 0x10c U 51912 00000001 160
+37 0x104 U 22471 00000001 160
+37 0x10c U 76232 00000001 160
+
+## 4 Receive through our own writes (E217 words, +0x004 start, +0x530=1): 40 starts per channel, rx ends / good CRC, first good packet words
+P returned E returned
+37 rx ends 22 good crc 15 ['0xd2232020', '0x4c5bb3f8', '0xe060102', '0x73655209', '0x2064654d', '0x33363034', '0x1b073733', '0x5bccea0b']
+38 rx ends 17 good crc 13 ['0xd2232020', '0x4c5bb3f8', '0xe060102', '0x73655209', '0x2064654d', '0x33363034', '0x1b073733', '0x5bccea0b']
+39 rx ends 24 good crc 13 ['0xd2232020', '0x4c5bb3f8', '0xe060102', '0x73655209', '0x2064654d', '0x33363034', '0x1b073733', '0x5bccea0b']
+
+## 5 Baseband word 0x600a206c against +0x50c (t command: write, wait 3 ms, compare 0x600a2000..0x600a2fff)
+0x600a2000 0x50c 0xf T 600a206c 00004000 000f4000 600a226c 00004000 000f4000 600a246c 00004000 000f4000 600a266c 00004000 000f4000
+0x600a2000 0x50c 0x8 T 600a206c 00004000 00084000 600a226c 00004000 00084000 600a246c 00004000 00084000 600a266c 00004000 00084000
+0x600a2000 0x50c 0x1 T 600a206c 00004000 00014000 600a226c 00004000 00014000 600a246c 00004000 00014000 600a266c 00004000 00014000
+
+## 6 Control: stock ESP-IDF bleprph (legacy advertising) on the C6, S3 observer 25 s. Lines for 0c:8e:42: 346 of 989 reports; first 5:
+ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-24 data=020106030311180f096e696d626c652d626c6570727068020a80
+ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-25 data=020106030311180f096e696d626c652d626c6570727068020a80
+ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-26 data=020106030311180f096e696d626c652d626c6570727068020a80
+ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-25 data=020106030311180f096e696d626c652d626c6570727068020a80
+ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-25 data=020106030311180f096e696d626c652d626c6570727068020a80
+
+## 7 C6 console, fw/c6adv default (ADV_IND on 37, 38, 39 every 100 ms)
+C6ADV tx power table (16): -15 -15 -15 -15 -12 -9 -6 -3 0 3 6 9 12 15 18 20; le tx on delay 29
+C6ADV ready, PDU at 4080faa0
+C6ADV words +0x100 00000001 +0x104 00000001 +0x108 00000001 +0x10c 00000001 +0x110 00000001 +0x13c 00000000 +0x200 00000001
+C6ADV event 1 sent 3 of 3
+C6ADV event 21 sent 3 of 3
+C6ADV event 41 sent 3 of 3
+C6ADV event 61 sent 3 of 3
+C6ADV event 81 sent 3 of 3
+C6ADV event 101 sent 3 of 3
+C6ADV event 121 sent 3 of 3
+C6ADV event 141 sent 3 of 3
+C6ADV event 161 sent 3 of 3
+C6ADV event 181 sent 3 of 3
+C6ADV event 201 sent 3 of 3
+
+## 8 S3 observer, 60 s, every report with AdvA c0:ff:ee:c6:ad:01 (the last data byte is the +0x508 value in use: 00 = channel 37, 18 = 38, 4e = 39), 545 lines:
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-76 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-79 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-85 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff18
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-14 data=0201060609433641445603ffff4e
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+ADV t=0 addr_type=1 addr=c0:ff:ee:c6:ad:01 rssi=-13 data=0201060609433641445603ffff00
+
+## 9 Ablations (S3 observer, reports of AdvA c0:ff:ee:c6:ad:01 in 22 to 30 s)
+default order (reset, esp_phy_enable, esp_btbb_enable) with STOCKLIKE extras (mac reset, lp clock, esp_phy_modem_init, coex_init/enable), 60 s: 542
+default order without the extras, 30 s: 267
+baseband reset after esp_btbb_enable (-DRESETLATE=1), 22 s: 0
+no esp_btbb_enable (-DNOBTBB=1), 22 s: 0
+
+## 10 Sim 0.11.3, same firmware as an image ELF (console, (usj) lines)
+Machine: ESP32-C6 bare chip: nothing is fitted past the pins; use --board for your own PCB
+warning: ESP32-C6's model is incomplete
+Boot: core0 rv32imac_zicsr_zifencei pc=0x40000000 sp=0x00000000 c6adv/c6adv.elf
+[0.000090s] (usj) ESP-ROM:esp32c6-20220919
+[0.000125s] (usj) Build:Sep 19 2022
+[0.000223s] (usj) rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[0.000266s] (usj) SPIWP:0xee
+[0.000314s] (usj) mode:DIO, clock div:2
+[0.005079s] (usj) load:0x40875720,len:0x16d0
+[0.009766s] (usj) load:0x4086c110,len:0xee8
+[0.014627s] (usj) load:0x4086e610,len:0x3068
+[0.017752s] (usj) entry 0x4086c11a
+[0.040252s] (usj) I (80) boot: ESP-IDF v5.4.4 2nd stage bootloader
+[0.040345s] (usj) I (80) boot: compile time Dec  6 2026 22:43:01
+[0.040680s] (usj) I (80) boot: chip revision: v0.2
+[0.047797s] (usj) I (81) boot: efuse block revision: v0.0
+[0.055609s] (usj) I (95) boot.esp32c6: SPI Speed      : 80MHz
+[0.063247s] (usj) I (111) boot.esp32c6: SPI Mode       : DIO
+[0.070885s] (usj) I (126) boot.esp32c6: SPI Flash Size : 2MB
+[0.079912s] (usj) I (141) boot: Enabling RNG early entropy source...
+[0.085467s] (usj) I (159) boot: Partition Table:
+[0.096576s] (usj) I (170) boot: ## Label            Usage          Type ST Offset   Length
+[0.109422s] (usj) I (196) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[0.122615s] (usj) I (223) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+[0.135809s] (usj) I (249) boot:  2 factory          factory app      00 00 00010000 00100000
+[0.144489s] (usj) I (275) boot: End of partition table
+[0.155598s] (usj) I (289) esp_image: segment 0: paddr=00010020 vaddr=42020020 size=0972ch ( 38700) map
+[0.170527s] (usj) I (323) esp_image: segment 1: paddr=00019754 vaddr=40800000 size=068c4h ( 26820) load
+[0.185630s] (usj) I (352) esp_image: segment 2: paddr=00020020 vaddr=42000020 size=1dd00h (122112) map
+[0.200559s] (usj) I (392) esp_image: segment 3: paddr=0003dd28 vaddr=408068c4 size=065d0h ( 26064) load
+[0.215662s] (usj) I (412) esp_image: segment 4: paddr=00044300 vaddr=4080cea0 size=020ech (  8428) load
+[0.229897s] (usj) I (443) boot: Loaded app from partition at offset 0x10000
+[0.239098s] (usj) I (459) boot: Disabling RNG early entropy source...
+[0.262189s] (usj) W (1048) ocode_init: o_code calibration fail
+[0.262192s] (usj) 
+[0.262261s] (usj) I (262) cpu_start: Unicore app
+[0.275966s] (usj) I (275) cpu_start: GPIO 17 and 16 are used as console UART I/O pins
+[0.276062s] (usj) I (275) cpu_start: Pro cpu start user code
+[0.280676s] (usj) I (276) cpu_start: cpu freq: 160000000 Hz
+[0.288314s] (usj) I (280) app_init: Application information:
+[0.295779s] (usj) I (288) app_init: Project name:     c6adv
+[0.303591s] (usj) I (295) app_init: App version:      95834ef
+[0.313659s] (usj) I (303) app_init: Compile time:     Dec  6 2026 22:42:53
+[0.322339s] (usj) I (313) app_init: ELF file SHA256:  8681f188a...
+[0.329977s] (usj) I (322) app_init: ESP-IDF:          v5.4.4
+[0.337615s] (usj) I (329) efuse_init: Min chip rev:     v0.0
+[0.345600s] (usj) I (337) efuse_init: Max chip rev:     v0.99 
+[0.353239s] (usj) I (345) efuse_init: Chip rev:         v0.2
+[0.364348s] (usj) I (353) heap_init: Initializing. RAM available for dynamic allocation:
+[0.376153s] (usj) I (365) heap_init: At 4080FFC0 len 0006C650 (433 KiB): RAM
+[0.386395s] (usj) I (376) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM
+[0.397158s] (usj) I (386) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM
+[0.404622s] (usj) I (397) spi_flash: detected chip: generic
+[0.410525s] (usj) I (404) spi_flash: flash io: dio
+[0.421634s] (usj) W (410) spi_flash: Detected size(4096k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+[0.445937s] (usj) I (434) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[0.458262s] (usj) I (447) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[0.483293s] (usj) I (477) main_task: Started on CPU0
+[0.490059s] (usj) I (482) main_task: Calling app_main()
+[0.501185s] (usj) I (490) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12
+[0.518027s] (usj) W (500) phy_init: failed to load RF calibration data (0x1102), falling back to full calibration
+[0.543711s] (usj) I (542) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(2)
+[0.551137s] (usj) I (544) phy: libbtbb version: c493933, Nov 14 2025, 16:34:25
+[0.567803s] (usj) C6ADV tx power table (16): -15 -15 -15 -15 -12 -9 -6 -3 0 3 6 9 12 15 18 20; le tx on delay 29
+[0.572989s] (usj) C6ADV ready, PDU at 4080faa0
+[0.594710s] (usj) C6ADV words +0x100 00000000 +0x104 00000000 +0x108 00000000 +0x10c 00000000 +0x110 00000000 +0x13c 00000000 +0x200 00000001
+[0.599373s] (usj) C6ADV event 1 sent 0 of 3
+
+## 11 Sim 0.11.3, probe build (-DSIMPROBE=1), what the command words do (verbatim, earlier run of this session)
+[0.584468s] (usj) PROBE defaults +0x538 00000000 +0x53c 00555555 +0x514 60800108 +0x844 40800000 +0x650 00000000
+[0.589654s] (usj) PROBE after +0x010: +0x110 0
+[0.601133s] (usj) PROBE after +0x000: +0x100 0 +0x104 0 +0x10c 0 +0x13c 0 +0x110 0
+[0.611027s] (usj) PROBE after +0x004: +0x100 0 +0x104 0 +0x10c 0 +0x13c 0
+[0.620918s] (usj) PROBE after +0x008: +0x100 0 +0x104 0 +0x10c 0 +0x13c 0
+
+## 12 Sim 0.11.3, two-machine scenario with a ble medium (connect: [c6.radio, c6b.radio]), --frames-only ble, 3 s: our firmware: 0 BLE frames; stock bleprph image: 222 lines, first 3:
+[c6] [0.654691s] (ble0) BLE Tx ch=37 phy=1M from=c6.radio len=38 data=D6 BE 89 8E 00 20 42 8E 0C E6 EB AC 02 01 06 03 03 11 18 0F 09 6E 69 6D 62 6C 65 2D 62 6C 65 70 72 70 68 02 0A 80
+[c6b] [0.654691s] (ble0) BLE Tx ch=37 phy=1M from=c6b.radio len=38 data=D6 BE 89 8E 00 20 52 8E 0C E6 EB AC 02 01 06 03 03 11 18 0F 09 6E 69 6D 62 6C 65 2D 62 6C 65 70 72 70 68 02 0A 80
+[c6] [0.655970s] (ble0) BLE Tx ch=38 phy=1M from=c6.radio len=38 data=D6 BE 89 8E 00 20 42 8E 0C E6 EB AC 02 01 06 03 03 11 18 0F 09 6E 69 6D 62 6C 65 2D 62 6C 65 70 72 70 68 02 0A 80

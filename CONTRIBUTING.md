@@ -55,6 +55,13 @@ register writes the blob performs, single-stepping it, or tracing its control
 flow. That recovers the vendor's expression by a route other than a decompiler,
 and it is a clean-room violation for the same reason a decompiler is.
 
+The same holds for the **values** the blob writes, in any order or as a set: they are
+the vendor's choices, not the hardware's. Record which registers are accessed and how
+often; do not record or publish what the blob wrote, and that includes what a register
+holds afterwards. A dump taken after an application or the vendor's bring-up has run is
+a list of vendor-written values: measure defaults after a power-on reset or a power-bit
+reset instead, and say in the capture's header which one it was.
+
 The test: *would this experiment give the same answer if a completely different
 firmware were driving the hardware?* If yes, you are measuring silicon. If the
 answer depends on how Espressif's code happens to be written, you are copying it.

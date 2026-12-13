@@ -1,0 +1,16 @@
+chip ESP32-S3
+power word 60008034 = d8440000
+60026014 <- ffffffff/ffffffff; reads ffffffff
+REG 67.0 was 00 inverted: 62.7:05>04
+REG 67.1 was 00 inverted: 62.12:04>06
+REG 67.2 was 2a inverted: none
+REG 67.3 was f4 inverted: none
+REG 67.28 was 1e inverted: 62.7:05>04
+REG 67.29 was 1e inverted: none
+REG 67.30 was 1e inverted: 62.6:04>08 62.7:04>05
+REG 67.31 was 1e inverted: none
+REG 67.52 was 00 inverted: 62.7:05>04
+REG 67.53 was 00 inverted: 62.12:04>06
+REG 67.54 was 55 inverted: none
+REG 67.55 was 55 inverted: none
+REG 67.56 was aa inverted: none

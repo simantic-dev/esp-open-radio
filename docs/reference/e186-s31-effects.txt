@@ -1,0 +1,87 @@
+chip ESP32-S31
+20109c04 <- ffffffff/ffffffff; reads ffe01fff
+20109c08 <- ffffffff/ffffffff; reads f00003ff
+20109c14 <- ffffffff/ffffffff; reads 003fffff
+2010f018 <- ffffffff/ffffffff; reads 0000000f
+2010f01c <- ffffffff/ffffffff; reads 0000001f
+20704184 <- 00050000/00050000; reads 00050000
+block 62: 70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30
+block 63: 5b ab 00 3b f3 33 22 00 00 00 00 00 00 00 00 00
+block 6b: 00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80
+REG 62.0 was 70 inverted: 62.5:3c/40>00 62.6:00>20 62.7:03>04 62.12:02>0a 62.18:40>00
+BIT 62.0[5] 1->0: 62.5:3c>00 62.6:00>20 62.7:03>04 62.12:02>0a 62.18:40>00
+REG 62.1 was 00 inverted: none
+REG 62.2 was 60 inverted: none
+REG 62.3 was 61 inverted: 62.12:02/0a>00 62.14:89>00 63.0:5b>00 63.1:ab>00 63.3:3b>00 63.4:f3>00 63.5:33>00 63.6:22>00
+BIT 62.3[6] 1->0: 62.12:02>00 62.14:89>00 63.0:5b>00 63.1:ab>00 63.3:3b>00 63.4:f3>00 63.5:33>00 63.6:22>00
+REG 62.4 was ac inverted: none
+REG 62.5 was 40 inverted: none
+REG 62.6 was 00 inverted: none
+REG 62.7 was 03 inverted: none
+REG 62.8 was 00 inverted: 62.12:02>01
+REG 62.9 was f0 inverted: none
+REG 62.10 was a0 inverted: none
+REG 62.11 was 24 inverted: 62.5:40>00 62.7:03>07 62.12:02>0a
+BIT 62.11[6] 0->1: 62.5:40>00 62.7:03>07 62.12:02>0a
+REG 62.12 was 02 inverted: none
+REG 62.13 was 10 inverted: none
+REG 62.14 was 89 inverted: none
+REG 62.15 was 30 inverted: 62.14:89>0f
+BIT 62.15[5] 1->0: 62.14:89>10
+BIT 62.15[6] 0->1: 62.14:89>10
+REG 62.16 was 00 inverted: 62.18:40>00
+BIT 62.16[5] 0->1: 62.18:40>00
+REG 62.17 was 3f inverted: none
+REG 62.18 was 40 inverted: none
+REG 62.19 was 1f inverted: 62.17:3f>20 62.18:40>00
+BIT 62.19[6] 0->1: 62.17:3f>1f 62.18:40>00
+REG 62.20 was 1f inverted: 62.18:40>00
+BIT 62.20[6] 0->1: 62.18:40>00
+REG 63.0 was 5b inverted: 62.12:02>06
+BIT 63.0[1] 1->0: 62.12:02>06
+BIT 63.0[2] 0->1: 62.12:02>06
+BIT 63.0[3] 1->0: 62.12:02>06
+REG 63.1 was ab inverted: 62.12:02>06
+BIT 63.1[0] 1->0: 62.12:02>06
+BIT 63.1[1] 1->0: 62.12:02>0a
+REG 63.2 was 00 inverted: 62.12:02>0a
+BIT 63.2[0] 0->1: 62.12:02>0a
+REG 63.3 was 3b inverted: 62.12:02>0a
+BIT 63.3[0] 1->0: 62.12:02>06
+BIT 63.3[1] 1->0: 62.12:02>06
+BIT 63.3[2] 0->1: 62.12:02>0a
+BIT 63.3[3] 1->0: 62.12:02>06
+BIT 63.3[4] 1->0: 62.12:02>06
+BIT 63.3[5] 1->0: 62.12:02>06
+BIT 63.3[6] 0->1: 62.12:02>0a
+BIT 63.3[7] 0->1: 62.12:02>0a
+REG 63.4 was f3 inverted: 62.12:02>06
+BIT 63.4[6] 1->0: 62.12:02>06
+BIT 63.4[7] 1->0: 62.12:02>06
+REG 63.5 was 33 inverted: none
+REG 63.6 was 22 inverted: none
+REG 63.7 was 00 inverted: none
+REG 6b.0 was 00 inverted: none
+REG 6b.1 was 02 inverted: none
+REG 6b.2 was 36 inverted: none
+REG 6b.3 was bb inverted: none
+REG 6b.4 was bb inverted: none
+REG 6b.5 was aa inverted: none
+REG 6b.6 was aa inverted: none
+REG 6b.7 was 00 inverted: none
+REG 6b.8 was 00 inverted: none
+REG 6b.9 was 07 inverted: none
+REG 6b.10 was 18 inverted: none
+REG 6b.11 was 3c inverted: none
+REG 6b.12 was 88 inverted: none
+REG 6b.13 was 88 inverted: none
+REG 6b.14 was 4c inverted: none
+REG 6b.15 was 80 inverted: none
+REG 6b.16 was a8 inverted: none
+REG 6b.17 was 29 inverted: none
+REG 6b.18 was 80 inverted: 6b.20:1f>5f
+BIT 6b.18[0] 0->1: 6b.20:1f>60
+REG 6b.19 was 06 inverted: none
+REG 6b.20 was 1f inverted: none
+REG 6b.21 was 82 inverted: none
+# +0x074 of 0x2010a000 written ffffffff: +0x03c 00000000 -> 00008000 (stays set after +0x074 is written 0); no other word of +0x000..+0x0fc does it

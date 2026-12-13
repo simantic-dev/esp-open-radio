@@ -1,9 +1,9 @@
 # esp-open-radio
 
-**An open Bluetooth LE controller for ESP chips. ESP32-C3 first.**
+**An open Bluetooth LE controller for ESP chips.**
 
 Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
-directly, under the stock NimBLE host.
+directly, under the any Compliant Host Radio Stack (NimBLE rights now)
 
 > **Experimental.** Works as a BLE peripheral on one board. Not a drop-in replacement yet.
 
@@ -48,4 +48,8 @@ Or run it on your hardware and file a `measurement-report` issue.
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first: no code or binaries derived from Espressif's.
 
+## Disclosure 
+This has a clean room methodology. We intend to get to PHY and Link layer compliance with this project without copying from the binary. Everyone with an ESP32 and a debugger can do this and help out! If you have Spectrum and other RF testing equipment, Please contribute! We have not gotten this in Simantic's Lab yet.
+
 Apache-2.0.
+

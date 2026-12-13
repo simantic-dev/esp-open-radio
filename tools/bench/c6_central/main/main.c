@@ -18,13 +18,35 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "ble_hs_priv.h"
+#include "esp_bt.h"
 
 #define SAY(step, st, ...) do { printf("@@ %s %s ", step, st); printf(__VA_ARGS__); printf("\n"); } while (0)
 #define MS(x) pdMS_TO_TICKS(x)
-#define ITVL 24         /* 30 ms */
+#ifndef BENCH_MODE
+#define BENCH_MODE 0    /* 0 = the scripted conformance sequence; 1 = connect stress (#153); 2 = traffic (#154); 3 = probes (CSA#1, PHY, interval, encryption) */
+#endif
+#ifndef BENCH_ITVL
+#define BENCH_ITVL 24   /* 30 ms, 1.25 ms units */
+#endif
+#ifndef BENCH_TXP
+#define BENCH_TXP -1    /* >= 0: esp_power_level_t for the central's own TX power (more loss at the DUT) */
+#endif
+#ifndef BENCH_SECS
+#define BENCH_SECS 300
+#endif
+#ifndef BENCH_CONNSECS
+#define BENCH_CONNSECS 60   /* traffic mode: seconds per link; with BENCH_TXP=99 each link uses the next TX power of txp_sweep[] */
+#endif
+#ifndef BENCH_NOCSA1
+#define BENCH_NOCSA1 0   /* probe mode: 1 = skip the five CSA#1 links (a DUT that is silent on them is then probed on CSA#2 links only) */
+#endif
+static int cur_itvl = BENCH_ITVL, cur_sup = 400;
+#define ITVL cur_itvl
 #define SUP_TO 400      /* 4 s supervision timeout: keeps the CON-17 wait short */
 
 extern void ble_store_config_init(void);
+/* Espressif vendor HCI command "set channel selection algorithm" (needs CONFIG_BT_NIMBLE_VS_SUPPORT): 0 = CSA#1, 1 = CSA#2 */
+extern int ble_gap_set_chan_select(uint8_t select);
 static ble_addr_t peer;
 static uint8_t own_type;
 static volatile uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
@@ -85,7 +107,7 @@ static void scan_start(int ms, bool passive)
 
 static int do_connect(int timeout_ms)
 {
-    struct ble_gap_conn_params cp = { .scan_itvl = 0x10, .scan_window = 0x10, .itvl_min = ITVL, .itvl_max = ITVL, .latency = 0, .supervision_timeout = SUP_TO };
+    struct ble_gap_conn_params cp = { .scan_itvl = 0x10, .scan_window = 0x10, .itvl_min = ITVL, .itvl_max = ITVL, .latency = 0, .supervision_timeout = cur_sup };
     connect_status = -1; disc_reason = -1;
     int rc = ble_gap_connect(own_type, &peer, timeout_ms, &cp, gap_cb, NULL);
     if (rc) return -1000 - rc;
@@ -137,6 +159,14 @@ static int rd_cb(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_att
 {
     uint16_t n = 0; if (e->status == 0 && a) ble_hs_mbuf_to_flat(a->om, rd_buf, sizeof rd_buf, &n); rd_len = e->status ? -1 : n; return 0;
 }
+
+static volatile int rd_done, write_done;
+static int rd2_cb(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_attr *a, void *arg)
+{
+    uint16_t n = 0; if (e->status == 0 && a) { ble_hs_mbuf_to_flat(a->om, rd_buf, sizeof rd_buf, &n); rd_len = n; } else rd_done = 1;
+    return 0;
+}
+static int wr_cb(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_attr *a, void *arg) { write_done = 1; return 0; }
 
 static void gatt_write_notify(void)
 {
@@ -246,10 +276,154 @@ static void phase2_flow(void)
     SAY("done", "info", "phase=2");
 }
 
+
+#if BENCH_MODE
+static void say_conn(const char *step, int n, int cs, int64_t t0)
+{
+    SAY(step, cs == 0 ? "ok" : "fail", "n=%d itvl=%d status=%d ms=%d", n, cur_itvl, cs, (int)((esp_timer_get_time() - t0) / 1000));
+}
+#endif
+
+#if BENCH_MODE == 1
+/* #153: connect, hold, terminate, over and over, at several intervals; the sniffer records channel / WinOffset / answer of each link.
+ * A link the DUT never answers drops at the 3 s supervision timeout (reason 0x208); one it answers is still up after 5 s. */
+static void stress_flow(void)
+{
+    static const int itvls[] = { 6, 12, 24, 40, 80, 160, 400 };
+    cur_sup = 300;
+    nvs_handle_t h; uint32_t n = 0; nvs_open("c", NVS_READWRITE, &h); nvs_get_u32(h, "sn", &n);   /* attempt counter survives the restart after a failed attempt */
+    for (;; n++) {
+        nvs_set_u32(h, "sn", n + 1); nvs_commit(h);
+        cur_itvl = itvls[n % 7];
+        int64_t t0 = esp_timer_get_time();
+        int cs = do_connect(4000);
+        say_conn("stress_connect", n, cs, t0);
+        if (cs != 0) { SAY("stress_restart", "info", "n=%d", (int)n); vTaskDelay(MS(200)); esp_restart(); }   /* a failed attempt leaves the host busy (rc 14 on the next connect): start clean */
+        bool alive = hold("stress_hold", 5);
+        if (alive) { ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM); wait_for(&disc_reason, -1, 2000); }
+        else SAY("stress_dropped", "info", "n=%d itvl=%d reason=0x%x", (int)n, cur_itvl, disc_reason);
+        vTaskDelay(MS(1500));
+    }
+}
+#elif BENCH_MODE == 2
+/* #154: one long link with request/response and notification traffic; BENCH_TXP lowers our TX power so frames get lost */
+static void traffic_flow(void)
+{
+    cur_sup = 600;
+    static const int txp_sweep[] = { 8, 6, 4, 3, 2 };   /* esp_power_level_t: 8 = 0 dBm, 6 = -6, 4 = -12, 3 = -15, 2 = -18 */
+    int64_t t_end = esp_timer_get_time() + (int64_t)BENCH_SECS * 1000000;
+    for (int n = 0; esp_timer_get_time() < t_end; n++) {
+        int lv = BENCH_TXP == 99 ? txp_sweep[n % 5] : BENCH_TXP;
+        if (lv >= 0) { esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, (esp_power_level_t)lv); esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, (esp_power_level_t)lv); esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_SCAN, (esp_power_level_t)lv); }
+        SAY("traffic_txp", "info", "n=%d level=%d", n, lv);
+        int64_t t0 = esp_timer_get_time(); int64_t t_link = t0 + (int64_t)BENCH_CONNSECS * 1000000;
+        int cs = do_connect(5000);
+        say_conn("traffic_connect", n, cs, t0);
+        if (cs) { vTaskDelay(MS(1000)); continue; }
+        vTaskDelay(MS(500));
+        mtu_val = 0; ble_gattc_exchange_mtu(conn, NULL, NULL); wait_for(&mtu_val, 0, 3000);
+        vh = 0; read_done = 0;
+        int rc = ble_gattc_disc_chrs_by_uuid(conn, 1, 0xffff, &BENCH_CHR.u, bench_chr_cb, NULL);
+        bool by_name = rc || !wait_for(&read_done, 0, 5000) || !vh;   /* a stock DUT has no bench characteristic: request/response on the GAP device name instead */
+        if (by_name) SAY("traffic", "info", "no_bench_chr: reading the GAP device name");
+        else {
+            uint8_t w[20]; for (int i = 0; i < 20; i++) w[i] = i;
+            ble_gattc_write_flat(conn, vh, w, 20, NULL, NULL); vTaskDelay(MS(500));
+            uint8_t cccd[2] = { 1, 0 }; ble_gattc_write_flat(conn, vh + 1, cccd, 2, NULL, NULL); vTaskDelay(MS(300));
+        }
+        int reads = 0, bad = 0;
+        while (conn != BLE_HS_CONN_HANDLE_NONE && esp_timer_get_time() < t_end && esp_timer_get_time() < t_link) {
+            if (by_name) {
+                ble_uuid16_t gn = BLE_UUID16_INIT(0x2A00); int before = read_ok; read_done = 0;
+                if (ble_gattc_read_by_uuid(conn, 1, 0xffff, &gn.u, read_cb, NULL)) { bad++; vTaskDelay(MS(50)); continue; }
+                for (int i = 0; i < 400 && !read_done && conn != BLE_HS_CONN_HANDLE_NONE; i++) vTaskDelay(MS(5));
+                if (read_ok > before) reads++; else bad++;
+                vTaskDelay(MS(5)); continue;
+            }
+            if (reads % 50 == 49) {   /* ask for 20 notifications of 20 octets; one GATT procedure at a time, NimBLE does not queue them */
+                uint8_t cmd[5] = { 'N', 20, 0, 20, 0 }; write_done = 0;
+                if (!ble_gattc_write_flat(conn, vh, cmd, 5, wr_cb, NULL)) for (int i = 0; i < 200 && !write_done && conn != BLE_HS_CONN_HANDLE_NONE; i++) vTaskDelay(MS(5));
+            }
+            rd_len = 0; rd_done = 0;
+            if (ble_gattc_read(conn, vh, rd2_cb, NULL)) { bad++; vTaskDelay(MS(50)); continue; }
+            for (int i = 0; i < 400 && !rd_done && conn != BLE_HS_CONN_HANDLE_NONE; i++) vTaskDelay(MS(5));
+            if (rd_len > 0) reads++; else bad++;
+            vTaskDelay(MS(5));
+            if (reads % 500 == 0 && reads) SAY("traffic_stat", "info", "n=%d reads=%d bad=%d notif=%d", n, reads, bad, notif_n);
+        }
+        SAY("traffic", conn != BLE_HS_CONN_HANDLE_NONE ? "ok" : "fail", "n=%d reads=%d bad=%d notif=%d reason=0x%x", n, reads, bad, notif_n, disc_reason);
+        if (conn != BLE_HS_CONN_HANDLE_NONE) { ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM); wait_for(&disc_reason, -1, 2000); }
+    }
+    SAY("done", "info", "mode=traffic");
+}
+#elif BENCH_MODE == 3
+/* rows the scripted sequence cannot reach: CSA#1 (CON-18), other intervals and PHY procedure (CON-10/12/15), encrypted traffic (ENC) */
+static void probe_flow(void)
+{
+    cur_sup = 400;
+    /* A: five CSA#1 links (ChSel = 0 in the CONNECT_IND), 8 s each */
+    int rc = ble_gap_set_chan_select(0); SAY("csa1_set", rc ? "fail" : "ok", "rc=%d", rc);
+    for (int k = 0; k < (BENCH_NOCSA1 ? 0 : 5); k++) {
+        int cs = do_connect(5000); SAY("csa1_connect", cs == 0 ? "ok" : "fail", "n=%d status=%d itvl=%d", k, cs, cur_itvl);
+        if (cs == 0) { hold("csa1_hold", 8); if (conn != BLE_HS_CONN_HANDLE_NONE) { ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM); wait_for(&disc_reason, -1, 2000); } }
+        else { vTaskDelay(MS(2000)); }
+        vTaskDelay(MS(1500));
+    }
+    rc = ble_gap_set_chan_select(1); SAY("csa2_set", rc ? "fail" : "ok", "rc=%d", rc);
+    vTaskDelay(MS(2000));
+    /* B: link at 7.5 ms, interval changes, PHY request, unknown/odd procedures */
+    cur_itvl = 6; int cs = do_connect(5000); SAY("b_connect", cs == 0 ? "ok" : "fail", "status=%d itvl=%d", cs, cur_itvl);
+    if (cs == 0) {
+        hold("b_hold", 4);
+        rc = ble_gap_set_prefered_le_phy(conn, BLE_GAP_LE_PHY_2M_MASK, BLE_GAP_LE_PHY_2M_MASK, 0); SAY("b_phy_req", "info", "rc=%d", rc);
+        hold("b_phy_hold", 5);
+        uint8_t map[5] = { 0xff, 0xff, 0xff, 0xff, 0x1f };
+        rc = ble_hs_hci_set_chan_class(map); SAY("b_chanmap_all", "info", "rc=%d", rc);
+        hold("b_chanmap_hold", 5);
+        enc_status = -1; rc = ble_gap_security_initiate(conn);
+        wait_for(&enc_status, -1, 15000); SAY("b_enc", enc_status == 0 ? "ok" : "fail", "rc=%d status=%d", rc, enc_status);
+        if (enc_status == 0) {   /* encrypted traffic: reads for 20 s */
+            vh = 0; read_done = 0; ble_gattc_disc_chrs_by_uuid(conn, 1, 0xffff, &BENCH_CHR.u, bench_chr_cb, NULL); wait_for(&read_done, 0, 5000);
+            int ok = 0, bad = 0;
+            for (int64_t e = esp_timer_get_time() + 20000000; esp_timer_get_time() < e && conn != BLE_HS_CONN_HANDLE_NONE;) {
+                rd_len = 0; rd_done = 0;
+                if (vh && !ble_gattc_read(conn, vh, rd2_cb, NULL)) for (int i = 0; i < 400 && !rd_done && conn != BLE_HS_CONN_HANDLE_NONE; i++) vTaskDelay(MS(5));
+                if (rd_len > 0) ok++; else bad++;
+                vTaskDelay(MS(20));
+            }
+            SAY("b_enc_traffic", bad ? "fail" : "ok", "reads=%d bad=%d conn=%d reason=0x%x", ok, bad, conn != BLE_HS_CONN_HANDLE_NONE, disc_reason);
+        }
+        /* interval changes last: on our controller the link dies at the instant of 400 -> 8 (E242) */
+        static const int upd[] = { 400, 8, 160 };
+        for (int i = 0; i < 3 && conn != BLE_HS_CONN_HANDLE_NONE; i++) {
+            upd_status = -1; struct ble_gap_upd_params up = { .itvl_min = upd[i], .itvl_max = upd[i], .latency = 0, .supervision_timeout = 600 };
+            rc = ble_gap_update_params(conn, &up);
+            wait_for(&upd_status, -1, 6000);
+            SAY("b_update", upd_status == 0 ? "ok" : "fail", "rc=%d status=%d want=%d", rc, upd_status, upd[i]);
+            hold("b_update_hold", 4);
+        }
+        if (conn != BLE_HS_CONN_HANDLE_NONE) { ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM); wait_for(&disc_reason, -1, 2000); }
+    }
+    SAY("done", "info", "mode=probe");
+}
+#endif
+
 static void test_task(void *p)
 {
     vTaskDelay(MS(500));
     ble_store_clear();
+#if BENCH_TXP >= 0 && BENCH_TXP != 99
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, (esp_power_level_t)BENCH_TXP);
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, (esp_power_level_t)BENCH_TXP);
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_SCAN, (esp_power_level_t)BENCH_TXP);
+#endif
+#if BENCH_MODE == 1
+    SAY("boot", "info", "mode=stress peer=%s", PEER_ADDR); stress_flow();
+#elif BENCH_MODE == 2
+    SAY("boot", "info", "mode=traffic itvl=%d txp=%d secs=%d peer=%s", BENCH_ITVL, BENCH_TXP, BENCH_SECS, PEER_ADDR); traffic_flow(); vTaskDelay(portMAX_DELAY);
+#elif BENCH_MODE == 3
+    SAY("boot", "info", "mode=probe peer=%s", PEER_ADDR); probe_flow(); vTaskDelay(portMAX_DELAY);
+#endif
     if (phase2) { phase2_flow(); vTaskDelay(portMAX_DELAY); }
     SAY("boot", "info", "peer=%s", PEER_ADDR);
 

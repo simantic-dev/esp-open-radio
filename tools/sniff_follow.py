@@ -82,12 +82,15 @@ def main():
     while time.time() - t1 < 2: list(frames(ser, st))
     if not a.startswith('scan'): send(REQ_FOLLOW, bytes.fromhex(a.replace(':', '')) + bytes([atype, 0]))
     stop = []; signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
-    t0 = time.time(); ev = []
+    t0 = time.time(); ev = []; last = t0
     with open(out, 'w') as fo:
         while time.time() - t0 < secs and not stop:
+            if not a.startswith('scan') and time.time() - last > 4:   # the sniffer stays locked on a connection that died (the central gives up after 6 events); follow again
+                send(GO_IDLE); time.sleep(0.05); send(0x17, bytes([3, 37, 38, 39])); send(REQ_SCAN_CONT, b'\x00'); send(REQ_FOLLOW, bytes.fromhex(a.replace(':', '')) + bytes([atype, 0])); last = time.time()
             for f in frames(ser, st):
                 d = decode(f)
                 if d is None: continue
+                if d.get('event') in ('adv', 'data'): last = time.time()
                 d['host_t'] = round(time.time() - t0, 4); ev.append(d); fo.write(json.dumps(d) + '\n')
             fo.flush()
     send(GO_IDLE); ser.close()

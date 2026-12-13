@@ -42,6 +42,12 @@ def dut_adv(ev, dut):
     return [e for e in ev if e["event"] == "adv" and e.get("type") in ADV_PDUS and e["crc_ok"] and e.get("pl", "").startswith(pre)]
 
 
+def csa1(k, hop, used):
+    """Core Spec Vol 6 Part B 4.5.8.2: channel of connection event k (the first event is k = 0); used = sorted used data channels"""
+    u = (k + 1) * hop % 37
+    return u if u in used else used[u % len(used)]
+
+
 def good(e): return e["crc_ok"] and e["phy"] == 0 and not e["enc"]
 
 
@@ -118,7 +124,9 @@ def link_rows(ev, dut):
         m0 = next((e for e in d if e["dir"] == "M>S"), None)
         s0 = next((e for e in d if e["dir"] == "S>M" and m0 and e["ev_ctr"] == m0["ev_ctr"]), None)
         off = ci["win_off"] * 1250
-        if m0 is None or m0["ev_ctr"] != 0: first.append((NR, "the sniffer did not hear connection event 0"))
+        if m0 is not None and m0["ev_ctr"] != 0 and len({e["ev_ctr"] for e in d if e["dir"] == "M>S"}) >= 5 and not any(e["dir"] == "S>M" for e in d):
+            first.append((F, f"the DUT sent nothing in the first {len({e['ev_ctr'] for e in d if e['dir'] == 'M>S'})} connection events the sniffer heard (event 0 not heard; CONNECT_IND chan {ci['chan']} interval {ci['interval']} hop {ci['hop']} ChSel {ci['hdr'] >> 5 & 1})"))
+        elif m0 is None or m0["ev_ctr"] != 0: first.append((NR, "the sniffer did not hear connection event 0"))
         else:
             ans = s0 is not None and s0["pc"] == (m0["pc"] + 1) & 0xFFFF
             first.append((P if ans else F, f"first anchor {m0['t'] - ci['t'] - air(34)} us after CONNECT_IND end (window {1250 + off}..{1250 + off + ci['win_size'] * 1250}), DUT answered it={ans}" + ("" if ans else f" (the next frame the sniffer heard is not a DUT frame; DUT frames on this link: {sum(e['dir'] == 'S>M' for e in d)})")))
@@ -148,6 +156,8 @@ def link_rows(ev, dut):
             u = used2 if inst is not None and ((e["ev_ctr"] - inst) & 0xFFFF) < 0x8000 else used
             want = cf.csa2(e["ev_ctr"], int(ci["conn_aa"], 16), u) if csa2 else None
             seq.append((e, want))
+        if not csa2 and chsel_c and not chsel_d:   # CONNECT_IND ChSel=1 but the DUT advertised ChSel=0: the spec says CSA#1
+            chsel_c = 0
         if csa2 and not seq:
             r["CON-14"].append((NR, "no DUT packet heard on this link"))
             r["CON-18"].append((NR, "ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)"))
@@ -155,9 +165,17 @@ def link_rows(ev, dut):
             bad = [(e["ev_ctr"], e["chan"], w) for e, w in seq if e["chan"] != w]
             r["CON-14"].append((F if bad else P, f"ChSel=1 in CONNECT_IND and every ADV_IND; {len(seq)} DUT packets in {len({e['ev_ctr'] for e, _ in seq})} events, {len(bad)} off the CSA#2 sequence" + (f", first event {bad[0][0]} ch {bad[0][1]} want {bad[0][2]}" if bad else "") + (f"; channel map changed at instant {inst}" if inst is not None else "")))
             r["CON-18"].append((NR, "ChSel set by both sides: CSA#1 not in use (the C6 central always sets ChSel)"))
+        elif not chsel_c and seq:
+            u1 = lambda e: used2 if inst is not None and ((e["ev_ctr"] - inst) & 0xFFFF) < 0x8000 else used
+            bad = [(e["ev_ctr"], e["chan"], csa1(e["ev_ctr"], ci["hop"], u1(e))) for e, _ in seq if e["chan"] != csa1(e["ev_ctr"], ci["hop"], u1(e))]
+            r["CON-14"].append((NR, "ChSel=0 in CONNECT_IND: CSA#1 in use"))
+            r["CON-18"].append((F if bad else P, f"ChSel=0 in CONNECT_IND (the C6 central ran ble_gap_set_chan_select(0)), hop {ci['hop']}; {len(seq)} DUT packets in {len({e['ev_ctr'] for e, _ in seq})} events, {len(bad)} off the CSA#1 sequence" + (f", first event {bad[0][0]} ch {bad[0][1]} want {bad[0][2]}" if bad else "") + (f"; channel map changed at instant {inst}" if inst is not None else "")))
         else:
-            r["CON-14"].append((NR, f"ChSel central={chsel_c} DUT ADV_IND all={chsel_d}: CSA#1 in use"))
-            r["CON-18"].append((NR, "this link used CSA#1 and the CSA#1 sequence check is not implemented"))
+            r["CON-14"].append((NR, f"ChSel central={chsel_c} DUT ADV_IND all={chsel_d}: CSA#1 in use, no DUT packet heard" if not chsel_c else f"ChSel central={chsel_c} DUT ADV_IND all={chsel_d}: CSA#1 in use"))
+            nm = len({e["ev_ctr"] for e in d if e["dir"] == "M>S"})
+            silent = not chsel_c and nm >= 5 and not any(e["dir"] == "S>M" for e in d)
+            r["CON-18"].append((F, f"ChSel=0 in CONNECT_IND (CSA#1 required, the C6 central ran ble_gap_set_chan_select(0)), hop {ci['hop']}, chan {ci['chan']}: the DUT sent nothing in the {nm} connection events heard (the sniffer did not hear event 0)") if silent else
+                                (NR, "this link used CSA#1 and no DUT packet was heard" if not chsel_c else "the DUT's ADV_IND had ChSel=0: CSA#1, and no check ran"))
         if inst is not None:
             after = [e for e in sl if ((e["ev_ctr"] - inst) & 0xFFFF) < 0x8000]
             bad = [e["chan"] for e in after if e["chan"] not in used2]
@@ -254,6 +272,8 @@ def selftest():
     ev = [dict(event="adv", type=0, hdr=32, len=25, chan=37 + i % 3, t=i * 700 + (i // 3) * 30000, crc_ok=True, pl="020000000000" + "00" * 19) for i in range(120)]
     r = adv34(ev)
     assert r["ADV-3"][0] == P and r["ADV-4"][0] == P, r
+    assert [csa1(k, 7, list(range(37))) for k in range(3)] == [7, 14, 21] and csa1(5, 8, [0, 1, 2, 3]) == [0, 1, 2, 3][(6 * 8 % 37) % 4], "csa1"
+    assert csa1(0, 7, [x for x in range(37) if x != 7]) == [x for x in range(37) if x != 7][7 % 36]
     assert merge({"X": [(P, ""), (F, "")]})["X"][0] == F and merge({"X": [(P, ""), (P, "")]})["X"][0] == P
     dut = "14:63:93:c8:90:02"; pl = bytes.fromhex(dut.replace(":", ""))[::-1].hex() + "00"
     ci = dict(event="adv", type=5, len=34, crc_ok=True, adva=dut, t=1000, chan=37, hdr=37, pl="")

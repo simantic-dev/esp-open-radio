@@ -3,7 +3,7 @@ Copyright 2026 The esp-open-radio contributors
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-Third-party software this project builds with or runs on. None of it is
+Third-party software this project builds with or runs on. Except where listed below, none of it is
 copied into this repository:
 
   - Apache NimBLE (Apache-2.0): the host stack that runs on top of the

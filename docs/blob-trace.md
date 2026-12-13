@@ -225,7 +225,7 @@ much longer listen just before the packet that succeeded) -- consistent with
 a backoff or an extended scan window, not measured by deliberate variation.
 
 **Silicon experiment:** a C3 as vendor `blecent` under `--trace-symbol` on
-`r_lld_scan_start`/`r_lld_init_start` (ROM/blob symbol names TBD from the ELF)
+the scan-start and init-start blob routines (ROM/blob symbol names TBD from the ELF)
 would confirm CS0 is scan-only and CS1 doubles as the initiating window,
 by comparing the same field offsets against a sniffer's scan/init air log.
 

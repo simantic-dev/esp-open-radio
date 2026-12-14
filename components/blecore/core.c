@@ -6,7 +6,7 @@
  * silicon (E67) and replayed on a bare machine, bisected first with the
  * on-chip event oracle (11 rows: the core fetches, schedules and completes
  * an event -- that nobody can receive) and then with the E69 receiver as the
- * oracle (fw/e57 arm 27, tools/trace/e57_bisect.py with E70_S3 set): given
+ * oracle (experiments/e57 arm 27, tools/trace/e57_bisect.py with E70_S3 set): given
  * blecore_bringup() (power, clocks, EM mapping with the valid masks) and the
  * PHY's own enable, these 15 writes, in the vendor's order, put ADV_IND
  * packets on air that a vendor scanner decodes (E69), at the vendor's rate (E74). The last single-row

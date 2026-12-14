@@ -43,6 +43,18 @@ It advertises as `OPENBLE-NIMBLE`. Connect with nRF Connect or a phone.
 `examples/trouble-peripheral` is the same on the Rust host [TrouBLE](https://github.com/embassy-rs/trouble), through the bt-hci
 adapter in `components/blecore_bthci` (needs stable Rust with `riscv32imc-unknown-none-elf`). It advertises as `TrouBLE`.
 
+## Where things are
+
+| Folder | What it is |
+|---|---|
+| [`components/blecore`](components/blecore) | **The controller.** This is the product. |
+| [`components/blecore_nimble`](components/blecore_nimble), [`components/blecore_bthci`](components/blecore_bthci) | Adapters that put a host stack on top of it |
+| [`examples/`](examples) | **Apps to flash.** Start with `nimble-peripheral`. |
+| [`docs/`](docs/README.md) | How it works, what works, and the register reference |
+| [`tests/`](tests), [`fw/`](fw/README.md) | Host tests, the on-chip self-test and the measurement firmware |
+| [`tools/`](tools) | Sniffer, capture, simulator and analysis scripts |
+| [`experiments/`](experiments/README.md) | The lab notebook: one-off firmware written to answer one question each. Not the product. |
+
 ## Contribute
 
 Pick a known bug, fix it, and delete its line from `KNOWN` in `tools/sim_faults.py`. CI runs the firmware in a

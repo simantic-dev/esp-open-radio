@@ -1,4 +1,4 @@
-# E58 (2026-09-03): silicon values, vendor firmware fw/e58v, board 303a:1001 rev v0.4.
+# E58 (2026-09-03): silicon values, vendor firmware experiments/e58v, board 303a:1001 rev v0.4.
 # Read-only reference for the simulator: what the blob sees on real hardware.
 # Columns: AFTER_INIT (esp_bt_controller_init done) / AFTER_ENABLE (esp_bt_controller_enable done)
 60031008 0f22d0b0 0f22d0b0   # RWBLECONF, reads 0 under emulation

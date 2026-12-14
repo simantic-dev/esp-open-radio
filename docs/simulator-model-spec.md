@@ -24,7 +24,7 @@ diverges from silicon cannot even do that job.
 
 **Priority: highest. This one is not a detail; it is the whole of L0.**
 
-- `MEASURED` (`fw/phyup`, `components/blecore/bringup.c`): on silicon,
+- `MEASURED` (`experiments/phyup`, `components/blecore/bringup.c`): on silicon,
   `+0x004` reads `0x00000000` until the BT power domain is powered and
   de-isolated. It reads `0x09001b00` only afterwards.
 - The gate is `RTC_CNTL_DIG_PWC` (`0x60008088`) bit 11 `BT_FORCE_PD` and
@@ -70,7 +70,7 @@ something.
 
 ## 4. The Exchange Memory mapping table
 
-- `MEASURED` (`fw/vendordelta`, `fw/vendorem`, `components/blecore/em.c`):
+- `MEASURED` (`experiments/vendordelta`, `experiments/vendorem`, `components/blecore/em.c`):
   **56 entries**, at `+0x204..+0x2C0` (48) and `+0x2E0..+0x2FC` (8). Not 57 --
   `+0x2C4` is writable but is used for something else.
 - Encoding, verified bit-for-bit against a working controller's own table:
@@ -101,20 +101,20 @@ something.
 This one has already been over-claimed once in this project, so the wording is
 deliberately narrow. **Model only what is listed here.**
 
-- `MEASURED` (`fw/sched`, `fw/hijack`): the **low nibble is a writable slot
+- `MEASURED` (`experiments/sched`, `experiments/hijack`): the **low nibble is a writable slot
   index**. Write 5, read 5; write 6, read 6.
 - `MEASURED`: writing all-ones reads back `0x8000000F` -- bit 31 plus a four-bit
   field, i.e. a 16-slot ring.
 - `MEASURED`: **bit 31 latches only when `RWBLE_EN` is set**, and then
   self-clears faster than a read-back loop can observe. With `RWBLE_EN` clear it
   never latches.
-- `MEASURED` (`fw/vendorem`): on a running controller the low nibble **tracks the
+- `MEASURED` (`experiments/vendorem`): on a running controller the low nibble **tracks the
   schedule, advancing one slot per advertising interval** (101.2 / 100.6 /
   103.8 ms measured).
-- `MEASURED` (`fw/hijack`): writing it while the link layer is **idle** raises
+- `MEASURED` (`experiments/hijack`): writing it while the link layer is **idle** raises
   `INTRAWSTAT` bit `0x0100` and a hardware FSM error. Writing it while the link
   layer is **active** produces no observable effect at all.
-- `MEASURED` (`fw/clone`): ringing `slot | 0x80000000` on a stopped-but-live
+- `MEASURED` (`experiments/clone`): ringing `slot | 0x80000000` on a stopped-but-live
   machine, with a byte-exact clone of an entry the hardware has accepted,
   reproducibly raises `INTRAW` bits 0 and 8 and **toggles bit 5 of both halves of
   `+0x2cc`**, which then holds. Measured across three boots:
@@ -135,7 +135,7 @@ deliberately narrow. **Model only what is listed here.**
 
 ## 6. The loaded-event mirror registers
 
-- `MEASURED` (`fw/vendorem`, on a running controller): the scheduler copies the
+- `MEASURED` (`experiments/vendorem`, on a running controller): the scheduler copies the
   entry it has loaded into registers.
 
   | Register | Holds |
@@ -152,7 +152,7 @@ deliberately narrow. **Model only what is listed here.**
 
 ## 7. Interrupt bit `0x0100` is undocumented and real
 
-- `MEASURED` (`fw/hijack`): ringing `+0x100` with the link layer idle sets
+- `MEASURED` (`experiments/hijack`): ringing `+0x100` with the link layer idle sets
   `INTRAWSTAT` bit 8. It is **not in the inherited interrupt table**, which lists
   `0x0002` TX done, `0x0004` RX done, `0x0020` event end, `0x0040` scheduler
   skip, `0x0080` AES, `0x0200`/`0x0400`/`0x0800` timers, `0x1000` software.
@@ -162,7 +162,7 @@ deliberately narrow. **Model only what is listed here.**
 
 ## 8. The schedule is firmware-driven
 
-- `MEASURED` (`fw/hijack` stage 6): with **three valid future entries queued** in
+- `MEASURED` (`experiments/hijack` stage 6): with **three valid future entries queued** in
   the exchange table and the firmware masked for 375 ms, the ring pointer never
   advanced (started slot 6, ended slot 6, bitmap `0x0040`) and `+0x104` never
   changed. The queue matters: an earlier version of this test masked interrupts
@@ -205,7 +205,7 @@ discover anything about the hardware. Every claim in
 
 ## 9. The exchange-table entry format, from entries the hardware accepted
 
-- `MEASURED` (`fw/clone`, sampling the entry at the slot `+0x100` has just
+- `MEASURED` (`experiments/clone`, sampling the entry at the slot `+0x100` has just
   advanced to, on three consecutive advertising events):
 
   ```
@@ -225,18 +225,18 @@ discover anything about the hardware. Every claim in
   accepted entries and not stale table contents.
 - `MEASURED`: at the moment the nibble advances to slot N, `+0x104` still holds
   the PREVIOUS event's time and slot N's entry holds the NEXT one. Same
-  one-event lead `fw/evtwatch` timed at 877 us, measured a different way.
+  one-event lead `experiments/evtwatch` timed at 877 us, measured a different way.
 
 ## 10. `+0x2d8` bit 15 is read-only
 
-- `MEASURED` (`fw/clone`): writing `rd(+0x2d8) | 0x8000` reads back
+- `MEASURED` (`experiments/clone`): writing `rd(+0x2d8) | 0x8000` reads back
   `0x0000001e`. The hardware sets the bit for an event's span; software cannot.
   A model that lets software set it would let firmware that fakes an event pass
   in the simulator.
 
 ## 11. Stopping advertising leaves the machine set up
 
-- `MEASURED` (`fw/clone`, all 256 registers photographed in three states and
+- `MEASURED` (`experiments/clone`, all 256 registers photographed in three states and
   diffed): the ONLY register-state difference between advertising and
   advertising-stopped is **INTCNTL bit 11 and the `+0x100` slot pointer**.
   `+0x108` (`0x270`), `+0x110` (`0x165`), `+0x32c` (`0x4000000d`) and `+0x370`
@@ -249,11 +249,11 @@ discover anything about the hardware. Every claim in
 
 ## 12. `+0x2cc` is a read-only event sequencer
 
-- `MEASURED` (`fw/e13` rung A, three boots, three different starting values):
+- `MEASURED` (`experiments/e13` rung A, three boots, three different starting values):
   writing `0xffffffff` then `0x00000000` leaves the register unchanged. The
   writable mask is `0x00000000`. **Software cannot write it.** A model that lets
   firmware drive the sequencer would let a fake event pass in the simulator.
-- `MEASURED` (`fw/e13` rung B, read-only sampling at 0.16 us across nine
+- `MEASURED` (`experiments/e13` rung B, read-only sampling at 0.16 us across nine
   consecutive vendor advertising events): both 16-bit halves carry the same
   state number, latched separately -- they disagree for about 0.2 us across a
   transition and agree otherwise. Which half leads is not consistent in the
@@ -287,14 +287,14 @@ discover anything about the hardware. Every claim in
 
 - **NOT TRUE, and previously claimed here and in `measured-behaviour.md` in
   error:** that `+0x2d8` bit 15 is set for the span of an event.
-- `MEASURED` (`fw/e13` rung B): across four events in one window, bit 15 was seen
+- `MEASURED` (`experiments/e13` rung B): across four events in one window, bit 15 was seen
   set for a **single sample, at the end of a burst**, and not at all in the other
   three. It is not the event bracket. Item 10 (it is read-only) stands; only the
   bracketing claim is withdrawn.
 
 ## 14. Channel-block duration model, by AD-data length (E15)
 
-`MEASURED` (`fw/e15`, one boot, LE Set Adv Data lengths {0, 8, 16, 24, 31}
+`MEASURED` (`experiments/e15`, one boot, LE Set Adv Data lengths {0, 8, 16, 24, 31}
 bytes, `+0x2cc` polled alone and self-timed around the same capture loop it
 measures). A channel block is not three fixed states -- it is a
 payload-length-dependent run of sub-states, all with `(state >> 8) >= 0x09`
@@ -340,7 +340,7 @@ a length-0 duration model needs its own measurement.
 
 ## 15. Entry status byte lifecycle (E54)
 
-- `MEASURED` (fw/e54, four arms x four cycles): the **firmware** writes byte 0
+- `MEASURED` (experiments/e54, four arms x four cycles): the **firmware** writes byte 0
   of an entry as `0x02` (word 0 stored last, 16-bit, value `0x2802`). On
   START of that slot the core rewrites it `0x0a` (fetched), then `0x12` at
   event start and `0x1a` at completion. A START naming an entry whose byte 0
@@ -392,7 +392,7 @@ a length-0 duration model needs its own measurement.
     Also unmeasured: the RF register `0x6001c08c` the vendor PHY polls for a
     PLL-calibration done bit. On the model the IDF PHY logs `pll_cal exceeds
     2ms` and continues; the bit's silicon value across `esp_phy_enable` is
-    one tracer load-trace run (`fw/e65`, load mode).
+    one tracer load-trace run (`experiments/e65`, load mode).
 
 18. **Analog-I2C master `0x6000e000`, the PLL-calibration done bit**
     (`MEASURED` E80, silicon, 2026-09-14): `wait_rfpll_cal_end` polls BBPLL

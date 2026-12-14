@@ -102,7 +102,7 @@ block 6b: 00 68 36 ab 08 78 a8 59 04 00 d8 07 00 00 00 00
 6b.10 was d8  ff->ff  00->00  writable mask ff  restored d8  side effects: none
 6b.11 was 07  ff->ff  00->00  writable mask ff  restored 07  side effects: none
 
-# fw/ownphy arm 2 at power-on (boot = before any PHY code; the readback after the vendor call is not kept)
+# experiments/ownphy arm 2 at power-on (boot = before any PHY code; the readback after the vendor call is not kept)
 boot OPTIONS0 1c008000 ANA_CONF 00c00000
 boot 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 boot 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -110,7 +110,7 @@ boot 64: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 boot 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
 boot 6b: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 
-# fw/ownphy arm 3, no vendor call
+# experiments/ownphy arm 3, no vendor call
 boot OPTIONS0 1c008000 ANA_CONF 00c00000
 boot 62: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 boot 63: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

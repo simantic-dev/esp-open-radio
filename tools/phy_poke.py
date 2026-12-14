@@ -108,7 +108,7 @@ def cmd_rwmask(c, a):
         print(f"{block:02x}.{reg:<2d} was {before[reg]:02x}  ff->{hi[reg]:02x}  00->{lo[reg]:02x}  writable mask {hi[reg] ^ lo[reg]:02x}  restored {after[reg]:02x}  side effects: {' '.join(side) or 'none'}", flush=True)
 
 def cmd_mmio(c, a):
-    """mmio HEADER [TAG]: read every address listed in a C header (fw/phytrace/main/phy_addrs.h) and print `MMIO TAG addr value`."""
+    """mmio HEADER [TAG]: read every address listed in a C header (experiments/phytrace/main/phy_addrs.h) and print `MMIO TAG addr value`."""
     import re
     tag = a[1] if len(a) > 1 else "-"
     for x in re.findall(r"0x([0-9a-f]{8})u", open(a[0]).read()):

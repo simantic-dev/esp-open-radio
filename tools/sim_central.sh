@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
-# Our central on the simulator: two simulated ESP32-C3. `cent` runs OUR fw/einit (scan, then initiate, then the master of
+# Our central on the simulator: two simulated ESP32-C3. `cent` runs OUR experiments/einit (scan, then initiate, then the master of
 # components/blecore/master.c); `periph` runs Espressif's stock NimBLE bleprph on the vendor controller (the sim-fixtures image
 # ble-pair-sc/bleprph-sc-sim.elf, advertising "nimble-bleprph" connectably, BT address 02:b2:00:00:00:12). One run, recorded, then judged
 # from the recorded frames only (tools/sim_frames_to_capture.py, tools/spec_check.py) and the two consoles.
@@ -14,7 +14,7 @@
 #   SF      sim-fixtures checkout          (default: ../sim-fixtures)
 #   SIM     the `sim` command              (default: `sim` on the PATH; 0.10.11 or newer, `sim update` installs it; E167 used 0.10.8, build 64f89c38)
 #   IDF_PATH  ESP-IDF v5.4.4, sourced, unless CENT_ELF is given
-#   CENT_ELF  a prebuilt simulator image of fw/einit (reused across runs, e.g. in a sweep)
+#   CENT_ELF  a prebuilt simulator image of experiments/einit (reused across runs, e.g. in a sweep)
 #   PERIPH_ELF  the stock peripheral image (default: $SF/tests/esp/esp32c3/ble-pair-sc/bleprph-sc-sim.elf)
 #   LOSS    per-frame loss probability on the BLE medium, 0..1, an `impairment: rules: kind: loss` (default 0)   SEED  scenario seed (default 1)
 #   TIMEOUT virtual seconds (default 40)     OUT  keep the recording and logs here (default: a temp dir, removed at exit)
@@ -34,7 +34,7 @@ SIM="$(command -v "$SIM")"   # run_smoke.py wants a path, not a command name
 
 if [ -z "${CENT_ELF:-}" ]; then
     [ -n "${IDF_PATH:-}" ] || { echo "IDF_PATH is unset -- source the ESP-IDF activate script, or give CENT_ELF"; exit 2; }
-    ( cd "$here/fw/einit" \
+    ( cd "$here/experiments/einit" \
         && python "$IDF_PATH/tools/idf.py" -B "$OUT/build" -DSDKCONFIG="$OUT/sdkconfig" -DSDKCONFIG_DEFAULTS=sdkconfig.defaults \
              '-DCMAKE_C_FLAGS=-DTARGET=\"nimble-bleprph\"' set-target esp32c3 >/dev/null \
         && python "$IDF_PATH/tools/idf.py" -B "$OUT/build" -DSDKCONFIG="$OUT/sdkconfig" build >/dev/null )

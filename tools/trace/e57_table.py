@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
-"""Generate fw/e57/main/e57_table.h from an E55 variant-0 recording.
+"""Generate experiments/e57/main/e57_table.h from an E55 variant-0 recording.
 
 Every core-register write (except the EM mapping table, the base-time
-capture, +0x0ec/+0x0f0 and START, which fw/e57 does itself) and every EM
+capture, +0x0ec/+0x0f0 and START, which experiments/e57 does itself) and every EM
 store, in order, up to the blob's first START. EM addresses are resolved to
 EM offsets through the mapping table the firmware programmed.
 Usage: e57_table.py <e55_v0_p2_log.txt> <out.h>

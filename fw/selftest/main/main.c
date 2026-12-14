@@ -15,7 +15,7 @@
  *   L3  timebase: the half-slot clock, checked against an independent clock
  *   L5  the vendor PHY, armed under our own bring-up
  *
- * L2, the interrupt path, is validated by fw/irq and is not duplicated here --
+ * L2, the interrupt path, is validated by experiments/irq and is not duplicated here --
  * nothing in this program provokes an interrupt, so a green line for it would
  * be measuring nothing.
  *

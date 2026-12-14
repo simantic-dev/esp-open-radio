@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
-"""Classify fw/phytrace SNAP lines over several boots (issue #52).  usage: phytrace_snap.py [-v] CAPTURE...
+"""Classify experiments/phytrace SNAP lines over several boots (issue #52).  usage: phytrace_snap.py [-v] CAPTURE...
 same     = reads the same before and after esp_phy_enable in every boot
 config   = changed by the call, to the same value in every boot
 perboot  = value after the call differs between boots (a calibration result or a live status)

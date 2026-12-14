@@ -2,7 +2,7 @@
 /* Copyright 2026 The esp-open-radio contributors */
 /* Register poke server (issue #52): the host-side tools/phy_poke.py at chip speed, with the radio able to be on. Builds for any
  * ESP-IDF target; first used on the ESP32-S31 (E193).
- * A measurement instrument: it links the vendor PHY library (esp_phy) on purpose, as fw/phyup does, and no Wi-Fi or Bluetooth stack.
+ * A measurement instrument: it links the vendor PHY library (esp_phy) on purpose, as experiments/phyup does, and no Wi-Fi or Bluetooth stack.
  * One command per line on the console UART, hex arguments, one reply line each:
  *   r ADDR N          N words from ADDR                      -> "R addr w0 w1 ..."
  *   w ADDR VALUE      write a word                           -> "W addr value-read-back"

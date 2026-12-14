@@ -199,7 +199,7 @@ deliberately-shifted transmissions from a peer and recording which are received.
 ## E13 — Is `+0x2cc` the thing that actually starts an event?
 
 **Why this register, and not another.** Of the eleven registers that move during
-a vendor event (`fw/evtwatch`), `+0x2cc` moves 25 times — more than the other ten
+a vendor event (`experiments/evtwatch`), `+0x2cc` moves 25 times — more than the other ten
 combined. Our doorbell toggles bit 5 of it and the new value HOLDS, which is the
 only persistent effect any write of ours has ever had on this block. And we have
 never written it. Everything else that moves per-event is either measured
@@ -258,7 +258,7 @@ live; the vendor's assert is the only decoder we have for a refusal.
 
 - **One write per boot.** The first ring wedges the machine; a second arm in the
   same boot runs against a state the first one altered. Already learned twice,
-  in `fw/hijack` stage 7 and `fw/clone` run 3.
+  in `experiments/hijack` stage 7 and `experiments/clone` run 3.
 - **No UART between computing a time and writing.** ~6 ms at 115200.
 - **Two runs with different values before believing any positive.** A single run
   cannot separate "it took our value" from "our value equalled what it would
@@ -273,7 +273,7 @@ The remaining register candidates are `+0x108`, `+0x110`, `+0x32c`, `+0x370`,
 a successor would also raise the real alternative, which is that **the trigger is
 not a register write at all** — that an entry has to be linked into a structure
 in EM that the core walks, and that everything we have been doing at `+0x100` is
-downstream of a step we have not found. `fw/hijack` stage 6 is evidence against a
+downstream of a step we have not found. `experiments/hijack` stage 6 is evidence against a
 hardware table walk, but it tested a walk of the EXCHANGE TABLE specifically; it
 says nothing about a list somewhere else in EM.
 
@@ -411,7 +411,7 @@ window*, after it wrote its entry and before its own START. Every CPU-visible
 register and every EM word in that window has been diffed, same-value
 rewritten, and replayed in the vendor's own order without reproducing it.
 
-**E51 (built, `fw/e51`, not yet run).** Bisect from the positive to the
+**E51 (built, `experiments/e51`, not yet run).** Bisect from the positive to the
 negative rather than hypothesising about the gap. Five variants, one boot each:
 (1) E37 reproduction as the control -- if it does not reproduce the boot is
 VOID and nothing else may be reported against it; (2) take the CPU mask the
@@ -424,7 +424,7 @@ Instrument rule carried forward from the E45 correction: **a clean
 `+0x060` twice -- immediately and again ~20 us later -- and believe only a value
 that is clean at both.
 
-**E15 (built, `fw/e15`, not yet run).** Independent of the above: sweep the
+**E15 (built, `experiments/e15`, not yet run).** Independent of the above: sweep the
 advertising payload across five lengths and find which of `0x0900`/`0x0901`/
 `0x0902` scales at ~8 us/byte. That names the PDU on air with no sniffer and
 gives the simulator its first measured per-state duration model. "No state
@@ -466,7 +466,7 @@ than on the simulator because the model returns `RWBLECONF = 0` (silicon
 `0x0f22d0b0`) and zero defaults in the `0x60011000` baseband block. Filed
 against the simulator with the measured values. **Next:** once the model answers
 those from silicon, re-run `tools/trace/e55_run.py`, regenerate
-`fw/e57/main/e57_table.h`, and repeat E57. The sniffer is still not needed.
+`experiments/e57/main/e57_table.h`, and repeat E57. The sniffer is still not needed.
 
 ## E66/E67 (2026-09-10): the replay launches; the event dies going on air
 
@@ -491,7 +491,7 @@ on air.
 
 ## E69 (2026-09-10): M1 -- ADV_IND from the open controller received on air
 
-An ESP32-S3 running the vendor stack as a scanner (`fw/e69`) reports the
+An ESP32-S3 running the vendor stack as a scanner (`experiments/e69`) reports the
 C3's packets: ADV_IND, `14:63:93:xx:xx:xx`, payload `E65RUN`, RSSI -47, 23
 reports in 20 s while the C3 (arm 22) completes 300/300 events. Next: bisect
 the silicon table with E69 as the oracle; move bringup and the per-event

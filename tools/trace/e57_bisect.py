@@ -4,7 +4,7 @@
 
 Usage: e57_bisect.py <port> <e57_table.h> <state.json> [--probe idx,idx,...]
 
-fw/e57 arm 23 must be flashed. Each probe writes a skip bitmap to flash at
+experiments/e57 arm 23 must be flashed. Each probe writes a skip bitmap to flash at
 0x1F0000 with esptool, resets the board over RTS, and reads the
 "E57 ORACLE" line. ddmin over row indices: rows that can be skipped together
 without the oracle failing are dropped; the survivors are what the core needs
@@ -13,7 +13,7 @@ without the oracle failing are dropped; the survivors are what the core needs
 import sys, os, re, json, time, struct, zlib, subprocess, serial
 PY = os.path.expanduser('~/.espressif/python_env/idf5.4_py3.14_env/bin/python')
 port, table, state_path = sys.argv[1:4]
-ONAIR = os.environ.get('E70_S3')          # E70b: judge by the S3 receiver (fw/e69 built with E69_FOREVER=1) instead of the chip's own line
+ONAIR = os.environ.get('E70_S3')          # E70b: judge by the S3 receiver (experiments/e69 built with E69_FOREVER=1) instead of the chip's own line
 ADDR = os.environ.get('OPENBLE_ADDR', '14:63:93:').encode()   # address (or prefix) of the C3 under test as the S3 prints it; default: the Espressif prefix
 ARM = 27 if ONAIR else 23
 s3 = None

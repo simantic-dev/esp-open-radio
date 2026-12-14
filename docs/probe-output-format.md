@@ -1,6 +1,6 @@
 # Probe output format
 
-The register-probe harness (`components/regprobe/`) prints one line per
+The register-probe harness (`experiments/regprobe/components/regprobe/`) prints one line per
 address, tab-separated, so a run's output can be diffed or pasted straight
 into `docs/measured-behaviour.md` without hand-editing.
 
@@ -11,7 +11,7 @@ PROBE\t<name>\t<address>\t<width>\t<status>\t<value>
 PROBE_DONE\t<count>\t<fault_count>
 ```
 
-- `name` — the identifier from `components/regprobe/probe_list.c`. No
+- `name` — the identifier from `experiments/regprobe/components/regprobe/probe_list.c`. No
   spaces or tabs.
 - `address` — `0x` + 8 hex digits.
 - `width` — byte width of the read: `1`, `2`, or `4`.
@@ -43,7 +43,7 @@ hanging on the first.
 
 ## Editing the list
 
-Edit `components/regprobe/probe_list.c` — it is the only file that needs to
+Edit `experiments/regprobe/components/regprobe/probe_list.c` — it is the only file that needs to
 change. Each entry is `{name, address, width}`; see that file's comments,
 including a disabled example entry that exercises the fault path.
 

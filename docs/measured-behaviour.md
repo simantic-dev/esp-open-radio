@@ -196,7 +196,7 @@ decompiler involved — see `SPEC` citations below.)
 
 ## Experiment: does an address the TRM itself calls "Reserved" actually fault?
 
-**Experiment.** `fw/control`: in a loop, read `SYSTEM_DATE_REG` (sanity),
+**Experiment.** `experiments/control`: in a loop, read `SYSTEM_DATE_REG` (sanity),
 `0x60031000` (our original suspect, TRM "Reserved" `0x6002E000`-`0x60039FFF`),
 three addresses from a *second*, much larger TRM "Reserved" gap
 (`0x60044000`-`0x600BFFFF`, TRM Table 3.3-3): `0x60050000`, `0x60080000`,
@@ -229,10 +229,10 @@ in this broad range faults except addresses entirely outside the crossbar.
 
 ## Experiment: coarse peripheral-space survey (0x60000000-0x6004FFFF, 0x600C0000-0x600CFFFF)
 
-Reused the sim lane's own `components/regprobe/` harness (copied verbatim
-from the sim lane's `components/regprobe/`
-— our own tooling, not RE output) into `fw/survey-baseline/components/regprobe/`,
-`fw/survey-powerdomain/...`, `fw/survey-phy/...`. It reads a fixed address
+Reused the sim lane's own `experiments/regprobe/components/regprobe/` harness (copied verbatim
+from the sim lane's `experiments/regprobe/components/regprobe/`
+— our own tooling, not RE output) into `experiments/survey-baseline/components/regprobe/`,
+`experiments/survey-powerdomain/...`, `experiments/survey-phy/...`. It reads a fixed address
 list at boot, and if a read faults, the panic-triggered reboot is detected
 via `esp_reset_reason() == ESP_RST_PANIC` plus state kept in RTC no-init
 memory, so it resumes with the next address instead of looping forever on
@@ -243,7 +243,7 @@ fault-survive-and-resume path the sim lane flagged as unvalidated under sim**
 **Experiment.** Generated a 96-entry address list: one word (page offset 0)
 per 4 KB page across `0x60000000`-`0x6004FFFF` (80 pages) and
 `0x600C0000`-`0x600CFFFF` (16 pages). Ran it with no Bluetooth/Wi-Fi API
-called at all (`fw/survey-baseline`).
+called at all (`experiments/survey-baseline`).
 
 **Observation.** All 96 reads completed with `FAULT count = 0` across 7
 repeated passes in one capture — nothing in this whole span faults at page
@@ -278,9 +278,9 @@ correctly identified as live). `INFERRED` — `0x60035000`, `0x60042000`,
 
 ## Experiment: is 0x60035000 a free-running counter, and what shape is the block around it?
 
-**Experiment.** `fw/survey-fine`: 192-entry list, 0x100-byte granularity
+**Experiment.** `experiments/survey-fine`: 192-entry list, 0x100-byte granularity
 across the whole `0x6002E000`-`0x60039FFF` gap (still baseline state, no
-bring-up). Then `fw/counter-check`: back-to-back timestamped reads of
+bring-up). Then `experiments/counter-check`: back-to-back timestamped reads of
 `0x60035000` alone; back-to-back timestamped reads of `0x60035000`,
 `0x60035400`, `0x60035800`, `0x60035c00`; full word-granularity (4-byte)
 sweeps of `0x60034FE0`-`0x60035040` and `0x600353E0`-`0x60035440`.
@@ -346,9 +346,9 @@ clears only `RTC_CNTL_WIFI_FORCE_PD` and calls an internal
 `wifi_bt_common_module_enable()`; it does not touch the header-only
 `BT_FORCE_PD`/`PU` bits.
 
-**Experiment.** `fw/powerdomain`: read `RTC_CNTL_DIG_PWC_REG` (raw, plus
+**Experiment.** `experiments/powerdomain`: read `RTC_CNTL_DIG_PWC_REG` (raw, plus
 each force bit decoded) and the `0x60031000`-`0x6003107c` window, before and
-after calling `esp_wifi_bt_power_domain_on()`. Then `fw/survey-powerdomain`:
+after calling `esp_wifi_bt_power_domain_on()`. Then `experiments/survey-powerdomain`:
 the same 96-page coarse survey as above, but after calling
 `esp_wifi_bt_power_domain_on()` first.
 
@@ -392,9 +392,9 @@ some other path this session didn't exercise — not resolved.
 scope for the clean-room controller itself, and calling the vendor's
 published API for it is explicitly not a clean-room violation).
 
-**Experiment.** `fw/survey-phy`: the same 96-page coarse survey, after
+**Experiment.** `experiments/survey-phy`: the same 96-page coarse survey, after
 `esp_wifi_bt_power_domain_on()` **and** `esp_phy_enable(PHY_MODEM_BT)`.
-`fw/fine-bringup`: word-granularity sweep of `0x60034000`-`0x600340ff` (the
+`experiments/fine-bringup`: word-granularity sweep of `0x60034000`-`0x600340ff` (the
 new lead from the previous experiment) and a full recheck of the original
 `0x60031000`-`0x6003107c` window, both before and after
 `esp_wifi_bt_power_domain_on()` + `esp_phy_enable(PHY_MODEM_BT)`.
@@ -450,9 +450,9 @@ resolved this session: what `0x60034000` actually is.
   already, not yet fine-swept or characterized. Flagged as leads for next
   session.
 - Correction to the sim lane's open question: the panic-print-reboot
-  mechanism `components/regprobe/` depends on
+  mechanism `experiments/regprobe/components/regprobe/` depends on
   (`CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT`) is now `MEASURED` on real
-  hardware — `fw/control`'s read of `0x80000000` faulted, printed the Guru
+  hardware — `experiments/control`'s read of `0x80000000` faulted, printed the Guru
   Meditation dump, and the board rebooted cleanly and resumed running.
   However, **regprobe's own RTC-noinit resume logic was never actually
   exercised this session** — every address in every `regprobe`-based survey
@@ -469,7 +469,7 @@ vendor BLE controller never brought up, and read all zero throughout. This
 closes that gap using the controller's own **public** API — a black-box
 call, not a clean-room violation (`CONTRIBUTING.md`).
 
-**Experiment.** Built `fw/version-probe` (standalone, does not touch `main/`
+**Experiment.** Built `experiments/version-probe` (standalone, does not touch `main/`
 — the top-level app stays link-clean per `README.md`), controller-only BT
 config (`CONFIG_BT_CONTROLLER_ONLY=y`, no Bluedroid/NimBLE host). Sequence:
 read `0x60031000`-`0x6003103c` (before any BT call); call
@@ -590,7 +590,7 @@ positions (`+0x01c`/`+0x020`) and their "-0x10 shift" counterparts
 obvious public sequence (power domain + BT peripheral clocks + PHY) does not.
 What is the difference?
 
-**Method.** One firmware, three states, `fw/clockdiff/`:
+**Method.** One firmware, three states, `experiments/clockdiff/`:
 A baseline out of reset; B after `esp_wifi_bt_power_domain_on()` +
 `periph_module_enable()` on all four BT modules + `esp_phy_enable(PHY_MODEM_BT)`;
 C after `esp_bt_controller_init/enable`. Dump `SYSTEM`, `SYSCON`, `RTC_CNTL` and
@@ -631,7 +631,7 @@ A->B, for contrast, cleared only `WIFI_FORCE_PD` (bit 17) and `WIFI_FORCE_ISO`
 **Question.** With the four registers above, does our own code make the core
 respond, with no vendor Bluetooth stack linked?
 
-**Method.** `components/blecore/` (L0) and `fw/bringup/`. Assert the CPU is
+**Method.** `components/blecore/` (L0) and `experiments/bringup/`. Assert the CPU is
 sourced from PLL (TRM 6.2.4.3), power and de-isolate the BT domain, enable the
 four BT peripheral modules, set the BT low-power clock to XTAL/40, then read
 `VERSION`. `esp_phy_enable()` is called afterwards and `VERSION` is read on both
@@ -665,7 +665,7 @@ controller already running, so it cannot distinguish two very different worlds:
 
 The answer decides whether L1 is "read the map" or "own the map".
 
-**Method.** `fw/emmap/`. After our own L0 bring-up and with no vendor Bluetooth
+**Method.** `experiments/emmap/`. After our own L0 bring-up and with no vendor Bluetooth
 stack ever having run, read the whole `+0x200 .. +0x2FC` window raw; decode it
 under the inherited encoding; then write/read-back/restore every word to find
 which are RW and which bits are implemented. Each word is restored immediately
@@ -726,7 +726,7 @@ disagree about two of them:
 This is also the cheapest possible test that the core is *alive* rather than
 merely answering identity reads, and it needs no EM, no radio and no PHY.
 
-**Method.** `fw/timebase/`. Try each sampling method in turn, ordered by risk
+**Method.** `experiments/timebase/`. Try each sampling method in turn, ordered by risk
 (pure reads, then a write to a documented-read-only counter, then a write to a
 provisional address), and only if all show a dead clock set `RWBLE_EN` and
 repeat. Then measure the tick against `esp_timer`, and sample hard for 200 ms to
@@ -778,13 +778,13 @@ program an event.
 
 ## does the hardware read the Exchange Memory map?
 
-**Question.** Step 1 (`fw/emmap`) established what the mapping table *is*: 57
+**Question.** Step 1 (`experiments/emmap`) established what the mapping table *is*: 57
 words, empty out of reset, every bit writable. That settled ownership but not
 consumption -- a 57-word scratchpad nothing reads would have behaved
 identically. So: is the table resolved through by hardware, and what does it
 take to make that happen?
 
-**Method.** `fw/emprogram`, four stages on our own board. Program every entry
+**Method.** `experiments/emprogram`, four stages on our own board. Program every entry
 from a real DRAM allocation and decode the read-back (B1); poison the backing
 RAM and confirm an idle core leaves it alone (B2); enable the Exchange Table
 pre-fetch and watch for core-initiated writes (B3); then vary what sits behind
@@ -837,7 +837,7 @@ proves the map is live.
 **Question.** Exactly one of its 32 bits was known (`RWBLE_EN`, bit 8), and step
 B ended needing to know what else is available.
 
-**Method.** `fw/cntlmap`. Set one bit, read back, restore, with `VERSION` checked
+**Method.** `experiments/cntlmap`. Set one bit, read back, restore, with `VERSION` checked
 after every probe and the core brought back up if it went quiet. Three outcomes
 are distinguishable: sticky (a mode we can hold), self-clearing (a command
 strobe), unimplemented.
@@ -884,7 +884,7 @@ deassert the source, a handler would re-enter until the watchdog took the board.
 The ack protocol was therefore established *polled, with no handler installed*,
 and stage 3 was gated on it.
 
-**Method.** `fw/irq`, using `RWBLECNTL` bit 27 as an on-demand source: no PHY,
+**Method.** `experiments/irq`, using `RWBLECNTL` bit 27 as an on-demand source: no PHY,
 no Exchange Memory, no scheduled event.
 
 ```
@@ -933,7 +933,7 @@ useful as a way to exercise a handler on demand.
 them had never been read, and step B ended needing to know where the core looks
 for the Exchange Table -- something nothing in the surveyed region points to.
 
-**Method.** `fw/regsurvey`. Read the region twice with no writes; then
+**Method.** `experiments/regsurvey`. Read the region twice with no writes; then
 write/read-back/restore each word individually, recording the writable mask,
 with `VERSION` checked after every word and the core brought back up if it went
 quiet. `RWBLECNTL` was left at its reset value throughout, `INTCNTL` masked, PHY
@@ -1008,7 +1008,7 @@ saw identical bytes in every trial, so a *live* map would have produced exactly
 the null result that was written up. B4 could only ever have detected a fetch
 from page 0.
 
-**Method.** `fw/emhunt` removes the guess: fill the **whole** buffer uniformly
+**Method.** `experiments/emhunt` removes the guess: fill the **whole** buffer uniformly
 and vary that, so whatever offset the core reads it reads the value under test,
 and any byte differing from the fill is an unambiguous core write. Three stages
 -- whole-buffer variation under `RWBLE_EN`; `RWBLE_EN` paired with each of the
@@ -1022,7 +1022,7 @@ excluded from comparisons, being known timer ticks that fire on dwell alone.
 3: 0x080..0x1fc              no register turns on EM reads
 ```
 
-**The one hit did not survive.** `fw/bit30` re-ran that exact configuration
+**The one hit did not survive.** `experiments/bit30` re-ran that exact configuration
 eight times alternating the fills, five more times across five fill patterns,
 with and without `RWBLE_EN`, and with the mapping table blanked as a control.
 The watched bits `0x00600000` **never appeared again in 21 trials**, and zero
@@ -1068,7 +1068,7 @@ that matter instead of us sweeping for them.
 
 ## what the vendor controller's register state shows
 
-**Method.** `fw/vendordelta` -- a **measurement instrument that deliberately
+**Method.** `experiments/vendordelta` -- a **measurement instrument that deliberately
 links the vendor blob**, which every other firmware here is forbidden to do.
 It photographs `0x000..0x3FF`, runs `esp_bt_controller_init()` +
 `enable(ESP_BT_MODE_BLE)`, photographs again, and diffs. It runs no decompiler
@@ -1084,7 +1084,7 @@ clocked". Cross-checked against our own post-bring-up survey values,
 **Findings.**
 
 - `MEASURED`: **the vendor holds `RWBLECNTL = 0x0010070f`** -- bits 0,1,2,3,8,
-  9,10,20 together. `fw/emhunt` swept bit 8 alone and bit 8 paired with one
+  9,10,20 together. `experiments/emhunt` swept bit 8 alone and bit 8 paired with one
   other bit at a time; a combination of eight was never in its search space.
 - `MEASURED`: **`+0x380` resets to `0x3fc88000`** -- a bare DRAM address, and a
   **power-on default, not a vendor write**. Confirmed by reading it on a fresh
@@ -1107,7 +1107,7 @@ clocked". Cross-checked against our own post-bring-up survey values,
 
 ## does the vendor's control word turn on EM? (no)
 
-`fw/emlive` set `RWBLECNTL = 0x0010070f` with our map programmed, with the table
+`experiments/emlive` set `RWBLECNTL = 0x0010070f` with our map programmed, with the table
 blanked as a falsifier, and with `+0x380` repointed at our buffer.
 
 ```
@@ -1131,8 +1131,8 @@ minimal configuration.
 
 ## replaying the vendor's register state (still no EM traffic)
 
-`fw/replay` writes back the 40 configuration registers captured by
-`fw/vendordelta`, plus `RWBLECNTL = 0x0010070f`, using **our** bring-up with no
+`experiments/replay` writes back the 40 configuration registers captured by
+`experiments/vendordelta`, plus `RWBLECNTL = 0x0010070f`, using **our** bring-up with no
 vendor blob linked. Two deliberate deviations, both for containment: the
 mapping table and `+0x380` point at our own buffer rather than the vendor's RAM,
 because `+0x380`'s value sits below the IDF heap in static/BSS and a core write
@@ -1172,7 +1172,7 @@ inherited map.
 
 ## the vendor's Exchange Memory, captured while advertising
 
-**Method.** `fw/vendorem` -- the second instrument that links the vendor blob on
+**Method.** `experiments/vendorem` -- the second instrument that links the vendor blob on
 purpose. It brings the closed controller up, drives it to advertise with four
 raw HCI commands over VHCI (public API, no host stack), then reads the RAM
 behind each mapped EM page through the vendor's own mapping table. EM contents
@@ -1254,7 +1254,7 @@ know that is a fact about our controller and not about the capture path.
 protocol directly (no Wireshark or tshark installed or needed), asks it to scan
 continuously, and decodes advertising PDUs.
 
-One raw frame from the board running `fw/vendorem`:
+One raw frame from the board running `experiments/vendorem`:
 
 ```
 sniffer hdr : 0a 01 26 2d 00 00 0e ca 50 09
@@ -1297,7 +1297,7 @@ calibrated oracle waiting for it.
 
 **Question.** Every attempt to make the core read Exchange Memory has failed,
 and the standing explanation was that a pre-fetcher with no scheduled event has
-nothing to pre-fetch. `fw/vendorem` gave us a real event to copy. So: build one
+nothing to pre-fetch. `experiments/vendorem` gave us a real event to copy. So: build one
 and hand it over.
 
 **The entry format, decoded.** The vendor's captured 16-byte Exchange Table entry
@@ -1318,7 +1318,7 @@ em 0000: 1a 28 | 05 0b 00 00 | 70 02 | 00 02 | bd 08 | 00 0c | 00 0f
 - Corroborating the earlier capture, `+0x02` rises by 320..352 per event, which
   is 100 ms plus `advDelay` in half-slots.
 
-**Method.** `fw/sched`, our own bring-up, no vendor blob (`verify_no_bt_link.sh`
+**Method.** `experiments/sched`, our own bring-up, no vendor blob (`verify_no_bt_link.sh`
 passes). Build the entry above at EM `0x0000` with a start time we choose and the
 captured CS[0] at EM `0x0400`; poison the other 54 KB; program the map; hold
 `RWBLECNTL = 0x0010070f`; ring `+0x100` with `slot | 0x80000000`.
@@ -1388,7 +1388,7 @@ plan was to vary it as one axis of the matrix above.
 
 **Consequence.** `architecture.md` places `esp_phy_enable()` at L5 and treats it
 as a call we simply make. It is not free, and L5 will have to settle it before
-anything can transmit. The PHY arm was removed from `fw/sched` rather than left
+anything can transmit. The PHY arm was removed from `experiments/sched` rather than left
 in the tree as a firmware that hangs.
 
 ---
@@ -1401,9 +1401,9 @@ whole problem: the core may read an exchange-table entry and never write
 anything back, and we would see nothing either way. We needed a detector for a
 read.
 
-**Method.** `fw/vendorem`, extended to record the vendor's **whole register
+**Method.** `experiments/vendorem`, extended to record the vendor's **whole register
 block while it is actually advertising** -- a state we had never photographed.
-`fw/vendordelta` only ever caught the vendor enabled and idle, and a per-event
+`experiments/vendordelta` only ever caught the vendor enabled and idle, and a per-event
 pointer is only loaded once an event exists. The 15-register idle-to-advertising
 diff had been summarised in one line and never written down.
 
@@ -1448,7 +1448,7 @@ lacked, and it costs no radio.
 
 ### the detector says the core never loads our entry
 
-`fw/sched` now samples `+0x104`, `+0x0ec` and `+0x100` across the doorbell write.
+`experiments/sched` now samples `+0x104`, `+0x0ec` and `+0x100` across the doorbell write.
 
 ```
 past-due    door 80000000->00000000 | armed 000002b7  +0x104=00000000  +0x0ec=00000000  slot=00000000
@@ -1464,9 +1464,9 @@ unmapped    door 80000000->00000000 | armed 00000562  +0x104=00000000  +0x0ec=00
 
 ### configuration and an event, together, still nothing
 
-`fw/replay` applied the vendor's register state with **no event in EM to find**.
-`fw/sched` built an event with **no register state applied**. Neither half had
-ever been tried with the other, so `fw/sched` stage 3 now applies 37 of the
+`experiments/replay` applied the vendor's register state with **no event in EM to find**.
+`experiments/sched` built an event with **no register state applied**. Neither half had
+ever been tried with the other, so `experiments/sched` stage 3 now applies 37 of the
 vendor's registers -- including the four that only appear once it is advertising
 (`+0x2cc`, `+0x32c`, `+0x370`, and `+0x2c4`'s advertising value) -- and reruns
 the whole matrix.
@@ -1481,7 +1481,7 @@ unmapped    armed 00000b62  +0x104=00000000  +0x0ec=00000000  |  0 written
 - `MEASURED`: **the combination is still not sufficient.** Configuration plus a
   real, correctly formatted event, with the read detector watching, produces no
   load. `+0x380` was left at its reset `0x3fc88000` for this run, matching the
-  vendor exactly rather than repointing it as `fw/replay` did, so the one
+  vendor exactly rather than repointing it as `experiments/replay` did, so the one
   remaining deviation from the vendor's state is gone too.
 
 ### two hazards found the hard way
@@ -1494,7 +1494,7 @@ unmapped    armed 00000b62  +0x104=00000000  +0x0ec=00000000  |  0 written
   in the experiment, not a property of the core. There is now no teardown: the
   falsifier for stage 3 is stage 2, which already ran without the configuration.
 - `CORRECTION`: **a mapping-table entry's RAM target is not a 1 KB page.**
-  `fw/vendorem` dumps 1024 bytes behind each entry, and entry 0's allocation is
+  `experiments/vendorem` dumps 1024 bytes behind each entry, and entry 0's allocation is
   only about `0x150` bytes long, so the dump spills into the neighbouring
   allocation. The "copy of the CS at EM `0x0150`" in the advertising capture is
   that spill -- it is entry 1's RAM (`0x3fca0658`) seen through entry 0's window,
@@ -1513,9 +1513,9 @@ and every open WiFi driver makes the same bargain. An open link layer on a vendo
 PHY is the goal, not a compromise. What follows is about making a **public API
 call work**, and is not a step towards reimplementing the PHY.
 
-**Method.** `fw/phyup`, in three runs, each one killing a hypothesis.
+**Method.** `experiments/phyup`, in three runs, each one killing a hypothesis.
 
-- `MEASURED`: **it is not `fw/sched`'s build configuration.** With
+- `MEASURED`: **it is not `experiments/sched`'s build configuration.** With
   `CONFIG_BT_ENABLED=y` and nothing else in the firmware,
   `esp_phy_enable(PHY_MODEM_BT)` still never returns.
 - `MEASURED`: **it is not BT-specific.** `esp_phy_enable(PHY_MODEM_WIFI)` hangs
@@ -1526,7 +1526,7 @@ call work**, and is not a step towards reimplementing the PHY.
   a genuine spin on a register that never becomes ready, not a timeout or a
   deadlocked task.
 
-**The answer, and it is ours, not Espressif's.** `fw/phyup` photographs
+**The answer, and it is ours, not Espressif's.** `experiments/phyup` photographs
 `RTC_CNTL` and `SYSTEM` across `esp_bt_controller_init()` -- *init* only, never
 `enable` -- and diffs. Five registers, and only five:
 
@@ -1553,7 +1553,7 @@ The two `SYSTEM` writes are exactly what `blecore_bringup()` already did. The
   registers that cannot answer. That is the whole hang.
 - `MEASURED`: **clearing all four bits makes `esp_phy_enable(PHY_MODEM_BT)`
   return under our own bring-up**, with `nvs_flash_init()` first so calibration
-  loads from NVS. `fw/sched` now arms the PHY and
+  loads from NVS. `experiments/sched` now arms the PHY and
   `tools/verify_no_bt_link.sh` still passes: `esp_phy` is the radio, not the
   controller.
 
@@ -1591,7 +1591,7 @@ photographed read `+0x100 = 0x0000000a` -- a slot **index**, i.e. a status. If
 the hardware walks the exchange table by itself, there is no doorbell at all and
 every L4 experiment has been pressing a button that is not a button.
 
-**Method.** `fw/vendorem`, watching its own working scheduler while advertising.
+**Method.** `experiments/vendorem`, watching its own working scheduler while advertising.
 
 **Arm A -- interrupts enabled, 400 ms.** Nine changes, and the pattern is clean:
 
@@ -1721,7 +1721,7 @@ sniffer answer, is now the only route that can settle it.
 
 ## CONFIRMED: +0x100 is the event-program doorbell
 
-**Method.** `fw/hijack` -- the fourth instrument that links the vendor controller
+**Method.** `experiments/hijack` -- the fourth instrument that links the vendor controller
 on purpose. Instead of building the machine up from zero and asking what is
 missing, it lets the vendor build one that demonstrably works, stops it
 advertising so every register, the mapping table, EM, the CS and the PHY stay
@@ -1733,7 +1733,7 @@ entry into a slot and rings the doorbell.
   `0x0000` and `0x0400`. The controller stops programming; it does not clean up.
 - `MEASURED`: **all sixteen exchange-table slots keep their entries after
   advertising stops.** There is no free slot to borrow -- every one holds a stale
-  event. `fw/hijack` takes the slot half a ring from the one the scheduler
+  event. `experiments/hijack` takes the slot half a ring from the one the scheduler
   stopped on.
 
 ### the doorbell write takes, and the hardware reacts
@@ -1804,7 +1804,7 @@ one we have been solving.
 The section above is headed "CONFIRMED: `+0x100` is the event-program doorbell".
 **That claim was too strong and this run walks it back.**
 
-`fw/hijack` stage 5 puts the link layer back into an active state -- advertising
+`experiments/hijack` stage 5 puts the link layer back into an active state -- advertising
 again, confirmed on the sniffer -- and rings the doorbell into a slot the
 scheduler is not about to use:
 
@@ -1862,7 +1862,7 @@ headline generalised from one state (idle) to a mechanism, and the second state
 
 ## the hardware does not walk the exchange table -- now properly measured
 
-**Why this was re-done.** `fw/vendorem` arm B concluded "firmware-driven" by
+**Why this was re-done.** `experiments/vendorem` arm B concluded "firmware-driven" by
 masking interrupts for 250 ms and watching nothing move. **That test was not
 sound**, and this program's own stage 5 trace shows why: the slot advances FIRST
 and the entry's start time appears in `+0x104` about 0.886 ms later, so the
@@ -1874,7 +1874,7 @@ observe whether the hardware walks or not.
 The ordering even argued the other way: an index that advances before software
 writes anything looks like hardware maintaining a ring pointer.
 
-**The sound version.** `fw/hijack` stage 6: with the vendor advertising, pre-fill
+**The sound version.** `experiments/hijack` stage 6: with the vendor advertising, pre-fill
 the next three slots with our own entries at plausible future times, fence, and
 *then* mask interrupts so the firmware can neither program nor overwrite. Watch
 for 375 ms -- long enough to cover all three.
@@ -1931,9 +1931,9 @@ two hypotheses is not evidence for either.
 
 ## the per-event register sequence, recovered
 
-**Method.** `fw/evtwatch` -- the fifth instrument that links the vendor
+**Method.** `experiments/evtwatch` -- the fifth instrument that links the vendor
 controller. It **only reads**: no register written, no EM touched, no interrupt
-masked, because by its sixth stage `fw/hijack` had perturbed its own machine and
+masked, because by its sixth stage `experiments/hijack` had perturbed its own machine and
 this question needs an untouched one. It snapshots `0x000..0x3FC` in a tight loop
 while the vendor advertises and diffs consecutive sweeps.
 
@@ -1963,7 +1963,7 @@ exactly.
 ```
 
 - `MEASURED`: **`+0x2d8` bit 15 brackets an event exactly.** `0x0000001e` at rest,
-  `0x0000801e` from the slot advance until the event ends. `fw/replay` wrote
+  `0x0000801e` from the slot advance until the event ends. `experiments/replay` wrote
   `+0x2d8 = 0x0000001e` -- the resting value -- so **we had never once set this
   bit** in any experiment.
 - `MEASURED`: **`+0x00c` INTCNTL bit 11 (`0x800`) is cleared for the duration of
@@ -1980,7 +1980,7 @@ exactly.
 
 ## the full sequence, tried on a clean machine, still errors
 
-`fw/evtwatch` then waits for the real gap between events (`+0x2d8` bit 15 clear),
+`experiments/evtwatch` then waits for the real gap between events (`+0x2d8` bit 15 clear),
 writes an entry, and performs all three writes in the order recorded above:
 clear INTCNTL bit 11, write the slot, set `+0x2d8` bit 15.
 
@@ -1996,7 +1996,7 @@ BLE assert rwble.c 513, param 00400010 00000000
 - `MEASURED`: **the hardware reacts, and its state machine errors.**
   `FSMERR:00000003`, with the baseband diagnostic showing the advertising access
   address loaded. This is now reproducible: the same error appeared in
-  `fw/hijack` stage 4, also from an idle link layer.
+  `experiments/hijack` stage 4, also from an idle link layer.
 - `MEASURED`: **so our event is not ignored -- it is REJECTED.** That is a
   materially different failure from the silent nothing every earlier experiment
   produced, and it is the first time the distinction has been visible.
@@ -2017,7 +2017,7 @@ time just after the current event, and ring immediately.
 
 ### two experiment bugs found along the way
 
-- `CORRECTION`: the first attempt at this test ran inside `fw/hijack`, where by
+- `CORRECTION`: the first attempt at this test ran inside `experiments/hijack`, where by
   stage 7 the machine was **already wedged** -- `+0x2d8` read `0x0000801e` and
   never cleared through 200 000 polls, because stages 4-6 had masked interrupts
   for 375 ms and overwritten slots. The "before" state was already the busy state,
@@ -2028,7 +2028,7 @@ time just after the current event, and ring immediately.
   same consequence. **Check the machine is in the state you think it is before
   performing a transition on it.**
 
-## fw/clone -- cloning an accepted entry, and the doorbell that starts an event
+## experiments/clone -- cloning an accepted entry, and the doorbell that starts an event
 
 **State it was measured in:** ESP-IDF v5.4.4, vendor BT controller linked and
 enabled, advertising started then stopped via HCI so that config, mapping table,
@@ -2054,8 +2054,8 @@ varies across events: bytes 02 03 only
   sampling real accepted entries.
 - `MEASURED`: at the moment the nibble advances to slot N, `+0x104` still holds
   the time of the PREVIOUS event, and slot N's entry holds the NEXT one. Same
-  one-event lead `fw/evtwatch` timed at 877 us, seen a different way.
-- `MEASURED`: `fw/hijack`'s authored entry was correct in 15 of 16 bytes. The
+  one-event lead `experiments/evtwatch` timed at 877 us, seen a different way.
+- `MEASURED`: `experiments/hijack`'s authored entry was correct in 15 of 16 bytes. The
   one error is byte 0: the vendor's accepted entries carry `0x0a`, hijack wrote
   `0x1a`. Its guesses at duration `0x08bd`, priority `0x0c00` and the unnamed
   `0x0f00` were all right.
@@ -2067,7 +2067,7 @@ varies across events: bytes 02 03 only
 
 ### The doorbell is bit 31, and an instrument that could not have said otherwise
 
-`fw/evtwatch` showed the vendor's `+0x100` going `0000000f -> 00000000` and this
+`experiments/evtwatch` showed the vendor's `+0x100` going `0000000f -> 00000000` and this
 project briefly concluded the vendor writes the bare nibble. **That inference was
 unsound.** evtwatch diffs STATE between sweeps, and bit 31 is already measured to
 self-clear faster than a read-back loop can observe, so no diff-based instrument
@@ -2095,7 +2095,7 @@ are WRONG, and were committed before being checked against a clean machine.
   ACTIVE and `LE Set Adv Enable` began returning status `0x0c` only after
   `reset_machine()` re-enabled advertising on top of our stale slot. Reading a
   later stage's damage as the earlier stage's effect is the same mistake as
-  fw/hijack stage 7, in the opposite direction.
+  experiments/hijack stage 7, in the opposite direction.
 
 **What DOES reproduce, on every clean ring:**
 
@@ -2106,7 +2106,7 @@ are WRONG, and were committed before being checked against a clean machine.
 - `+0x104` never moves. The scheduler still does not load our entry.
 
 `INTRAW` bit 8 with the link layer idle is exactly what this document already
-recorded for `fw/hijack`. So the honest reading is unchanged from before: the
+recorded for `experiments/hijack`. So the honest reading is unchanged from before: the
 doorbell is acknowledged and refused, and the refusal is the idle-link-layer
 one we already knew about.
 
@@ -2130,7 +2130,7 @@ The event starts and never ends. Two questions, in order:
 
 ## What "link layer active" is, in registers -- and three hypotheses it killed
 
-**State it was measured in:** `fw/clone`, vendor controller enabled, all 256
+**State it was measured in:** `experiments/clone`, vendor controller enabled, all 256
 registers `0x000..0x3FC` photographed in three states -- (A) controller enabled
 but never advertised, (B) advertising, (C) advertising stopped -- and diffed.
 The mapping table and the free-running counters are excluded as not-state.
@@ -2151,7 +2151,7 @@ The mapping table and the free-running counters are excluded as not-state.
 - `MEASURED`: **the entire register-state difference between advertising and
   stopped is INTCNTL bit 11 and the `+0x100` slot pointer.** `+0x108`, `+0x110`,
   `+0x32c` and `+0x370` are all set up by advertising and SURVIVE the stop. This
-  confirms by measurement the premise `fw/hijack` was built on and had only
+  confirms by measurement the premise `experiments/hijack` was built on and had only
   assumed: stopping advertising leaves a correct machine behind.
 - `MEASURED`: **`+0x370` holds `8e89bed6`, the advertising access address, and it
   persists after advertising stops.** This settles an open caution in this
@@ -2161,14 +2161,14 @@ The mapping table and the free-running counters are excluded as not-state.
   fetching anything of ours.
 - `MEASURED`: `+0x178`/`+0x17c` move in all three states, including with
   advertising stopped, so they are free-running rather than event-driven. Their
-  low halves shifting left by one per event (`fw/evtwatch`) still looks like an
+  low halves shifting left by one per event (`experiments/evtwatch`) still looks like an
   LFSR; it is not gated on the link layer.
 
 ### Hypothesis: INTCNTL bit 11 must be set to run an event. FALSIFIED.
 
 Bit 11 is the one bit that says "advertising" -- set in the steady advertising
-state, cleared by the vendor only for an event's span (`fw/evtwatch`). Earlier
-arms in `fw/clone` CLEARED it before ringing, faithfully reproducing the state
+state, cleared by the vendor only for an event's span (`experiments/evtwatch`). Earlier
+arms in `experiments/clone` CLEARED it before ringing, faithfully reproducing the state
 DURING an event rather than the state one starts from, and additionally masked
 INTCNTL to zero, throwing the bit away entirely.
 
@@ -2190,7 +2190,7 @@ INTCNTL to zero, throwing the bit away entirely.
 
 ### An instrument caveat worth keeping
 
-`fw/evtwatch` diffs STATE between sweeps. `+0x100` bit 31 is already measured to
+`experiments/evtwatch` diffs STATE between sweeps. `+0x100` bit 31 is already measured to
 self-clear faster than a read-back loop can observe, so **no diff-based
 instrument can ever show the doorbell being rung.** This project briefly
 concluded from evtwatch's trace that the vendor writes the bare nibble and not
@@ -2202,11 +2202,11 @@ silence about X is not evidence.
 
 - `MEASURED`: `+0x2d8` bit 15 is READ-ONLY STATUS. Writing `rd | 0x8000` reads
   back `0x0000001e`. The hardware sets it for an event's span; software cannot.
-  `fw/replay` wrote the resting value, so this bit was never set by us at all.
+  `experiments/replay` wrote the resting value, so this bit was never set by us at all.
 
 ## On air: the doorbell transmits nothing, in either link-layer state
 
-**State it was measured in:** `fw/clone`, vendor controller enabled, advertising
+**State it was measured in:** `experiments/clone`, vendor controller enabled, advertising
 as CLONE1, nRF sniffer filtered to `14:63:93` with elapsed timestamps.
 
 ### Idle link layer: acknowledged, inert, silent
@@ -2230,13 +2230,13 @@ ring     -> ~9.37s
   gap, produces `FSMERR:00000003` and `BLE assert rwble.c 513` immediately.
   Sniffer cadence stays a clean ~101 ms with no extra burst, then stops at the
   assert.
-- `MEASURED`: this is the same failure `fw/hijack` got with byte 0 = `0x1a`. So
+- `MEASURED`: this is the same failure `experiments/hijack` got with byte 0 = `0x1a`. So
   **`0x0a` and `0x1a` both FSMERR**, and the status byte is not the difference.
   That thread is closed.
 
 ### `+0x0ec` is writable, and writing it does NOT arm an event
 
-`+0x0ec` is measured (`fw/vendorem`) to hold the next armed event's start time,
+`+0x0ec` is measured (`experiments/vendorem`) to hold the next armed event's start time,
 leading it by about three half-slots -- the shape of a time compare. It had never
 been written, only watched.
 
@@ -2328,7 +2328,7 @@ errors and all three were the same species, so they earn a third:
 **Before believing a negative, state what the instrument is incapable of
 observing, and check the claim is not exactly that.**
 
-- `fw/evtwatch` diffs STATE between sweeps. A self-clearing bit is invisible to
+- `experiments/evtwatch` diffs STATE between sweeps. A self-clearing bit is invisible to
   it in principle. Its silence about `+0x100` bit 31 was read as evidence the
   vendor does not set it.
 - `arm()` logged before ringing. At 115200 baud that is ~6 ms, so a 0.9 ms lead
@@ -2341,13 +2341,13 @@ observing, and check the claim is not exactly that.**
 
 The general form: **an instrument that cannot distinguish two hypotheses returns
 the same answer under both.** Its output then measures the instrument, not the
-hardware. This is the same failure as `fw/hijack` stage 6's first version, which
+hardware. This is the same failure as `experiments/hijack` stage 6's first version, which
 masked interrupts without pre-filling slots and so could not tell "the hardware
 does not walk the table" from "there was nothing to walk to."
 
 ## E13, run 2026-08-27: `+0x2cc` is read-only, and it is a sequencer we can read
 
-`fw/e13` ran rung A and rung B of E13 as designed in `docs/experiment-queue.md`.
+`experiments/e13` ran rung A and rung B of E13 as designed in `docs/experiment-queue.md`.
 
 ### Rung A: the falsifier fired. `+0x2cc` is READ-ONLY.
 
@@ -2432,7 +2432,7 @@ re-read, and every future candidate tested in milliseconds. That is E14.
 
 ## E14 rung A, run 2026-08-27: all three known candidates fail BEFORE the sequencer
 
-`fw/e14` fires one candidate per boot with the E13 sequencer oracle watching, in
+`experiments/e14` fires one candidate per boot with the E13 sequencer oracle watching, in
 both link-layer states. Six boots.
 
 **The control that makes the negatives mean something.** Stage 2 refuses to
@@ -2476,7 +2476,7 @@ software arms.** It is a mirror the scheduler writes.
 ### And a correction: the stopped-machine ring was never inert
 
 `measured-behaviour.md` records the bit-31 doorbell on a stopped machine as
-"acknowledged but inert." Run 1 of `fw/e14` fired it with **interrupts live** --
+"acknowledged but inert." Run 1 of `experiments/e14` fired it with **interrupts live** --
 earlier work had masked them -- and got `FSMERR:00000003` and the vendor's
 `rwble.c 513` assert on a stopped machine, the same failure previously attributed
 to the active link layer only. The inertness was an artefact of the mask.
@@ -2542,8 +2542,8 @@ bit-31 write was discarded by the hardware.
 
 This retires, at a stroke:
 
-- `fw/hijack`'s central premise;
-- `fw/clone`'s "ring with bit 31" and everything built on it;
+- `experiments/hijack`'s central premise;
+- `experiments/clone`'s "ring with bit 31" and everything built on it;
 - E14 candidate 1, which is now the same write as candidate 2;
 - and the standing puzzle of why bit 31 "self-clears faster than a read-back
   loop can see." It does not self-clear. **It is not stored.** The instrument
@@ -2571,7 +2571,7 @@ units, is where the public map puts `TIMGENCNTL` -- the timing generator, i.e.
 prefetch timing. `measured-behaviour.md` already records that `RWBLE_EN` enables
 the exchange table **pre-fetch**.
 
-`fw/hijack` stage 6 is on record as evidence against a hardware table walk. It is
+`experiments/hijack` stage 6 is on record as evidence against a hardware table walk. It is
 not: its first version masked interrupts without pre-filling slots, so it could
 not distinguish "the hardware does not walk" from "there was nothing to walk to."
 **The table walk has never been validly tested.**
@@ -2625,7 +2625,7 @@ due** -- not the 120+ half-slot window our first attempt assumed, which is why
 that run voided itself. The lead is the same ~3 half-slots `+0x0ec` was already
 measured to carry.
 
-Status bytes seen: `0x18` never used, `0x12` current, `0x1a` complete. `fw/clone`
+Status bytes seen: `0x18` never used, `0x12` current, `0x1a` complete. `experiments/clone`
 captured `0x0a` at the instant of a slot advance.
 
 ### E16 -- program an entry and press nothing
@@ -2678,7 +2678,7 @@ first one with an in-window positive control.
 We have never seen the status byte the vendor writes for a **pending** event. The
 table only ever shows `0x18` (unused), `0x12` (current) and `0x1a` (done),
 because the programming lead is under a millisecond and every scan catches the
-entry already loaded. `fw/clone`'s `0x0a` was captured at a slot advance and may
+entry already loaded. `experiments/clone`'s `0x0a` was captured at a slot advance and may
 be a transient rather than the programmed value -- and `0x0a` is the one we have
 been writing.
 
@@ -2691,11 +2691,11 @@ when relative to the event. That yields the value the hardware is handed for a
 pending entry, measured, in the units the hardware uses -- instead of the one we
 inferred from a single sample at an instant we did not control.
 
-## E18-E32 (fw/e18): the vendor's programming protocol, measured; the start bit found; and an error code
+## E18-E32 (experiments/e18): the vendor's programming protocol, measured; the start bit found; and an error code
 
 All on the C3 at `/dev/cu.usbmodem11101`, vendor controller advertising at
 100 ms, `+0x2cc` used as the oracle, ~23 boots. Raw captures under the job dir;
-the instrument is `fw/e18` (stages selected by `E20`/`E22` defines and edits to
+the instrument is `experiments/e18` (stages selected by `E20`/`E22` defines and edits to
 stage 3 -- it is a lab bench, not a product).
 
 ### The pending status byte is 0x0a (E18)
@@ -2789,7 +2789,7 @@ attached, and the designs below are built to make the code discriminate.
 
 ### E33 -- when does each ERRORTYPESTAT bit appear? (2026-08-28)
 
-`MEASURED` (fw/e18, one successful boot of three -- two voided on "never found
+`MEASURED` (experiments/e18, one successful boot of three -- two voided on "never found
 +0x0ec in a usable window", the standard stage-3 control failure, no reflash
 needed):
 
@@ -2812,7 +2812,7 @@ planned.
 
 ### E34 -- +0x060 across the vendor's own programming and event (2026-08-28)
 
-`MEASURED` (fw/e18, E18 poller extended with `+0x060` as a recorded column,
+`MEASURED` (experiments/e18, E18 poller extended with `+0x060` as a recorded column,
 three reps, one boot):
 
 ```
@@ -2836,7 +2836,7 @@ fetch. Bit 22 is ours to explain, same as bit 4.
 
 ### E37 -- is START fine on the vendor's own entry? (2026-08-28, the pivot)
 
-`MEASURED` (fw/e18, new unmasked stage before stage 3, 500 ms time-based
+`MEASURED` (experiments/e18, new unmasked stage before stage 3, 500 ms time-based
 ceiling on the 0x0a poll -- a first attempt with a fixed 4M-iteration ceiling
 voided in ~250 ms, too short for the 100 ms advertising interval; switched to
 an `esp_timer_get_time()`-based 500 ms ceiling):
@@ -2867,7 +2867,7 @@ board/agent covers E35 and E38).
 
 ### E36 -- is it the CPU state? (2026-08-28)
 
-`MEASURED` (fw/e18, stage-3 variant: after the entry write, `INTCNTL <- 0`
+`MEASURED` (experiments/e18, stage-3 variant: after the entry write, `INTCNTL <- 0`
 (fully, not just bit 11), the CPU interrupt mask released with
 `portCLEAR_INTERRUPT_MASK_FROM_ISR(lvl)`, THEN `+0x100 <- slot | START`; one
 successful boot of two -- one voided on the standard "never found +0x0ec in a
@@ -2900,7 +2900,7 @@ valid. E35 and E38 are being run on a second board/session and are out of
 scope here.
 ### E38 -- writability masks of +0x2d8 and +0x02c (2026-08-28)
 
-`MEASURED` (fw/e18, quiet machine, one successful boot of two -- one voided on
+`MEASURED` (experiments/e18, quiet machine, one successful boot of two -- one voided on
 "never found +0x0ec in a usable window", RTS reset, no reflash):
 
 ```
@@ -2947,7 +2947,7 @@ same table stage 3 already writes into.
 
 ### E35 -- which property of the entry makes the fetch fail? (2026-08-28)
 
-`MEASURED` (fw/e18, five boots, one per variant; `+0x0ec`-window void rate
+`MEASURED` (experiments/e18, five boots, one per variant; `+0x0ec`-window void rate
 matched E33/E38 -- (a) 1 void/1 reflash, (b) 1 void/0, (c) 3 voids/0 reflash
 (RTS-reset retried past the usual 3, no reflash needed), (d) 0 voids, (e) 1
 void/0). Variant (b) could not be run as designed: no slot in the 16-entry
@@ -2991,7 +2991,7 @@ place to look, not at anything in the entry table itself.
 
 ### E39 -- same-value rewrite of the 56 EM mapping entries (2026-08-28)
 
-`MEASURED` (fw/e18, `-DE39=1`, stage 3, one boot, no void): after INTACK and
+`MEASURED` (experiments/e18, `-DE39=1`, stage 3, one boot, no void): after INTACK and
 before the entry write, every one of the 56 `ent_off(i)` mapping-table
 registers (`+0x204..+0x2c0`, `+0x2e0..+0x2fc`) was rewritten with the value it
 already held (`v = rd(o); wr(o, v);`), then the usual entry write, INTCNTL
@@ -3018,7 +3018,7 @@ themselves.
 
 ### E40 -- same-value rewrite of every core register, 0x000..0x3fc (2026-08-28)
 
-`MEASURED` (fw/e18, `-DE40=1`, `E40_LO=0x000`, `E40_HI=0x400`, stage 3, one
+`MEASURED` (experiments/e18, `-DE40=1`, `E40_LO=0x000`, `E40_HI=0x400`, stage 3, one
 boot, no void): after INTACK and before the entry write, every register
 offset in `0x000..0x3fc` (step 4) was rewritten with its own value, excluding
 `0x010` (INTSTAT), `0x014` (INTRAW), `0x018` (INTACK, write-only), `0x01c`
@@ -3058,7 +3058,7 @@ vendor ISR does in software (e.g. a specific *sequence* of writes, not a
 single same-value rewrite) rather than in this register block at all.
 ### E41 -- time-position of the arming action (2026-08-28, second board)
 
-`MEASURED` (fw/e18, `E41_VARIANT`, second C3 board, ~11 boots incl. debugging).
+`MEASURED` (experiments/e18, `E41_VARIANT`, second C3 board, ~11 boots incl. debugging).
 Unmasked, vendor advertising normally. Three sub-experiments, one boot per
 attempt: (iii) control -- replicate E37 by polling the next ring slot's status
 byte for `0x0a`, then START; (i) -- poll `INTRAW` bit 11 for a rising edge
@@ -3139,7 +3139,7 @@ to make (ii)'s polling meaningful -- neither attempted here.
 
 **How.** `PYRITE_BLE_ACCESS=1` (added to `rn-engine`'s C3 BLE model, branch
 `agent/ble-write-trace-c7a2`) logs every read and write of the core window in
-order. Run with `fw/e18`'s own image on the simulator's C3 machine. This is the vendor
+order. Run with `experiments/e18`'s own image on the simulator's C3 machine. This is the vendor
 blob's real access sequence -- firmware behaviour, not model behaviour -- and it
 is the one instrument a value diff cannot be blind to: it shows same-value
 rewrites, write-only registers, and above all the ORDER.
@@ -3182,7 +3182,7 @@ within 50 ns. The error was ours: disarming the fine timer before the scheduler
 had taken the START.
 
 **What is NOT yet established.** The event still did not run (status stayed
-`0x0a`). `fw/e18`'s stage 3 has accumulated a dozen historical probes that still
+`0x0a`). `experiments/e18`'s stage 3 has accumulated a dozen historical probes that still
 execute after the tail -- the `+0x2d8` writes of E30, the same-value `+0x0ec`
 rewrite of E29, the read-all of E25 -- and those are what raise `0x00400010`
 later in the same window. So "did it run" is unanswered, not answered no.
@@ -3192,7 +3192,7 @@ nothing else, then watch. Only that can say whether a clean START runs the event
 
 ### E48 -- a clean instrument: does a START in the vendor's order run the event?
 
-`MEASURED` (fw/e48, C3 board, 6 boots: 1 VOID + 3 non-VOID captures across (a)/(b)/(c),
+`MEASURED` (experiments/e48, C3 board, 6 boots: 1 VOID + 3 non-VOID captures across (a)/(b)/(c),
 plus 5 extra RTS-reset retries that all landed VOID -- the due-window search was
 initially too short for the 1.5 s the vendor stack needs to settle after
 `LE Set Adv Enable ON`, fixed by widening it in this same firmware).
@@ -3222,7 +3222,7 @@ No further output followed on any of the three captures -- no `err[0]`/`err[1]`,
 no register-only trajectory, no verdict line. Waiting an extra several seconds
 with the port open produced nothing more: the part is not rebooting, it is
 halted at the vendor's own assert. This is the same terminal pattern E37/E41
-documented (`fw/e18`): once the vendor blob's own assert fires, execution stops
+documented (`experiments/e18`): once the vendor blob's own assert fires, execution stops
 before our own next `printf` can run, so the diagnostic block after it is lost
 by construction, not by a bug in the capture script.
 
@@ -3242,7 +3242,7 @@ in all three boots.
 because that is the literal argument the vendor's own assert prints.
 
 **INFERRED, not measured directly.** `slot = (prev_slot + 1) & 0xf` -- the slot
-this recipe (unchanged from `fw/e18` stage 3) computes -- is also the *next*
+this recipe (unchanged from `experiments/e18` stage 3) computes -- is also the *next*
 slot the vendor's own scheduler would use for its own following advertising
 event; `prev_slot` is read from `+0x100`, the vendor's own last-programmed
 index. So this instrument's START always lands on the vendor's own next slot,
@@ -3299,14 +3299,14 @@ model's source stays forbidden; and nothing from a simulator is ever a claim.
 
 ### E49 -- a START in the vendor's order, at a slot the vendor does not want
 
-`MEASURED` (fw/e49, C3 board, 3 boots: (a)/(b)/(c), 0 VOID, 0 crashes).
+`MEASURED` (experiments/e49, C3 board, 3 boots: (a)/(b)/(c), 0 VOID, 0 crashes).
 
 **What changed from E48.** Two instrument fixes, recipe otherwise byte for
 byte identical: (1) `slot = (prev_slot+8)&0xf` -- half a ring away from the
 slot E48 used (`prev_slot+1`, the slot the vendor's own scheduler wants
 next), verified by status scan (fall back to `+7`, `+9`, else VOID); (2)
 before releasing the CPU mask, restore the entry's original 16 bytes if it
-did not run, restore `INTCNTL`, and `wr(O_INTACK, 0xffffffffu)` -- `fw/e18`
+did not run, restore `INTCNTL`, and `wr(O_INTACK, 0xffffffffu)` -- `experiments/e18`
 stage 3's exact tail. All three variants landed on `slot 7` from
 `prev_slot 15` and **all three printed their full report with no crash** --
 the E48 assert (`rwble.c 513, param 00400010`) did not recur in any boot.
@@ -3390,7 +3390,7 @@ responsible is the next thing to try.
 
 ### E50 -- which step after START raises the error
 
-`MEASURED` (fw/e50, C3 board, 5 boots: variants 1/2/3/4/5, 0 VOID, 0 crashes).
+`MEASURED` (experiments/e50, C3 board, 5 boots: variants 1/2/3/4/5, 0 VOID, 0 crashes).
 
 **What changed from E49.** Everything up to and including `START`
 (`wr(O_EVTPROG, slot|0x80000000u)`) is byte for byte identical to E49 --
@@ -3553,7 +3553,7 @@ have. Only the hardware conclusion drawn from it was wrong.
 
 ### E51 -- bisecting from the only positive (E37) toward the negative (E50)
 
-`MEASURED` (fw/e51, C3 board, 6 boots: variant 1 x2 + variants 2/3/4/5 x1 each,
+`MEASURED` (experiments/e51, C3 board, 6 boots: variant 1 x2 + variants 2/3/4/5 x1 each,
 0 VOID, 0 crashes of our own instrument -- every boot ends in the vendor's own
 assert, not ours).
 
@@ -3657,7 +3657,7 @@ that is not blocked by `portSET_INTERRUPT_MASK_FROM_ISR`, if the vendor's own
 fault path is not either.
 ### E15 -- which sequencer state is the transmission
 
-`fw/e15` swept `LE Set Adv Data` length in {0, 8, 16, 24, 31} bytes (a 3-byte
+`experiments/e15` swept `LE Set Adv Data` length in {0, 8, 16, 24, 31} bytes (a 3-byte
 flags AD element plus a Complete Local Name element padded to hit each exact
 target; 0 bytes sends no AD elements at all), and for each length polled
 `+0x2cc` alone in a tight loop, self-timed by wrapping `esp_timer_get_time()`
@@ -3674,7 +3674,7 @@ length 16 the same block was **four** sub-states, `0b00 -> 0b01 -> 0b02 ->
 it shifts with the payload. What is stable is structural: every sub-state of
 a channel block has `(state >> 8) >= 0x09`, while every idle/setup/teardown
 state (`0x00xx`, `0x01xx`, `0x05xx`, and the inter-channel gap markers
-`0x0043`/`0x0049`/`0x010x`) does not. `fw/e15` therefore identifies a block as
+`0x0043`/`0x0049`/`0x010x`) does not. `experiments/e15` therefore identifies a block as
 a maximal run of consecutive states with high byte `>= 0x09`, and splits it
 into `entry` (first sub-state), `exit` (last sub-state), and `mid` (everything
 between -- zero-length when the block has only two sub-states).
@@ -3743,7 +3743,7 @@ accordingly.
 
 ### E52 -- reading out across the crash
 
-`MEASURED` (fw/e52, C3 board, 5 boot-pairs: 1 sentinel-verification pair, 2
+`MEASURED` (experiments/e52, C3 board, 5 boot-pairs: 1 sentinel-verification pair, 2
 independent boot-pairs of variant 1, 2 independent boot-pairs of variant 2 --
 every boot ends in the vendor's own assert, exactly as in E51; every "next
 boot" printed a recovered block).
@@ -3768,7 +3768,7 @@ recovered without a reflash. No-init RAM survives a fault + RTS reset on this
 part. The mechanism works.
 
 **A build-system bug found along the way, MEASURED.** The recipe for
-selecting `E51_VARIANT`/`E52_VARIANT` used throughout this project's fw/e18
+selecting `E51_VARIANT`/`E52_VARIANT` used throughout this project's experiments/e18
 onward was `idf.py -D EXTRA_CFLAGS=-DEnn_VARIANT=n build`. ESP-IDF's
 `project.cmake` reads `EXTRA_CFLAGS` as an **environment variable**
 (`$ENV{EXTRA_CFLAGS}`), not a CMake `-D` cache variable -- a `-D` on the
@@ -3777,7 +3777,7 @@ never applied to the compiler invocation. `ninja -t commands` on E52's own
 first attempt confirmed this directly: the object file's actual compile
 command carried no `-DE52_VARIANT` at all, even though `CMakeCache.txt`
 recorded `EXTRA_CFLAGS:UNINITIALIZED=-DE52_VARIANT=2`, and the same check
-against `fw/e51/build/compile_commands.json` (kept from the prior session)
+against `experiments/e51/build/compile_commands.json` (kept from the prior session)
 showed the same thing: no boot of E51's ever actually compiled with a
 non-default `E51_VARIANT`. E52 was rebuilt with `EXTRA_CFLAGS=-DEnn_VARIANT=n
 idf.py build` (the env-var form) after a full `rm -rf build`, and `ninja -t
@@ -3917,7 +3917,7 @@ directly and answers it: it did, in both configurations tested here.
 compiler. Verified here directly:
 
 ```
-$ grep -o "\-DE51_VARIANT=[0-9]*" fw/e51/build/compile_commands.json
+$ grep -o "\-DE51_VARIANT=[0-9]*" experiments/e51/build/compile_commands.json
 (no matches)
 ```
 
@@ -3931,13 +3931,13 @@ entry identity, START timing or trigger point was actually tested.
 For contrast, a correctly parameterised build shows the flag:
 
 ```
-$ grep -o "\-DE52_VARIANT=[0-9]*" fw/e52/build/compile_commands.json | uniq -c
+$ grep -o "\-DE52_VARIANT=[0-9]*" experiments/e52/build/compile_commands.json | uniq -c
 1162 -DE52_VARIANT=1
 ```
 
 **The instrument rule this earns.** A firmware whose behaviour is selected at
 compile time must **report its own variant from the compiled constant**, and
-that report must be part of the result. `fw/e52` does this (`res.variant =
+that report must be part of the result. `experiments/e52` does this (`res.variant =
 E52_VARIANT`, printed on recovery), which is why E52 could be believed and E51
 could not: its eight recovered blocks self-report four `variant 1` and four
 `variant 2`, and the outcomes split cleanly along that line. A build-system
@@ -3951,7 +3951,7 @@ make the instrument certify itself where it can.**
 
 ### E53 -- the null arm E52 was missing (2026-09-03)
 
-`MEASURED` (fw/e53, one C3 at VID:PID `303a:1001`; the other "C3" on the bus
+`MEASURED` (experiments/e53, one C3 at VID:PID `303a:1001`; the other "C3" on the bus
 was an ESP32-P4 and refused the image -- resolve boards by chip, not by port).
 Two arms, both built from E52 variant 2 (trigger on the vendor's `0x0a`, take
 the CPU mask): **arm 0 omits the START write**; arm 1 issues it. Three
@@ -4104,7 +4104,7 @@ exactly what it was written for.
 
 ### E57 -- the recorded bringup, replayed without the vendor controller (2026-09-03)
 
-`MEASURED` (fw/e57, two C3s, four cycles per arm; `E57_ARM` has no default,
+`MEASURED` (experiments/e57, two C3s, four cycles per arm; `E57_ARM` has no default,
 `-DE57_ARM=n` verified in `compile_commands.json`, the result line prints
 the compiled arm and a run-time `started` flag). `blecore` brings the core
 up, `esp_phy_enable(PHY_MODEM_BT)` arms the vendor PHY, then the 246 core
@@ -4150,9 +4150,9 @@ on silicon, one boot each.
 
 ### E58 -- whole-chip diff, vendor machine vs replayed machine; the emulator's blob took a different path (2026-09-03)
 
-`MEASURED` (fw/e58v: the E55 advertiser plus phase-resolved dumps of the core
+`MEASURED` (experiments/e58v: the E55 advertiser plus phase-resolved dumps of the core
 window, `0x60011000` and `0x60035000`, and a two-pass whole-chip dump;
-fw/e58o: E57's bringup + replay, then the same dump. Each firmware run on
+experiments/e58o: E57's bringup + replay, then the same dump. Each firmware run on
 BOTH C3s so chip-to-chip calibration could be subtracted).
 
 **Four-way diff.** 1684 words differ vendor-vs-ours on both boards; 1843
@@ -4234,7 +4234,7 @@ firmware's recording): 39 addresses the blob writes that we never do --
 and 37 written by both with different final values, of which the
 radio-relevant ones are `0x6003509c`, `0x6001104c` and three RF words.
 
-**Arms (fw/e57, two C3s, 3-4 cycles each, null arm alongside):**
+**Arms (experiments/e57, two C3s, 3-4 cycles each, null arm alongside):**
 - arm 1 + the unmapped `+0x530`/`0x60010010` writes at their recorded
   positions, with full EM: accepted, no launch.
 - arm 4/5: + all baseband/0x60033/0x60035 writes, and (5) the RF deltas at
@@ -4260,9 +4260,9 @@ RF block is seeded; nothing in `libphy.a`'s own init is recorded.
 
 ### E60-E64 -- +0x0f8 is load-bearing; the model's walk kills a live machine (2026-09-03)
 
-`MEASURED` (fw/e57 arm 6 for E60; fw/e61 arms 0-11 for E61-E63, vendor
+`MEASURED` (experiments/e57 arm 6 for E60; experiments/e61 arms 0-11 for E61-E63, vendor
 firmware with a +0x2cc burst counter, 600 ms windows, four boots per arm on
-two C3s; fw/e57 arms 8/9 for E64).
+two C3s; experiments/e57 arms 8/9 for E64).
 
 - **E60.** The blob's 66-write `+0x0f8` walk (recorded on the seeded model:
   `R 0x211`, then `W 0x210, 0x010, 0x000`, then per entry `(a,b)`: `W
@@ -4304,7 +4304,7 @@ model's zero reset values plus failed PHY calibration, not `RWBLECONF`
 
 ### E65 -- the vendor's stores, recorded on silicon (2026-09-03)
 
-`MEASURED` (fw/e65). The instrument this project lacked: a **non-halting
+`MEASURED` (experiments/e65). The instrument this project lacked: a **non-halting
 store trace on the chip itself**. A RISC-V trigger (NAPOT, stores only)
 covers each block of interest; a private vector table routes the resulting
 breakpoint exception to a handler that decodes the store at `mepc`
@@ -4369,14 +4369,14 @@ the whole pre-air path (`01xx`, `05xx`) at the same pace as the vendor's
 the on-air state on channel 37. The vendor's machine spends ~550 reads
 there and moves to `0901`/`0902`/idle with the entry at `0x1a`; ours never
 leaves `0900`. With the watch window extended to ~100 ms and the error
-register sampled alongside (`fw/e57` now logs `ERR` rows): **bit 21 of
+register sampled alongside (`experiments/e57` now logs `ERR` rows): **bit 21 of
 `ERRORTYPESTAT` rises at the very read index the sequencer enters `0900`;
 bit 9 follows ~2000 reads (~1 ms) later; nothing changes for the rest of
 the window** (`INTRAW` ends `0x111`, `+0x2d8` `0x0004003e`, entry `0x12`).
 The scheduler side is done; whatever fails is the radio/baseband side of
 the on-air step, and it fails at once.
 
-**E66 (`fw/e57` arm 12): our own bringup's stores, same tracer, same
+**E66 (`experiments/e57` arm 12): our own bringup's stores, same tracer, same
 board**: 1710 RF, 3 baseband, 1 coex; 28 distinct RF addresses. The vendor
 writes 35; the 7 vendor-only RF addresses (`+0x058 +0x07c +0x084 +0x090
 +0x144 +0x1a0 +0x1a4`) are the same set the model recordings gave, so the
@@ -4387,7 +4387,7 @@ silicon-vs-silicon the allow-list is 9-10 addresses (was 29).
 `tcontrol` (`riscv/csr.h`: `TCONTROL_MTE`/`MPTE`): every trap entry
 clears MTE and `mret` restores it, so no store made in an ISR ever fired
 a trigger. That is why E65's trace stopped at Adv Enable with no START
-in it. Fix (`fw/e65/main/tracer.c`): interrupt vectors 1..31 of the
+in it. Fix (`experiments/e65/main/tracer.c`): interrupt vectors 1..31 of the
 private table go through a stub that does `csrsi tcontrol, 8` before
 jumping to IDF's entry. Certified by a new self-test: a store made in a
 software-interrupt handler (`ETS_FROM_CPU_INTR2`) is traced (1 hit, right
@@ -4446,15 +4446,15 @@ table), and `SYSTEM_BT_LPCK_DIV_FRAC` (`0x600c0024`: vendor `0x04001000`,
 ours `0x04001001`) differing; arm 19 (arm 15's replay then the dump, no
 START) is the fresh at-rest comparison.
 
-Instruments: `fw/e57` arms 12-19, `fw/e65` (E67 tracer: MTE stubs, ISR and
+Instruments: `experiments/e57` arms 12-19, `experiments/e65` (E67 tracer: MTE stubs, ISR and
 trigger-4 self-tests, EM triggers from the mapping table, 8 triggers,
 +350 ms of events), `tools/trace/e57_table_silicon.py` (`silicon` EM
-mode, E66 trace as the "ours" RF log). Raw captures: `fw/e57/e57-arm1*.txt`,
-`fw/e65/e67*-trace.txt` (gitignored).
+mode, E66 trace as the "ours" RF log). Raw captures: `experiments/e57/e57-arm1*.txt`,
+`experiments/e65/e67*-trace.txt` (gitignored).
 
 **Arm 19 (arm 15's replay, then E58's whole-chip dump, no START) vs the
-vendor's at-rest dump, same board (`fw/e57/e57-arm19-dump.txt` vs
-`fw/e58v/dump-vendor-11301.txt`; eFuse MAC words equal):** baseband
+vendor's at-rest dump, same board (`experiments/e57/e57-arm19-dump.txt` vs
+`experiments/e58v/dump-vendor-11301.txt`; eFuse MAC words equal):** baseband
 differences drop from 148 to 44 words = 5 registers (`+0x6c +0x70 +0x78
 +0x88 +0xb0`) across the block's 8 aliases, all of which the vendor's own
 phase dumps show at our values (`0x4000 / 0x2 / - / 0x1520 / 0x80`) until
@@ -4480,7 +4480,7 @@ reads, and what its machine answers, at the moments ours does not.
 
 ### E68 -- the blob's loads on silicon; the mapping-valid mask; the first complete advertising event on the open controller (2026-09-10)
 
-**The tracer now logs loads too** (`fw/e65`: the trigger matches reads,
+**The tracer now logs loads too** (`experiments/e65`: the trigger matches reads,
 the handler decodes `lw/lh/lb/lhu/lbu/c.lw/c.lwsp`, performs the load into
 the saved register and logs the value read; self-test: 1 hit, register
 and log carry the value). Two instrument facts on the way: **the ESP32-C3
@@ -4550,7 +4550,7 @@ sniffer at the M1 gate to confirm the packets on air.
 
 ### E69 -- the packets seen on air: M1 (2026-09-10)
 
-**Receiver:** `fw/e69`, an ESP32-S3 running the vendor controller as a
+**Receiver:** `experiments/e69`, an ESP32-S3 running the vendor controller as a
 passive scanner over raw VHCI (INSTRUMENT, exempt from the link check),
 printing every LE Advertising Report whose AdvA is the C3's address or
 whose data carries `E65RUN`. Certified by its own traffic: 600+ reports
@@ -4558,7 +4558,7 @@ from other devices in 20 s. (The S3 over USB-Serial-JTAG on macOS lands in
 ROM download mode after an RTS reset; `esptool --after watchdog_reset run`
 and a capture that leaves DTR/RTS alone are what works.)
 
-**Transmitter:** `fw/e57` arm 22 = arm 15 (all-silicon table, blecore with
+**Transmitter:** `experiments/e57` arm 22 = arm 15 (all-silicon table, blecore with
 the valid masks), then the per-event sequence repeated every 100 ms for
 30 s with interrupts live: 200 events inside the capture, **200 completed (`0x1a`), 0
 failed, ERRORTYPESTAT 0 throughout.**
@@ -4576,7 +4576,7 @@ those): the open controller's advertising packets are on air and decoded
 by an independent receiver. M1.**
 
 What is on the C3: `components/blecore` (bringup, EM mapping with the
-valid masks, register access) plus the vendor PHY, and fw/e57's replay of
+valid masks, register access) plus the vendor PHY, and experiments/e57's replay of
 the vendor's silicon-recorded stores (core/BB/coex/RF-allow/EM) and the
 per-event sequence. Nothing from the controller blob is linked. The next
 work is turning the replay into blecore code: bisect the table to what the
@@ -4585,7 +4585,7 @@ sequence and the HCI-shaped API on top.
 
 ### E70/E71/E72 -- bisecting the silicon table; the advertiser as code; the on-chip oracle is not the air (2026-09-11)
 
-**E70, on-chip oracle.** `fw/e57` arm 23 reads a skip bitmap from flash
+**E70, on-chip oracle.** `experiments/e57` arm 23 reads a skip bitmap from flash
 (`0x1F0000`, written by `tools/trace/e57_bisect.py` with esptool; no
 rebuild per probe; esptool's `watchdog_reset` is the only reset that does
 not land the C3 in ROM download mode on this Mac) and reports one line:
@@ -4622,7 +4622,7 @@ certified 33 / 0).
 
 ### E70b/E73 -- the on-air bisection; the controller as code, on air, through its own API (2026-09-11)
 
-**E70b, on-air oracle** (`fw/e57` arm 27 = arm 24 + the skip bitmap; `fw/e69`
+**E70b, on-air oracle** (`experiments/e57` arm 27 = arm 24 + the skip bitmap; `experiments/e69`
 scanning continuously on the S3; `E70_S3=<port> e57_bisect.py`; pass = 3+
 reports in 12 s; certified 33 / 0). ddmin over the 323 core/BB/coex/RF rows
 (EM is adv.c's): 138 probes to **14 rows** before the bench dropped both
@@ -4696,7 +4696,7 @@ the full replay's 33 -- the product path at the vendor's rate.
 five times inside `esp_phy_enable`; silicon never does. Which register does
 the PHY poll, and what does silicon return?
 
-**Instrument.** `fw/e57` arms 29-38 (silicon, one C3, `E57_ARM=<n>`):
+**Instrument.** `experiments/e57` arms 29-38 (silicon, one C3, `E57_ARM=<n>`):
 RISC-V trigger tracer in load+store mode (E68), extended with an exclude
 list (arm 34), a per-address table mode (arms 35-37) and an execution gate
 (arm 38: breakpoint trigger 1 on the entry of `wait_rfpll_cal_end`, trigger 2
@@ -4755,7 +4755,7 @@ model returns 0 for every read below `+0x4c`, so the PHY times out.
 
 ### E81-E84 -- the vendor's scanning program on silicon: control structure, per-window entry, RX descriptor ring (2026-09-14)
 
-Peer: `fw/e81`, a vendor-stack advertiser over raw VHCI (ADV_IND, name
+Peer: `experiments/e81`, a vendor-stack advertiser over raw VHCI (ADV_IND, name
 `S3PEER`, 100 ms interval), first on the S3 (`98:a3:16:e2:75:26`). Device
 under test: the C3 running the vendor blob under `fw/e82` (removed), the E65 instrument
 extended with an execution gate (`E83_GATE=n`): breakpoint triggers on a blob
@@ -4831,7 +4831,7 @@ descriptor next pointers, rewrites CS `+0x404 <- 0x1000`, `+0x420 <- 0x10`,
 programs the next window timer.
 
 **Bench.** The S3 was the peer for E81-E84. The fourth board on the hub is
-an ESP32-C5 (`10:bd:a3:c8:74:34`), not a C3; `fw/e81` builds for it with
+an ESP32-C5 (`10:bd:a3:c8:74:34`), not a C3; `experiments/e81` builds for it with
 ESP-IDF 6.0 (the 5.4 bootloader refuses chip revision v1.0).
 
 ### E85 and M3 -- the descriptor refill rule; the open controller scans (2026-09-14)
@@ -4879,7 +4879,7 @@ advertisers plus the null arm.
 
 ### E86 -- the vendor scanning and the open scanner, snapshot against snapshot (2026-09-14)
 
-**MEASURED.** `fw/e86` runs the vendor controller scanning (passive, 10 ms
+**MEASURED.** `experiments/e86` runs the vendor controller scanning (passive, 10 ms
 window = interval) on the C3 and, after 3 s, prints a read-only snapshot of
 the core block (`+0x000..+0x39c`), the baseband block, the coex block, EM
 `0x000..0x03f`, `0x100..0x12f`, `0x400..0x47f` (through the blob's mapping
@@ -4927,7 +4927,7 @@ the core received on channel 37 only; the hardware walks the table itself
 |---|---|---|---|
 | open scanner, channel table | 20 s (the example's default; an earlier note said 30 s) | 1652 | 582 |
 | open scanner, channel table, EM mapping blanked (null) | 20 s | 487, none completed | 0 |
-| vendor controller (`fw/e86`, `E86_SECS=30`) | 30 s | ~2700 | 1411 |
+| vendor controller (`experiments/e86`, `E86_SECS=30`) | 30 s | ~2700 | 1411 |
 | open scanner, channel table, `SCAN_TIMING` | ~28 s | 2519 | 1004 |
 
 `SCAN_TIMING` (examples/scan): the open scanner's window loop averages
@@ -4946,10 +4946,10 @@ large; the rate comparison against the vendor is done in alternating rounds.
 
 **MEASURED (alternating rounds, C3, 30 s each, flags passed on every
 flash).** A first pair of vendor rounds reported 116 and 145: `idf.py flash`
-had rebuilt `fw/e86` without `E86_SECS=30` (its compile commands carried no
+had rebuilt `experiments/e86` without `E86_SECS=30` (its compile commands carried no
 flag), so those counted 3 s and are discarded.
 
-| round | open scanner (`SCAN_QUIET`) | channels 37 / 38 / 39 | vendor controller (`fw/e86`) |
+| round | open scanner (`SCAN_QUIET`) | channels 37 / 38 / 39 | vendor controller (`experiments/e86`) |
 |---|---|---|---|
 | 1 | 1536 | 506 / 554 / 476 | 1181 |
 | 2 | 854 | 302 / 308 / 244 | 1053 |
@@ -4968,11 +4968,11 @@ every arm. The C5 was not used (no antenna).
 | arm | build | packets | 37 / 38 / 39 |
 |---|---|---|---|
 | open, as committed (b9a9c73) | `examples/advertise` | 160 | 160 / 0 / 0 |
-| vendor, round 1 | `fw/e81` for C3 (`build-c3`, `sdkconfig.c3`) | 729 | 289 / 186 / 254 |
+| vendor, round 1 | `experiments/e81` for C3 (`build-c3`, `sdkconfig.c3`) | 729 | 289 / 186 / 254 |
 | open + channel table | `examples/advertise` | 1028 | 250 / 336 / 442 |
 | null: map blanked after core init | `BLECORE_HCI_NULL_MAP` | **0** | -- |
 | open + channel table, round 2 | `examples/advertise` | 671 | 165 / 223 / 283 |
-| vendor, round 2 | `fw/e81` | 703 | 180 / 219 / 304 |
+| vendor, round 2 | `experiments/e81` | 703 | 180 / 219 / 304 |
 
 `MEASURED`: with EM 0x100.. all zero the open advertiser transmits on
 channel 37 only; interval on air 100.002 ms (median gap between
@@ -4992,7 +4992,7 @@ init, where `examples/scan` does it.
 ### E88-E89 -- the vendor controller as a connection peripheral, sniffed and snapshotted (2026-09-15)
 
 Bench: the C3 (`14:63:93:xx:xx:xx`) runs the vendor controller over raw
-VHCI, advertising ADV_IND "S3PEER" (`fw/e81` for E88, `fw/e89` for E89). The
+VHCI, advertising ADV_IND "S3PEER" (`experiments/e81` for E88, `experiments/e89` for E89). The
 central is the Mac (CoreBluetooth, via bleak). The nRF Sniffer 4.1.1 follows
 the connection from CONNECT_IND. No host runs on the C3, so the Mac's ATT
 Exchange MTU gets no reply, and the Mac ends the link after the 30 s ATT
@@ -7021,7 +7021,7 @@ Control PDUs are queued alone into an empty ring (they start procedures that cha
 
 Instruments (all in this repo): `tools/bench-extscan` is an ESP32-S3 running stock NimBLE with `BLE_EXT_ADV`, scanning passively on 1M with `ble_gap_ext_disc` and printing every LE Extended Advertising Report
 from the C3 (`XR addr= type= props= legacy= len= prim= sec= sid= data=`). `tools/stock-extadv` is the vendor controller under stock NimBLE on the C3 (a source for the instrument check only, never linked into the open
-controller). `fw/extem` is `fw/vendorem` with the extended advertising HCI commands: state of the vendor's exchange memory, read after its events (the same tier as E67/E93). C3 probes are compile definitions of the example
+controller). `experiments/extem` is `experiments/vendorem` with the extended advertising HCI commands: state of the vendor's exchange memory, read after its events (the same tier as E67/E93). C3 probes are compile definitions of the example
 (`OPENBLE_DEFS`, `BLECORE_XADV_*`), printed in the `xadv probe:` line. No sniffer was available; the S3 is the only air observer and hears the three advertising channels and what it can follow from them.
 
 ### E118 -- the instrument, and the first half of an extended advertisement from the open controller (2026-11-15)
@@ -7048,7 +7048,7 @@ channel map and TX descriptor at EM 0x3d00), START it; the AuxPtr names the chan
   Earlier sweeps that wrote the AuxPtr/channel/table per event without re-programming (channels 0..36 x offsets +-30 at 7.5 ms; the channel-table value for channel 12, 0..79) are **void**: runtime CS0 writes are ignored (E118).
 - **Not measured**: whether anything is transmitted on the data channel at all (nothing hears data channels but a connection); whether the AuxPtr offset needs the core's own value (below); channels 16..36.
 
-### E120 -- what the vendor leaves in exchange memory for an extended advertisement (state, `fw/extem`, 2026-11-15)
+### E120 -- what the vendor leaves in exchange memory for an extended advertisement (state, `experiments/extem`, 2026-11-15)
 
 Vendor controller, `LE Set Extended Advertising Parameters` (props 0, 1M/1M, SID 3, 100 ms), 100-octet data, enable; three snapshots 53 ms apart. The S3 receives it (`len=100 sec=1`).
 - Exchange table: the usual advertising entries (+0 0x2800 | status 0x1a, CS pointer 0x0200, `+a` = 0x091a = 2330 us, `+c` 0x0c00), one per advertising event, 14 identical in kind: **no separate entry for the auxiliary packet** is ever in the table.
@@ -7066,7 +7066,7 @@ Everything else is refused (0x11 unsupported, 0x12 invalid, 0x42 unknown set). O
 reports the connection** (run944/946: the S3 connected, the C3's host stayed silent and the staged run failed 15 of 15 reads). A first version of the event had a wrong length byte (7 for 6) and was equally ignored.
 Bench (S3 central unchanged, C3 on the extended-HCI image, run950): every stage passes, `tput-dle` 253.8, `tput-enc` 239.1 kbit/s. The S3 extended scanner reports the advertisement as `legacy=1 props=0x0013` with the programmed data.
 
-### E122 -- what the vendor controller changes in exchange memory when it scans actively instead of passively (state, `fw/escan`, runs 1006/1007, 2026-11-15)
+### E122 -- what the vendor controller changes in exchange memory when it scans actively instead of passively (state, `experiments/escan`, runs 1006/1007, 2026-11-15)
 
 Method as E120: the vendor controller is driven through the public HCI API (`HCI Reset`, `LE Set Scan Parameters` interval = window = 0x30 with type 0 or 1, `LE Set Scan Enable`), exchange memory is read back 1 s later (three snapshots 53 ms apart). No register write order is recorded. The firmware prints `ESCAN_ACTIVE=n` and fails to compile without it; `compile_commands.json` carries the flag (1156 hits each). Peer: the S3 with the stock NimBLE controller, advertising ADV_IND with a scan response (`tools/bench-s3-periph`).
 
@@ -7096,7 +7096,7 @@ Host-side filters, no hardware involved, bench as above:
 | 1003 | same, accept list = the S3's address with the last octet changed (control) | **0** reports |
 | 1005 | `OPENBLE_EXTADV=1`: host uses `LE Set Extended Scan Parameters/Enable`, reports are `LE Extended Advertising Report`, event type 0x13 (legacy ADV_IND) | 128 S3 reports in 20 s (a first build with the data length at the wrong offset delivered 0: the host silently drops a malformed report) |
 
-### E124 -- what the vendor controller leaves in exchange memory while initiating, and once connected as central (state, `fw/escan`, runs 1009/1010, 2026-11-15)
+### E124 -- what the vendor controller leaves in exchange memory while initiating, and once connected as central (state, `experiments/escan`, runs 1009/1010, 2026-11-15)
 
 Method as E120/E122: `HCI Reset`, `LE Create Connection` (interval = window = 0x30, no filter, 30 ms interval, latency 0, timeout 720 ms), memory read back 1 s later. Build flag `ESCAN_INIT=2` (peer address 00:11:22:33:44:55, which does not exist: the core keeps initiating) or `=3` (the S3, `e8:3d:c1:xx:xx:xx`, connectable: connects). The firmware prints the flag; the passive and active images of E122 are the control (same instrument, scan commands instead). Run 1010 ended in `LE Connection Complete` (status 0) with the S3.
 
@@ -7261,7 +7261,7 @@ Arms that did **not** remove it (62 s trace bench, 7.5 ms, encryption on; harmfu
 | data PDUs capped at 100 octets | 1510 | link lost in the encrypted stage |
 | retire an unmarked PDU when the S3's NESN toggled in the event, and replace it by an empty PDU | 1426, 1433, 1435 | PDUs lost (19 of 20 reads, a burst that never completed): the toggle can be the acknowledgement of our empty reply, not of the data PDU |
 
-**Verdict.** The E133 hypothesis (re-announce with a new packet counter or re-encryption) is false; the doubled PDUs come from announcing more PDUs than an event can complete. Removing that makes 15, 30 and 50 ms clean (60 of 60 in each of 20 runs, encrypted) and 7.5 ms about two thirds clean. **The control arm shows the rest is ours:** Espressif's own controller on the same C3, under stock NimBLE and against the same S3 variant, passed 20 of 20 at 7.5 ms with encryption (run1900-1919), so the repeated-packet case is not an S3 quirk and the core can carry this traffic. What differs is how our software sets up an event around a data PDU; nothing tried in software above (windows, polling, scheduling, queue depth, trailing empty PDU, retiring by NESN) reached it. Open: the difference between the vendor's and our exchange-memory state around an event that carries a data PDU at 7.5 ms (the E93 tier: read the vendor's CS1, the TX descriptors and the entry after each event, `fw/vendorem`; an air capture would also settle whether the S3 received the first copy).
+**Verdict.** The E133 hypothesis (re-announce with a new packet counter or re-encryption) is false; the doubled PDUs come from announcing more PDUs than an event can complete. Removing that makes 15, 30 and 50 ms clean (60 of 60 in each of 20 runs, encrypted) and 7.5 ms about two thirds clean. **The control arm shows the rest is ours:** Espressif's own controller on the same C3, under stock NimBLE and against the same S3 variant, passed 20 of 20 at 7.5 ms with encryption (run1900-1919), so the repeated-packet case is not an S3 quirk and the core can carry this traffic. What differs is how our software sets up an event around a data PDU; nothing tried in software above (windows, polling, scheduling, queue depth, trailing empty PDU, retiring by NESN) reached it. Open: the difference between the vendor's and our exchange-memory state around an event that carries a data PDU at 7.5 ms (the E93 tier: read the vendor's CS1, the TX descriptors and the entry after each event, `experiments/vendorem`; an air capture would also settle whether the S3 received the first copy).
 
 ### E135 -- first silicon run of an unmodified NimBLE host: Mac discovers the service and reads the characteristic, 10/10 (2026-11-14)
 
@@ -7622,7 +7622,7 @@ Setup: C3 (14:63:93:xx:xx:xx, rev v0.4, RW-BLE VERSION 0x09001b00); `examples/bl
 
 ### E162 -- the ESP32-S3's BLE core answers at the C3's address with the C3's VERSION (2026-11-26)
 
-Setup: ESP32-S3 (QFN56), **silicon revision v0.2**, 8 MB flash, 2 MB PSRAM (esptool), board MAC 48:ca:43:xx:xx:xx; ESP-IDF v5.4.4; `fw/s3-core-probe`: it reads 8 words at `0x60031000` (the C3's BLE core base) and at `0x60011000` (the S3's `DR_REG_BT_BASE` in ESP-IDF), before and after the same steps `components/blecore/bringup.c` takes on the C3: clear `BT_FORCE_PD`, `WIFI_FORCE_PD`, `BT_FORCE_ISO`, `WIFI_FORCE_ISO` in `RTC_CNTL_DIG_PWC/ISO`, then `periph_module_enable` for the WIFI/BT common, BT, baseband and LC modules.
+Setup: ESP32-S3 (QFN56), **silicon revision v0.2**, 8 MB flash, 2 MB PSRAM (esptool), board MAC 48:ca:43:xx:xx:xx; ESP-IDF v5.4.4; `experiments/s3-core-probe`: it reads 8 words at `0x60031000` (the C3's BLE core base) and at `0x60011000` (the S3's `DR_REG_BT_BASE` in ESP-IDF), before and after the same steps `components/blecore/bringup.c` takes on the C3: clear `BT_FORCE_PD`, `WIFI_FORCE_PD`, `BT_FORCE_ISO`, `WIFI_FORCE_ISO` in `RTC_CNTL_DIG_PWC/ISO`, then `periph_module_enable` for the WIFI/BT common, BT, baseband and LC modules.
 
 **MEASURED:**
 - Before: both bases read all zero. `DIG_PWC 0x00020000`, `DIG_ISO 0x10000080` (the WIFI force-PD and force-ISO bits set, as on the C3).
@@ -7635,9 +7635,9 @@ Setup: ESP32-S3 (QFN56), **silicon revision v0.2**, 8 MB flash, 2 MB PSRAM (espt
 
 ### E163 -- central role, stage 1: the initiating image of E124 reproduced in our scanner; no CONNECT_IND on the air yet (2026-11-26)
 
-Setup: our C3 (14:63:93:xx:xx:xx, rev v0.4, core `0x09001b00`) running `fw/einit` (a mode of `components/blecore/scan.c`, `cfg.initiate`), against an ESP32-S3 (rev v0.2) running Espressif's NimBLE peripheral (`tools/bench-s3-periph`, ADV_IND every 100 ms, address 48:ca:43:xx:xx:d2); nRF sniffer following the S3. Phase A: active scan finds the S3. Phase B: initiating for 20 s.
+Setup: our C3 (14:63:93:xx:xx:xx, rev v0.4, core `0x09001b00`) running `experiments/einit` (a mode of `components/blecore/scan.c`, `cfg.initiate`), against an ESP32-S3 (rev v0.2) running Espressif's NimBLE peripheral (`tools/bench-s3-periph`, ADV_IND every 100 ms, address 48:ca:43:xx:xx:d2); nRF sniffer following the S3. Phase A: active scan finds the S3. Phase B: initiating for 20 s.
 
-**MEASURED, the vendor as reference (`fw/escan`, `ESCAN_INIT=3` against the same S3):** the vendor controller connects (S3: `connect status 0`; sniffer: one CONNECT_IND, 34 octets, CRC good, -65 dBm, then 3469 data frames). Exchange memory while it initiates with a peer that does not exist (`ESCAN_INIT=2`): exchange-table entries `1a 50 <time> 00 00 70 02 00 02 f2 2b 00 0c 00 0f` (type 0x50, window word 0x2bf2); CS0 `+0x00 0x060e, +0x04 0x2000, +0x16 0x8026/7, +0x18 0x000b, +0x1a 0x8030, +0x1c 0x1400, +0x1e 0x0002, +0x20 0x0030, +0x22 0x0018, +0x2c` peer address, `+0x34 0x1400, +0x36..0x3c` 0x0002/0x0018; the TX descriptor at 0x1400 `0000 2225 7400`; LLData at 0x7400 (22 octets). The channel table is the scanner's (index i holds 2i).
+**MEASURED, the vendor as reference (`experiments/escan`, `ESCAN_INIT=3` against the same S3):** the vendor controller connects (S3: `connect status 0`; sniffer: one CONNECT_IND, 34 octets, CRC good, -65 dBm, then 3469 data frames). Exchange memory while it initiates with a peer that does not exist (`ESCAN_INIT=2`): exchange-table entries `1a 50 <time> 00 00 70 02 00 02 f2 2b 00 0c 00 0f` (type 0x50, window word 0x2bf2); CS0 `+0x00 0x060e, +0x04 0x2000, +0x16 0x8026/7, +0x18 0x000b, +0x1a 0x8030, +0x1c 0x1400, +0x1e 0x0002, +0x20 0x0030, +0x22 0x0018, +0x2c` peer address, `+0x34 0x1400, +0x36..0x3c` 0x0002/0x0018; the TX descriptor at 0x1400 `0000 2225 7400`; LLData at 0x7400 (22 octets). The channel table is the scanner's (index i holds 2i).
 
 **MEASURED, ours, over 10 runs of 20 s:** with CS0 `+0x1a` left at the scanner's `0x8010` the entry completes in about 0.5 ms and the core never listens; with `+0x1a = 0x8030` (0x8000 plus the window in `+0x20`) the first windows last 30 ms, as the vendor's. Entry status: `0x02` as the scanner's works (type byte 0x50); `0x0a` makes the core raise an error (`err060 0x00400010`) and the window never ends. Applying the core values the vendor holds while initiating (the E86 set: `+0x084..+0x09c`, `+0x0e0`, `+0x134..+0x13c`, `+0x170`, `+0x174`; and `+0x078`, `+0x2c4`, `+0x2cc`, `+0x2d4`, `+0x2d8`) changed nothing visible. In every run: **zero receptions during phase B** (the counter stays at its phase-A value), **no CONNECT_IND heard by the sniffer** (the sniffer hears the vendor's), the S3 never connects. In some runs the core sets bit 15 of our CONNECT_IND descriptor's `+0` within 50 to 200 ms of phase B (E98 calls that the sent mark); with nothing on the air, **that bit is not evidence of transmission**.
 
@@ -7646,7 +7646,7 @@ Setup: our C3 (14:63:93:xx:xx:xx, rev v0.4, core `0x09001b00`) running `fw/einit
 
 ### E164 -- central role, stage 1: our CONNECT_IND is on the air; the cause was our own mapping-valid mask, not the initiating image (2026-11-26)
 
-Setup as E163 (C3 rev v0.4 running `fw/einit`, S3 rev v0.2 running Espressif's NimBLE peripheral, nRF sniffer following the S3). Instruments: `fw/escan` built with `-DESCAN_SAMPLE` and `fw/einit` built with `-DEINIT_SAMPLE`, a time-resolved sampler (poll loop, cycle counter, `esp_cpu_get_cycle_count`, change log in RAM, dumped after the run; reads only): the core register block `+0x000..+0x3fc`, CS0 `0x400..0x45b`, the exchange table `0x000..0x0ff`, the RX descriptor ring `0x1000..0x10c7`, the CONNECT_IND descriptor `0x1400` and LLData `0x7400`. Vendor runs: 743 changes in 0.5 s (peer = the S3), 2303 in 1.5 s and 5109 in 4 s (peer that does not exist), no sample lost. The sampler did not stop the vendor connecting: it connected to the S3 in every sampled run (sniffer: CONNECT_IND, 922-1080 connection events). Captures: `escan-vendor-init-sampler-c3.log`, `escan-vendor-init-nopeer-sampler-c3.log`, `escan-vendor-init-sampler-sniff.jsonl`, `einit-sampler-pre-fix-c3.log`, `einit-sampler-fixed-c3.log`, `einit-fixed-run*`.
+Setup as E163 (C3 rev v0.4 running `experiments/einit`, S3 rev v0.2 running Espressif's NimBLE peripheral, nRF sniffer following the S3). Instruments: `experiments/escan` built with `-DESCAN_SAMPLE` and `experiments/einit` built with `-DEINIT_SAMPLE`, a time-resolved sampler (poll loop, cycle counter, `esp_cpu_get_cycle_count`, change log in RAM, dumped after the run; reads only): the core register block `+0x000..+0x3fc`, CS0 `0x400..0x45b`, the exchange table `0x000..0x0ff`, the RX descriptor ring `0x1000..0x10c7`, the CONNECT_IND descriptor `0x1400` and LLData `0x7400`. Vendor runs: 743 changes in 0.5 s (peer = the S3), 2303 in 1.5 s and 5109 in 4 s (peer that does not exist), no sample lost. The sampler did not stop the vendor connecting: it connected to the S3 in every sampled run (sniffer: CONNECT_IND, 922-1080 connection events). Captures: `escan-vendor-init-sampler-c3.log`, `escan-vendor-init-nopeer-sampler-c3.log`, `escan-vendor-init-sampler-sniff.jsonl`, `einit-sampler-pre-fix-c3.log`, `einit-sampler-fixed-c3.log`, `einit-fixed-run*`.
 
 **MEASURED, the vendor while initiating (time from sampler start; `LE Create Connection` sent at 50.07 ms):**
 - 50.4-50.5 ms: the HCI command writes CS0 (`0x060e`, `0x2000`, window `0x0030`/`0x0018`, peer in `+0x2c`), the CONNECT_IND descriptor (`0x1402 = 0x2225`, `0x1404 = 0x7400`) and LLData, in one burst. Our image matches word for word.
@@ -7655,13 +7655,13 @@ Setup as E163 (C3 rev v0.4 running `fw/einit`, S3 rev v0.2 running Espressif's N
 - CS0 `+0x1e/+0x36/+0x3a` and `+0x44` count down by 1, and by 2 every fourth window (1.25 per window on average), wrap at 25 and repeat with a period of 600 ms (19 windows of 31.56 ms = 20 connection intervals of 30 ms). **INFERRED**: the number of 1.25 ms units from now to the next point of a 30 ms grid. The vendor's CONNECT_IND carried `win_off 13`, LLData in EM holds WinOffset 0, so the on-air WinOffset is not the LLData field.
 - The reception: ring descriptor 0 filled at 109.5 ms (ADV_IND, window 2), `+0x374 = 10001000`; HCI `LE Connection Complete` 0.7 ms later; descriptor `0x1400` `+0 = 0x940e` and CS0 rewritten to the connected image (`0x0002`, new AA) 0.8 ms later.
 
-**MEASURED, our `fw/einit` before the fix, same sampler:** the first window lasted about 20 ms (not 30), and ended with `+0x014 = 0x600111` and `ERRORTYPESTAT (+0x060) = 0x00200000` (bit 21), after which the entry stayed `0x5012` or `0x5002` and no later window started in the core (E163's "first window varies, nothing received"). In the register snapshot taken at the moment the core latches the entry (`+0x104`), the only differences from the vendor that are not time or mapping values were `+0x2c8` (ours `0x00ffffff`, vendor 0) and `+0x2c4` (ours `0x07fe007f` written by `fw/einit`, the "E86 value").
+**MEASURED, our `experiments/einit` before the fix, same sampler:** the first window lasted about 20 ms (not 30), and ended with `+0x014 = 0x600111` and `ERRORTYPESTAT (+0x060) = 0x00200000` (bit 21), after which the entry stayed `0x5012` or `0x5002` and no later window started in the core (E163's "first window varies, nothing received"). In the register snapshot taken at the moment the core latches the entry (`+0x104`), the only differences from the vendor that are not time or mapping values were `+0x2c8` (ours `0x00ffffff`, vendor 0) and `+0x2c4` (ours `0x07fe007f` written by `experiments/einit`, the "E86 value").
 
 **Cause, MEASURED by the change below.** E68: a mapping entry is used only if its bit is set in `+0x2c4/+0x2c8`, and a TX payload page that is not valid ends the window with ERRORTYPESTAT bit 21. `0x07fe007f` is the vendor's mask for the vendor's own entry order. Our mapping is the identity (entry i maps EM page i), so the mask marked our pages 7-16 and 27-31 invalid, which includes EM `0x7400` (page 29, the CONNECT_IND LLData) and `0x7800+` (the RX buffers). The E163 "core values the vendor holds" table applied that word to a machine whose mapping is not the vendor's.
 
-**Change.** `fw/einit/main/main.c`: `+0x2c4` removed from the applied E86 set (comment names E68/E164); the sampler under `EINIT_SAMPLE` added. `fw/escan/main/main.c`: sampler under `ESCAN_SAMPLE` (`ESCAN_MS`, `ESCAN_SKIP`). **`components/blecore/scan.c` is unchanged**: the default scanner path and the initiating image are byte-identical to E163.
+**Change.** `experiments/einit/main/main.c`: `+0x2c4` removed from the applied E86 set (comment names E68/E164); the sampler under `EINIT_SAMPLE` added. `experiments/escan/main/main.c`: sampler under `ESCAN_SAMPLE` (`ESCAN_MS`, `ESCAN_SKIP`). **`components/blecore/scan.c` is unchanged**: the default scanner path and the initiating image are byte-identical to E163.
 
-**MEASURED result, `fw/einit` rebuilt without sampler, 5 runs of 40 s:** the sniffer heard our CONNECT_IND in 3 runs (34 octets, CRC good, from 14:63:93:xx:xx:xx to 48:ca:43:xx:xx:xx, AA `2bc0c5c9`, CRCInit `112233`, interval 24, timeout 72, hop 16; WinOffset 21, 6, 18 on air) and in 4 runs of the intermediate variants below (WinOffset 7, 8, 23, 2). In the same runs the S3 console printed `Reattempt advertising; reason: 0x3e` about 9.9 s after the S3's reset (its controller took the CONNECT_IND and the connection then failed to be established because we send no first connection event); in the 2 runs without a sniffer CONNECT_IND the S3 printed no such line. **The S3 never printed `connect status 0` and the sniffer saw 0 data frames: stage 1 (CONNECT_IND) works, the master's first event is stage 2 and is not implemented.** Failing runs: 2 of 5 (no CONNECT_IND, S3 unchanged), cause not examined.
+**MEASURED result, `experiments/einit` rebuilt without sampler, 5 runs of 40 s:** the sniffer heard our CONNECT_IND in 3 runs (34 octets, CRC good, from 14:63:93:xx:xx:xx to 48:ca:43:xx:xx:xx, AA `2bc0c5c9`, CRCInit `112233`, interval 24, timeout 72, hop 16; WinOffset 21, 6, 18 on air) and in 4 runs of the intermediate variants below (WinOffset 7, 8, 23, 2). In the same runs the S3 console printed `Reattempt advertising; reason: 0x3e` about 9.9 s after the S3's reset (its controller took the CONNECT_IND and the connection then failed to be established because we send no first connection event); in the 2 runs without a sniffer CONNECT_IND the S3 printed no such line. **The S3 never printed `connect status 0` and the sniffer saw 0 data frames: stage 1 (CONNECT_IND) works, the master's first event is stage 2 and is not implemented.** Failing runs: 2 of 5 (no CONNECT_IND, S3 unchanged), cause not examined.
 
 **Ablations (3 intermediate variants, 1-3 runs each, so counts are small):** also writing `+0x024 = 0x1000` when the initiating ring is re-programmed, and also writing the vendor's per-window `+0x1e/+0x36/+0x3a/+0x44` grid counter, were each tried with the `+0x2c4` fix and then removed. Both: 1 of 2 runs heard (plus the sampler run); `+0x024` only: 1 of 2; neither (the final code): 1 of 2 (plus 1 run lost to a sniffer capture failure) and then 3 of 5. So neither is shown to be needed, and the counts are too small to show either helps. Before the `+0x2c4` fix, 0 good CONNECT_INDs in 3 sampler runs (no other change; with `+0x024`; with `+0x024` and the grid counter).
 **Stale ring pointer, MEASURED but not fixed:** after phase A the core's `+0x024` stays at the descriptor it last filled (desc 8 in one sampler run) while `scan_program` restarts our ring at desc 0, so a reception in phase B lands in a descriptor our drain does not read first (E163's "zero receptions" counter). It does not stop the CONNECT_IND.
@@ -7670,13 +7670,13 @@ Setup as E163 (C3 rev v0.4 running `fw/einit`, S3 rev v0.2 running Espressif's N
 
 ### E165 -- central role, stage 2: our C3 runs the master's connection events; the sniffer sees a held link, the S3 controller answers every event, but the S3 host did not print `connect status 0` (2026-11-26)
 
-Setup as E164 (C3 rev v0.4 running `fw/einit`, S3 rev v0.2 running Espressif's NimBLE peripheral from `tools/bench-s3-periph`, nRF sniffer following the S3). New code: `components/blecore/master.c` + `include/blecore_master.h` (`blecore_master_start`, `blecore_master_run`); in `scan.c` only two things that do not change the default scan path: the init-mode write `+0x024 = 0x1000` (restart the core's RX ring pointer at our descriptor 0, the stale pointer of E164; guarded by `cfg.initiate`) and read-only exports of the last drained descriptor's timestamp and header (`blecore_scan_rx_hs/_fine/_hdr`). `fw/einit` now ends phase B by starting the master. Structures come from: E124 (initiating and connected-as-central CS0, the TX descriptor), E164 (vendor sampler log, `escan-vendor-init-sampler-c3.log`), E92/E93 (entry layout, TX descriptor protocol, +0 type bytes), E85/E84 (RX ring recycling, reused through `blecore_scan_rx`), E94c (RX timestamp at the end of the access address).
+Setup as E164 (C3 rev v0.4 running `experiments/einit`, S3 rev v0.2 running Espressif's NimBLE peripheral from `tools/bench-s3-periph`, nRF sniffer following the S3). New code: `components/blecore/master.c` + `include/blecore_master.h` (`blecore_master_start`, `blecore_master_run`); in `scan.c` only two things that do not change the default scan path: the init-mode write `+0x024 = 0x1000` (restart the core's RX ring pointer at our descriptor 0, the stale pointer of E164; guarded by `cfg.initiate`) and read-only exports of the last drained descriptor's timestamp and header (`blecore_scan_rx_hs/_fine/_hdr`). `experiments/einit` now ends phase B by starting the master. Structures come from: E124 (initiating and connected-as-central CS0, the TX descriptor), E164 (vendor sampler log, `escan-vendor-init-sampler-c3.log`), E92/E93 (entry layout, TX descriptor protocol, +0 type bytes), E85/E84 (RX ring recycling, reused through `blecore_scan_rx`), E94c (RX timestamp at the end of the access address).
 
 **MEASURED, vendor reference (E164 sampler, re-read for the first master events):** at the end of the CONNECT_IND (15 us after the initiating entry reads `501a`) the vendor writes CS0 `+0x00 0x0002, +0x04 0x1100`, AA, CRCInit, `+0x16 0xca00` (later `0xca<channel>`, written after each event, the core's), `+0x1a 0x001e`, `+0x1e = +0x20 = 2 x interval - 4`, channel map, `+0x26 = chmap[4] | hop << 8`, `+0x28 0x00fb`, `+0x56 0x0101`, and turns the CONNECT_IND descriptor into two empty TX descriptors (`0x1400: 0x940e 0 0`, `0x140e: 0x9400 0 0`). About 1 ms before the first anchor it writes one exchange-table entry `f80a`/`f802`-type: `+2` time, `+6 0x0270`, `+8 0x0200` (CS0), `+0xa 0x04e2`, `+0xc 0`, `+0xe 0x0f00`, `+0` last (`0xf8` first event, `0x70`/`0x80` after); CS0 `+0x50` = event counter before each event; the next entries are `+96` half-slots (30 ms). The channel comes from the core (CSA#2, the sniffer's 599-event match of E92 applies; the vendor never writes it before the event). Sniffer: first master frame 2.0 ms into a 2.5 ms transmit window (WinOffset 13).
 
 **MEASURED, what was missing (the WinOffset question of E164):** the on-air WinOffset is computed by the core and written back to **CS0 `+0x44`** (the LLData field in EM stays 0). In 6 of 6 runs `+0x44` read after the CONNECT_IND equalled the sniffer's `win_off` (22, 18, 6, 14, 19, 10; also 6, 20, 2 in three earlier debug runs). The vendor's `+0x44 = 0xd` is that write-back too. The first master anchor is then computed from the ADV_IND's RX timestamp (the core stamps the end of the access address, E94c), the ADV length, T_IFS 150 us and the CONNECT_IND air time, plus 1.25 ms + WinOffset x 1.25 ms. Two more facts that were missing: (1) while initiating the core does not raise INTRAW bit 2 for the received ADV_IND (intraw `0x00600031`), the descriptor is only seen if drained at window end; (2) the core ends the initiating window at the CONNECT_IND's end (EVTEND), which is the moment to rewrite CS0, so detection is "EVTEND and TX descriptor `0x1400` bit 15 set".
 
-**MEASURED result, `fw/einit` (700 empty-PDU events at 30 ms = 21 s, then LL_TERMINATE_IND 0x13), 6 runs (m1-m6; the 5-run count asked for is exceeded by one):** CONNECT_IND sent and heard in 6 of 6; `blecore_master_start` accepted the window in 6 of 6; the first master frame in all 6 lies inside the transmit window the on-air LLData declares (offsets from the CONNECT_IND access address 30540, 25517, 10646, 20520, 26766, 15465 us against windows of 2.5 ms starting 29062, 24062, 9062, 19062, 25312, 14062 us); the master counted a reception in 701 of 701 events in every run (longest miss run 0); the sniffer decoded 1386-1408 data frames per run; TERMINATE_IND sent in 6 of 6 (descriptor marked sent); the S3 resumed advertising within 10 ms of the end in 6 of 6 (`disc_mode=2` at about 30.9 s after its reset). The earlier stage-1 "nothing sent in 2 of 5 runs" did not recur in 9 runs of this session (3 debug + 6); its cause was **not** found (not investigated further: the `+0x024` write is the only change that touches the receive side and the 2 of 5 count was small).
+**MEASURED result, `experiments/einit` (700 empty-PDU events at 30 ms = 21 s, then LL_TERMINATE_IND 0x13), 6 runs (m1-m6; the 5-run count asked for is exceeded by one):** CONNECT_IND sent and heard in 6 of 6; `blecore_master_start` accepted the window in 6 of 6; the first master frame in all 6 lies inside the transmit window the on-air LLData declares (offsets from the CONNECT_IND access address 30540, 25517, 10646, 20520, 26766, 15465 us against windows of 2.5 ms starting 29062, 24062, 9062, 19062, 25312, 14062 us); the master counted a reception in 701 of 701 events in every run (longest miss run 0); the sniffer decoded 1386-1408 data frames per run; TERMINATE_IND sent in 6 of 6 (descriptor marked sent); the S3 resumed advertising within 10 ms of the end in 6 of 6 (`disc_mode=2` at about 30.9 s after its reset). The earlier stage-1 "nothing sent in 2 of 5 runs" did not recur in 9 runs of this session (3 debug + 6); its cause was **not** found (not investigated further: the `+0x024` write is the only change that touches the receive side and the 2 of 5 count was small).
 **spec_check over the six captures (E166 correction: R3 was never printed, it had 0 checks, because the link carries no ATT notification; "R3 clean" in the issue was wrong, R3 is not evaluated by an empty-PDU link):** R1 0 of 7, 6, 3, 1, 4, 2; R4 0 of about 690 in each; **R2 (toggle) 2, 4, 4, 7, 1, 4 violations of about 680-693 checks**. So criterion (b) "no R1..R4 violations" is **not met**: R2 is not zero. Not investigated (no capture of the C3's SN/NESN state); candidates, INFERRED only: the S3 not taking a master frame the sniffer heard (E158 saw this ~0.006 % for the open slave), or our master's NESN handling when a reception is flagged bad.
 **Not met: the S3 never printed `connect status 0`.** In all 6 runs its console printed `gap: connect status 1 handle 1` once, at the end of the link (about 30.87 s after its reset, together with `hci_err 0x202 BLE_ERR_UNK_CONN_ID` for an LE command on the already-ended link), and no `gap: disconnect` line. So its host learned of the connection only when the link ended, with a status other than 0, although its controller answered 701 of 701 events. Cause not found. **Next experiment:** capture what the stock controller sends the host and when (HCI trace on the S3, or NimBLE log level debug), and compare the vendor-master run (E163's vendor reference printed `connect status 0` after 0.7 ms of the first reception); candidates: the first-event entry type (`0xf802` used, the vendor's was `0xf80a`-class), the CS0 `+0x32c` write the vendor does on the first event (value `0x80850050`, sampled at the first event; not written here, the slave writes `+0x330` the same way), or the data-PDU content of the first exchanges (the vendor's first frame was followed by the slave's LL_VERSION_IND within the first event, ours by an empty PDU).
 **MODELED SIMPLIFICATIONS:** first anchor in the middle of the transmit window (any point is allowed; the vendor used 2.0 of 2.5 ms); exchange-table `+0xa = 0x04e2` copied from the vendor for empty-PDU events (what it carries is unknown); the event period is `interval x 4` half-slots with no re-anchoring (we are the master); supervision is a count of events without reception. **Not tried:** LL procedures, data PDUs, multiple links, HCI, other silicon revisions, interval other than 24, WinSize other than 2.
@@ -7684,13 +7684,13 @@ Captures: `esp32-open-ble-captures/2026-11-26/einit-master-run{1..6}-{c3,s3}.log
 
 ### E166 -- central role, stage 2: the S3 reports `connect status 0` once our master answers LL_VERSION_IND and LL_FEATURE_REQ; the R2 violations are the S3 not taking master frames on data channel 17, as with the vendor master (2026-11-26)
 
-Setup as E165 (C3 rev v0.4, `fw/einit`, 700 empty-PDU events at 30 ms then LL_TERMINATE_IND 0x13; S3 rev v0.2, stock NimBLE peripheral `tools/bench-s3-periph`, unchanged; nRF sniffer following the S3). The vendor master for the A/B is `fw/escan` built with `-DESCAN_INIT=3 -DESCAN_PEER=...`. Run script: sniffer first, then both consoles opened (the open resets both boards), consoles stamped in seconds.
+Setup as E165 (C3 rev v0.4, `experiments/einit`, 700 empty-PDU events at 30 ms then LL_TERMINATE_IND 0x13; S3 rev v0.2, stock NimBLE peripheral `tools/bench-s3-periph`, unchanged; nRF sniffer following the S3). The vendor master for the A/B is `experiments/escan` built with `-DESCAN_INIT=3 -DESCAN_PEER=...`. Run script: sniffer first, then both consoles opened (the open resets both boards), consoles stamped in seconds.
 
 **Problem 2, the host never saying `connect status 0`. MEASURED.**
 - The first frames of the vendor run (`escan-vendor-init-sniff.jsonl`): the S3 sends LL_VERSION_IND in its first event, the vendor master answers with its own LL_VERSION_IND, the S3 then sends LL_PERIPHERAL_FEATURE_REQ, then LL_LENGTH_REQ (answered by LL_LENGTH_RSP). In our E165 runs the S3 sent LL_VERSION_IND in event 0 and **nothing else for 700 events**: we never answered it.
 - Ablation, all with the S3's console and the sniffer (captures `einit-master-ver-only-*`, `einit-master-feat-only-b1/b2-*`): (a) answer LL_VERSION_IND only: the S3 sends LL_PERIPHERAL_FEATURE_REQ in event 2, gets no answer, the host prints `connect status 19` at the end of the link (1 run); (b) answer LL_FEATURE_REQ but not VERSION (VERSION answer disabled): the S3 sends **no** FEATURE_REQ, `connect status 1` at the end (2 runs); (c) answer both: the S3 prints `gap: connect status 0 handle 1` 3.6 to 3.7 s after its reset, that is at connection time, then `gap: disconnect reason 0x213` at the end of the link. The S3's host learns of the connection only when its controller has finished its connect-time LL procedures (VERSION exchange, then the feature exchange); with either unanswered, the host heard of the link only when it ended. **INFERRED**: the stock controller delays the LE Connection Complete event until those two procedures complete; the HCI log was not captured (no NimBLE debug build was made; the A/B above answered the question without it).
 - Change: `components/blecore/master.c`/`blecore_master.h`: one pending-reply slot and the two TX descriptors used alternately (E93) for any PDU, not only TERMINATE_IND; the RX callback reads the LL control opcode (the scan drain's addr field holds payload octets 0-5 reversed) and queues LL_VERSION_IND (BT 5.0 = 0x09, company 0xFFFF, subversion 0) on LL_VERSION_IND, and LL_FEATURE_RSP with all feature bits zero (we implement none) on LL_PERIPHERAL_FEATURE_REQ / LL_FEATURE_REQ. **MODELED SIMPLIFICATIONS:** version number and company id are placeholders (the S3 does not check them, not tested with other values); zero feature set. LL_LENGTH_REQ is not handled: the S3 did not send one in any run with the zero feature set (the vendor sent it because it advertised data length).
-- Result, `fw/einit` rebuilt, 6 consecutive runs (f1-f6; the same code with an LL_LENGTH_RSP handler that never fired, 2 runs, also gave `connect status 0`): `connect status 0` in 6 of 6 (3.6-3.7 s after the S3 reset), link held 701 of 701 events in 6 of 6, TERMINATE sent 6 of 6, `gap: disconnect reason 0x213` at the end 6 of 6 and the S3 advertising again (no `hci_err 0x202` line any more). Captures `einit-master-v2-run{1..6}-{c3,s3}.log`, `-sniff.jsonl`.
+- Result, `experiments/einit` rebuilt, 6 consecutive runs (f1-f6; the same code with an LL_LENGTH_RSP handler that never fired, 2 runs, also gave `connect status 0`): `connect status 0` in 6 of 6 (3.6-3.7 s after the S3 reset), link held 701 of 701 events in 6 of 6, TERMINATE sent 6 of 6, `gap: disconnect reason 0x213` at the end 6 of 6 and the S3 advertising again (no `hci_err 0x202` line any more). Captures `einit-master-v2-run{1..6}-{c3,s3}.log`, `-sniff.jsonl`.
 
 **Problem 1, R2 toggle violations. MEASURED, with 4061 R2 checks over the 6 runs.**
 - spec_check R2 judges the S3 (its SN after our NESN acknowledged its PDU). Result for the 6 runs: **R1 0 of 3, R2 32 of 4061, R3 not evaluated (0 checks, no ATT notification on an empty-PDU link), R4 0 of 4153.** 31 of the 32 violations are on **data channel 17** (2440 MHz), 1 on channel 0 (f1, event 115). In E165's 6 runs all 22 are on channel 17 as well.
@@ -7707,7 +7707,7 @@ Nothing here is silicon. Silicon is the authority (E163 to E166: C3 rev v0.4, co
 
 **Baseline, sim-fixtures at `90cd41723`, `run_smoke.py <sim> --engine pyrite tests/esp/esp32c3/openble-<name>`, one fixture per call.** With 0.10.8: `advertise-scan`, `nimble-peripheral-central`, `peripheral-adv`, `scan-nimble-adv`, `irq`, `powerdomain`, `sched`, `selftest`, `timebase`, `bench` pass (10 of 11); `peripheral-central` fails on one expectation (`conn ev 200 rx 1 (got 200)`: the run reaches `ev 200 ... (got 196)`, the first 4 events are received 0 times; the fixture's image is the m6-hci build, not this tree). `tools/sim_regress.sh` (builds the default `examples/nimble-peripheral`, no vendor BT controller linked, runs it against the stock S3 central as `openble-bench-regress`): pass, 1 of 1. With 0.9.1: only `peripheral-adv`, `irq`, `powerdomain`, `selftest` pass; `advertise-scan`, `peripheral-central`, `nimble-peripheral-central`, `scan-nimble-adv`, `sched`, `timebase`, `bench` fail (the missing lines are the BLE core's registers and frames), `openble-central` is a resource directory, not a test.
 
-**Our central in the simulator (`tools/sim_central.sh`).** `cent` = `fw/einit` built for esp32c3 unchanged except `-DTARGET="nimble-bleprph"` (the scan target name, an existing macro); `periph` = the stock ESP-IDF NimBLE bleprph on the vendor controller, the existing sim-fixtures image `ble-pair-sc/bleprph-sc-sim.elf` (BT address 02:b2:00:00:00:12), advertising connectably. `media: type: ble`. 8 s of wall time for a 40 s run. MEASURED, no impairment, seeds 1 to 6 (identical): phase A finds the target (`target 02:b2:00:00:00:12 public`, 418 windows, 63 receptions); phase B sends a CONNECT_IND (1 frame, 40 octets, from 02:b2:00:00:00:32, t = 3.495575 s) and the stock peripheral takes it (`Reattempt advertising; reason: 0x3e`, as the S3 did on silicon in E164 when we sent no first event). **The master never starts: `blecore_master_start` refuses its anchor (`first anchor hs 10591; start FAILED (window past)`), 0 data frames, 0 master events.** `spec_check` has nothing to judge. The link never exists, so the S3-side LL procedure behaviour of E166 (VERSION, FEATURE, `connect status 0`) could not be compared. Kept: `esp32-open-ble-captures/sim-2026-11-26/central-loss0/`.
+**Our central in the simulator (`tools/sim_central.sh`).** `cent` = `experiments/einit` built for esp32c3 unchanged except `-DTARGET="nimble-bleprph"` (the scan target name, an existing macro); `periph` = the stock ESP-IDF NimBLE bleprph on the vendor controller, the existing sim-fixtures image `ble-pair-sc/bleprph-sc-sim.elf` (BT address 02:b2:00:00:00:12), advertising connectably. `media: type: ble`. 8 s of wall time for a 40 s run. MEASURED, no impairment, seeds 1 to 6 (identical): phase A finds the target (`target 02:b2:00:00:00:12 public`, 418 windows, 63 receptions); phase B sends a CONNECT_IND (1 frame, 40 octets, from 02:b2:00:00:00:32, t = 3.495575 s) and the stock peripheral takes it (`Reattempt advertising; reason: 0x3e`, as the S3 did on silicon in E164 when we sent no first event). **The master never starts: `blecore_master_start` refuses its anchor (`first anchor hs 10591; start FAILED (window past)`), 0 data frames, 0 master events.** `spec_check` has nothing to judge. The link never exists, so the S3-side LL procedure behaviour of E166 (VERSION, FEATURE, `connect status 0`) could not be compared. Kept: `esp32-open-ble-captures/sim-2026-11-26/central-loss0/`.
 Tried and not kept (so not reproducible from this tree, not evidence): a build that wrote CS0 `+0x44` and the LLData WinOffset by hand and rebuilt the ADV_IND stamp from "now" still sent its frames outside the peer's window and got no answer in the one run examined; the simulator's on-air WinOffset ignores the LLData field (it stayed 0 or 1 with 4 written there; silicon also keeps it 0 in EM, E164).
 
 **Divergences from E163 to E166, one issue each in the simulator tracker (fidelity level; home: the shared RW-BLE core model).**
@@ -7718,7 +7718,7 @@ Tried and not kept (so not reproducible from this tree, not evidence): a build t
 Not filed: the SN/NESN word (simulator issue 4732, exists) and the 7.5 ms encrypted loss (not reproduced). Not testable here: the S3-side LL procedure, `connect status 0`, channel-17 behaviour (no link).
 
 **Robustness under loss (`impairment: rules: kind: loss, probability: p`, all frames, `seed:` 1 to 6; each run bounded by `--timeout`, none near the 5 minute limit; all 60 runs exited 0, no `Guru Meditation`, no hang).**
-Central scenario above, 40 s, 6 seeds per rate (30 runs): CONNECT_IND sent 30 of 30; taken by the peripheral (`Reattempt ... 0x3e`) 26 of 30 (the 4 others are p 0.05 seed 2 and p 0.3 seeds 2, 3, 5; the frame record shows the CONNECT_IND itself dropped in the two examined, p 0.05 seed 2 and p 0.3 seed 2; `fw/einit` cannot tell, it marks the CONNECT_IND sent from the descriptor); master started 0 of 30 (the divergences above).
+Central scenario above, 40 s, 6 seeds per rate (30 runs): CONNECT_IND sent 30 of 30; taken by the peripheral (`Reattempt ... 0x3e`) 26 of 30 (the 4 others are p 0.05 seed 2 and p 0.3 seeds 2, 3, 5; the frame record shows the CONNECT_IND itself dropped in the two examined, p 0.05 seed 2 and p 0.3 seed 2; `experiments/einit` cannot tell, it marks the CONNECT_IND sent from the descriptor); master started 0 of 30 (the divergences above).
 Existing `openble-peripheral-central` (our `examples/peripheral` + stock blecent), 20 s, 6 seeds per rate (30 runs including p 0):
 | p | link up at the central by 20 s | service discovery done | our peripheral's link ended | spec_check R1/R2/R4 on sampled runs |
 |---|---|---|---|---|
@@ -7765,12 +7765,12 @@ Kept: `esp32-open-ble-captures/sim-2026-11-26/hci-sweep/<example>/` (`console.tx
 
 ### E169 -- the open controller runs on the ESP32-S3: advertising, peripheral and central, both directions between the two boards on our controller (2026-11-26)
 
-Setup: ESP32-S3 (QFN56) **silicon rev v0.2** and ESP32-C3 **rev v0.4**, ESP-IDF v5.4.4, our tree at `004ca93` plus one commit (`components/blecore/bringup.c`), nRF sniffer following the advertiser, 700 empty-PDU events at 30 ms then LL_TERMINATE_IND 0x13 (`fw/einit`, E166). Run harness, consoles and captures: `esp32-open-ble-captures/2026-11-26/s3port/{A,B,C}/r*.{jsonl,periph.log,central.log,sniff.txt}` and the scripts beside them. The central answers LL_VERSION_IND and LL_FEATURE_REQ with the modelled placeholders of `master.c` (E166), unchanged.
+Setup: ESP32-S3 (QFN56) **silicon rev v0.2** and ESP32-C3 **rev v0.4**, ESP-IDF v5.4.4, our tree at `004ca93` plus one commit (`components/blecore/bringup.c`), nRF sniffer following the advertiser, 700 empty-PDU events at 30 ms then LL_TERMINATE_IND 0x13 (`experiments/einit`, E166). Run harness, consoles and captures: `esp32-open-ble-captures/2026-11-26/s3port/{A,B,C}/r*.{jsonl,periph.log,central.log,sniff.txt}` and the scripts beside them. The central answers LL_VERSION_IND and LL_FEATURE_REQ with the modelled placeholders of `master.c` (E166), unchanged.
 
 **What differed between the C3 and the S3: one thing, MEASURED by the build and the runs.** The S3's SoC headers define no `SYSTEM_BT_LPCK_DIV_INT_REG` / `SYSTEM_BT_LPCK_DIV_FRAC_REG` (the C3's low-power clock selection in `bringup.c` step 3), so that step is now `#if CONFIG_IDF_TARGET_ESP32C3`. With nothing in its place, the controller advertised on the S3. Everything else was **not changed and worked as is**: the core base `0x60031000`; the exchange-memory mapping registers (entry encoding, `+0x204..`, `+0x2e0..`, valid masks `+0x2c4/+0x2c8`); the `blecore_core_init` write sequence; the event-timer and handshake registers; scanning, initiating and the master; the C3's `CPU on PLL` check; `heap_caps_aligned_alloc` for EM (the 56 KB EM block was allocated in S3 internal DRAM at `0x3fc9e400`, `0x3fc9f800` and `0x3fca0400` in the three images, inside the `0x3fc00000` + 1 MB window the mapping can name, and the core read it); `esp_phy_enable(PHY_MODEM_BT)` (libphy 711 on the S3, 1232 on the C3 in these builds). The controller never uses an interrupt (the controller task polls), so interrupt allocation, the interrupt matrix and core affinity did not enter. The controller task is not pinned to a core; it ran without a problem on the S3's dual cores. No code was split into per-chip directories: one `#if` is all the second chip forced, so `docs/porting.md` step 2 (the split) was not done and is still pending for the first difference that is larger.
 **Whether the S3's low-power clock is correctly set is NOT known.** We did not set it and the link layer ran; a clock source that is wrong would show as drift on long runs. Not measured: sleep, anything over 21 s of link, other S3 revisions, the S3's interrupt lines (not used), whether a low-power clock register exists elsewhere in the S3's address map.
 
-**Step results.** `examples/advertise` on the S3: sniffer heard ADV_IND with good CRC on 37, 38 and 39 (416 frames in a 14 s capture). `examples/nimble-peripheral` on the S3 advertises "OPENBLE-NIMBLE" and its NimBLE host synced. `examples/blehr` was built for the S3 only as part of the C3 build matrix below; it was **not** run on the S3 (not tried), and the Mac (`tools/mac_gatt_read.py`) was **not** used. `fw/einit` ran on the S3 unchanged and drove the master.
+**Step results.** `examples/advertise` on the S3: sniffer heard ADV_IND with good CRC on 37, 38 and 39 (416 frames in a 14 s capture). `examples/nimble-peripheral` on the S3 advertises "OPENBLE-NIMBLE" and its NimBLE host synced. `examples/blehr` was built for the S3 only as part of the C3 build matrix below; it was **not** run on the S3 (not tried), and the Mac (`tools/mac_gatt_read.py`) was **not** used. `experiments/einit` ran on the S3 unchanged and drove the master.
 
 **Results** (every run resets both boards; 50 s; judged from the consoles and the sniffer). "Heard CONNECT_IND" = sniffer saw a CONNECT_IND with good CRC; spec_check can only judge runs where it followed the link, and its R2 count is over checks the sniffer could pair.
 
@@ -7794,7 +7794,7 @@ Setup: ESP32-S3 (QFN56) **silicon rev v0.2** and ESP32-C3 **rev v0.4**, ESP-IDF 
 
 Setup: S3 rev v0.2 (BT address 48:ca:43:xx:xx:xx, public) running **our** controller as peripheral, C3 rev v0.4 as central, nRF sniffer following 48:ca:43:xx:xx:xx, ESP-IDF v5.4.4, board and sniffer positions unchanged (nothing physical was touched or observed). Every run resets both boards, 40 s; judged from the S3 console and the sniffer; `tools/spec_check.py` as of E166 (consecutive event counters required). Raw captures and scripts: `esp32-open-ble-captures/2026-11-26/s3periph/{nimV,blehr,ch_base,ch_base2,ch_no17,ch_no16,ch_no18}/r*` plus `run.py ana.py loop.sh chm.sh flash.sh`. Images built from this tree with their own build dirs (`idf.py -B ... -DIDF_TARGET=...`).
 
-**Part 1, the vendor controller as central (`fw/escan` `-DESCAN_INIT=3 -DESCAN_PEER=0x..,0x..,0x..,0x43,0xca,0x48`, 30 ms, no encryption, link left up for the 40 s).** The S3 host line was `gap: connect status 0` (nimble-peripheral) or `connection established; status=0` (blehr).
+**Part 1, the vendor controller as central (`experiments/escan` `-DESCAN_INIT=3 -DESCAN_PEER=0x..,0x..,0x..,0x43,0xca,0x48`, 30 ms, no encryption, link left up for the 40 s).** The S3 host line was `gap: connect status 0` (nimble-peripheral) or `connection established; status=0` (blehr).
 
 | S3 image | Runs | Host connect status 0 | Sniffer heard CONNECT_IND and followed | R1 | R2 | R4 | R2 by channel |
 |---|---|---|---|---|---|---|---|
@@ -7803,7 +7803,7 @@ Setup: S3 rev v0.2 (BT address 48:ca:43:xx:xx:xx, public) running **our** contro
 
 (Before these, one trial run of nimble-peripheral with the vendor central, not counted, also gave status 0 and 1329 events.) The stock-vendor central against our S3 behaves like our central against our S3 (E169 A: 8 of 2693) and like the vendor against the stock S3 (E166: 3 and 3 of about 2100): R2 rate 0.1 % at most, every violation on **data channel 17**. R3 not evaluated (no notification: nobody subscribed). blehr was **not** connected to by a phone or the Mac in this session.
 
-**Part 2, channel-map experiment.** `fw/einit` (our central on the C3, 700 empty-PDU events at 30 ms then TERMINATE, E166) against our S3 `examples/nimble-peripheral` (the S3 image unchanged for all runs). `fw/einit/main/main.c` gained `EINIT_CHM` (the 5 LLData channel-map octets, default `ff ff ff ff 1f` as before, so the default image is unchanged). Variants: `-DEINIT_CHM=0xff,0xff,0xfd,0xff,0x1f` (17 excluded), `...0xfe...` (16), `...0xfb...` (18). The sniffer's CONNECT_IND shows the map used (`fffffdff1f` etc.) and **MEASURED**: in the no-17 captures 0 data frames are on channel 17 (312 in the baseline captures), 36 channels used. Runs came in alternating blocks (base 1-4, no17 1-4, base 5-8, no17 5-8, base 9-12, no17 9-12; then no16 1-6, no18 1-6, base 13-18); the C3 was reflashed between blocks.
+**Part 2, channel-map experiment.** `experiments/einit` (our central on the C3, 700 empty-PDU events at 30 ms then TERMINATE, E166) against our S3 `examples/nimble-peripheral` (the S3 image unchanged for all runs). `experiments/einit/main/main.c` gained `EINIT_CHM` (the 5 LLData channel-map octets, default `ff ff ff ff 1f` as before, so the default image is unchanged). Variants: `-DEINIT_CHM=0xff,0xff,0xfd,0xff,0x1f` (17 excluded), `...0xfe...` (16), `...0xfb...` (18). The sniffer's CONNECT_IND shows the map used (`fffffdff1f` etc.) and **MEASURED**: in the no-17 captures 0 data frames are on channel 17 (312 in the baseline captures), 36 channels used. Runs came in alternating blocks (base 1-4, no17 1-4, base 5-8, no17 5-8, base 9-12, no17 9-12; then no16 1-6, no18 1-6, base 13-18); the C3 was reflashed between blocks.
 
 | Variant | Runs | Link formed (S3 `connect status 0`) | Runs the sniffer followed with data | R2 violations / checks | by channel | R1 viol |
 |---|---|---|---|---|---|---|
@@ -7826,7 +7826,7 @@ Our central's own count: `MASTER events 701 with rx 701` and TERMINATE sent in e
 
 ### E171 -- the Mac as central against both boards on the open controller; `blehr` on the S3 reboots on a stack overflow in the FreeRTOS timer task (2026-11-27)
 
-Setup: ESP32-S3 rev v0.2 (48:ca:43:xx:xx:xx) running `examples/blehr`; ESP32-C3 rev v0.4 (14:63:93:xx:xx:xx) running `examples/nimble-peripheral`; ESP-IDF v5.4.4. Central: a Mac, macOS 26.6.2 (25G83), CoreBluetooth through bleak 3.0.2, devices found by advertised name. nRF sniffer following the board under test, one capture per connection, `tools/spec_check.py`. **The board images were built from `b44ecea`** (the boot log says `b44ecea` on the S3 and `b44ecea-dirty` on the C3), not from the current squash commit; between the two only `README.md`, `docs/measured-behaviour.md` and `fw/einit/main/main.c` differ (verified by the session coordinator; a `git diff --stat b44ecea` lists those three), and what was dirty in the C3 build tree was not checked. Nothing was flashed. Opening a console port resets the board, so each was opened once per board session (the S3 had a second session for the repeated long hold). Raw logs, captures and scripts: `esp32-open-ble-captures/2026-11-27/mac/`.
+Setup: ESP32-S3 rev v0.2 (48:ca:43:xx:xx:xx) running `examples/blehr`; ESP32-C3 rev v0.4 (14:63:93:xx:xx:xx) running `examples/nimble-peripheral`; ESP-IDF v5.4.4. Central: a Mac, macOS 26.6.2 (25G83), CoreBluetooth through bleak 3.0.2, devices found by advertised name. nRF sniffer following the board under test, one capture per connection, `tools/spec_check.py`. **The board images were built from `b44ecea`** (the boot log says `b44ecea` on the S3 and `b44ecea-dirty` on the C3), not from the current squash commit; between the two only `README.md`, `docs/measured-behaviour.md` and `experiments/einit/main/main.c` differ (verified by the session coordinator; a `git diff --stat b44ecea` lists those three), and what was dirty in the C3 build tree was not checked. Nothing was flashed. Opening a console port resets the board, so each was opened once per board session (the S3 had a second session for the repeated long hold). Raw logs, captures and scripts: `esp32-open-ble-captures/2026-11-27/mac/`.
 
 **MEASURED, connect/disconnect cycles.** S3: connect, discover (0x180D, 0x180A), subscribe to 0x2A37, 20 s, disconnect. C3: connect, read the characteristic, hold 5 s, disconnect.
 
@@ -7898,7 +7898,7 @@ The tenth case is the no-fault baseline: ours already drops after an update (ite
 ### E174 -- Open PHY step 0: where `esp_phy_enable` leaves state on the C3, over five boots (2026-12-01, values removed 2026-12-02)
 
 `MEASURED` on one board: ESP32-C3 QFN32 rev v0.4, MAC 14:63:93:c8:87:1c, libphy `1232,d493f299`, IDF v5.4.4, stored calibration off
-(a full calibration every boot), chip reset between boots, no power cycle. Instrument: `fw/phytrace`, which reads a fixed list of
+(a full calibration every boot), chip reset between boots, no power cycle. Instrument: `experiments/phytrace`, which reads a fixed list of
 registers before `esp_phy_enable(PHY_MODEM_BT)` and 2 s after it returns. This entry says where state is left, not what it is:
 the values the registers hold after the vendor's call are the vendor's choices and are not kept in this repository
 (CONTRIBUTING.md), and the raw readouts were removed from `docs/reference`.
@@ -7921,8 +7921,8 @@ result is unknown: a result kept in RAM and applied per channel or per packet wo
 
 ### E175 -- Open PHY step 0: every register `esp_phy_enable` touches on the C3, and the analog registers by block (2026-12-01)
 
-`MEASURED` on the board of E174 (ESP32-C3 rev v0.4, libphy `1232,d493f299`, full calibration). Instrument: `fw/phytrace` built
-with `PHYTRACE_SILICON=1`, which uses the trigger tracer of `fw/e57` (E68, E79) in two boots of one image: a per-address table of
+`MEASURED` on the board of E174 (ESP32-C3 rev v0.4, libphy `1232,d493f299`, full calibration). Instrument: `experiments/phytrace` built
+with `PHYTRACE_SILICON=1`, which uses the trigger tracer of `experiments/e57` (E68, E79) in two boots of one image: a per-address table of
 every load and store in `0x60000000..0x6003ffff` across the call, then, after a software restart, every store to the analog-I2C
 command register `0x6000e004`. Decoded by `tools/trace/phytrace_decode.py silicon` into
 `docs/reference/e174-c3-silicon-access.txt`: counts per address and per analog register. Neither the order of the stores nor
@@ -7947,7 +7947,7 @@ Not measured: the same on a second board or a second boot of the table, the Wi-F
 
 ### E176 -- Open PHY: a power-control probe left the C3 unreachable over USB (2026-12-01, incomplete)
 
-`MEASURED`, one run, same board as E174. `fw/ownphy` (first version) called `esp_phy_enable(PHY_MODEM_BT)` and then, in one run,
+`MEASURED`, one run, same board as E174. `experiments/ownphy` (first version) called `esp_phy_enable(PHY_MODEM_BT)` and then, in one run,
 pulsed four published controls for 10 ms each, restoring each word afterwards: `RTC_CNTL_DIG_PWC` BT and WIFI force power-down
 (isolation untouched), `RTC_CNTL_OPTIONS0` `BB_I2C_FORCE_PD` with `BB_I2C_FORCE_PU` cleared, `RTC_CNTL_ANA_CONF` `TXRF_I2C_PU`
 and `RFRX_PBUS_PU` cleared, `RTC_CNTL_ANA_CONF` `PLL_I2C_PU` cleared. The console's last line is the PHY's version line; nothing
@@ -7955,13 +7955,13 @@ after it. The USB device still enumerates, but the chip sends nothing and neithe
 RTS pulse starts it.
 
 Not established: which pulse did it, and whether a power cycle recovers the board (expected, since `RTC_CNTL` words survive a
-chip reset and a pulse that stopped the CPU was never undone). `fw/ownphy` now runs one pulse per build (arms 11 to 14).
+chip reset and a pulse that stopped the CPU was never undone). `experiments/ownphy` now runs one pulse per build (arms 11 to 14).
 
 ### E178 -- Open PHY: the analog bus mapped from the host; power bits, cold start, writable bits (2026-12-01)
 
 `MEASURED` on the board of E174 (ESP32-C3 rev v0.4). No vendor code runs in any of this except where "vendor" is named.
 Instruments: `tools/phy_poke.py` (the chip in download mode, every access one esptool `read_reg` / `write_reg` from the host) and
-`fw/ownphy` arms 2 and 3. Raw output: `docs/reference/e178-c3-analog-bus.txt`.
+`experiments/ownphy` arms 2 and 3. Raw output: `docs/reference/e178-c3-analog-bus.txt`.
 
 - **Recovery from E176.** The board came back after being started in download mode and reflashed: the freeze was the old image
   running again on every power-up. Which pulse caused it is still not known.
@@ -8224,7 +8224,7 @@ sixteen writable words `+0xc00`..`+0xc58` written all ones together:
 ### E193 -- S31: our own firmware runs; MAC timer; the vendor PHY bring-up returns (2026-12-01)
 
 `MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e), firmware `fw/poke` (ESP-IDF v6.1 preview target, no Wi-Fi or
-Bluetooth stack, vendor `esp_phy` linked on purpose as in `fw/phyup`), driven by `tools/fw_poke.py`. Raw output
+Bluetooth stack, vendor `esp_phy` linked on purpose as in `experiments/phyup`), driven by `tools/fw_poke.py`. Raw output
 `docs/reference/e193-s31-fw-phy.txt`. The board's previous flash contents (`0x0`..`0x110000`) were saved first, outside
 the repository.
 

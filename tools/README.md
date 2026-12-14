@@ -19,6 +19,7 @@ This is an index only: the files sit in one flat folder because they import each
 | `sniff_follow.py` | Follow one advertiser with the nRF Sniffer and decode the connection. |
 | `sniffed_judge.py` | Judge the BLE conformance rows the C6-central runner could not see, from nRF Sniffer captures (tools/sniffed_run.py). |
 | `sniffed_links.py` | Per-link table of a follow capture (tools/sniff_follow.py / sniffed_stress.py). |
+| `pcap_filter.py` | Keeps only our own boards in a BLE capture, so no bystander's device is published; `--check` is run by the host tests. |
 | `sniffed_pcap.py` | sniff_follow.py JSONL capture -> pcap (LINKTYPE_BLUETOOTH_LE_LL_WITH_PHDR = 256) for Wireshark. |
 | `sniffed_run.py` | Run tools/silicon_conformance.py's scripted C6 central against a DUT while the nRF Sniffer records the air. |
 | `sniffed_stress.py` | Sniffed run of a tools/bench/c6_central bench mode (BENCH_MODE 1 stress, 2 traffic, 3 probes) against a DUT. |

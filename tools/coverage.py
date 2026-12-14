@@ -47,7 +47,7 @@ def requirements(text):
 
 def tests():
     """[(test id, spec cite, all text that may hold an R- ID, runnable)] from both suites."""
-    out = [(i, sec, f"{i} {sec} {what}", not src.startswith("simantic-dev/")) for i, (sec, what, src) in C.REQS.items()]
+    out = [(i, sec, f"{i} {sec} {what}", src not in (C.PEER_GAP, C.FRAMES_GAP)) for i, (sec, what, src) in C.REQS.items()]
     out += [(f"FM {c['id']}", c["spec"], f"{c['req']} {c['spec']} {c['expect']}", not c["hook"]) for c in FM.generate(True)]
     out += [(f"FM {c['id']}", c["spec"], f"{c['req']} {c['spec']} {c['expect']}", not c["hook"]) for c in LB.generate(True)]
     return out

@@ -862,7 +862,7 @@ def evaluate(elf, chip, out, seeds):
     for i, (_, _, src) in REQS.items():
         if i in res:
             continue
-        if src.startswith("simantic-dev/"):
+        if src in (PEER_GAP, FRAMES_GAP):
             res[i] = ("skip (peer)", src)
             continue
         verdicts = []

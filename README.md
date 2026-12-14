@@ -26,7 +26,7 @@ reuse it across that generation's other chips, with the simulator cases guarding
 
 Classic is a separate link layer, started on the S31 once its BLE works, then the ESP32.
 
-Generations are read from ESP-IDF's library layout; only the C3 and S3 are measured. Details: [`docs/chips.md`](docs/chips.md).
+Generations are read from ESP-IDF's library layout. The controller has run on the C3 and the S3; for the C6, C5 and S31 there are register measurements so far ([`docs/provenance-gen2.md`](docs/provenance-gen2.md)). Details: [`docs/chips.md`](docs/chips.md).
 Plan: the [milestones](https://github.com/simantic-dev/esp-open-radio/milestones).
 
 ## Try it

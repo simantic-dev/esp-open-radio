@@ -1,0 +1,6 @@
+# Bench devices whose packets may appear in the captures in this folder.
+# tools/pcap_filter.py drops every advertising-channel packet from or to any other address,
+# and the host tests fail if a capture here holds one. Add a board before committing its captures.
+14:63:93:c8:90:02  ESP32-C3 under test
+e8:3d:c1:e2:b0:42  ESP32-S3 under test
+ac:eb:e6:0c:8e:42  ESP32-C6 central

@@ -1,7 +1,7 @@
 # Adding a role or a chip
 
 Both are measurement projects first and code second. The rule in `CONTRIBUTING.md`
-(clean room, no vendor binaries) applies to everything below.
+(no vendor code copied) applies to everything below.
 
 ## Where things live
 

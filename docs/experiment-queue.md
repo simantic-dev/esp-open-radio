@@ -531,7 +531,7 @@ the `esp_phy` component next to `libphy.a`. Enabling the PHY for Wi-Fi
 instead (arm 28) links it just the same.
 
 Options: (a) treat `libbtbb.a` as part of the PHY, in scope like `libphy.a`
-(the clean-room rule covers the controller, `libbtdm_app.a`), and let the
+(the controller we replace is `libbtdm_app.a`), and let the
 link check allow members pulled in by `libphy.a`; (b) provide our own
 `bt_txdc_cal` and the baseband writes from the silicon trace, and measure
 what the missing DC calibration costs on air. Recommendation: (a) for the

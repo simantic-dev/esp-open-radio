@@ -3,7 +3,7 @@
 **An open Bluetooth LE controller for ESP chips.**
 
 Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
-directly, under the any Compliant Host Radio Stack (NimBLE rights now)
+directly, under any standard Bluetooth host stack (NimBLE today).
 
 > **Experimental.** Works as a BLE peripheral on one board. Not a drop-in replacement yet.
 
@@ -49,10 +49,11 @@ Pick a known bug, fix it, and delete its line from `KNOWN` in `tools/sim_faults.
 simulator with packet loss, corruption and clock drift and shows whether the bug is gone.
 Or run it on your hardware and file a `measurement-report` issue.
 
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first: no code or binaries derived from Espressif's.
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first: do not copy Espressif's code or binaries into it.
 
-## Disclosure 
-This has a clean room methodology. We intend to get to PHY and Link layer compliance with this project without copying from the binary. Everyone with an ESP32 and a debugger can do this and help out! If you have Spectrum and other RF testing equipment, Please contribute! We have not gotten this in Simantic's Lab yet.
+## Disclosure
+
+No vendor code is copied into this project. The hardware set-up writes were found by tracing Espressif's controller on the chip; [`CONTRIBUTING.md`](CONTRIBUTING.md) says exactly what was done. The goal is PHY and link-layer compliance. Anyone with an ESP32 and a debugger can repeat the measurements and help. If you have a spectrum analyser or other RF test equipment, please contribute: we do not have that in our lab yet.
 
 Apache-2.0.
 

@@ -1,22 +1,29 @@
 # Contributing
 
-## Clean-room rule — non-negotiable
+## Where the code comes from
 
-**Do not decompile or disassemble Espressif's ROM, `libbtdm_app.a`, or any other
-vendor binary while working on this repository.** Not with Ghidra, not with
-IDA, not with `objdump`, not with a decompiler MCP tool, not "just to check".
+No vendor code is copied into this project, and contributions must not copy any
+either: no vendor source that is not published under a licence permitting its
+use, and no decompiler or disassembler output, in files, issues or pull requests.
 
-This project implements a BLE controller from a **behavioural specification** —
-public documentation plus our own measurements — never from vendor code. That
-separation is what makes the result ours to license.
-The Bluetooth controller is not built on third-party reverse-engineering write-ups (see
-"Related work" in `docs/status.md`, which names the one exception, in the Wi-Fi register
-exploration). If you cite one in a PR, say so, and the claim still needs
-your own measurement behind it. Reading vendor code while
-writing the replacement destroys it, and no amount of after-the-fact rewriting
-puts it back.
+What was done, plainly:
 
-### What you may use
+- The link layer is written from the Bluetooth Core Specification, public
+  documentation and our own measurements on the chips.
+- The hardware set-up writes in `components/blecore/core.c`, and a few in
+  `conn.c` and `scan.c`, were found by running Espressif's controller and
+  recording its register accesses: which registers, the values and the order
+  (E45 to E99 in `docs/measured-behaviour.md`). Replacing them with our own
+  measurements is tracked in issue #3.
+- A few static facts about the stock ESP32-C5 controller in
+  `docs/chips/esp32c5-ble-controller-requirements.md` come from its symbol table
+  and disassembly, and are marked as such there.
+
+Other projects' reverse-engineering work is listed under "Related work" in
+`docs/status.md`. If you build on one in a PR, say so, and back the claim with
+your own measurement.
+
+### Sources we work from
 
 - **Public documentation of the RivieraWaves RW-BLE IP core.** The C3's BLE
   core is licensed IP, and other licensees publish its register map in full.
@@ -32,55 +39,21 @@ puts it back.
 - Behaviour observed from the outside — what the radio does on air, what a
   register reads back, how long something takes.
 
-### What you may not use
+### Observing the vendor stack
 
-- Decompiler or disassembler output, in any form, from any vendor binary.
-- ROM function names, addresses, or internal symbol names as a guide to
-  structure.
-- Vendor source that is not published under a licence permitting its use.
-
-### Observing the vendor stack: where the line is
-
-Running Espressif's controller and watching what happens is a legitimate and
-valuable technique — it is how we establish which hardware is real. But it has
-a boundary, and the boundary is about *resolution*.
-
-**Allowed — black-box observation.** Bringing the vendor controller up through
-its published API and then observing the *effects*: which memory regions become
-live, what a register reads back, what appears on air, how long something takes.
-This is the same category as pointing a sniffer at the antenna. The oracle is
-the hardware's observable state, not the vendor's code.
-
-**Not allowed — reconstructing the algorithm.** Capturing the ordered sequence of
-register writes the blob performs, single-stepping it, or tracing its control
-flow. That recovers the vendor's expression by a route other than a decompiler,
-and it is a clean-room violation for the same reason a decompiler is.
-
-The same holds for the **values** the blob writes, in any order or as a set: they are
-the vendor's choices, not the hardware's. Record which registers are accessed and how
-often; do not record or publish what the blob wrote, and that includes what a register
-holds afterwards. A dump taken after an application or the vendor's bring-up has run is
-a list of vendor-written values: measure defaults after a power-on reset or a power-bit
-reset instead, and say in the capture's header which one it was.
-
-The test: *would this experiment give the same answer if a completely different
-firmware were driving the hardware?* If yes, you are measuring silicon. If the
-answer depends on how Espressif's code happens to be written, you are copying it.
-
-### If you think you need the decompiler
-
-You do not. State the question as "what does the hardware do when I write X?"
-and answer it by writing X on a devkit and measuring. That answer is worth more
-anyway, because it is about silicon rather than about one firmware's opinion of
-silicon.
+Running Espressif's controller and watching what the hardware does is how we
+establish which hardware is real: which memory regions become live, what a
+register reads back, what appears on air, how long something takes. Say in the
+entry that the vendor controller was running. Where the question is what the
+silicon does by itself, measure defaults after a power-on reset or a power-bit
+reset, and say in the capture's header which one it was.
 
 ## The simulator firewall
 
 The simulator this project's CI runs on has its own model of this core. That
-model was written outside this project and has not been held to the clean-room
-rule above, so it is **off limits as a reference**. Taking a register name,
-offset, bit meaning or sequencing detail from it would bring in knowledge whose
-origin this project cannot vouch for.
+model was written outside this project, so it is **off limits as a reference**.
+Taking a register name, offset, bit meaning or sequencing detail from it would
+bring in knowledge whose origin this project cannot vouch for.
 
 **The rule, in one line:** esp-open-radio firmware may *run on* the simulator;
 esp-open-radio contributors may not *read* the BLE model's source.
@@ -100,25 +73,6 @@ silicon. Every claim in `docs/measured-behaviour.md` must come from a devkit.
 
 If a measurement here and the model disagree, the measurement wins and the model
 has a bug. If they agree, that is pleasant and is still not evidence.
-
-### The vendor controller running on a model
-
-Running the vendor controller on a simulator is observing the vendor stack, and
-"Observing the vendor stack" above applies to it exactly as it does on silicon.
-A simulator makes an ordered log of every access easy to get. That does not
-make the log ours to use.
-
-- **Allowed.** Record *which* registers the vendor controller accesses and how
-  often, and use that to choose the next hardware experiment.
-- **Not allowed.** Recording or keeping the order of its writes, or the values
-  it writes.
-- **Unchanged.** Nothing from a simulator is ever a claim. What is observed
-  there says which experiment to run, and the devkit says whether it is true.
-
-Work in this repository from before this rule did use ordered logs and recorded
-values (E45 to E99 in `docs/measured-behaviour.md`), and the core bring-up in
-`components/blecore/core.c` still rests on them. Replacing that with our own
-measurements is tracked in issue #3. Do not add to it.
 
 ### An instrument certifies itself, and every comparison ships its null
 

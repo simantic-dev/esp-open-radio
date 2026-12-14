@@ -7,7 +7,7 @@
  * keep sweeping address space for the enable, ask the hardware to show us --
  * bring the closed controller up and photograph the register block.
  *
- * ON THE CLEAN-ROOM RULE. This runs no decompiler and reads no vendor code.
+ * ON METHOD. This runs no decompiler and reads no vendor code.
  * It reads SILICON STATE: the value in a hardware register after the closed
  * firmware has configured it. Facts about how hardware is configured are not
  * anyone's copyrightable expression, and this is the same method that produced

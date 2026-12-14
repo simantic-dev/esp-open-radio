@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
 # Confirms no vendor BT controller code made it into the final binary -- map-file
-# inspection only, never opens the vendor libraries' contents (clean-room rule,
-# see CONTRIBUTING.md).
+# inspection only, never opens the vendor libraries' contents (see
+# CONTRIBUTING.md).
 #
 # The boundary (README, "What open means here"): the link layer is ours; the PHY
 # and RF bring-up -- libphy.a and libbtbb.a -- are the vendor's, called through

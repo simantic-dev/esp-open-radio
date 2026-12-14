@@ -101,7 +101,7 @@ what this project is short of.
 8. **A different silicon revision, or a second board.** Everything here is one board.
 
 See [`good-first-issues.md`](good-first-issues.md) for smaller items,
-and `CONTRIBUTING.md` for the clean-room rule, which is strict.
+and `CONTRIBUTING.md` for where the code comes from.
 
 ## What open means
 
@@ -111,8 +111,8 @@ ARQ machine, LLCP. None of Espressif's link-layer code runs.
 **Not open:** PHY and RF bring-up (the controller logs the `libphy` version at start-up and can report the modem's RF-on time through the published API; applications must call `nvs_flash_init()` first so calibration is stored). The radio does not transmit until its analog
 front end is calibrated (VCO/PLL, DC-offset trim, TX power tables, temperature
 compensation). That lives in Espressif's `libphy`, and we call
-`esp_phy_enable()`. Calling a vendor library's published API is not a
-clean-room violation; reading its code would be. The boot ROM also still runs.
+`esp_phy_enable()`. Calling a vendor library's published API copies none
+of its code. The boot ROM also still runs.
 
 The BLE core's registers are not in the ESP32-C3 TRM. The specification this
 project implements is therefore [`measured-behaviour.md`](measured-behaviour.md),

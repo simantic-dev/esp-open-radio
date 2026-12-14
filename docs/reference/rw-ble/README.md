@@ -37,8 +37,7 @@ Re-download with `./fetch.sh`.
 
 ## How this may be used
 
-Reading a public datasheet is not a clean-room violation of any kind; it is the
-opposite — it is the specification side of the wall. What we take from it are
+A public datasheet is ordinary documentation. What we take from it are
 **register offsets, names, and bitfield definitions of the RW-BLE IP core.**
 
 What it does **not** tell us, and what we must still measure on our own board:

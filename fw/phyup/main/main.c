@@ -3,8 +3,8 @@
 /* Why does esp_phy_enable() never return, and what does the vendor do first?
  *
  * SCOPE, because it is easy to get this backwards. We INTEND to use the vendor
- * PHY. libphy.a and libbtdm_app.a are different blobs: the clean-room rule is
- * about the CONTROLLER, not the radio. Analog calibration and IQ tuning are
+ * PHY. libphy.a and libbtdm_app.a are different blobs: what we replace is
+ * the CONTROLLER, not the radio. Analog calibration and IQ tuning are
  * silicon-and-physics work with no protocol semantics in them, and every open
  * WiFi driver makes the same bargain. An open link layer on a vendor PHY is the
  * goal, not a compromise. This program is about making a PUBLIC API CALL WORK.

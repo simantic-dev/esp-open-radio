@@ -12,7 +12,7 @@
 //   1. read 0x60031000..0x6003103C before any BT init -- expect zero
 //   2. esp_bt_controller_init() + esp_bt_controller_enable(ESP_BT_MODE_BLE)
 //      (public esp_bt.h API, part of the sanctioned public-API surface --
-//      see CONTRIBUTING.md / README.md; not a clean-room violation)
+//      see CONTRIBUTING.md / README.md)
 //   3. read the same window again
 //   4. print both windows, clearly labelled, and decode 0x60031004 as
 //      VERSION (TYP[31:24]/REL[23:16]/UPG[15:8]/BUILD[7:0])

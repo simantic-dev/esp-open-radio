@@ -25,7 +25,7 @@
  * that when L4 is solved there is no ambiguity about which layer was at fault.
  *
  * ON THE RADIO. esp_phy_enable() arms libphy.a, the vendor RADIO blob. That is
- * intentional and permanent: the clean-room boundary in this project is the
+ * intentional and permanent: the part this project replaces is the
  * CONTROLLER (libbtdm_app.a), not the analog front end. An open link layer on a
  * vendor PHY is the goal.
  */

@@ -8,6 +8,6 @@ Attach a capture or `tools/spec_check.py` output for any behaviour change, with 
 
 ## Checklist
 - [ ] `tests/host/run.sh` passes
-- [ ] No decompiled, disassembled or ROM-derived material (CONTRIBUTING.md clean-room rule)
+- [ ] No vendor code and no decompiler or disassembler output (CONTRIBUTING.md)
 - [ ] Measurements recorded in `docs/measured-behaviour.md` with the silicon/core revision, inferences labelled
 - [ ] No device addresses or personal paths in files or captures

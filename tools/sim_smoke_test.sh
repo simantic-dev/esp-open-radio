@@ -7,7 +7,7 @@
 #
 # This only proves the image boots and runs under the emulator — it says
 # nothing about what any probed address means on real silicon (see
-# CONTRIBUTING.md / the project's clean-room rule). It is an execution-
+# CONTRIBUTING.md). It is an execution-
 # substrate check, not an oracle for register behaviour.
 #
 # Usage: tools/sim_smoke_test.sh

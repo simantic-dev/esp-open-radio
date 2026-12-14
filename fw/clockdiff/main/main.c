@@ -13,7 +13,7 @@
  *
  * This observes hardware STATE, not the blob's instruction stream -- the same
  * dump would result from any firmware that brought the core up. See
- * CONTRIBUTING.md, "Observing the vendor stack: where the line is".
+ * CONTRIBUTING.md, "Observing the vendor stack".
  */
 #include <inttypes.h>
 #include <string.h>

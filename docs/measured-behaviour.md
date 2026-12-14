@@ -1,21 +1,13 @@
 # ESP32-C3 BLE core: what we have measured ourselves
 
-This document is built **only** from experiments run against a real ESP32-C3 by
-this project. Nothing is carried over from any prior reverse-engineering effort,
-and nothing here is derived from vendor code, vendor symbols, or a decompiler.
+This is the project's experiment log: what was run against real chips, what the
+hardware did, and what we concluded.
 
-It starts empty. It grows one experiment at a time.
-
-## Why it starts empty
-
-An earlier reverse-engineering effort produced a detailed picture of this
-hardware, but that work used a decompiler. Restating its conclusions in
-behavioural language would not make them ours — the provenance would still run
-through vendor code, and provenance is the whole point of a clean room.
-
-So the register map gets rebuilt from scratch, from measurement. This is slower.
-It is also the only version of this document that can be published without a
-caveat, and the only one that makes the implementation ours to license.
+Most entries measure the silicon directly. E45 to E99 record the register
+accesses of Espressif's controller, and the hardware set-up writes in
+`components/blecore/core.c` come from them (`CONTRIBUTING.md`, "Where the code
+comes from"). Older entries refer to a clean-room rule the project held when
+they were written; they are kept as written.
 
 ## The rule for adding to this document
 

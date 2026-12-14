@@ -47,7 +47,7 @@ analog problem requiring RF instrumentation, not a digital-register one.
 
 We call Espressif's `esp_phy_enable()` and say so plainly. This is the same
 boundary the esp32-open-mac Wi-Fi project holds. Calling a vendor blob's
-published API is not a clean-room violation; reading its code would be.
+published API copies none of its code.
 
 ---
 
@@ -199,9 +199,7 @@ do with a fact:
 | **Our own measurements** | anything we confirmed on our board. **Outranks everything else.** | `measured-behaviour.md` |
 | **Prior measurement on this silicon** | memory architecture, structure layouts, confirmed on hardware | `prior-hypotheses.md` |
 
-We do not decompile vendor binaries. See `CONTRIBUTING.md` — the rule, and the
-line between observing hardware (fine) and reconstructing someone's algorithm
-(not fine).
+No vendor code is copied. See `CONTRIBUTING.md` for where the code comes from.
 
 ---
 

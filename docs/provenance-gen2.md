@@ -2,8 +2,7 @@
 
 This is the proof trail for the Bluetooth baseband and link-layer work on the chips that ship with `libble_app`. Each
 row names the experiment, the tool, the raw output and the commit behind one fact, so a reader can repeat it. The rule it
-serves is in `CONTRIBUTING.md` ("Clean-room rule" and "Observing the vendor stack: where the line is"); nothing here
-relaxes that rule.
+serves is in `CONTRIBUTING.md` ("Where the code comes from" and "Observing the vendor stack").
 
 A row is added in the same commit as the fact it covers. A fact without a row is not used in controller code.
 

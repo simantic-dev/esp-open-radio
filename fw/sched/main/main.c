@@ -487,7 +487,7 @@ void app_main(void)
      * WIFI_FORCE_ISO too. blecore_bringup() now does the same.
      *
      * This links esp_phy, NOT the BT controller. libphy.a is the radio; the
-     * clean-room rule is about libbtdm_app.a. verify_no_bt_link.sh still passes.
+     * controller we replace is libbtdm_app.a. verify_no_bt_link.sh still passes.
      *
      * It also reopens the one axis of the L4 matrix that was never varied: the
      * radio clock. Every negative so far was measured with the RF domain dark. */

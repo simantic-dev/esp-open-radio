@@ -32,9 +32,9 @@ one run and have not been built since. "Used by scripts" marks the ones a tool o
 | `e54` | E54: the status byte the FIRMWARE writes is 0x02, not 0x0a. |  |
 | `e55` | E55/E56: which registers the vendor controller touches when it is enabled and for each parameter, recorded in the simulator. | yes |
 | `e57` | E57: replay the vendor's recorded bringup with the vendor CONTROLLER unlinked. | yes |
-| `e58o` | E58: the replayed machine's side of the whole-chip diff against the vendor machine. | yes |
+| `e58o` | E58: full replay of the vendor's recorded bring-up, then a whole-chip dump. | yes |
 | `e58v` | E58: the vendor machine's side of the whole-chip diff. | yes |
-| `e61` | E61: a variant of `e55`; its header is a copy of that one. |  |
+| `e61` | E61: knock-out on the vendor's machine: count advertising events for 600 ms, apply one perturbation, count again. |  |
 | `e65` | E65: the vendor blob's stores to the BLE core window, recorded ON SILICON. | yes |
 | `e69` | E69: the receiver for the M1 gate. | yes |
 | `e81` | E81: a known advertiser for the scanning work (M3). |  |
@@ -59,9 +59,9 @@ one run and have not been built since. "Used by scripts" marks the ones a tool o
 | `emlive` | Does RWBLECNTL = 0x0010070f make the core read Exchange Memory? |  |
 | `emmap` | L1 step 1: what is in the Exchange Memory mapping table after OUR bring-up? |  |
 | `emprogram` | Step B: program the Exchange Memory map, and find out whether the hardware reads it. |  |
-| `escan` | A variant of `vendordelta`; its README is a copy of that one. |  |
+| `escan` | A variant of `vendorem`; its header was not updated, so the difference is only in the code. |  |
 | `evtwatch` | What is the THIRD thing the vendor does when it programs an event? |  |
-| `extem` | A variant of `vendordelta`; its README is a copy of that one. |  |
+| `extem` | A variant of `vendorem`; its header was not updated, so the difference is only in the code. |  |
 | `fine-bringup` | Closing the loop: fine word-sweep of the newly-discovered 0x60034000 page (found dead at baseline, alive after esp_wifi_bt_power_domain_on() in the coarse survey diff) before and after full bring-up, |  |
 | `hijack` | Can WE make the scheduler run an event, on a machine that already works? |  |
 | `irq` | Can we take an interrupt from the core, and get out again? |  |
@@ -82,5 +82,5 @@ one run and have not been built since. "Used by scripts" marks the ones a tool o
 | `sweep` | Sweep 0x60031000..0x6003107c read-only and report each offset's value. |  |
 | `timebase` | Step A: is the core's timebase running, how do we read it, and at what rate? |  |
 | `vendordelta` | Photographs the BLE core's registers before and after the vendor controller is enabled, so the difference names the registers that matter. Links the vendor controller on purpose. |  |
-| `vendorem` | A variant of `vendordelta`; its README is a copy of that one. |  |
+| `vendorem` | What the vendor controller puts in Exchange Memory while it is advertising. Links the vendor controller on purpose. |  |
 | `version-probe` | INSTRUMENT: links the vendor controller on purpose (exempt from the link check). |  |

@@ -6,9 +6,9 @@
 
 void app_main(void)
 {
-    printf("openble: app_main\n");
+    printf("regprobe: app_main\n");
 
     regprobe_run();
 
-    printf("openble: idle\n");
+    printf("regprobe: idle\n");
 }

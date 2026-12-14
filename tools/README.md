@@ -80,6 +80,7 @@ This is an index only: the files sit in one flat folder because they import each
 |---|---|
 | `bench/` | Folder of c3_bt_enable_regs, c6_central, s3_bt_enable_regs |
 | `bench-central/` | S3 test central for esp-open-radio. |
+| `demo-central-display/` | Demo central for a Heltec V3 board (ESP32-S3 with an OLED): Espressif's stock stack connects to the open controller and shows the link live on the display. |
 | `bench-extscan/` | S3 extended scanner for esp-open-radio (M10). |
 | `bench-s3-periph/` | S3 test peripheral for esp-open-radio (M11). |
 | `stock-bench-periph/` | CONTROL ARM for E134 (a source for the comparison only, never linked into the open controller; same precedent as tools/stock-extadv). |

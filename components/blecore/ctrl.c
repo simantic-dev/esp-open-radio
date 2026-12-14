@@ -147,6 +147,13 @@ uint8_t ctrl_read_phy(uint16_t handle, uint8_t *tx, uint8_t *rx)
     if (!ctrl_conn_up(handle)) { return 0x02; }
     *tx = s_conn.phy_tx; *rx = s_conn.phy_rx; return 0;
 }
+/* Core Vol 4 Part E 7.8.20: the map of the last received CONNECT_IND or LL_CHANNEL_MAP_IND, so a map that is
+ * received but not yet at its instant is the one to report. */
+uint8_t ctrl_read_chan_map(uint16_t handle, uint8_t map[5])
+{
+    if (!ctrl_conn_up(handle)) { return 0x02; }
+    memcpy(map, s_conn.chmap_pending ? s_conn.pending_chmap : s_conn.chmap, 5); return 0;
+}
 uint8_t ctrl_ltk_reply(uint16_t handle, const uint8_t *ltk)
 {
     if (!ctrl_conn_up(handle)) { return 0x02; }

@@ -60,7 +60,7 @@ static const struct { uint8_t octet, bit; } SUPPORTED[] = {
     {25,2}, /* LE_Read_Local_Supported_Features */ {25,5}, /* LE_Set_Advertising_Parameters */ {25,7}, /* LE_Set_Advertising_Data */
     {26,0}, /* LE_Set_Scan_Response_Data */ {26,1}, /* LE_Set_Advertise_Enable */ {26,2}, /* LE_Set_Scan_Parameters */
     {26,3}, /* LE_Set_Scan_Enable */
-    {2,7},  /* Read_Remote_Version_Information */ {27,5}, /* LE_Read_Remote_Features */ {27,6}, /* LE_Encrypt */ {27,7}, /* LE_Rand */
+    {2,7},  /* Read_Remote_Version_Information */ {27,4}, /* LE_Read_Channel_Map */ {27,5}, /* LE_Read_Remote_Features */ {27,6}, /* LE_Encrypt */ {27,7}, /* LE_Rand */
     {28,1}, /* LE_Long_Term_Key_Request_Reply */ {28,2}, /* LE_Long_Term_Key_Request_Negative_Reply */
     {27,2}, /* LE_Connection_Update */
     {36,0}, /* LE_Set_Advertising_Set_Random_Address */ {36,1}, /* LE_Set_Extended_Advertising_Parameters (legacy PDUs only) */ {36,2}, /* LE_Set_Extended_Advertising_Data */
@@ -180,6 +180,12 @@ static size_t handle(const uint8_t *cmd, uint8_t *evt)
     }
     case 0x2003: {                                  /* LE Read Local Supported Features: the same set LL_FEATURE_RSP carries */
         uint8_t r[9] = { 0, BLECORE_LL_FEATURES }; return cmd_complete(evt, op, r, sizeof r);
+    }
+    case 0x2015: {                                  /* LE Read Channel Map */
+        if (n != 2) { return cc_status(evt, op, 0x12); }
+        uint16_t h = (uint16_t)((p[0] | p[1] << 8) & 0x0fff);
+        uint8_t r[8] = { 0 }; r[0] = ctrl_read_chan_map(h, r + 3); put16(r + 1, h);
+        return cmd_complete(evt, op, r, sizeof r);
     }
     case 0x2016: {                                  /* LE Read Remote Features */
         if (n != 2) { return cmd_status(evt, op, 0x12); }

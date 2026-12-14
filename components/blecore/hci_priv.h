@@ -42,6 +42,7 @@ uint8_t ctrl_conn_update(uint16_t handle, uint16_t imin, uint16_t imax, uint16_t
 uint8_t ctrl_cpr_reply(uint16_t handle, const uint16_t *v, uint8_t reason);
 uint8_t ctrl_set_phy(uint16_t handle, uint8_t tx, uint8_t rx);
 uint8_t ctrl_read_phy(uint16_t handle, uint8_t *tx, uint8_t *rx);
+uint8_t ctrl_read_chan_map(uint16_t handle, uint8_t map[5]);
 /* 0x02 no such connection. Else 0, and *ready says whether ver/comp/sub (the peer's LL_VERSION_IND) are
  * known now; if not, ctrl asks the peer and calls hci_ev_remote_version when it answers. */
 uint8_t ctrl_read_remote_version(uint16_t handle, bool *ready, uint8_t *ver, uint16_t *comp, uint16_t *sub);

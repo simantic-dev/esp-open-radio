@@ -134,7 +134,7 @@ authority; the simulator is how we keep what silicon taught us.
 So contributors get a loop that works without hardware (host tests, then the
 simulator where available), and every silicon finding makes the loop stronger.
 
-### The Simantic / simulator
+### The Simantic simulator
 The firmware also runs on the Simantic simulator, which can show
 every register and inject lossy links (`tools/sim_regress.sh`,
 `tools/sim_smoke_test.sh`, `tools/sim_central.sh` for our central, `tools/sim_frames_to_capture.py` feeds its air to
@@ -175,10 +175,12 @@ referenced from an E-entry), `tests/host` host unit tests, `docs/` knowledge.
 Other people have studied Espressif's controller, and we credit them:
 the ESP32 Bluetooth reverse-engineering notes by Tarlogic (original ESP32,
 not the C3), the WOOT'23 paper by Cayre et al. on ESP32 Bluetooth, and
-[esp32-open-mac](https://github.com/esp32-open-mac) for Wi-Fi. We have not
-relied on their code or documentation here, and we are not affiliated with them; this project's evidence is our
-own captures and measurements (`CONTRIBUTING.md`). As far as we know there is
-no other open link layer for the C3's RW-BLE core, but we have not proven
+[esp32-open-mac](https://github.com/esp32-open-mac) for Wi-Fi. The Bluetooth controller does not
+rely on their code or documentation, and we are not affiliated with them; this project's evidence is
+our own captures and measurements (`CONTRIBUTING.md`). The one exception is the Wi-Fi register
+exploration in `docs/open-phy-register-map.md`, which took esp32-open-mac's published register names
+for the original ESP32 as claims to test, and lists a function only where our own board showed it.
+As far as we know there is no other open link layer for the C3's RW-BLE core, but we have not proven
 that none exists. Apache NimBLE's own controller targets Nordic chips only.
 
 ## Pin the board you are testing

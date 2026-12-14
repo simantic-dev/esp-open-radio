@@ -2,8 +2,8 @@
 
 Experiments to run on our own board.
 
-**Tier 3 is now admitted** — see `inherited-observations.md`. The structural
-facts the prior effort established live in `inherited-hardware-map.md` and may
+**Tier 3 is now admitted** — see `prior-hypotheses.md`. The structural
+facts the prior effort established live in `prior-hypotheses.md` and may
 be implemented against. This file is what remains genuinely *open*: questions
 whose answers we do not have, plus re-verifications worth doing.
 

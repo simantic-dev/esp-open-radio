@@ -14,7 +14,7 @@ S31 `0x20104000`).
 | S2 | C6, C5, S31 | writable words: 319 (C6), 338 (C5), 355 (S31) | `e203/e202-*-masks.txt`, `e189-s31-wifi-mac.txt` | `sim_wifi_mac.py` (C6, C5, S31) |
 | S3 | S3 | interrupt: raw `+0xc38`, enable `+0xc34`, masked `+0xc3c` (read-only, writes ignored), clear `+0xc40`; all mask `1fa8ffff`; with enable 0 the masked word is 0 | `e204-s3-wifi-mac-slots.txt:18-27`, E204 text | **test** INT-1..3 |
 | S4 | S3 | `+0xc30` takes the same mask but did not gate `+0xc3c` | E204 text | not observable alone (see INT-2) |
-| S5 | S3, C3 | bit 21 alone in the idle slot word `+0xcd0` (blob queue 7, no descriptor) sets cause bit 19 (`0x80000`) of `+0xc38` and bit 23 of `+0xca8`: an idle-queue event, NOT a transmit. Same poke into `+0xd08` (queue 0) does nothing | `e204-s3-wifi-mac-slotbit.txt:88-91`, `slots.txt:14-17`; open-mac#6 `docs/silicon/e220-s3-openmac-assoc.txt`, `e221-c3-openmac-assoc.txt` runs `e204_poke`/`poke_queue0` | **test** SLOT-1 |
+| S5 | S3, C3 | bit 21 alone in the idle slot word `+0xcd0` (no descriptor) sets cause bit 19 (`0x80000`) of `+0xc38` and bit 23 of `+0xca8`: an idle-queue event, NOT a transmit. Same poke into `+0xd08` (queue 0) does nothing | `e204-s3-wifi-mac-slotbit.txt:88-91`, `slots.txt:14-17`; open-mac#6 `docs/silicon/e220-s3-openmac-assoc.txt`, `e221-c3-openmac-assoc.txt` runs `e204_poke`/`poke_queue0` | **test** SLOT-1 |
 | S6 | S3, C3 | bit 31 or 30 alone in an idle word: no cause, no status. `0xc0000000` in PLCP0 after descriptor `|0x00400000` + PLCP1/PLCP2/duration IS the transmit trigger | `e204-s3-wifi-mac-slots.txt:6-13`; open-mac#6 `docs/silicon/e220-s3-openmac-assoc.txt`, `e221-c3-openmac-assoc.txt` | **test** SLOT-2 |
 | S7 | S3 | cause bit 19 is cleared by writing `+0xc40`; writing `+0xc3c` does not | `e204-s3-wifi-mac-slots.txt:15-21` | **test** SLOT-3 |
 | S8 | S3 | eight slots, trigger words `+0xcd0+8n`; slot n sets bit 23-n of `+0xca8` (cumulative `00800000` ... `00ff0000`); slot 1 also raises `+0xc38` bit 26 | `e204-s3-wifi-mac-follow.txt` WRITE `+0xcd0..+0xd08` | **test** SLOT-4 (bit 26 not checked) |
@@ -39,9 +39,9 @@ S31 `0x20104000`).
 | M3 | C3 | with the open MAC, a slot trigger frees slot 0 and the TX-done path runs (112 "slot 0 is now free" in a 6 s run); C3 sim reset values `+0xc38=0500463f`, `+0xc34=01a879e0` | `openmac/c3/tx-run3.log`, `tx-dbg1.log`, `tx-experiment.patch` |
 | M4 | C3 | open MAC associates and exchanges frames in the sim | `openmac/c3/assoc-run1.log` |
 | M5 | ESP32 | open MAC on the original ESP32: 60 unhandled bus writes (e.g. `0x60033d38`), illegal-instruction panics | `openmac/esp32/main-run.log` |
-| M6 | S3, C3 | block with no Wi-Fi driver running is passive storage (see section 4): masks 1023 writable words vs 243 on silicon | `wifi_silicon_checks.py` log, `sim_wifi_mac.py` |
+| M6 | S3, C3 | block with no Wi-Fi driver running is passive storage (see section 3): masks 1023 writable words vs 243 on silicon | `wifi_silicon_checks.py` log, `sim_wifi_mac.py` |
 
-## 4. First simulator results (sim 0.11.0)
+## 3. First simulator results (sim 0.11.0)
 
 See the PR description for the table. Summary: on a poke image with no Wi-Fi driver the sim's S3 and C3 blocks behave as plain
 storage, so every row of section 1 marked **test** is a mismatch; the open-MAC runs (M3) show the model does act once a driver

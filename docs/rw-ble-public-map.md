@@ -83,7 +83,7 @@ sequences, and the DA14585-vs-DA14531 divergences — is in
 
 An earlier reverse-engineering effort produced a 19-register map of the C3 block
 (at base `0x60031000`). That map is Tier 3 under
-`inherited-observations.md` — search hints, never cited as fact. Comparing it
+`prior-hypotheses.md` — search hints, never cited as fact. Comparing it
 against public documentation is exactly the control that was missing.
 
 ### Agreements — the whole timing and interrupt core

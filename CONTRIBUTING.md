@@ -9,8 +9,9 @@ IDA, not with `objdump`, not with a decompiler MCP tool, not "just to check".
 This project implements a BLE controller from a **behavioural specification** —
 public documentation plus our own measurements — never from vendor code. That
 separation is what makes the result ours to license.
-We have also not built on third-party reverse-engineering write-ups (see "Related
-work" in the README). If you cite one in a PR, say so, and the claim still needs
+The Bluetooth controller is not built on third-party reverse-engineering write-ups (see
+"Related work" in `docs/status.md`, which names the one exception, in the Wi-Fi register
+exploration). If you cite one in a PR, say so, and the claim still needs
 your own measurement behind it. Reading vendor code while
 writing the replacement destroys it, and no amount of after-the-fact rewriting
 puts it back.
@@ -75,26 +76,20 @@ silicon.
 
 ## The simulator firewall
 
-The wider Simantic workspace contains a Renode model of this very core,
-`ESP32C3_Radio.cs`. It is a good model and it is **off limits as a reference**,
-because its own header records where its register decode comes from:
+The simulator this project's CI runs on has its own model of this core. That
+model was written outside this project and has not been held to the clean-room
+rule above, so it is **off limits as a reference**. Taking a register name,
+offset, bit meaning or sequencing detail from it would bring in knowledge whose
+origin this project cannot vouch for.
 
-> disassembling the C3 blob (`riscv32-esp-elf-objdump libbtdm_app.a`)
-
-Its register names are decompiler symbols -- `r_rwip_timer_hus_set`,
-`r_rwble_isr_hack`, `r_rwip_timer_10ms`. Reading it to learn what a register
-does imports disassembly-derived knowledge by a route other than a decompiler,
-which the section above already rules out. That it arrives through C# rather
-than through Ghidra changes nothing.
-
-**The rule, in one line:** open-ble firmware may *run on* the simulator; open-ble
-contributors may not *read* the BLE model's source.
+**The rule, in one line:** esp-open-radio firmware may *run on* the simulator;
+esp-open-radio contributors may not *read* the BLE model's source.
 
 - **Allowed.** Running `fw/selftest` or any other firmware from this repo under
   the simulator, in CI or locally, and treating a failure as a regression in
   *our* code. We are testing our firmware, not learning from the model.
 - **Allowed.** Reading the non-BLE parts of the platform (CPU, SRAM, UART, SPI,
-  timers) -- those are TRM-documented silicon with no blob involved.
+  timers) -- those are TRM-documented silicon with no vendor controller involved.
 - **Not allowed.** Taking a register name, offset, bit meaning, or sequencing
   detail for the BLE core from the model into this repo.
 
@@ -106,31 +101,24 @@ silicon. Every claim in `docs/measured-behaviour.md` must come from a devkit.
 If a measurement here and the model disagree, the measurement wins and the model
 has a bug. If they agree, that is pleasant and is still not evidence.
 
-### The blob running on a model is not the model
+### The vendor controller running on a model
 
-The rule above is about the **model**: its source, its names, its decode. It is
-not about what the **vendor blob** does while running on one. Both simulators
-execute `libbtdm_app.a` well enough to advertise, and a log of the accesses that
-blob makes is a recording of *firmware* behaviour, not of anybody's
-understanding of the hardware. That distinction is load-bearing, because a value
-diff on silicon is blind to two whole classes -- same-value rewrites and
-write-only registers -- and blind, always, to **order**. An ordered access log
-sees all three.
+Running the vendor controller on a simulator is observing the vendor stack, and
+"Observing the vendor stack" above applies to it exactly as it does on silicon.
+A simulator makes an ordered log of every access easy to get. That does not
+make the log ours to use.
 
-- **Allowed, and now the preferred first move.** Run our own firmware image on a
-  simulator, log every access the vendor blob makes to the core, and read the
-  sequence. Use it to *choose the next hardware experiment*.
-- **Still not allowed.** Reading the BLE model's source, or taking a register
-  name, offset, bit meaning or sequencing detail from the model itself.
-- **Unchanged.** Nothing from a simulator is ever a claim. A sequence observed
-  there is a **hypothesis with an address on it** -- it says which experiment to
-  run, and the devkit says whether it is true. Every line in
-  `docs/measured-behaviour.md` still comes from silicon.
+- **Allowed.** Record *which* registers the vendor controller accesses and how
+  often, and use that to choose the next hardware experiment.
+- **Not allowed.** Recording or keeping the order of its writes, or the values
+  it writes.
+- **Unchanged.** Nothing from a simulator is ever a claim. What is observed
+  there says which experiment to run, and the devkit says whether it is true.
 
-This is not a loosening. Brute-force register sweeps on silicon are what this
-rule replaces, and they were both slower and worse: E16-E44 spent roughly thirty
-boots failing to find, by diffing values, an ordering that one emulated run
-showed in a single pass (E45).
+Work in this repository from before this rule did use ordered logs and recorded
+values (E45 to E99 in `docs/measured-behaviour.md`), and the core bring-up in
+`components/blecore/core.c` still rests on them. Replacing that with our own
+measurements is tracked in issue #3. Do not add to it.
 
 ### An instrument certifies itself, and every comparison ships its null
 
@@ -180,7 +168,7 @@ A green check is a simulator result, not proof on silicon, and a bug that stops
 appearing without its cause being understood is not fixed: say what the cause
 was. Matching is by log symptom, so two different bugs with one symptom look alike.
 
-To run it locally (ESP-IDF v5.4.4 activated, `sim` 0.10.11 installed and logged in):
+To run it locally (ESP-IDF v5.4.4 activated, `sim` 0.11.3 installed and logged in):
 
     tools/sim_images.sh build/sim
     SEEDS=3 tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf

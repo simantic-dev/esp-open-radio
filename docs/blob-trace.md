@@ -17,7 +17,7 @@ diff`). The simulator branch `agent/ble-write-trace-c7a2` provides
 
 ## E55 -- the enable-time sequence (2026-09-03)
 
-> **Update (2026-09-18):** the simulator `main` answers `RWBLECONF` with the
+> **Update (2026-09-18):** simulator `main` answers `RWBLECONF` with the
 > silicon's `0x0f22d0b0` and seeds the baseband block from the E58 defaults
 > since commit `e15b955` (2026-09-03). E55 has not been re-recorded; E95
 > below was recorded on the fixed model.
@@ -101,7 +101,7 @@ the CS address followed by the payload buffer, exactly.
 
 ## E95 -- the peripheral's whole connection program, one emulated pass (2026-09-18)
 
-the simulator `main` (682511d) runs the vendor `bleprph` and `blecent` images on two
+simulator `main` (682511d) runs the vendor `bleprph` and `blecent` images on two
 C3 machines over one `BleMedium` (`crates/rn-engine/tests/esp32c3_ble_m3.rs`);
 the peripheral accepts the central's CONNECT_IND. Recorded with
 `PYRITE_BLE_ACCESS=1` and the write watch extended to several tagged windows
@@ -150,7 +150,7 @@ window, its RX handshake values) was not used.
 
 ## E95c -- the central's program: scan, initiate, master connection events (2026-09-18)
 
-Same the simulator `esp32c3_ble_m3` two-machine test as E95, this time watching
+Same simulator `esp32c3_ble_m3` two-machine test as E95, this time watching
 `blecent`'s own exchange memory instead of `bleprph`'s. Branch
 `agent/etw-multi-3f1e`, run:
 

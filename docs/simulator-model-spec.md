@@ -365,7 +365,7 @@ a length-0 duration model needs its own measurement.
     every EM access on the mask and raise exactly this failure.
 
 17. **Model debt after simulator issue 247** (`MODELED SIMPLIFICATION`, not measured,
-    2026-09-12, audited against the simulator `682511d`): the model implements
+    2026-09-12, audited against simulator `682511d`): the model implements
     items 1, 4, 8, 10, 12, 13, 14, 15 and 16, the entry field decode of
     item 9, and runs `examples/advertise` (E73/E74 on silicon) with the same
     on-air result. Still missing, all `MEASURED` on silicon: item 5's

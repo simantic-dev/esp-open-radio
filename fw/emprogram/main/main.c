@@ -79,7 +79,7 @@ static inline void core_wr(uint32_t off, uint32_t val)
 #define EM_BANK1_WORDS  8u               /* +0x2e0 .. +0x2fc */
 #define EM_ENTRIES      (EM_BANK0_WORDS + EM_BANK1_WORDS)   /* 57 */
 
-/* Inherited encoding (docs/inherited-hardware-map.md S1), under test here:
+/* Inherited encoding (docs/prior-hypotheses.md S1), under test here:
  *   EM offset   = (reg >> 18) << 2
  *   RAM address = ((reg & 0x3ffff) << 2) | 0x3fc00000
  * Verified by construction to span all of C3 DRAM: 0x3fc80000 encodes to

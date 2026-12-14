@@ -84,5 +84,5 @@ reverse-engineering in its provenance at all.
 The BLE core's own registers, the Exchange Memory mechanism, the control
 structure layout, and the scheduler. For those, the sources are the public
 RivieraWaves licensee datasheets (`../rw-ble/`), the prior measurements
-(`../../inherited-hardware-map.md`), and our own bench
+(`../../prior-hypotheses.md`), and our own bench
 (`../../measured-behaviour.md`).

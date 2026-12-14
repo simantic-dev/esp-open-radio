@@ -736,7 +736,7 @@ no esp_btbb_enable (-DNOBTBB=1), 22 s: 0
 ## 10 Sim 0.11.3, same firmware as an image ELF (console, (usj) lines)
 Machine: ESP32-C6 bare chip: nothing is fitted past the pins; use --board for your own PCB
 warning: ESP32-C6's model is incomplete
-Boot: core0 rv32imac_zicsr_zifencei pc=0x40000000 sp=0x00000000 c6adv/c6adv.elf
+Boot: core0 rv32imac_zicsr_zifencei pc=0x40000000 sp=0x00000000 c6adv.elf
 [0.000090s] (usj) ESP-ROM:esp32c6-20220919
 [0.000125s] (usj) Build:Sep 19 2022
 [0.000223s] (usj) rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)

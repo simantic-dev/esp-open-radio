@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
 # The sim gate: our default nimble-peripheral image against the stock ESP32-S3 central (tools/bench-central) on the
-# simulator, as the sim-fixtures fixture tests/esp/esp32c3/openble-bench (periph.elf is the image built here,
+# the simulator, as the sim-fixtures fixture tests/esp/esp32c3/openble-bench (periph.elf is the image built here,
 # central.elf and the expectations are the fixture's own). Then the fault cases of E173 (tools/sim_faults.py): the same
 # peripheral against tools/sim_central_exerciser, with the open bugs listed there as known failures.
 #

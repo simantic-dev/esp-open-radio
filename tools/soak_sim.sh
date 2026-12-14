@@ -3,7 +3,7 @@
 # Copyright 2026 The esp-open-radio contributors
 # Sim soak: tools/soak_sim.sh <config e.g. i6-e1> <runs> <suffix>: loops a copy of the sim-fixtures openble-bench fixture on the simulator with one S3 variant
 # (soak-<config>.bin from tools/bench-central, BENCH_ADV=0) and the default non-trace peripheral ($OUT/c3-default.bin). One PASS/FAIL line per run in $SUM.
-#   SF sim-fixtures checkout   SIM the simulator sim binary   OUT image directory   C3ROM / S3ROM raw mask ROMs (scripts/esp_rom_bin.py)   TMP scratch directory
+#   SF sim-fixtures checkout   SIM simulator binary   OUT image directory   C3ROM / S3ROM raw mask ROMs (scripts/esp_rom_bin.py)   TMP scratch directory
 SF=${SF:?}; SIM=${SIM:?}; O=${OUT:?}; T=${TMP:-/tmp}; C3ROM=${C3ROM:?}; S3ROM=${S3ROM:?}; SUMF=${SUM:-soak-sim.log}
 cfg=$1; runs=$2; d=$SF/tests/esp/esp32c3/m12-soak-$cfg$3
 mkdir -p $d; cp $SF/tests/esp/esp32c3/openble-bench/{periph.board,central.board} $d/

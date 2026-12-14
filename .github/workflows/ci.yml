@@ -81,6 +81,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       - name: Run the fault cases
         env:
@@ -131,6 +132,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       - name: BLE ${{ matrix.name }}
         continue-on-error: true
@@ -193,6 +195,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       # A mismatch is a simulator bug to file against the silicon capture it cites; report-only until the open ones are fixed.
       - name: Silicon facts as simulator tests
@@ -261,6 +264,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       - name: Run the simulator
         continue-on-error: true

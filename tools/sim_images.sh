@@ -22,4 +22,4 @@ build "$here/examples/nimble-peripheral" periph-s3 esp32s3
 "$here/tools/verify_no_bt_link.sh" "$out"/periph-s3/*.map
 build "$here/tools/sim_central_exerciser" cent
 build "$IDF_PATH/examples/bluetooth/nimble/bleprph" ctl
-build "$here/examples/trouble-peripheral" trouble
+if command -v cargo >/dev/null; then build "$here/examples/trouble-peripheral" trouble; else echo "no cargo: skipping the TrouBLE image"; fi

@@ -85,7 +85,7 @@ HCI image's `CONFIG_BT_LE_HCI_UART_FLOWCTRL=n` (115200, TX 8 / RX 9 are the exam
 Results on simulator main `ece5430c` (2026-12-01): **nothing reaches the air**. A C5 machine on a BLE medium is refused
 ("the ESP32-C5 platform has no radio yet") and the app does not boot (no C5 ROM in the simulator): simulator issue 5595
 (boot + radio) and simulator issue 169 (BLE MAC). Every conformance_c5 row is `not-reached` / `skip (no HCI)` /
-`skip (peer)`; logs in `esp32-open-ble-captures/2026-12-01/c5-tests/`.
+`skip (peer)`; logs in `captures/2026-12-01/c5-tests/`.
 
 ## ESP32-C6 (`esp32c6/`)
 

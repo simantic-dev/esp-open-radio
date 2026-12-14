@@ -2,7 +2,7 @@
 # Observer: ESP32-S3 rev v0.2 (CP2102, /dev/cu.usbserial-0001), ESP-IDF 5.4.4 NimBLE blecent patched to print every report (no duplicate filter, no connect).
 # Base commit 95834ef (agent/c5-r0-7c1e); firmware = this commit's experiments/c6adv, fw/poke unchanged. Toolchain ESP-IDF v5.4.4.
 # Ports: C6 /dev/cu.usbmodem5B8F0881531 (UART bridge), S3 /dev/cu.usbserial-0001. Python host side: tools/fw_poke.py (poke commands m b, p b, e, r, w, t, u, k, b).
-# Sim: sim 0.11.3 (build 5f179971), ROM from esp-rom-elfs 20260528 via sim-fixtures scripts esp_rom_bin.py + esp32c6_build_image.py (images used as tools only).
+# Sim: sim 0.11.3 (build 5f179971), ROM from esp-rom-elfs 20260528 via the simulator's fixture repository scripts esp_rom_bin.py + esp32c6_build_image.py (images used as tools only).
 # Commands (each wrapped in perl alarm): idf.py -p PORT flash; python mon.py PORT SECS (RTS pulse reset, print lines); sim ESP32-C6 run --elf c6adv.elf --ascii --timeout 2.
 # Nothing here is a word list of the stock controller; the stock bleprph is used only as a control for the observer.
 

@@ -12,7 +12,7 @@ commands       (per configuration, ours and stock; python = the ESP-IDF 5.4 env)
                  python tools/sniffed_judge.py --dut-addr e8:3d:c1:e2:b0:42 --follow cap/s3<cfg>-follow-*.jsonl --scan cap/s3<cfg>-scan-*.jsonl
                each run = one full scripted sequence of tools/silicon_conformance.py (DUT reset, C6 central phase 1: scan, connect, version/features, MTU, GATT, hold, data length, conn update, channel map, pairing, terminate, reconnect; C6 reset mid-link; phase 2: readvertise, reconnect)
                follow: the sniffer follows the DUT's connections (REQ_FOLLOW) and decodes every PDU; scan: it stays on channel 37 and hears the advertising channel only
-captures       docs/reference/pcap/e241-s3-{ours,ctl}-{follow,scan}-K.pcap (LINKTYPE_BLUETOOTH_LE_LL_WITH_PHDR; sniffer clock, no CRC octets); the JSONL the judge read is not kept (about 1 MB each)
+captures       docs/reference/pcap/e241-s3-{ours,ctl}-{follow,scan}-K.pcap (LINKTYPE_BLUETOOTH_LE_LL_WITH_PHDR; sniffer clock, no CRC octets; filtered to packets of the DUT and the C6 central, other advertisers in the room removed); the JSONL the judge read is not kept (about 1 MB each)
 sniffer facts  1 us timestamps; it hears one channel at a time; it does not deliver the CRC; a follow capture misses some connections or events (stated per row); in follow mode it leaves the advertising channels at CONNECT_IND, hence the separate channel-37 scan captures for ADV-5
 notes          S3 ours: 6 follow runs (3 + 3 repeated after the S3-stock runs, to size the failure in run 3); everything else 3 follow + 3 scan.
                An earlier set of C3 scan captures (sniffer hopping 37/38/39) heard none of the C6's CONNECT_INDs and was replaced by the channel-37 set; it is not kept.

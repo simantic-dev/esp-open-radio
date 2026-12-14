@@ -34,9 +34,9 @@ section 4: they are not claimed as silicon here until a capture exists. Core bas
 
 | # | Chip | Observation | Evidence |
 |---|------|-------------|----------|
-| M1 | C3 | conformance on the open controller (sim 0.11.3): 24 pass, 2 control-fails (ADV-5, CON-1), 7 not-reached (no central/initiator/ext-adv run), 23 skip | `esp32-open-ble-captures/2026-12-04/ble-esp32c3.txt` |
-| M2 | S3 | same run: 25 pass, 1 FAIL (S3-1, own FeatureSet octets), 2 control-fails, 10 not-reached, 23 skip | `esp32-open-ble-captures/2026-12-04/ble-esp32s3.txt` |
-| M3 | C3, S3, C5 | earlier conformance / LL brute / fault-matrix runs | `esp32-open-ble-captures/2026-11-30/`, `2026-12-01/{s3-tests,c5-tests}/` |
+| M1 | C3 | conformance on the open controller (sim 0.11.3): 24 pass, 2 control-fails (ADV-5, CON-1), 7 not-reached (no central/initiator/ext-adv run), 23 skip | `captures/2026-12-04/ble-esp32c3.txt` |
+| M2 | S3 | same run: 25 pass, 1 FAIL (S3-1, own FeatureSet octets), 2 control-fails, 10 not-reached, 23 skip | `captures/2026-12-04/ble-esp32s3.txt` |
+| M3 | C3, S3, C5 | earlier conformance / LL brute / fault-matrix runs | `captures/2026-11-30/`, `2026-12-01/{s3-tests,c5-tests}/` |
 | M4 | C3 | with poke and the S1 bring-up on sim 0.11.3, 16 of 29 S1/S2/S16/S17 words match silicon; the 13 that differ read 0 in sim: `0x60031178` (silicon `003f0f0f`), `0x6003117c` (`0030f0f0`), `0x600353f8` (`02001141`), and `0x60035000` block `+0x024/028/02c/030/03c/048/054/080/084/094` | `tools/ble_silicon_checks.py` (this PR) |
 | M5 | S3 | the same checks with `m b` and `p b` only: 182 of 197 S3 words match silicon (sim 0.11.3); the 15 that differ: `0x6003100c` (sim `0060003f`), `0x60031178` and `0x6003117c` (sim 0), and 12 words of the `0x60035000` block that sim reads 0 (`+0x018` sim `0007e09e`, silicon 0; `+0x024/028/02c/030/03c/048/054/080/084/094/128`) | `tools/ble_silicon_checks.py` (this PR) |
 

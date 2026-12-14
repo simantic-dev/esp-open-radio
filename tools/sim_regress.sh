@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
 # The sim gate: our default nimble-peripheral image against the stock ESP32-S3 central (tools/bench-central) on the
-# the simulator, as the sim-fixtures fixture tests/esp/esp32c3/openble-bench (periph.elf is the image built here,
+# the simulator, as the simulator's fixture repository fixture tests/esp/esp32c3/openble-bench (periph.elf is the image built here,
 # central.elf and the expectations are the fixture's own). Then the fault cases of E173 (tools/sim_faults.py): the same
 # peripheral against tools/sim_central_exerciser, with the open bugs listed there as known failures.
 #
@@ -14,14 +14,14 @@
 # See CONTRIBUTING.md, "The simulator firewall": firmware from this repo may RUN on the simulator; nobody here may READ
 # the BLE model's source. A failure here is a regression in our code, or a model gap to report as observed behaviour.
 #
-#   SF   sim-fixtures checkout        (default: ../sim-fixtures)
+#   SF   the simulator's fixture repository checkout        (required)
 #   SIM  the `sim` command            (default: `sim` on the PATH; 0.10.11 or newer, `sim update` installs it)
 #   IMG  a merged flash image to use instead of building one (e.g. from tools/silicon_kit.sh)
 #   IDF_PATH  ESP-IDF v5.4.4, sourced
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SF="${SF:-$here/../sim-fixtures}"
+SF="${SF:?set SF to a checkout of the simulator fixture repository}"
 SIM="${SIM:-sim}"
 FIX="$SF/tests/esp/esp32c3/openble-bench"
 OUT="$(mktemp -d)"; RUN="$SF/tests/esp/esp32c3/openble-bench-regress"   # a scratch copy next to the fixtures
@@ -29,7 +29,7 @@ trap 'rm -rf "$OUT" "$RUN"' EXIT
 
 command -v "$SIM" >/dev/null || { echo "no simulator '$SIM' (install sim and put it on the PATH, or set SIM)"; exit 2; }
 SIM="$(command -v "$SIM")"   # run_smoke.py wants a path, not a command name
-[ -d "$FIX" ] || { echo "no fixture at $FIX (set SF to a sim-fixtures checkout)"; exit 2; }
+[ -d "$FIX" ] || { echo "no fixture at $FIX (set SF to a checkout of the simulator's fixture repository)"; exit 2; }
 
 echo "==> host tests"
 "$here/tests/host/run.sh"

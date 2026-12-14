@@ -164,7 +164,7 @@ control, and the identity rows (C5-ID-*, C5-FEAT-*, C5-HCI-10/11) state what Esp
 controller was seen to send. The first run that reaches the air must fill this section; a disagreement between the
 stock controller and an [esp-doc] row is resolved from the spec and recorded here, not by editing the row to match.
 
-Control results, simulator main `ece5430c`, 2026-12-01 (logs: `esp32-open-ble-captures/2026-12-01/c5-tests/`):
+Control results, simulator main `ece5430c`, 2026-12-01 (logs: `captures/2026-12-01/c5-tests/`):
 
 | suite | image | rows | pass | FAIL | not-reached | skip | every non-pass row is |
 |---|---|---|---|---|---|---|---|

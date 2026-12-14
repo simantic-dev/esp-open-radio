@@ -39,7 +39,7 @@ This is an index only: the files sit in one flat folder because they import each
 | `sim_faults.py` | The simulator findings of E173 as regression cases. |
 | `sim_frames_to_capture.py` | usage: sim_frames_to_capture.py REC_DIR/frame.jsonl OUT.jsonl [MASTER_MACHINE] Turns the BLE frames of a simulator `--record` run into the capture format of too |
 | `sim_images.sh` | Build the images tools/sim_faults.py and tools/conformance.py run. |
-| `sim_regress.sh` | The sim gate: our default nimble-peripheral image against the stock ESP32-S3 central (tools/bench-central) on the the simulator, as the sim-fixtures fixture tes |
+| `sim_regress.sh` | The sim gate: our default nimble-peripheral image against the stock ESP32-S3 central (tools/bench-central) on the simulator, as the simulator's fixture repository fixture tes |
 | `sim_smoke_test.sh` | Pre-flight for the hardware lane. |
 | `sim_wifi_mac.py` | Does the simulator's Wi-Fi MAC register block behave like the chip's? |
 | `soak_sim.sh` | Sim soak: tools/soak_sim.sh <config e.g. |

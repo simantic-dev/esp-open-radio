@@ -60,4 +60,4 @@ ESP32-S3: 22 pass, 1 control-fails, 7 not-reached of 30.
 - The Wi-Fi peer `ctx` has no `now_us`, and `--frames` does not log Wi-Fi; the pcap (`media[].pcap`) is the only
   timed air log. Its timestamps are microseconds; whether they mark frame start or end is undocumented.
 
-Logs, pcaps and scenarios of this run: `~/dev/simantic/esp32-open-ble-captures/2026-12-02/wifi-tests/` (not in the repo).
+Logs, pcaps and scenarios of this run: `captures/2026-12-02/wifi-tests/` (not in the repo).

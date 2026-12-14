@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
 # Our central on the simulator: two simulated ESP32-C3. `cent` runs OUR experiments/einit (scan, then initiate, then the master of
-# components/blecore/master.c); `periph` runs Espressif's stock NimBLE bleprph on the vendor controller (the sim-fixtures image
+# components/blecore/master.c); `periph` runs Espressif's stock NimBLE bleprph on the vendor controller (the simulator's fixture repository image
 # ble-pair-sc/bleprph-sc-sim.elf, advertising "nimble-bleprph" connectably, BT address 02:b2:00:00:00:12). One run, recorded, then judged
 # from the recorded frames only (tools/sim_frames_to_capture.py, tools/spec_check.py) and the two consoles.
 #
@@ -11,7 +11,7 @@
 # at the first master event (the model gives the master no usable transmit window), so this script reports what happens; it does not assert a
 # pass. See CONTRIBUTING.md, "The simulator firewall": run firmware here, do not read the BLE model's source.
 #
-#   SF      sim-fixtures checkout          (default: ../sim-fixtures)
+#   SF      the simulator's fixture repository checkout          (required)
 #   SIM     the `sim` command              (default: `sim` on the PATH; 0.10.11 or newer, `sim update` installs it; E167 used 0.10.8, build 64f89c38)
 #   IDF_PATH  ESP-IDF v5.4.4, sourced, unless CENT_ELF is given
 #   CENT_ELF  a prebuilt simulator image of experiments/einit (reused across runs, e.g. in a sweep)
@@ -22,7 +22,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SF="${SF:-$here/../sim-fixtures}"
+SF="${SF:?set SF to a checkout of the simulator fixture repository}"
 SIM="${SIM:-sim}"
 PERIPH_ELF="${PERIPH_ELF:-$SF/tests/esp/esp32c3/ble-pair-sc/bleprph-sc-sim.elf}"
 LOSS="${LOSS:-0}"; SEED="${SEED:-1}"; TIMEOUT="${TIMEOUT:-40}"

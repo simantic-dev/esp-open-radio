@@ -1,7 +1,7 @@
 # What the simulator's BLE core model must do
 
 This is a **specification written from our own bench measurements**, so that the
-Renode `ESP32C3_Radio` model can be corrected without anyone in this project
+simulator's radio model can be corrected without anyone in this project
 reading it. That direction matters: see `CONTRIBUTING.md`, "The simulator
 firewall". Facts may flow **out** of here into the model. Nothing flows back.
 
@@ -185,7 +185,7 @@ the call to return would let the complete self-test run in CI instead of two
 thirds of it. This is the largest single item on this list and the only one that
 is not a small correction.
 
-**The mask ROM.** `mcu-lib/scripts/esp32c3_build_image.py` needs Espressif's raw
+**The mask ROM.** The simulator's image script (`esp32c3_build_image.py`) needs Espressif's raw
 C3 mask ROM, which is not redistributable. CI has to supply it from a cache or a
 secret; the script already documents the constraint.
 

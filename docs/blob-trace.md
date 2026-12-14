@@ -110,7 +110,7 @@ the peripheral's exchange memory from its own mapping table plus the core
 register block). Stream: `docs/reference/e95-sim-m3-prph-writes.txt`
 (decoded by `tools/trace/e95_etw_decode.py`; the `[etw:a2b4]` tag is the
 peripheral, identified by its `+0x204` mapping write). Images:
-`hil-setups/c3-ble/{bleprph,blecent}-flash.bin`, ROM `~/.sim_cache/roms/esp32c3-rom.bin`.
+the bench rig's `{bleprph,blecent}-flash.bin`, ROM `~/.sim_cache/roms/esp32c3-rom.bin`.
 
 **What it confirms of the silicon record, in order, in one pass:** CS1 setup
 exactly as E91 (`+0x00 0x0003, +0x04 0x1100, +0x02 0x0801, AA, CRC, +0x16

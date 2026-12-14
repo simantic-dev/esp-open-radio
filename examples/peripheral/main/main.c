@@ -234,7 +234,7 @@ void app_main(void)
                                          {0x170,0x000a0c60}, {0x174,0x00000c60} };
         for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { if (PERIPH_EXTRA & (1u << (i / 4u))) { CORE(W[i][0]) = W[i][1]; } }
     }
-#ifdef PERIPH_NAME_SIMANTIC   /* E103: the name the workspace's Zephyr central (sim-fixtures ble-conn) connects to */
+#ifdef PERIPH_NAME_SIMANTIC   /* E103: the name the workspace's Zephyr central (the simulator's fixture repository ble-conn) connects to */
     static const uint8_t DATA[] = { 0x02, 0x01, 0x06, 0x09, 0x09, 's','i','m','a','n','t','i','c' };
 #else
     static const uint8_t DATA[] = { 0x02, 0x01, 0x06, 0x08, 0x09, 'O','P','E','N','B','L','E' };

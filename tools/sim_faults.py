@@ -48,7 +48,7 @@ CASES = {
 }
 
 KNOWN = {  # open bugs, E173
-    "reconnect":  "reconnect fails (574) and the peripheral logs cs-fail",
+    "reconnect":  "reconnect fails (574): the stock central sends its first packet one interval after its CONNECT_IND's transmit window, on event 0's channel (#29)",
     "mic":        "MIC failure (573) when frames are lost or corrupted",
     "ppm-connect": "connect times out (13) with clocks 500 ppm apart, cause unknown",
 }
@@ -84,7 +84,7 @@ def judge(name, log, window, checks, known=KNOWN):
                            for t in at(r"event (disconnect reason|conn_update status|enc_change status)=520\b")
                            if not (window and start <= t <= end + 6)])
     if "connects" in checks:
-        fail("connects", ["reconnect" if rc == 7 and "cs-fail past" in log else "ppm-connect" if rc == 13 and name == "ppm-500" else None
+        fail("connects", ["reconnect" if rc == 7 and "reason = 0x3e" in log else "ppm-connect" if rc == 13 and name == "ppm-500" else None
                           for t, rc in tries if rc and not (window and start <= t <= end + 1)])
     if "no-mic" in checks:
         fail("no-mic", ["mic" if name.startswith(("loss", "corrupt")) else None
@@ -106,7 +106,7 @@ def selftest():
     assert j("baseline", died + line(20.0, "event disconnect reason=520"), None, ALL) == {"link-held": None}
     again = ok + line(9.0, "cycle=2 connect rc=7")
     assert j("baseline", again, None, ALL) == {"connects": None}
-    assert j("baseline", again + "cs-fail past", None, ALL) == {"connects": "reconnect"}
+    assert j("baseline", again + "Reattempt connection; reason = 0x3e", None, ALL) == {"connects": "reconnect"}
     mic = ok + line(9.0, "event disconnect reason=573")
     assert j("loss-5", mic, None, ALL) == {"no-mic": "mic"} and j("baseline", mic, None, ALL) == {"no-mic": None}
     assert j("cent-vanish", ok, (5, 20), ("recovers",)) == {"recovers": None}

@@ -51,6 +51,13 @@ KNOWN = {  # open bugs, E173
     "reconnect":  "reconnect fails (574): the stock central sends its first packet one interval after its CONNECT_IND's transmit window, on event 0's channel (#29)",
     "mic":        "MIC failure (573) when frames are lost or corrupted",
     "ppm-connect": "connect times out (13) with clocks 500 ppm apart, cause unknown",
+    "central-hang": "the stock central's host never reports a connection the peripheral logged, then its connects return 6",
+}
+# Entries of KNOWN that real boards do not show: a simulator (or stock central) issue, reported as SIM ISSUE with where it is tracked.
+# Move a bug here only with a board result on its issue; delete it from both when the simulator is fixed. The list: issue #105.
+SIM_ISSUE = {
+    "reconnect": "simantic-dev/pyrite#6576; boards: 26 reconnections, 0 failed starts (#29)",
+    "central-hang": "suspected, not confirmed: the peripheral's side of the link is normal (#29)",
 }
 
 NOT_TESTED = [
@@ -84,18 +91,21 @@ def judge(name, log, window, checks, known=KNOWN):
                            for t in at(r"event (disconnect reason|conn_update status|enc_change status)=520\b")
                            if not (window and start <= t <= end + 6)])
     if "connects" in checks:
-        fail("connects", ["reconnect" if rc == 7 and "reason = 0x3e" in log else "ppm-connect" if rc == 13 and name == "ppm-500" else None
+        up = [float(t) for t in re.findall(r"(?m)^\[periph\] \[([\d.]+)s\] \(uart0\) gap: connect status 0", log)]
+        hung = any(rc == -1 and any(t - 11 < u < t for u in up) for t, rc in tries)  # the peripheral was connected while the central's step timed out
+        fail("connects", ["central-hang" if hung and rc in (-1, 6) else "reconnect" if rc == 7 and "reason = 0x3e" in log else "ppm-connect" if rc == 13 and name == "ppm-500" else None
                           for t, rc in tries if rc and not (window and start <= t <= end + 1)])
     if "no-mic" in checks:
         fail("no-mic", ["mic" if name.startswith(("loss", "corrupt")) else None
                         for _ in at(r"event (disconnect reason|enc_change status)=573\b")])
     if "recovers" in checks and not any(rc == 0 and t > end for t, rc in tries):
-        failed["recovers"] = None
+        after = [rc for t, rc in tries if t > end]   # no reconnect after the fault: the reconnect bug if that is all that failed
+        failed["recovers"] = "reconnect" if "reconnect" in known and after and all(rc == 7 for rc in after) and "reason = 0x3e" in log else None
     return failed
 
 
 def selftest():
-    every = ("update", "reconnect", "mic", "ppm-connect")  # independent of which lines are still in KNOWN
+    every = ("update", "reconnect", "mic", "ppm-connect", "central-hang")  # independent of which lines are still in KNOWN
     j = lambda *args: judge(*args, known=every)
     line = lambda t, s: f"[cent] [{t}s] (uart0) EX: {s}\n"
     ok = line(2.0, "cycle=1 connect rc=0")
@@ -107,6 +117,10 @@ def selftest():
     again = ok + line(9.0, "cycle=2 connect rc=7")
     assert j("baseline", again, None, ALL) == {"connects": None}
     assert j("baseline", again + "Reattempt connection; reason = 0x3e", None, ALL) == {"connects": "reconnect"}
+    hang = "[periph] [2.6s] (uart0) gap: connect status 0 handle 1\n" + line(12.0, "cycle=1 connect rc=-1") + line(20.0, "cycle=2 connect rc=6")
+    assert j("baseline", hang, None, ALL) == {"connects": "central-hang"}
+    assert j("baseline", line(12.0, "cycle=1 connect rc=-1"), None, ALL) == {"connects": None}
+    assert set(SIM_ISSUE) <= set(KNOWN)
     mic = ok + line(9.0, "event disconnect reason=573")
     assert j("loss-5", mic, None, ALL) == {"no-mic": "mic"} and j("baseline", mic, None, ALL) == {"no-mic": None}
     assert j("cent-vanish", ok, (5, 20), ("recovers",)) == {"recovers": None}
@@ -171,7 +185,7 @@ def main():
             print(err, flush=True)
         for c in dict.fromkeys(("ran", "no-crash") + CASES[name][5]):
             bug = failed.get(c)
-            verdict = "pass" if c not in failed else f"KNOWN FAIL ({bug})" if bug else "NEW FAIL"
+            verdict = "pass" if c not in failed else f"{'SIM ISSUE' if bug in SIM_ISSUE else 'KNOWN FAIL'} ({bug})" if bug else "NEW FAIL"
             if bug:
                 seen[bug].append(run)
             if verdict == "NEW FAIL":
@@ -180,14 +194,14 @@ def main():
     runs = len(names) * seeds
     rows = [(k, text, list(dict.fromkeys(seen[k]))) for k, text in KNOWN.items()]
     for k, text, hit in rows:
-        print(f"OPEN BUG        {k}: {text}; " + (f"seen in {', '.join(hit)}" if hit else "not seen in this run"))
+        print(f"{'SIM ISSUE' if k in SIM_ISSUE else 'OPEN BUG':15} {k}: {text}{' [' + SIM_ISSUE[k] + ']' if k in SIM_ISSUE else ''}; " + (f"seen in {', '.join(hit)}" if hit else "not seen in this run"))
     for n in NOT_TESTED:
         print(f"NOT TESTED      {n}")
-    total = f"sim_faults: {len(new)} new failure(s), {sum(map(len, seen.values()))} known failure(s) in {runs} runs" + (f", {skipped} skipped (model)" if skipped else "")
+    total = f"sim_faults: {len(new)} new failure(s), {sum(len(v) for k, v in seen.items() if k not in SIM_ISSUE)} known failure(s), {sum(len(seen[k]) for k in SIM_ISSUE)} simulator issue(s) in {runs} runs" + (f", {skipped} skipped (model)" if skipped else "")
     print(total)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
-        md = [f"### Simulator fault cases", total, "", "| open bug | what fails | runs showing it |", "|---|---|---|"]
-        md += [f"| `{k}` | {text} | {len(hit)} of {runs} |" for k, text, hit in rows]
+        md = [f"### Simulator fault cases", total, "", "| open bug | kind | what fails | runs showing it |", "|---|---|---|---|"]
+        md += [f"| `{k}` | {'simulator issue: ' + SIM_ISSUE[k] if k in SIM_ISSUE else 'controller bug'} | {text} | {len(hit)} of {runs} |" for k, text, hit in rows]
         md += ["", "Not seen does not mean fixed. To claim a fix, delete the bug's line from `KNOWN` in `tools/sim_faults.py`."]
         md += [""] + [f"- NEW FAIL: `{n}`" for n in new]
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:

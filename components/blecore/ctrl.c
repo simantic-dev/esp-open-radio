@@ -405,7 +405,7 @@ static bool conn_pump(int64_t deadline_us)
 
 static void run_conn(const uint8_t peer[6], uint8_t peer_type)
 {
-    rx_t rx; unsigned cev = 0, missed = 0; bool cpr_reported = false;
+    rx_t rx; unsigned cev = 0, missed = 0; bool cpr_reported = false, heard = false;
     unsigned miss_limit = ll_supervision_events(s_conn.timeout, s_conn.interval);   /* from CONNECT_IND, not a fixed count */
     int reason = -1;                                   /* -1: no Disconnection Complete (Reset) */
     s_mode = MODE_CONN;
@@ -451,7 +451,7 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
 #ifdef BLECORE_TRACE
         txk |= s_conn.sent_n;
 #endif
-        if (rx.anchor_valid) { missed = 0; } else { missed++; }
+        if (rx.anchor_valid) { missed = 0; heard = true; } else { missed++; }
         cev++;
         if (s_conn.upd_applied) {
             s_conn.upd_applied = false; miss_limit = ll_supervision_events(s_conn.timeout, s_conn.interval);
@@ -502,6 +502,7 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         if (s_local_term && !s_conn.q_n) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x16; break; }
         if (s_reset) { quiesce(s_conn.dur_us, s_conn.slot); break; }
         if (missed >= miss_limit) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x08; break; }
+        if (s_conn.central && !heard && cev >= 6u) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x3e; break; }   /* Vol 6 Part B 4.5.2: nothing from the peripheral in the first 6 events: Connection Failed to be Established */
     }
     MARK_LO(MARK_EV | MARK_RX); MARK_LONG();
     blecore_conn_acl_rx = NULL;

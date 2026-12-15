@@ -17,6 +17,6 @@ if(DEFINED ENV{OPENBLE_EXTADV})
 endif()
 # OPENBLE_CONNECT=1: connect to "S3-PERIPH", read its characteristic, disconnect (alternately from each side), repeat
 if(DEFINED ENV{OPENBLE_CONNECT})
-    idf_build_set_property(COMPILE_OPTIONS "-DCONNECT=1" APPEND)
+    idf_build_set_property(COMPILE_OPTIONS "-DOPENBLE_CONNECT=1" APPEND)
 endif()
 project(nimble-central)

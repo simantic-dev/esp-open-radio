@@ -75,7 +75,7 @@ esp_err_t blecore_scan_program(const blecore_scan_cfg_t *cfg)
     blecore_em_publish();
     blecore_wr(0x124u, 0x00010001u);                        /* E83 gate 1 */
     blecore_wr(0x364u, blecore_rd(0x364u));                 /* read-modify-write, unchanged (0xc0007900 measured) */
-    if (s_init) { blecore_wr(0x024u, EM_DESCLIST); }   /* E164/E165: the core's RX ring pointer stays where the scan phase left it; restart it at desc 0 with our ring */
+    blecore_wr(0x024u, EM_DESCLIST);   /* E164/E165: the core's RX ring pointer stays where the last role left it (a scan, or a connection); restart it at desc 0 with our ring */
     s_slot = blecore_rd(BLECORE_O_EVTPROG) & 0x0fu; s_desc = 0; s_empty = N_DESC - 1u;
     return ESP_OK;
 }

@@ -3,7 +3,7 @@
 /* M11: a stock NimBLE host on the open controller, scanning. Prints every advertising report (address, type, RSSI, data)
  * and a per-source summary every 5 s. Build flags, printed at boot: SCAN_ACTIVE (0 passive, default), SCAN_DUP (filter duplicates),
  * SCAN_FAL (policy 1: only the address given by SCAN_FAL_ADDR, LSB first, public), OPENBLE_EXTADV (host uses the extended scan commands).
- * CONNECT: connect to "S3-PERIPH" (tools/bench-s3-periph), read characteristic ...0002, hold the link, end it (even runs: we do,
+ * OPENBLE_CONNECT: connect to "S3-PERIPH" (tools/bench-s3-periph), read characteristic ...0002, hold the link, end it (even runs: we do,
  * odd runs: the S3 does, asked by writing 'D' to ...0003), scan again. Prints connected, read ok, disconnected reason=. */
 #include <stdio.h>
 #include <string.h>
@@ -24,8 +24,8 @@
 #ifndef SCAN_DUP
 #define SCAN_DUP 0
 #endif
-#ifndef CONNECT
-#define CONNECT 0
+#ifndef OPENBLE_CONNECT
+#define OPENBLE_CONNECT 0
 #endif
 #ifndef SCAN_FAL
 #define SCAN_FAL 0
@@ -37,15 +37,16 @@
 #endif
 static unsigned s_all, s_s3, s_rsp, s_mfg_ok;   /* reports, reports from "S3-PERIPH", scan responses, those carrying 11 22 33 44 */
 static uint8_t s_own; static int gap_event(struct ble_gap_event *ev, void *arg); static void scan(void);
-#if CONNECT
+#if OPENBLE_CONNECT
 static const ble_uuid128_t CHR_UUID = BLE_UUID128_INIT(0x02, 0, 0, 0, 0, 0, 0, 0, 0x00, 0x65, 0x6c, 0x62, 0x6e, 0x65, 0x70, 0x6f);
 static const ble_uuid128_t CHR3_UUID = BLE_UUID128_INIT(0x03, 0, 0, 0, 0, 0, 0, 0, 0x00, 0x65, 0x6c, 0x62, 0x6e, 0x65, 0x70, 0x6f);
 static volatile uint16_t s_conn = BLE_HS_CONN_HANDLE_NONE, s_chr, s_chr3; static volatile int64_t s_end_at; static unsigned s_runs;
 static int on_read(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_attr *a, void *arg)
 {
-    if (e->status || !a) { printf("read failed status %d\n", e->status); return 0; }
-    char v[40] = ""; uint16_t n = OS_MBUF_PKTLEN(a->om); if (n > 39) { n = 39; } os_mbuf_copydata(a->om, 0, n, v);
-    printf("read ok \"%s\"\n", v);
+    static char v[64]; static uint16_t vn;
+    if (e->status == 0 && a) { uint16_t n = OS_MBUF_PKTLEN(a->om); if (vn + n > 63) { n = (uint16_t)(63 - vn); } os_mbuf_copydata(a->om, 0, n, v + vn); vn += n; return 0; }
+    if (e->status != BLE_HS_EDONE) { printf("read failed status %d\n", e->status); vn = 0; return 0; }
+    v[vn] = 0; vn = 0; printf("read ok \"%s\"\n", v);
     s_end_at = esp_timer_get_time() + (s_runs == 6 ? 65000000 : 5000000);   /* run 6 holds the link 65 s (supervision check), the others 5 s */
     return 0;
 }
@@ -57,7 +58,7 @@ static int on_chr(uint16_t c, const struct ble_gatt_error *e, const struct ble_g
         return 0;
     }
     if (!s_chr) { printf("characteristic not found (status %d)\n", e->status); return 0; }
-    ble_gattc_read(c, s_chr, on_read, NULL);
+    ble_gattc_read_long(c, s_chr, 0, on_read, NULL);
     return 0;
 }
 #endif
@@ -71,7 +72,7 @@ static void evt_log(const uint8_t *p, size_t n)
 static int gap_event(struct ble_gap_event *ev, void *arg)
 {
     const uint8_t *a, *d; uint8_t len, type; int8_t rssi; int8_t at;
-#if CONNECT
+#if OPENBLE_CONNECT
     if (ev->type == BLE_GAP_EVENT_CONNECT) {
         printf("connect status %d\n", ev->connect.status);
         if (ev->connect.status) { scan(); return 0; }
@@ -90,7 +91,7 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
     struct ble_hs_adv_fields f; bool named = ble_hs_adv_parse_fields(&f, d, len) == 0 && f.name && f.name_len == 9 && !memcmp(f.name, "S3-PERIPH", 9);
     bool mfg = len >= 6 && !memcmp(d, (const uint8_t[]){ 5, 0xff, 0x11, 0x22, 0x33, 0x44 }, 6);
     if (named) { s_s3++; }
-#if CONNECT
+#if OPENBLE_CONNECT
     if (named && s_conn == BLE_HS_CONN_HANDLE_NONE && ble_gap_disc_active()) {
         ble_addr_t peer = { .type = at }; memcpy(peer.val, a, 6);
         ble_gap_disc_cancel();
@@ -120,7 +121,7 @@ static void on_sync(void)
     int rc = ble_gap_disc(s_own, BLE_HS_FOREVER, &p, gap_event, NULL);
     printf("disc rc=%d\n", rc);
 }
-#if CONNECT
+#if OPENBLE_CONNECT
 static void scan(void) { on_sync(); }
 #endif
 static void host_task(void *arg) { nimble_port_run(); nimble_port_freertos_deinit(); }
@@ -135,7 +136,7 @@ void app_main(void)
     if (nimble_port_init() != ESP_OK) { printf("nimble_port_init failed\n"); return; }
     ble_hs_cfg.sync_cb = on_sync;
     nimble_port_freertos_init(host_task);
-#if CONNECT
+#if OPENBLE_CONNECT
     for (;; vTaskDelay(pdMS_TO_TICKS(100))) {
         if (s_end_at && esp_timer_get_time() > s_end_at) {
             s_end_at = 0;

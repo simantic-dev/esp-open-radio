@@ -35,33 +35,50 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The images depend only on the firmware sources below. With those unchanged, the packed images come from the
-      # cache and neither the ESP-IDF container nor a build is needed. On a miss, ccache keeps the unchanged objects.
-      - name: Look for these images in the cache
-        id: imgs
+      # Two groups, each cached on what it is built from. The stock images (the central and Espressif's own
+      # peripheral) do not use our code and are built once. The images under test are rebuilt only when the
+      # controller or its examples change, and then ccache keeps the unchanged ESP-IDF objects.
+      - name: Look for the stock images in the cache
+        id: stock
         uses: actions/cache@v4
         with:
-          path: sim-images.tgz
-          key: sim-images-idf5.4.4-${{ hashFiles('components/**', 'examples/**', 'tools/sim_central_exerciser/**', 'tools/sim_images.sh', 'tools/verify_no_bt_link.sh') }}
+          path: sim-stock.tgz
+          key: sim-stock-idf5.4.4-${{ hashFiles('tools/sim_central_exerciser/**', 'tools/sim_images.sh') }}
+
+      - name: Look for the images under test in the cache
+        id: dut
+        uses: actions/cache@v4
+        with:
+          path: sim-dut.tgz
+          key: sim-dut-idf5.4.4-${{ hashFiles('components/**', 'examples/nimble-peripheral/**', 'examples/trouble-peripheral/**', 'tools/sim_images.sh', 'tools/verify_no_bt_link.sh') }}
+
+      - name: Unpack what the cache had
+        run: |
+          mkdir -p build
+          for f in sim-stock.tgz sim-dut.tgz; do [ ! -f $f ] || tar -C build -xzf $f; done
 
       - name: Restore the compiler cache
-        if: steps.imgs.outputs.cache-hit != 'true'
+        if: steps.stock.outputs.cache-hit != 'true' || steps.dut.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ccache-sim-${{ hashFiles('components/**', 'examples/**', 'tools/sim_central_exerciser/**', 'tools/sim_images.sh') }}
+          key: ccache-sim-${{ hashFiles('components/**', 'examples/nimble-peripheral/**', 'examples/trouble-peripheral/**', 'tools/sim_central_exerciser/**', 'tools/sim_images.sh') }}
           restore-keys: ccache-sim-
 
-      - name: Build the images
-        if: steps.imgs.outputs.cache-hit != 'true'
-        run: >-
-          docker run --rm -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=600M
-          -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c
-          'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf
-          && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
+      - name: Build the images the cache did not have
+        if: steps.stock.outputs.cache-hit != 'true' || steps.dut.outputs.cache-hit != 'true'
+        env:
+          HAVE_STOCK: ${{ steps.stock.outputs.cache-hit }}
+          HAVE_DUT: ${{ steps.dut.outputs.cache-hit }}
+        run: |
+          docker run --rm -e SKIP_EXISTING=1 -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=400M \
+            -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c \
+            'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf \
+            && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
+          [ "$HAVE_STOCK" = true ] || tar -C build -czf sim-stock.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/cent sim/cent.sdkconfig sim/ctl sim/ctl.sdkconfig
+          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig
 
       - name: Pack them without the object files
-        if: steps.imgs.outputs.cache-hit != 'true'
         run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
 
       - uses: actions/upload-artifact@v4
@@ -193,13 +210,13 @@ jobs:
 
       # fw/poke twice per chip: the command server (wifi_silicon_checks.py) and -DPOKE_AUTO=1 (the mask survey, sim_wifi_mac.py).
       # The stock control images come from tools/wifi_reference_images.sh, which arrives with the Wi-Fi conformance PR (#103).
-      # Two caches: the probe changes with fw/poke and the components, the stock control images only with their script.
+      # Two caches: the probe changes only with fw/poke, the stock control images only with their script.
       - name: Look for the probe images in the cache
         id: poke
         uses: actions/cache@v4
         with:
           path: poke-images.tgz
-          key: poke-both-${{ matrix.chip }}-idf5.4.4-${{ hashFiles('fw/poke/**', 'components/**') }}
+          key: poke-both-${{ matrix.chip }}-idf5.4.4-${{ hashFiles('fw/poke/**') }}
 
       - name: Look for the stock control images in the cache
         id: ref
@@ -213,7 +230,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ccache-wifi-${{ matrix.chip }}-${{ hashFiles('fw/poke/**', 'components/**', 'tools/wifi_reference_images.sh') }}
+          key: ccache-wifi-${{ matrix.chip }}-${{ hashFiles('fw/poke/**', 'tools/wifi_reference_images.sh') }}
           restore-keys: ccache-wifi-${{ matrix.chip }}-
 
       - name: Build the probe and control images
@@ -222,7 +239,7 @@ jobs:
           HAVE_POKE: ${{ steps.poke.outputs.cache-hit }}
           HAVE_REF: ${{ steps.ref.outputs.cache-hit }}
         run: |
-          docker run --rm -e HAVE_POKE -e HAVE_REF -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=600M \
+          docker run --rm -e HAVE_POKE -e HAVE_REF -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=200M \
             -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
             set -e
             if [ "$HAVE_POKE" != true ]; then
@@ -296,8 +313,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The controller images come from the images job. Only this job's own firmware is built here, and only when
-      # its sources changed: the probe for the C3 and S3, experiments/c6adv for the C6.
+      # The controller images come from the images job. This job's own firmware does not use our controller code and
+      # is built only when its sources change: the probe (fw/poke) for the C3 and S3, experiments/c6adv for the C6.
       - uses: actions/download-artifact@v4
         if: matrix.chip != 'c6'
         with:
@@ -312,21 +329,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: svs-fw.tgz
-          key: svs-fw-${{ matrix.chip }}-idf5.4.4-${{ hashFiles('fw/poke/**', 'experiments/c6adv/**', 'components/**') }}
+          key: svs-fw-${{ matrix.chip }}-idf5.4.4-${{ matrix.chip == 'c6' && hashFiles('experiments/c6adv/**') || hashFiles('fw/poke/**') }}
 
       - name: Restore the compiler cache
         if: steps.fw.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ccache-svs-${{ matrix.chip }}-${{ hashFiles('fw/poke/**', 'experiments/c6adv/**', 'components/**') }}
+          key: ccache-svs-${{ matrix.chip }}-${{ hashFiles('fw/poke/**', 'experiments/c6adv/**') }}
           restore-keys: ccache-svs-${{ matrix.chip }}-
 
       - name: Build this job's firmware
         if: steps.fw.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
-          docker run --rm -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=600M \
+          docker run --rm -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=200M \
             -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
             set -e
             case ${{ matrix.chip }} in

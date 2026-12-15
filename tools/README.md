@@ -36,6 +36,7 @@ This is an index only: the files sit in one flat folder because they import each
 | `reference_images.sh` | Build the stock Espressif reference images tools/ll_brute.py judges itself against. |
 | `silicon_vs_sim.py` | Show where the simulator differs from recorded silicon, per chip and per requirement. |
 | `sim_central.sh` | Our central on the simulator. |
+| `sim_central_link.py` | Our controller as central against stock bleprph: connect, read, pair, disconnect. |
 | `sim_central_exerciser/` | Simulator central exerciser |
 | `sim_faults.py` | The simulator findings of E173 as regression cases. |
 | `sim_frames_to_capture.py` | usage: sim_frames_to_capture.py REC_DIR/frame.jsonl OUT.jsonl [MASTER_MACHINE] Turns the BLE frames of a simulator `--record` run into the capture format of too |

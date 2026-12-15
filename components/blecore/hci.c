@@ -37,7 +37,7 @@ static void emit(const uint8_t *e, size_t n) { if (s_sink.evt) { s_sink.evt(e, n
 
 /* Events that must follow the Command Status of the command that caused them (the transport delivers the
  * reply after blecore_hci_command returns, then calls blecore_hci_flush). */
-static uint8_t s_defer[16]; static size_t s_defer_n;
+static uint8_t s_defer[34]; static size_t s_defer_n;
 static void defer(const uint8_t *e, size_t n) { memcpy(s_defer, e, n); s_defer_n = n; }
 void blecore_hci_flush(void) { size_t n = s_defer_n; s_defer_n = 0; if (n) { emit(s_defer, n); } }
 
@@ -59,7 +59,7 @@ static const struct { uint8_t octet, bit; } SUPPORTED[] = {
     {22,2}, /* Set_Event_Mask_Page_2 */ {25,0}, /* LE_Set_Event_Mask */ {25,1}, /* LE_Read_Buffer_Size */
     {25,2}, /* LE_Read_Local_Supported_Features */ {25,5}, /* LE_Set_Advertising_Parameters */ {25,7}, /* LE_Set_Advertising_Data */
     {26,0}, /* LE_Set_Scan_Response_Data */ {26,1}, /* LE_Set_Advertise_Enable */ {26,2}, /* LE_Set_Scan_Parameters */
-    {26,3}, /* LE_Set_Scan_Enable */
+    {26,3}, /* LE_Set_Scan_Enable */ {26,4}, /* LE_Create_Connection */ {26,5}, /* LE_Create_Connection_Cancel */
     {2,7},  /* Read_Remote_Version_Information */ {27,5}, /* LE_Read_Remote_Features */ {27,6}, /* LE_Encrypt */ {27,7}, /* LE_Rand */
     {28,1}, /* LE_Long_Term_Key_Request_Reply */ {28,2}, /* LE_Long_Term_Key_Request_Negative_Reply */
     {27,2}, /* LE_Connection_Update */
@@ -379,10 +379,18 @@ static size_t handle(const uint8_t *cmd, uint8_t *evt)
         uint8_t r[3] = { ctrl_cpr_reply((uint16_t)((p[0] | p[1] << 8) & 0x0fff), NULL, p[2]) }; put16(r + 1, (uint16_t)(p[0] | p[1] << 8));
         return cmd_complete(evt, op, r, sizeof r);
     }
-    case 0x200d: case 0x2019:    /* Create_Connection, Start_Encryption (central roles) */
+    case 0x200d: {                                  /* LE Create Connection: public peer and own address, no accept list; Command Status, LE Connection Complete when the link is up */
+        if (n != 25u) { return cmd_status(evt, op, 0x12); }
+        if (p[4] != 0 || p[5] != 0 || p[12] != 0) { return cmd_status(evt, op, 0x11); }
+        return cmd_status(evt, op, ctrl_create_conn(p + 6, (uint16_t)(p[13] | p[14] << 8), (uint16_t)(p[17] | p[18] << 8), (uint16_t)(p[19] | p[20] << 8)));
+    }
+    case 0x2019:                                    /* Start_Encryption (central): not yet */
         return cmd_status(evt, op, 0x11);
-    case 0x200e:                                    /* Create_Connection_Cancel */
-        return cc_status(evt, op, 0x11);
+    case 0x200e: {                                  /* LE Create Connection Cancel: Command Complete, then LE (Enhanced) Connection Complete, Unknown Connection Identifier */
+        uint8_t st = ctrl_create_cancel();
+        if (!st) { bool enh = le_event_enabled(0x0a); uint8_t e[34] = { 0x04, 0x3e, enh ? 31 : 19, enh ? 0x0a : 0x01, 0x02 }; defer(e, enh ? 34u : 22u); }
+        return cc_status(evt, op, st);
+    }
     default:
         return cmd_status(evt, op, 0x01);           /* Unknown HCI Command */
     }
@@ -429,11 +437,11 @@ void hci_conn_resolve(const uint8_t inita_le[6], bool random)
     s_peer.resolved = true; s_peer.type = (uint8_t)(2u + s_rl.e[i].type); memcpy(s_peer.id_le, s_rl.e[i].id_le, 6); memcpy(s_peer.peer_rpa_le, inita_le, 6);
 }
 
-static void conn_complete_ev(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca)
+static void conn_complete_ev(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca, bool central)
 {
     if (le_event_enabled(0x0a)) {   /* LE Enhanced Connection Complete: carries the resolved identity and both RPAs */
         uint8_t e[34] = { 0x04, 0x3e, 31, 0x0a, 0 };
-        put16(e + 5, HCI_HANDLE); e[7] = 1; e[8] = s_peer.resolved ? s_peer.type : peer_addr_type; memcpy(e + 9, s_peer.resolved ? s_peer.id_le : peer, 6);
+        put16(e + 5, HCI_HANDLE); e[7] = central ? 0 : 1; e[8] = s_peer.resolved ? s_peer.type : peer_addr_type; memcpy(e + 9, s_peer.resolved ? s_peer.id_le : peer, 6);
         if (s_own.valid && s_rl.enabled) { for (int j = 0; j < 6; j++) { e[15 + j] = s_own.rpa[5 - j]; } }   /* Local RPA: ours, if we advertised with one */
         if (s_peer.resolved) { memcpy(e + 21, s_peer.peer_rpa_le, 6); }
         put16(e + 27, interval); put16(e + 29, latency); put16(e + 31, timeout); e[33] = sca;
@@ -441,7 +449,7 @@ static void conn_complete_ev(const uint8_t peer[6], uint8_t peer_addr_type, uint
     }
     if (!le_event_enabled(0x01)) { return; }
     uint8_t e[24] = { 0x04, 0x3e, 19, 0x01, 0 };
-    put16(e + 5, HCI_HANDLE); e[7] = 1 /* peripheral */; e[8] = s_peer.resolved ? 1 : peer_addr_type; memcpy(e + 9, s_peer.resolved ? s_peer.peer_rpa_le : peer, 6);   /* no enhanced event: report the RPA itself */
+    put16(e + 5, HCI_HANDLE); e[7] = central ? 0 : 1 /* peripheral */; e[8] = s_peer.resolved ? 1 : peer_addr_type; memcpy(e + 9, s_peer.resolved ? s_peer.peer_rpa_le : peer, 6);   /* no enhanced event: report the RPA itself */
     put16(e + 15, interval); put16(e + 17, latency); put16(e + 19, timeout); e[21] = sca;
     emit(e, 22);
 }
@@ -463,10 +471,11 @@ void hci_ev_adv_timeout(void)
     emit(e, 22);
 }
 
-void hci_ev_conn_complete(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca)
+void hci_ev_conn_complete(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca, bool central)
 {
-    conn_complete_ev(peer, peer_addr_type, interval, latency, timeout, sca);
-    if (g_hci.ext_adv && le_event_enabled(0x12)) {   /* the host started an extended advertising set: it learns the set ended in a connection from LE Advertising Set Terminated */
+    if (central) { hci_conn_resolve(peer, false); }
+    conn_complete_ev(peer, peer_addr_type, interval, latency, timeout, sca, central);
+    if (!central && g_hci.ext_adv && le_event_enabled(0x12)) {   /* the host started an extended advertising set: it learns the set ended in a connection from LE Advertising Set Terminated */
         uint8_t e[9] = { 0x04, 0x3e, 6, 0x12, 0, 0 /* set 0 */ }; put16(e + 6, HCI_HANDLE); e[8] = 0;
         emit(e, 9);
     }

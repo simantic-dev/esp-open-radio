@@ -42,6 +42,8 @@ typedef struct {
     uint8_t  winsize, sca, hop;
     uint16_t winoffset, interval, latency, timeout;   /* 1.25 ms / 10 ms units */
     uint8_t  chmap[5];
+    uint16_t cs;            /* control structure: CS1 (peripheral) or CS0 (central, E124/E165) */
+    bool     central;
     /* the event program */
     uint64_t entry;         /* time of the next exchange-table entry, half-microseconds on the core's clock */
     uint32_t T;             /* the same as (half-slot, fine) */
@@ -138,6 +140,10 @@ typedef struct {
  * already too close to arm. `slot` is the exchange-table slot last used by
  * advertising (blecore_adv_fire's return). */
 bool blecore_conn_start(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot);
+
+/* Central (E124/E165): the core sent the CONNECT_IND carrying `ll` (LLData, 22 octets) after the ADV_IND received at (adv_hs,
+ * adv_fine) with `adv_len` payload octets. Programs CS0 and the TX ring, arms the first event. False if its anchor is already too close. */
+bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint8_t adv_len);
 
 /* The timer-fire handler: per-event CS1 fields, the entry for this event, START. */
 unsigned blecore_conn_fire(blecore_conn_t *c);

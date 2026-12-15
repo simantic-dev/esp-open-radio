@@ -13,6 +13,8 @@ static int calls, last_on; static uint8_t last_reason, last_llid, last_len;
 void ctrl_reset(void) { calls++; }
 uint8_t ctrl_adv_enable(bool on) { last_on = on; return 0; }
 uint8_t ctrl_scan_enable(bool on) { last_on = on; return 0x0c; }
+uint8_t ctrl_create_conn(const uint8_t peer[6], uint16_t interval, uint16_t latency, uint16_t timeout) { (void)peer; (void)interval; (void)latency; (void)timeout; return 0; }
+uint8_t ctrl_create_cancel(void) { return 0x0c; }
 uint8_t ctrl_disconnect(uint16_t h, uint8_t r) { last_reason = r; return h == 1 ? 0 : 0x02; }
 uint8_t ctrl_acl_tx(uint8_t llid, const uint8_t *d, uint8_t len) { (void)d; last_llid = llid; last_len = len; return 0; }
 
@@ -67,7 +69,7 @@ int main(void)
     m = cmd(0x1002, 0, 0, o); assert(m == 71 && (o[7 + 5] & 0xc0) == 0xc0 && (o[7 + 2] & 0x80) && (o[7 + 27] & 0xc0) == 0xc0 && (o[7 + 35] & 0x70) == 0x70  && (o[7 + 27] & 0x04));   /* Reset+SetEventMask, Read_Remote_Version, Encrypt+Rand, PHY x3, Connection_Update yes */
     { const uint8_t *sc = o + 7;   /* every command the controller answers is claimed, and the ones it does not have (P-256, DHKey, central, test) are not */
       assert((sc[25] & 0x10) && (sc[34] & 0xf9) == 0xf9 && (sc[35] & 0x0f) == 0x0f && (sc[33] & 0xf0) == 0xf0);   /* Set_Random_Address; resolving list, RPAs, privacy timeout; data length; remote connection parameter reply */
-      assert(!(sc[34] & 0x06) && !(sc[26] & 0x30) && !(sc[28] & 0xf1)); }   /* no P-256 key / DHKey, no Create_Connection (+Cancel), no Start_Encryption / test commands */
+      assert(!(sc[34] & 0x06) && (sc[26] & 0x30) == 0x30 && !(sc[28] & 0xf1)); }   /* no P-256 key / DHKey; Create_Connection (+Cancel); no Start_Encryption / test commands */
     m = cmd(0x1003, 0, 0, o); assert(m == 15 && o[7 + 4] == 0x60);
     m = cmd(0x2002, 0, 0, o); assert(m == 10 && o[7] == HCI_ACL_MAX && o[8] == 0 && o[9] == HCI_ACL_BUFS);
     m = cmd(0x2003, 0, 0, o); { const uint8_t f[8] = { BLECORE_LL_FEATURES }; assert(m == 15 && !memcmp(o + 7, f, 8) && (o[7] & 0x01) && (o[7] & 0x02)); }   /* encryption yes, connection parameters request yes */
@@ -104,7 +106,7 @@ int main(void)
     sp[0] = 1; expect_cc(0x200b, sp, 7, 0); assert(g_hci.scan_active); sp[0] = 0; expect_cc(0x200b, sp, 7, 0); sp[5] = 1; expect_cc(0x200b, sp, 7, 0x11); sp[5] = 0;   /* active is accepted; a random own address is not */
     uint8_t se[2] = { 1, 0 }; expect_cc(0x200c, se, 2, 0x0c);                    /* ctrl said disallowed */
     /* unsupported vs unknown */
-    expect_cs(0x2019, z, 28, 0x11); expect_cs(0x200d, z, 25, 0x11);
+    expect_cs(0x2019, z, 28, 0x11); expect_cs(0x200d, z, 25, 0x00); expect_cs(0x200d, z, 24, 0x12);   /* Create_Connection: public peer, public own address, no accept list  */
     expect_cs(0x2025, z, 0, 0x01);
     /* disconnect */
     uint8_t d[3] = { 1, 0, 0x13 }; expect_cs(0x0406, d, 3, 0); assert(last_reason == 0x13);
@@ -139,10 +141,10 @@ int main(void)
 
     /* events honour the masks: default has no LE meta */
     uint8_t peer[6] = { 1, 2, 3, 4, 5, 6 };
-    hci_ev_conn_complete(peer, 1, 24, 0, 72, 5); assert(nev == 0);
+    hci_ev_conn_complete(peer, 1, 24, 0, 72, 5, false); assert(nev == 0);
     uint8_t mask[8] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x3f }; expect_cc(0x0c01, mask, 8, 0);
     uint8_t lemask[8] = { 0x1f }; expect_cc(0x2001, lemask, 8, 0);
-    hci_ev_conn_complete(peer, 1, 24, 0, 72, 5);
+    hci_ev_conn_complete(peer, 1, 24, 0, 72, 5, false);
     assert(nev == 1 && evn[0] == 22 && ev[0][1] == 0x3e && ev[0][2] == 19 && ev[0][3] == 1 && ev[0][4] == 0 && ev[0][5] == 1 && ev[0][7] == 1 &&
            ev[0][8] == 1 && ev[0][9] == 1 && ev[0][14] == 6 && ev[0][15] == 24 && ev[0][19] == 72 && ev[0][21] == 5);
     hci_ev_disconn_complete(0x13); assert(evn[1] == 7 && ev[1][1] == 5 && ev[1][3] == 0 && ev[1][6] == 0x13);
@@ -185,6 +187,7 @@ int main(void)
     for (uint8_t i = 0; i < 3 * LLQ_DEPTH; i++) { assert(llq_push(&q, 2, &i, 1) && llq_pop(&q, &id, buf, &len) && buf[0] == i && id == 2); }   /* wraps */
     assert(!llq_push(&q, 3, buf, LLQ_MAX + 1));
     /* supervision limit: 2 s at 30 ms = 66 events; 100 ms at 7.5 ms = 13; no timeout -> the 40 fallback */
+    assert(!ll_aa_valid(0x8e89bed6u) && !ll_aa_valid(0x8e89bed7u) && !ll_aa_valid(0x55555555u) && !ll_aa_valid(0x2bc0c580u) && ll_aa_valid(0x2bc0c5c9u));   /* advertising AA, one bit off, equal octets, seven zeros; einit's AA is valid */
     assert(ll_supervision_events(200, 24) == 66 && ll_supervision_events(10, 6) == 13 && ll_supervision_events(0, 24) == 40 && ll_supervision_events(1, 3200) == 1);
     /* LE Connection Update (peripheral) and the remote-request replies */
     { uint8_t u[14] = { 1, 0, 12, 0, 24, 0, 0, 0, 200, 0, 0, 0, 0, 0 }; expect_cs(0x2013, u, 14, 0); assert(cu_calls == 1);
@@ -225,9 +228,9 @@ int main(void)
       /* a CONNECT_IND whose InitA resolves against the list (fake AES: hash = IRK[2..0] ^ prand): Enhanced Connection Complete, identity type 2, both RPAs */
       uint8_t ota[6] = { 0x93, 0x89, 0x79, 0x94, 0x81, 0x70 }, peer[6] = { 1, 2, 3, 4, 5, 6 };
       { const uint8_t mk3[8] = { 0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff }; nev = 0; expect_cc(0x2001, mk3, 8, 0); expect_cc(0x0c01, mk3, 8, 0); }
-      hci_conn_resolve(ota, true); hci_ev_conn_complete(ota, 1, 24, 0, 400, 0);
+      hci_conn_resolve(ota, true); hci_ev_conn_complete(ota, 1, 24, 0, 400, 0, false);
       assert(nev == 1 && ev[0][3] == 0x0a && evn[0] == 34 && ev[0][8] == 2 && !memcmp(ev[0] + 9, peer, 6) && !memcmp(ev[0] + 21, ota, 6) && ev[0][27] == 24);
-      nev = 0; ota[0] ^= 1; hci_conn_resolve(ota, true); hci_ev_conn_complete(ota, 1, 24, 0, 400, 0);   /* not in the list: reported as it came */
+      nev = 0; ota[0] ^= 1; hci_conn_resolve(ota, true); hci_ev_conn_complete(ota, 1, 24, 0, 400, 0, false);   /* not in the list: reported as it came */
       assert(ev[0][8] == 1 && !memcmp(ev[0] + 9, ota, 6) && !memcmp(ev[0] + 21, "\0\0\0\0\0\0", 6));
       nev = 0; { uint8_t off = 0; expect_cc(0x202d, &off, 1, 0); } hci_conn_resolve(ota, true); }
     { uint8_t on = 1, off = 0; expect_cc(0x202d, &off, 1, 0); expect_cc(0x202d, &on, 1, 0); expect_cc(0x202d, z, 2, 0x12); }

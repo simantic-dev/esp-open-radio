@@ -188,8 +188,9 @@ void blecore_conn_proc_begin(blecore_conn_t *c, uint8_t proc)
 
 void blecore_conn_request_features(blecore_conn_t *c)
 {
-    static const uint8_t F[9] = { LL_PERIPHERAL_FEATURE_REQ, BLECORE_LL_FEATURES };
+    uint8_t F[9] = { LL_PERIPHERAL_FEATURE_REQ, BLECORE_LL_FEATURES };
     if (c->peer_feat_valid) { c->feat_result = 1u; return; }
+    if (c->central) { F[0] = LL_FEATURE_REQ; }
     ll_reply(c, F, sizeof F, 3u);
     blecore_conn_proc_begin(c, PROC_FEATURES);
 }
@@ -325,7 +326,8 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
         if (len == 6u) { c->peer_ver = pdu[1]; c->peer_comp = (uint16_t)(pdu[2] | pdu[3] << 8); c->peer_sub = (uint16_t)(pdu[4] | pdu[5] << 8); c->peer_ver_valid = true; proc_done(c, PROC_VERSION); }
         if (!c->version_sent) { ll_reply(c, OUR_VERSION_IND, sizeof OUR_VERSION_IND, 3u); c->version_sent = true; }
         break;
-    case LL_FEATURE_REQ: {   /* 5.1.4: answer with our set; the request carries the central's */
+    case LL_PERIPHERAL_FEATURE_REQ:   /* as central (E166: the S3 needs this answer before its host reports the connection) */
+    case LL_FEATURE_REQ: {   /* 5.1.4: answer with our set; the request carries the peer's */
         uint8_t rsp[9] = { LL_FEATURE_RSP, BLECORE_LL_FEATURES };
         if (len == 9u) { memcpy(c->peer_feat, pdu + 1, 8); c->peer_feat_valid = true; }
         ll_reply(c, rsp, sizeof rsp, 3u);
@@ -335,6 +337,7 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
         if (len == 9u) { memcpy(c->peer_feat, pdu + 1, 8); c->peer_feat_valid = true; c->feat_result = 1u; proc_done(c, PROC_FEATURES); }
         break;
     case LL_CONNECTION_PARAM_REQ:   /* 5.1.7: the central proposes; the host (or we, if it is not listening) answers with LL_CONNECTION_PARAM_RSP, then the central sends LL_CONNECTION_UPDATE_IND */
+        if (c->central) { reject_ext(c, LL_CONNECTION_PARAM_REQ, 0x1au); break; }   /* central-initiated updates are not implemented: Unsupported Remote Feature */
         if (len == 24u) {
             uint16_t v[4]; for (int i = 0; i < 4; i++) { v[i] = (uint16_t)(pdu[1 + 2 * i] | pdu[2 + 2 * i] << 8); }
             if ((c->proc_pending & PROC_CPR) || c->cpr_ask || c->upd_pending) { reject_ext(c, LL_CONNECTION_PARAM_REQ, ERR_COLLISION); }
@@ -345,11 +348,11 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
     case LL_CONNECTION_PARAM_RSP:   /* only a central sends it, to a request we never make: ignore */
         break;
     case LL_UNKNOWN_RSP:
-        if (len == 2u && pdu[1] == LL_PERIPHERAL_FEATURE_REQ) { c->feat_result = 2u; proc_done(c, PROC_FEATURES); }
+        if (len == 2u && (pdu[1] == LL_PERIPHERAL_FEATURE_REQ || pdu[1] == LL_FEATURE_REQ)) { c->feat_result = 2u; proc_done(c, PROC_FEATURES); }
         if (len == 2u && pdu[1] == LL_CONNECTION_PARAM_REQ) { c->cpr_fail = 0x1au; proc_done(c, PROC_CPR); }   /* Unsupported Remote Feature */
         break;
     case LL_REJECT_EXT_IND:
-        if (len == 3u && pdu[1] == LL_PERIPHERAL_FEATURE_REQ) { c->feat_result = 3u; c->feat_err = pdu[2]; proc_done(c, PROC_FEATURES); }
+        if (len == 3u && (pdu[1] == LL_PERIPHERAL_FEATURE_REQ || pdu[1] == LL_FEATURE_REQ)) { c->feat_result = 3u; c->feat_err = pdu[2]; proc_done(c, PROC_FEATURES); }
         if (len == 3u && pdu[1] == LL_CONNECTION_PARAM_REQ) { c->cpr_fail = pdu[2] ? pdu[2] : 0x01u; proc_done(c, PROC_CPR); }
         break;
     case LL_PING_REQ: {      /* 5.1.9: the peer checks we are alive; any valid PDU also proves it, but the answer is mandatory */
@@ -368,7 +371,8 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
         break;
     case LL_PHY_REQ: {       /* 5.1.10: offer every PHY we run, both ways; the central then chooses in LL_PHY_UPDATE_IND */
         static const uint8_t R[3] = { LL_PHY_RSP, BLECORE_PHY_MASK, BLECORE_PHY_MASK };
-        if (len == 3u) { ll_reply(c, R, sizeof R, 3u); }
+        static const uint8_t U[5] = { LL_PHY_UPDATE_IND, 0, 0, 0, 0 };   /* as central: no change (5.1.10) */
+        if (len == 3u) { if (c->central) { ll_reply(c, U, sizeof U, 3u); } else { ll_reply(c, R, sizeof R, 3u); } }
         break;
     }
     case LL_PHY_RSP:         /* the answer to our LL_PHY_REQ: the central decides next */
@@ -463,7 +467,7 @@ void blecore_evcap_snap(blecore_conn_t *c)
 {
     __typeof__(s_rs[0]) *R = &s_rs[s_rs_n++ % RS_N];
     for (unsigned k = 0; k < 10u; k++) { R->r[k] = blecore_rd(s_rs_off[k]); }
-    R->cev = c->counter; R->cs18 = blecore_em_r16(EM_CS1 + 0x18u); R->cs1c = blecore_em_r16(EM_CS1 + 0x1cu); R->cs00 = blecore_em_r16(EM_CS1);
+    R->cev = c->counter; R->cs18 = blecore_em_r16(c->cs + 0x18u); R->cs1c = blecore_em_r16(c->cs + 0x1cu); R->cs00 = blecore_em_r16(c->cs);
 }
 void blecore_evcap_micfail(void) { if (s_rxt_n) { s_rxt[(s_rxt_n - 1u) % 64u].fl |= 0x80u; } }
 void blecore_evcap_dump(void)
@@ -496,7 +500,7 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
 #ifdef BLECORE_EVCAP
     blecore_evcap_reset();
 #endif
-    c->slot = slot;
+    c->slot = slot; c->cs = EM_CS1;
     c->csa1 = !(hdr_lo & 0x20u);   /* ChSel=0: Vol 6 Part B 4.5 says channel selection algorithm #1, whatever we advertised */
     c->tx_octets = c->rx_octets = 27u; c->tx_time = c->rx_time = 328u; c->phy_tx = c->phy_rx = 1u;
     const uint8_t *ll = p + 12;                       /* after InitA and AdvA */
@@ -514,32 +518,32 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
 
     /* CS1, in the vendor's order (E91; values E91/E92b, +0x1e/+0x20 fitted to two connections: 2 x interval - 4) */
     uint16_t twoint = (uint16_t)(2u * c->interval - 4u);
-    blecore_em_w16(EM_CS1 + 0x00u, 0x0003u);
-    blecore_em_w16(EM_CS1 + 0x04u, 0x1100u);
-    blecore_em_w16(EM_CS1 + 0x02u, 0x0801u);
-    blecore_em_w16(EM_CS1 + 0x0cu, (uint16_t)c->aa);
-    blecore_em_w16(EM_CS1 + 0x0eu, (uint16_t)(c->aa >> 16));
-    blecore_em_w16(EM_CS1 + 0x10u, (uint16_t)c->crcinit);
-    blecore_em_w16(EM_CS1 + 0x12u, (uint16_t)(c->crcinit >> 16));
+    blecore_em_w16(c->cs + 0x00u, 0x0003u);
+    blecore_em_w16(c->cs + 0x04u, 0x1100u);
+    blecore_em_w16(c->cs + 0x02u, 0x0801u);
+    blecore_em_w16(c->cs + 0x0cu, (uint16_t)c->aa);
+    blecore_em_w16(c->cs + 0x0eu, (uint16_t)(c->aa >> 16));
+    blecore_em_w16(c->cs + 0x10u, (uint16_t)c->crcinit);
+    blecore_em_w16(c->cs + 0x12u, (uint16_t)(c->crcinit >> 16));
     /* E92b/E95 value 0xce00; E91 had 0xc500. Bit 14 set = algorithm #2 (hop ignored); clear with Hop in bits 12:8 = algorithm #1 (#155, silicon C3: 5 of 5 links answered, 0 off the sequence). */
-    blecore_em_w16(EM_CS1 + 0x16u, c->csa1 ? (uint16_t)(0x8000u | c->hop << 8) : 0xce00u);
-    blecore_em_w16(EM_CS1 + 0x18u, 0x0000u);
-    blecore_em_w16(EM_CS1 + 0x18u, 0x000bu);
+    blecore_em_w16(c->cs + 0x16u, c->csa1 ? (uint16_t)(0x8000u | c->hop << 8) : 0xce00u);
+    blecore_em_w16(c->cs + 0x18u, 0x0000u);
+    blecore_em_w16(c->cs + 0x18u, 0x000bu);
 #ifdef BLECORE_KEEP_PARITY
     s_p18 = 0xffffu;
 #endif
-    blecore_em_w16(EM_CS1 + 0x20u, twoint);
-    blecore_em_w16(EM_CS1 + 0x1eu, twoint);
-    blecore_em_w16(EM_CS1 + 0x28u, 0x00fbu);        /* 251 */
-    blecore_em_w16(EM_CS1 + 0x2au, 0x0000u);
-    blecore_em_w16(EM_CS1 + 0x1au, 0x001eu);
-    blecore_em_w16(EM_CS1 + 0x22u, (uint16_t)(c->chmap[0] | c->chmap[1] << 8));
-    blecore_em_w16(EM_CS1 + 0x24u, (uint16_t)(c->chmap[2] | c->chmap[3] << 8));
-    blecore_em_w16(EM_CS1 + 0x26u, (uint16_t)(c->chmap[4] | c->hop << 8));
+    blecore_em_w16(c->cs + 0x20u, twoint);
+    blecore_em_w16(c->cs + 0x1eu, twoint);
+    blecore_em_w16(c->cs + 0x28u, 0x00fbu);        /* 251 */
+    blecore_em_w16(c->cs + 0x2au, 0x0000u);
+    blecore_em_w16(c->cs + 0x1au, 0x001eu);
+    blecore_em_w16(c->cs + 0x22u, (uint16_t)(c->chmap[0] | c->chmap[1] << 8));
+    blecore_em_w16(c->cs + 0x24u, (uint16_t)(c->chmap[2] | c->chmap[3] << 8));
+    blecore_em_w16(c->cs + 0x26u, (uint16_t)(c->chmap[4] | c->hop << 8));
     /* the TX ring: both descriptors empty (next | 0x8000), the hardware sends the empty PDUs (E93) */
     for (unsigned i = 0; i < TXQ_N; i++) { blecore_em_w16(TXD(i), (uint16_t)(0x8000u | TXD((i + 1u) % TXQ_N))); blecore_em_w16(TXD(i) + 2u, 0); blecore_em_w16(TXD(i) + 4u, 0); }
-    blecore_em_w16(EM_CS1 + 0x1cu, (uint16_t)TXD(0));
-    blecore_em_w16(EM_CS1 + 0x50u, 0x0000u);
+    blecore_em_w16(c->cs + 0x1cu, (uint16_t)TXD(0));
+    blecore_em_w16(c->cs + 0x50u, 0x0000u);
     blecore_em_publish();
 
     /* First entry: 35 us before the transmit window, which opens 1.25 ms + WinOffset x 1.25 ms
@@ -564,6 +568,49 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
     blecore_wr(BLECORE_O_INTACK, INT_CONN);
     blecore_wr(BLECORE_O_INTACK2, INT_CONN);
     blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | INT_CONN);
+    arm(c);
+    return true;
+}
+
+bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint8_t adv_len)
+{
+    memset(c, 0, sizeof *c);
+    c->cs = BLECORE_EM_CS; c->central = true;
+    c->tx_octets = c->rx_octets = 27u; c->tx_time = c->rx_time = 328u; c->phy_tx = c->phy_rx = 1u;
+    c->aa = (uint32_t)ll[0] | (uint32_t)ll[1] << 8 | (uint32_t)ll[2] << 16 | (uint32_t)ll[3] << 24;
+    c->crcinit = (uint32_t)ll[4] | (uint32_t)ll[5] << 8 | (uint32_t)ll[6] << 16;
+    c->winsize = ll[7]; c->winoffset = blecore_em_r16(c->cs + 0x44u);   /* E165: what the core put on the air */
+    c->interval = (uint16_t)(ll[10] | ll[11] << 8); c->latency = (uint16_t)(ll[12] | ll[13] << 8); c->timeout = (uint16_t)(ll[14] | ll[15] << 8);
+    memcpy(c->chmap, ll + 16, 5); c->hop = ll[21] & 0x1fu; c->sca = ll[21] >> 5;
+    /* The first anchor: the transmit window opens 1.25 ms + WinOffset x 1.25 ms after the CONNECT_IND ends and lasts WinSize x 1.25 ms
+     * (Vol 6 Part B 4.5.3). The CONNECT_IND ends adv_rx + the rest of the ADV_IND + T_IFS + the CONNECT_IND (access address 40 us,
+     * header+payload+CRC 312 us). MODELED SIMPLIFICATION: we transmit in the middle of the window (rounded up to a half-slot); the vendor
+     * transmitted 2.0 ms into a 2.5 ms window (E165), any point of the window is allowed. */
+    uint64_t t = HALFUS(adv_hs, adv_fine) + 2u * (8u * (2u + adv_len + 3u) + 150u + 40u + 312u);
+    t += 2u * 1250u * (1u + (uint32_t)c->winoffset) + 1250u * c->winsize;
+    set_entry_time(c, (t + 624u) / 625u * 625u);   /* fine 0x270 as E124 */
+    c->dur_us = 0x04e2u;   /* E165: the vendor's value for every event of an empty-PDU link; what it carries is not known */
+    blecore_time_t now;
+    if (!blecore_time_now(&now)) { return false; }
+    uint32_t lead = (c->T - 3u - now.halfslot) & BLECORE_BASETIME_MASK;
+    if (lead > (1u << 20) || lead < 2u) { return false; }
+    /* the connected CS0 image the vendor writes right after the CONNECT_IND (E124, E165); the rest of CS0 is the initiating image's */
+    uint16_t twoint = (uint16_t)(2u * c->interval - 4u);
+    blecore_em_w16(c->cs + 0x00u, 0x0002u); blecore_em_w16(c->cs + 0x04u, 0x1100u);
+    blecore_em_w16(c->cs + 0x0cu, (uint16_t)c->aa); blecore_em_w16(c->cs + 0x0eu, (uint16_t)(c->aa >> 16));
+    blecore_em_w16(c->cs + 0x10u, (uint16_t)c->crcinit); blecore_em_w16(c->cs + 0x12u, (uint16_t)(c->crcinit >> 16));
+    blecore_em_w16(c->cs + 0x16u, 0xca00u); blecore_em_w16(c->cs + 0x1au, 0x001eu);
+    blecore_em_w16(c->cs + 0x1eu, twoint); blecore_em_w16(c->cs + 0x20u, twoint);
+    blecore_em_w16(c->cs + 0x22u, (uint16_t)(c->chmap[0] | c->chmap[1] << 8)); blecore_em_w16(c->cs + 0x24u, (uint16_t)(c->chmap[2] | c->chmap[3] << 8));
+    blecore_em_w16(c->cs + 0x26u, (uint16_t)(c->chmap[4] | c->hop << 8)); blecore_em_w16(c->cs + 0x28u, 0x00fbu);
+    blecore_em_w16(c->cs + 0x56u, 0x0101u);
+    for (unsigned i = 0; i < TXQ_N; i++) { blecore_em_w16(TXD(i), (uint16_t)(0x8000u | TXD((i + 1u) % TXQ_N))); blecore_em_w16(TXD(i) + 2u, 0); blecore_em_w16(TXD(i) + 4u, 0); }
+    blecore_em_w16(c->cs + 0x1cu, (uint16_t)TXD(0));   /* E122/E124: +0x1c points at the descriptor the core sends next */
+    blecore_em_w16(c->cs + 0x50u, 0x0000u);
+    blecore_em_publish();
+    c->slot = blecore_rd(BLECORE_O_EVTPROG) & 0x0fu;
+    blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);   /* the initiating window's end, without re-arming */
+    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVTEND);
     arm(c);
     return true;
 }
@@ -596,29 +643,29 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
         for (unsigned k = c->q_com; k < n; k++) { uint8_t i = (uint8_t)((c->q_head + k) % TXQ_N); blecore_em_w16(TXD(i), (uint16_t)TXD((i + 1u) % TXQ_N)); }
         c->q_act = c->q_com = (uint8_t)n;
 #ifdef BLECORE_DATA_FIRST   /* E157 idea B: the core's TX pointer starts at the head of what is announced */
-        if (n) { blecore_em_w16(EM_CS1 + 0x1cu, (uint16_t)TXD(c->q_head)); }
+        if (n) { blecore_em_w16(c->cs + 0x1cu, (uint16_t)TXD(c->q_head)); }
 #endif
     }
     MARK_LO(MARK_RX);
 #ifdef BLECORE_EVCAP
     {   /* E142: plain stores/reads only; one record per event, kept at the end if a PDU was queued or something was received */
         struct blecore_evrec *R = &s_evc[s_evc_n % BLECORE_EVCAP_N]; memset(R, 0, sizeof *R);
-        R->cev = c->counter; R->T = c->T; R->ptr0 = blecore_em_r16(EM_CS1 + 0x1cu); R->cs18_0 = blecore_em_r16(EM_CS1 + 0x18u);
+        R->cev = c->counter; R->T = c->T; R->ptr0 = blecore_em_r16(c->cs + 0x1cu); R->cs18_0 = blecore_em_r16(c->cs + 0x18u);
         R->q0[0] = c->q_head; R->q0[1] = c->q_n; R->q0[2] = c->q_com; R->q0[3] = c->q_act;
         for (unsigned k = 0; k < c->q_act && k < 3u; k++) { uint8_t i = (uint8_t)((c->q_head + k) % TXQ_N); R->d[k].idx = i; R->d[k].w0f = blecore_em_r16(TXD(i)); R->d[k].hdr = blecore_em_r16(TXD(i) + 2u); R->d[k].nidx = c->ec_nidx[i]; R->d[k].ctr = c->ec_ctr[i]; }
     }
 #endif
 #ifdef BLECORE_TRACE
-    c->tr_ptr0 = blecore_em_r16(EM_CS1 + 0x1cu); c->tr_cs0 = blecore_em_r16(EM_CS1 + 0x00u);
+    c->tr_ptr0 = blecore_em_r16(c->cs + 0x1cu); c->tr_cs0 = blecore_em_r16(c->cs + 0x00u);
 #endif
     /* E100: apply a pending LL_CHANNEL_MAP_IND at its instant, before this
      * event's CS1 fields are written -- same fields blecore_conn_start writes
      * for the CONNECT_IND map, hop kept. (uint16_t)(instant - counter) >=
      * 32768 covers an instant already passed. */
     if (c->chmap_pending && (c->counter == c->chmap_instant || (uint16_t)(c->chmap_instant - c->counter) >= 32768u)) {
-        blecore_em_w16(EM_CS1 + 0x22u, (uint16_t)(c->pending_chmap[0] | c->pending_chmap[1] << 8));
-        blecore_em_w16(EM_CS1 + 0x24u, (uint16_t)(c->pending_chmap[2] | c->pending_chmap[3] << 8));
-        blecore_em_w16(EM_CS1 + 0x26u, (uint16_t)(c->pending_chmap[4] | c->hop << 8));
+        blecore_em_w16(c->cs + 0x22u, (uint16_t)(c->pending_chmap[0] | c->pending_chmap[1] << 8));
+        blecore_em_w16(c->cs + 0x24u, (uint16_t)(c->pending_chmap[2] | c->pending_chmap[3] << 8));
+        blecore_em_w16(c->cs + 0x26u, (uint16_t)(c->pending_chmap[4] | c->hop << 8));
         memcpy(c->chmap, c->pending_chmap, 5);
         c->chmap_pending = false; c->chmap_applied_at = c->counter;
     }
@@ -627,15 +674,16 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
         if (c->phy_upd_tx) { c->phy_tx = c->phy_upd_tx; }
         if (c->phy_upd_rx) { c->phy_rx = c->phy_upd_rx; }
         c->phy_pending = false; c->phy_event = 1u;
-        blecore_em_w16(EM_CS1 + 0x04u, (uint16_t)(0x1100u | (c->phy_rx == 2u ? CS1_RATE_RX_2M : 0u)));
+        blecore_em_w16(c->cs + 0x04u, (uint16_t)(0x1100u | (c->phy_rx == 2u ? CS1_RATE_RX_2M : 0u)));
     }
     /* per-event CS1 fields (E91 values; E95 order) */
-    blecore_em_w16(EM_CS1 + 0x50u, c->counter);
+    blecore_em_w16(c->cs + 0x50u, c->counter);
+    if (c->central) { blecore_em_w16(c->cs, c->q_act ? 0x0602u : 0x0002u); goto entry; }   /* master.c held 701/701 events without +0x18, +0x330, +0x1a (E165) */
 #ifdef BLECORE_KEEP_PARITY   /* E143: leave the hardware's rewrite of the parity word (it tracks SN/NESN state) */
     { uint16_t want = (c->counter & 1u) ? 0x600bu : 0x500bu;
-      if (s_p18 == 0xffffu || blecore_em_r16(EM_CS1 + 0x18u) == s_p18) { blecore_em_w16(EM_CS1 + 0x18u, want); s_p18 = want; } }
+      if (s_p18 == 0xffffu || blecore_em_r16(c->cs + 0x18u) == s_p18) { blecore_em_w16(c->cs + 0x18u, want); s_p18 = want; } }
 #else
-    blecore_em_w16(EM_CS1 + 0x18u, (c->counter & 1u) ? 0x600bu : 0x500bu);
+    blecore_em_w16(c->cs + 0x18u, (c->counter & 1u) ? 0x600bu : 0x500bu);
 #endif
     if (c->counter == 0u) {   /* +0x330: the vendor builds it up on the first event (E95), E89 saw 0x00850050 on silicon */
         blecore_wr(0x330u, 0x00000000u); blecore_wr(0x330u, 0x00000050u); blecore_wr(0x330u, 0x00050050u);
@@ -644,12 +692,13 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     blecore_wr(0x330u, 0x80850050u);
     /* a PDU queued for this event (E97): CS1 +0x00 is 0x0603, not 0x0003 (E91) */
     bool ctrl_this_event = c->q_act != 0u;
-    blecore_em_w16(EM_CS1 + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
-    blecore_em_w16(EM_CS1 + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
-    blecore_em_w16(EM_CS1 + 0x1au, c->counter == 0u ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);   /* E91 values, meaning unknown */
+    blecore_em_w16(c->cs + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
+    blecore_em_w16(c->cs + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
+    blecore_em_w16(c->cs + 0x1au, c->counter == 0u ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);   /* E91 values, meaning unknown */
 #ifdef CONN_RXWIN_PROBE
-    if (c->counter != 0u && c->rxwin_probe != 0u) { blecore_em_w16(EM_CS1 + 0x1au, c->rxwin_probe); }   /* E105 probe */
+    if (c->counter != 0u && c->rxwin_probe != 0u) { blecore_em_w16(c->cs + 0x1au, c->rxwin_probe); }   /* E105 probe */
 #endif
+entry:
     /* the entry (E92 order: ROM +2 +4 +6 +a +c, blob +e +8, +0 last) */
     c->slot = (c->slot + 1u) & 0x0fu;
     uint32_t off = BLECORE_EM_ET + c->slot * 16u;
@@ -664,13 +713,14 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     }
     blecore_em_w16(off + 0xcu, 0x0000u);
     blecore_em_w16(off + 0xeu, 0x0f00u);
-    blecore_em_w16(off + 8u, (uint16_t)(EM_CS1 / 2u));
+    blecore_em_w16(off + 8u, (uint16_t)(c->cs / 2u));
     /* E97: leaves +0 as 0x7002/0xf802 always. Setting the high byte to 0x8002
      * on ctrl_this_event (E92's "control PDU sent" marker) was tried and
      * stalled the very next event -- INTRAW never got the EVTEND bit and
      * every later event stuck at entry status 0x02 (never ran). Not
      * understood; the marker is left off rather than fought with. */
     blecore_em_w16(off, c->synced ? 0x7002u : 0xf802u);
+    if (c->central) { c->synced = true; }
     blecore_em_publish();
     blecore_wr(BLECORE_O_EVTPROG, c->slot | 0x80000000u);
     blecore_wr(BLECORE_O_INTCNTL, cntl);
@@ -697,15 +747,15 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
     c->sent_n = c->acl_done = 0;
 #ifdef BLECORE_TRACE
     struct blecore_pdurec *R = &blecore_pdulog[blecore_pdulog_n++ % BLECORE_PDULOG_N]; memset(R, 0, sizeof *R);
-    R->cev = c->counter; R->qact = c->q_act; R->qn = c->q_n; R->ptr0 = c->tr_ptr0; R->cs0 = c->tr_cs0; R->ptr = blecore_em_r16(EM_CS1 + 0x1cu);
+    R->cev = c->counter; R->qact = c->q_act; R->qn = c->q_n; R->ptr0 = c->tr_ptr0; R->cs0 = c->tr_cs0; R->ptr = blecore_em_r16(c->cs + 0x1cu);
     for (unsigned k = 0; k < TXQ_N; k++) { R->ring[k] = blecore_em_r16(TXD(k)); }
     for (unsigned k = 0; k < c->q_act && k < 6u; k++) { uint8_t i2 = (uint8_t)((c->q_head + k) % TXQ_N); R->idx[k] = i2; R->hdr[k] = blecore_em_r16(TXD(i2) + 2u); R->nidx[k] = c->tq_nidx[i2]; R->ctr[k] = c->tq_ctr[i2]; }
     for (unsigned k = 0; k < c->q_act && k < 6u; k++) { uint8_t i2 = (uint8_t)((c->q_head + k) % TXQ_N); for (unsigned w = 0; w < 7u; w++) { R->dw[k][w] = blecore_em_r16(TXD(i2) + 2u * w); } }
-    for (unsigned w = 0; w < 41u; w++) { R->cs[w] = blecore_em_r16(EM_CS1 + 2u * w); }
+    for (unsigned w = 0; w < 41u; w++) { R->cs[w] = blecore_em_r16(c->cs + 2u * w); }
 #endif
 #ifdef BLECORE_EVCAP
     struct blecore_evrec *EC = &s_evc[s_evc_n % BLECORE_EVCAP_N];
-    EC->ptr1 = blecore_em_r16(EM_CS1 + 0x1cu);
+    EC->ptr1 = blecore_em_r16(c->cs + 0x1cu);
     for (unsigned k = 0; k < c->q_act && k < 3u; k++) { EC->d[k].w0e = blecore_em_r16(TXD(EC->d[k].idx)); }
 #endif
     for (unsigned k = 0; k < c->q_act; k++) {
@@ -736,7 +786,9 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         uint64_t d = (HALFUS(rx_hs, rx_fine) + HS_WRAP * 625u - c->entry) % (HS_WRAP * 625u);
         if (d > 2u * ((uint64_t)c->dur_us + 1000u)) { got_rx = false; }
     }
-    if (got_rx) {
+    if (c->central) {   /* the central keeps its own schedule */
+        set_entry_time(c, c->entry + 2u * interval_us);
+    } else if (got_rx) {
         /* re-anchor: the central's packet started 40 us before its RX timestamp; the next entry sits 48 us before the next one (E92) */
         uint32_t pre = c->phy_rx == 2u ? US_PREAMBLE_AA_2M : US_PREAMBLE_AA;
         uint64_t anchor = HALFUS(rx_hs, rx_fine) - 2u * pre;
@@ -805,8 +857,8 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
     if (upd) {
         c->interval = c->upd_interval; c->latency = c->upd_latency; c->timeout = c->upd_timeout;
         uint16_t twoint = (uint16_t)(2u * c->interval - 4u);
-        blecore_em_w16(EM_CS1 + 0x20u, twoint);
-        blecore_em_w16(EM_CS1 + 0x1eu, twoint);
+        blecore_em_w16(c->cs + 0x20u, twoint);
+        blecore_em_w16(c->cs + 0x1eu, twoint);
         c->upd_pending = false; c->upd_applied = true; proc_done(c, PROC_CPR);
     }
     c->counter++;

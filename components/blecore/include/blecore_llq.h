@@ -82,6 +82,25 @@ static inline void ll_len_effective(const uint8_t p[8], uint16_t our_max, uint16
 static inline uint16_t ll_dle_dur_extra(uint16_t tx_octets, uint16_t rx_octets) { return (uint16_t)(8u * (tx_octets - 27u + rx_octets - 27u)); }
 
 /* Response timeout of an LL procedure the Link Layer initiated: 40 s (Vol 6 Part B 5.2), in connection events. */
+/* Vol 6 Part B 2.1.2: a central's access address. Not the advertising one or one bit off it, not four equal octets, at most six equal
+ * bits in a row, at most 24 transitions, at least two in the top six bits; for LE Coded also at least three ones in the low octet and at
+ * most eleven transitions in the low 16 bits. */
+static inline bool ll_aa_valid(uint32_t aa)
+{
+    uint32_t x = aa ^ 0x8e89bed6u;
+    if (!(x & (x - 1u))) { return false; }
+    if ((aa & 0xffu) * 0x01010101u == aa) { return false; }
+    unsigned run = 1, tr = 0, tr_top = 0, tr_low = 0;
+    for (unsigned i = 1; i < 32; i++) {
+        if (((aa >> i) & 1u) == ((aa >> (i - 1u)) & 1u)) { if (++run > 6u) { return false; } continue; }
+        run = 1; tr++;
+        if (i >= 27u) { tr_top++; }
+        if (i < 16u) { tr_low++; }
+    }
+    unsigned ones = 0; for (unsigned i = 0; i < 8; i++) { ones += (aa >> i) & 1u; }
+    return tr <= 24u && tr_top >= 2u && ones >= 3u && tr_low <= 11u;
+}
+
 static inline uint32_t ll_proc_timeout_events(uint16_t interval)
 {
     uint32_t n = interval ? 40000000u / (1250u * interval) : 1u;

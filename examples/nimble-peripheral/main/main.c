@@ -10,6 +10,7 @@
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
+#include "host/ble_hs_hci.h"
 #include "host/util/util.h"
 #include "host/ble_store.h"
 #include "services/gap/ble_svc_gap.h"
@@ -106,6 +107,8 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
         if (ev->connect.status == 0) {
             struct ble_gap_conn_desc d; s_conn = ev->connect.conn_handle; s_stage_until = 0;
             if (ble_gap_conn_find(s_conn, &d) == 0) { s_central = d.peer_id_addr; }
+            uint8_t cm[5] = { 0 }; int rc = ble_hs_hci_read_chan_map(s_conn, cm);   /* the link's channel map, as the controller reports it */
+            printf("gap: channel map rc %d %02x%02x%02x%02x%02x\n", rc, cm[0], cm[1], cm[2], cm[3], cm[4]);
         }
         if (ev->connect.status != 0) { advertise(); }
         break;

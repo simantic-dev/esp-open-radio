@@ -15,9 +15,10 @@ usage: sim_faults.py PERIPH_ELF CENT_ELF [case ...]        (tools/sim_images.sh 
   CENT_ELF    tools/sim_central_exerciser
   SIM    the `sim` command (default: `sim` on the PATH)     OUT  keep consoles here (default: a temp dir)
   SEEDS  runs of each case, each with a different simulator seed (default 1)
+  JOBS   simulator runs side by side (default: one per core)
   GITHUB_STEP_SUMMARY  if set, a table of the open bugs is appended to it
 """
-import os, pathlib, re, subprocess, sys, tempfile
+import concurrent.futures, os, pathlib, re, subprocess, sys, tempfile
 
 VIRTUAL_S = 45
 
@@ -130,31 +131,45 @@ def main():
     new, seen = [], {k: [] for k in KNOWN}
     seeds = int(os.environ.get("SEEDS", "1"))
     pmcu, skipped = os.environ.get("PERIPH_MCU", "ESP32-C3"), 0
-    for name, k in ((n, k) for n in names for k in range(seeds)):
+    def one(job):  # -> (run, skip line or None, sim's exit status, failed checks, error text)
+        name, k = job
         extra, pp, cp, seed, window, checks = CASES[name]
         seed += 100 * k
         run = f"{name}.s{seed}"
         if pp and pmcu != "ESP32-C3":  # the simulator refuses the scenario: not a pass
-            skipped += 1
-            print(f"{run:20} {'ran':10} SKIP (model): clockPpm is not modelled on the {pmcu}, simulator issue 5932", flush=True)
-            continue
+            return run, f"{run:20} {'ran':10} SKIP (model): clockPpm is not modelled on the {pmcu}, simulator issue 5932", 0, {}, ""
         m = "".join(f"  {n}: {{mcu: {mcu}, elf: {e}, overlay: {out}/{n}.board" + (f", clockPpm: {ppm}" if ppm else "") + "}\n"
                     for n, e, ppm, mcu in (("periph", periph, pp, pmcu), ("cent", cent, cp, "ESP32-C3")))
         (out / f"{run}.yaml").write_text(f"machines:\n{m}media:\n  - type: ble\n    connect: [periph.radio, cent.radio]\n{extra}seed: {seed}\n")
         con = out / f"{run}.console.txt"
         con.unlink(missing_ok=True)
+        err = ""
         try:
             p = subprocess.run([os.environ.get("SIM", "sim"), "run", "--scenario", out / f"{run}.yaml", "--ascii", "periph.uart0,cent.uart0",
                                 "--timeout", str(VIRTUAL_S), "--output", con], capture_output=True, text=True, timeout=300)
             rc = p.returncode
             if rc:
-                print(f"{run}: sim exited {rc}: " + (p.stderr + p.stdout).strip()[-800:], flush=True)
+                err = f"{run}: sim exited {rc}: " + (p.stderr + p.stdout).strip()[-800:]
         except subprocess.TimeoutExpired:
             rc = "wall-clock timeout"
         failed = judge(name, con.read_text(errors="replace") if con.exists() else "", window, checks)
         if rc != 0:
             failed["ran"] = None
-        for c in dict.fromkeys(("ran", "no-crash") + checks):
+        return run, None, rc, failed, err
+
+    # Each run is its own single-threaded simulator process, so they run side by side, one per core (JOBS overrides).
+    # Results are printed in case order whatever order they finish in.
+    jobs = [(n, k) for n in names for k in range(seeds)]
+    with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("JOBS") or os.cpu_count() or 1)) as pool:
+        results = list(pool.map(one, jobs))
+    for (name, _), (run, skip, rc, failed, err) in zip(jobs, results):
+        if skip:
+            skipped += 1
+            print(skip, flush=True)
+            continue
+        if err:
+            print(err, flush=True)
+        for c in dict.fromkeys(("ran", "no-crash") + CASES[name][5]):
             bug = failed.get(c)
             verdict = "pass" if c not in failed else f"KNOWN FAIL ({bug})" if bug else "NEW FAIL"
             if bug:

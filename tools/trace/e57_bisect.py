@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """E70: bisect the E57 replay table on silicon with the on-chip 5-event oracle.
 

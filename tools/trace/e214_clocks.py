@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_clocks.py PORT -- which words of the C5 modem window change when one published clock bit is toggled by us:
 MODEM_SYSCON_CLK_CONF (0x600a9c04) bits 30 CLK_BLE_TIMER_EN and 22 CLK_ETM_EN, MODEM_LPCON_CLK_CONF (0x600af018) bit 3

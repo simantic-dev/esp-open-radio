@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* E57: replay the vendor's recorded bringup with the vendor CONTROLLER unlinked.
  *

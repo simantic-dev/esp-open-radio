@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 if(DEFINED ENV{PHYTRACE_SILICON})   # the trigger tracer of experiments/e57, shared, not copied
     set(tracer "../../e57/main/tracer.c")

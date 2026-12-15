@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // INSTRUMENT: links the vendor controller on purpose (exempt from the link check).
 // Q1: does 0x60031004 (public RW-BLE VERSION offset, per

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* S3 test central for esp-open-radio: connect to OPENBLE-NIMBLE, read 20x, request a 30 ms
  * connection update (LL_CONNECTION_UPDATE_IND on air), then hold the link 30 s. */

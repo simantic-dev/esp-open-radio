@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_ble_timer.py PORT [table|bits] -- the C5 Bluetooth timer block at 0x600a8400 (found by toggling CLK_BLE_TIMER_EN, e214_clocks.py).
 table: value after RST_BLE_TIMER, writable bits, words that count, and whether the reset bit restores it (TIMW offset value mask).

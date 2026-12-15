@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* CONTROL ARM for E134 (a source for the comparison only, never linked into the open controller; same precedent as tools/stock-extadv).
  * examples/nimble-peripheral/main/main.c with the open controller taken out: the same GATT service, bench characteristic and advertising stages

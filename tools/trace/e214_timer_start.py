@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_timer_start.py PORT [lp] -- C5 Bluetooth timer block 0x600a8400: which word starts a counter. After RST_BLE_TIMER, 1 and then
 all ones written to each word of the block in turn, then two captures of unit 0 (+0x010[0], read +0x040). With "lp" the low-power

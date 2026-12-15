@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 The esp-open-radio contributors
 // Prints the C3 BT power/clock words before esp_bt_controller_init, after init and after esp_bt_controller_enable (BLE mode).
 #include <stdio.h>

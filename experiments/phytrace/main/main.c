@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Open PHY, step 0 (issue #52): bracket the vendor PHY bring-up so a simulator access log can be cut at it.
  * phytrace_mark is written 1 before esp_phy_enable(PHY_MODEM_BT), 2 after it returns and 3 two seconds later; run under

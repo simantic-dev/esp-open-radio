@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_timer_unit.py PORT [UNIT] -- one unit of the C5 Bluetooth timer block (0x600a8400 + 0x70 * UNIT, default 0): what the
 write-only words +0x000..+0x00c do to a started counter, the count rate against the tick counter 0x600ad800 (1.2 MHz on this

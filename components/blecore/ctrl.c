@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* The task that owns the radio: one role at a time (idle, advertising, scanning,
  * one connection), driven by what HCI asked for in hci.c.

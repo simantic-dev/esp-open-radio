@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* The open controller advertising through its HCI-shaped API. No vendor
  * Bluetooth controller is linked (tools/verify_no_bt_link.sh); the vendor PHY

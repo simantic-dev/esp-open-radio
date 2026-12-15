@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """The simulator findings of E173 as regression cases: our peripheral against tools/sim_central_exerciser, with injected faults.
 

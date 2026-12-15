@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """E58: diff two whole-chip dumps (experiments/e58v vendor vs experiments/e58o ours).
 Lines are 'addr value' (stable) or 'addr ~value' (volatile, ignored)."""

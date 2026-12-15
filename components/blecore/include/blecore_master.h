@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Central role, stage 2 (E165): the master side of one connection, after the core has sent our CONNECT_IND
  * (blecore_scan_cfg_t.initiate, E124/E164). The structures are the vendor controller's as measured in E124/E164/E165, the data side

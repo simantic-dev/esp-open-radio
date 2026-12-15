@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Coarse peripheral-space survey, baseline state: no Bluetooth/Wi-Fi API
 // called at all, not even esp_wifi_bt_power_domain_on() or esp_phy_enable().

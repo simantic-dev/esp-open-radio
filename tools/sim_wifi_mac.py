@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Does the simulator's Wi-Fi MAC register block behave like the chip's? Runs fw/poke built with -DPOKE_AUTO=1 (it surveys the
 block by itself at boot) on `sim` and compares the console with the silicon captures in docs/reference.

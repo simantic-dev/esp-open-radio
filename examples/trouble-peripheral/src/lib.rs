@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 The esp-open-radio contributors
 //! TrouBLE battery-service peripheral (after embassy-rs/trouble examples/apps ble_bas_peripheral) on the open
 //! controller. main/main.c calls `trouble_main` from app_main.

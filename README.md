@@ -5,7 +5,8 @@
 Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
 directly, under any standard Bluetooth host stack (NimBLE today).
 
-> **Experimental.** Works as a BLE peripheral on one board. Not a drop-in replacement yet.
+> **Early and rough. Help wanted.** It works as a BLE peripheral on the ESP32-C3 and runs on the ESP32-S3. It is not a
+> drop-in replacement yet. If you have a board, a sniffer or an hour, see [Contribute](#contribute).
 
 | Works | Peripheral on the ESP32-C3: advertising, connections, pairing and encryption, with an S3, a Mac and an iPhone |
 |---|---|
@@ -57,9 +58,23 @@ adapter in `components/blecore_bthci` (needs stable Rust with `riscv32imc-unknow
 
 ## Contribute
 
-Pick a known bug, fix it, and delete its line from `KNOWN` in `tools/sim_faults.py`. CI runs the firmware in a
-simulator with packet loss, corruption and clock drift and shows whether the bug is gone.
-Or run it on your hardware and file a `measurement-report` issue.
+Everything here is open to work on, and small fixes are welcome.
+
+| You have | Start here |
+|---|---|
+| No hardware | `tests/host/run.sh` runs the host tests on a laptop. CI runs the firmware in a simulator with packet loss, corruption and clock drift, so a pull request is tested without a board. |
+| An ESP32-C3 or ESP32-S3 | Flash `examples/nimble-peripheral`, connect a phone, and file a `measurement-report` issue with what you saw. A second board is the most useful data this project can get. |
+| A sniffer or RF test equipment | Captures and RF measurements: we do not have a spectrum analyser in our lab yet. |
+
+Where the work is:
+
+- [`good first issue`](https://github.com/simantic-dev/esp-open-radio/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): small, self-contained, with a test that shows when it is fixed.
+- [`help wanted`](https://github.com/simantic-dev/esp-open-radio/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) and [`bug`](https://github.com/simantic-dev/esp-open-radio/issues?q=is%3Aissue+is%3Aopen+label%3Abug): larger pieces and known bugs.
+- [`docs/good-first-issues.md`](docs/good-first-issues.md): things to try that need no issue.
+- The [milestones](https://github.com/simantic-dev/esp-open-radio/milestones): the plan, chip by chip.
+
+To fix a known bug, fix it and delete its line from `KNOWN` in `tools/sim_faults.py`; CI shows whether it is gone.
+Say on the issue that you are taking it, so two people do not do the same work.
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first: do not copy Espressif's code or binaries into it.
 
@@ -67,5 +82,5 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first: do not copy Espressif's code or
 
 No vendor code is copied into this project. The hardware set-up writes were found by tracing Espressif's controller on the chip; [`CONTRIBUTING.md`](CONTRIBUTING.md) says exactly what was done. The goal is PHY and link-layer compliance. Anyone with an ESP32 and a debugger can repeat the measurements and help. If you have a spectrum analyser or other RF test equipment, please contribute: we do not have that in our lab yet.
 
-Apache-2.0.
+MIT licensed, see [`LICENSE`](LICENSE). `examples/blehr` is Espressif's example and stays Apache-2.0.
 

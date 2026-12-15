@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Host-side self-test of hci.c (command parsing, event packing). The radio side
  * (ctrl_*) is stubbed. Run: tests/host/run.sh */

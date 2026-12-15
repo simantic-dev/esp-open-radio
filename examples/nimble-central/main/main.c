@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* M11: a stock NimBLE host on the open controller, scanning. Prints every advertising report (address, type, RSSI, data)
  * and a per-source summary every 5 s. Build flags, printed at boot: SCAN_ACTIVE (0 passive, default), SCAN_DUP (filter duplicates),

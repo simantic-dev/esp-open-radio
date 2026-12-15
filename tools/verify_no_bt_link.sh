@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Confirms no vendor BT controller code made it into the final binary -- map-file
 # inspection only, never opens the vendor libraries' contents (see

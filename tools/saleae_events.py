@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: saleae_events.py DIGITAL.csv [--sniff SNIFF.jsonl] [--jsonl OUT.jsonl] [--ev CH=7 --rx CH=6 --an CH=5]
 Turns a Saleae Logic 2 digital export (transitions, "Time [s],Channel N,...") of the OPENBLE_GPIO_MARK pins

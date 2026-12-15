@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Spec test coverage: which conformance rows and fault-matrix cases cite each requirement of
 docs/chips/ble-core-6.0-controller-requirements.md (table "Requirement IDs").

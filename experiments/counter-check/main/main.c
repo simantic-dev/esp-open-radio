@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Follow-up on the fine sweep: 0x60035000, 0x60035400, 0x60035800, 0x60035c00
 // all read non-zero, increasing values in the coarse/fine surveys. Is this a

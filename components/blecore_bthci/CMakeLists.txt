@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # C side of the bt-hci adapter; the Rust side (Cargo.toml, src/) is a crate the app links as a dependency.
 idf_component_register(

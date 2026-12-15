@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e213_mac_table.py PORT OUT -- the block the Bluetooth MAC reset bits act on (C5, 0x600a1000..0x600a1fff), own firmware fw/poke, own writes only.
 1. default: both MAC reset bits pulsed, block read twice (words that differ = live).

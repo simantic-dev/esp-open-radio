@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Keep only our own boards in a BLE capture, so no bystander's device is published.
 usage: pcap_filter.py FILE.pcap ...           filter in place

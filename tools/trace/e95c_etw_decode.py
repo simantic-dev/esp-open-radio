@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 import sys, re
 # blecent EM map (the simulator, blecent-flash.bin): logical -> RAM

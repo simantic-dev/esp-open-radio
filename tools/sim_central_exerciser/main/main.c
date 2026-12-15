@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 The esp-open-radio contributors
 // A NimBLE central that exercises one peripheral. One task runs the steps in order; every step prints "EX: <step> rc=<code>".
 #include <stdio.h>

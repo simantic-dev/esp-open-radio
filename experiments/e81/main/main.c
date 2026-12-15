@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* E81: a known advertiser for the scanning work (M3). The ESP32-S3 runs the
  * VENDOR controller over raw VHCI and advertises ADV_IND "S3PEER" every

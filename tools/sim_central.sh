@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Our central on the simulator: two simulated ESP32-C3. `cent` runs OUR experiments/einit (scan, then initiate, then the master of
 # components/blecore/master.c); `periph` runs Espressif's stock NimBLE bleprph on the vendor controller (the simulator's fixture repository image

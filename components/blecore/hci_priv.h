@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Private seam between hci.c (HCI command parsing / event packing, no hardware)
  * and ctrl.c (the task that owns the radio). tests/host stubs the ctrl_* side. */

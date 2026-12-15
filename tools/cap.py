@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: cap.py PORT SECS OUT  -- reset the board (RTS), record its console with timestamps for SECS."""
 import sys, time, serial

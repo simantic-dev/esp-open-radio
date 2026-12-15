@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* S3 test peripheral for esp-open-radio (M11): stock NimBLE controller and host. Advertises "S3-PERIPH" (scan response: manufacturer data
  * 11 22 33 44) and serves the GATT service of examples/nimble-peripheral: ...0002 readable, ...0003 read / write (long write up to 244

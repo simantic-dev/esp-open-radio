@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e215_length.py PORT -- C5 Bluetooth MAC block: which byte of the packet in RAM is its length. PHY on, the firmware's RAM buffer
 given through +0x844 (top 12 bits of its address) and +0x830 (low 20 bits). For each buffer content and setting: the time from

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* L0 diagnostic (INSTRUMENT: links the vendor controller on purpose, exempt from the link check): what does the vendor controller enable that our public
  * bring-up does not?

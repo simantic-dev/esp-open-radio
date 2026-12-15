@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Bench probe: which S3 clock/reset/power words change when the stock BT controller is initialised and enabled.
  * Prints each register (address, IDF header name, value) before esp_bt_controller_init, after it, and after enable.

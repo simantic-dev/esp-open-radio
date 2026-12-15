@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Build the stock Wi-Fi control images tools/conformance_wifi.py judges itself against: unmodified ESP-IDF v5.4.4
 # examples on Espressif's own Wi-Fi stack. Needs ESP-IDF activated; no simulator. The ELFs stay out of the repo

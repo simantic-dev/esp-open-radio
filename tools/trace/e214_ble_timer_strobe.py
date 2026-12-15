@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_ble_timer_strobe.py PORT [VALUE] -- C5 Bluetooth timer block 0x600a8400: after RST_BLE_TIMER, VALUE (default ffffffff) written
 to each of the 128 words in turn, also the ones that hold nothing; words of the block that differ 20 ms later, words that count,

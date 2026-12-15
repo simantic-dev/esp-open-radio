@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_events.py PORT -- C5 Bluetooth MAC block: which bit of the enable words +0x304, +0x314, +0x320 raises the published BT_MAC
 interrupt source (bit 4 of 0x60010150) after which command sequence, and what +0x650 does to a start. PHY on, timer units running.

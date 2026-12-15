@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Host side of fw/poke: register reads and writes executed by firmware on the chip (issue #52).
 usage: fw_poke.py PORT 'r 20104000 8' 'w ADDR VALUE' 'd ADDR N MS' m p ...   (each argument is one command line; see fw/poke/main/main.c)

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* bt-hci transport -> blecore HCI. Public blecore_hci.h API only. */
 #include <string.h>

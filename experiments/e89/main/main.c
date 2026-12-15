@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* E89: a read-only snapshot of the vendor controller while it is the
  * peripheral in a connection, in the E86 format so it diffs against the

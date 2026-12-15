@@ -50,6 +50,8 @@ static volatile bool s_want_adv, s_want_scan, s_want_init, s_reset, s_conn_up, s
 static volatile uint8_t s_disc_reason;
 static volatile bool s_conn_ver_valid, s_rv_req, s_rf_req, s_ltk_new, s_ltk_neg;
 static uint8_t s_ltk[16];
+static volatile bool s_enc_start;   /* as central: LE Start Encryption, s_ltk + s_enc_rand/s_enc_ediv */
+static uint8_t s_enc_rand[8]; static uint16_t s_enc_ediv;
 static volatile uint8_t s_phy_req_tx, s_phy_req_rx;   /* LE Set PHY: LL masks to ask for, 0 = nothing pending */
 static volatile bool s_cu_req, s_cpr_ans, s_cpr_ok; static uint16_t s_cu[4];   /* LE Connection Update: min, max, latency, timeout; the host's answer to a remote request */
 static volatile uint8_t s_cpr_reason;
@@ -165,6 +167,13 @@ uint8_t ctrl_ltk_reply(uint16_t handle, const uint8_t *ltk)
     if (s_ltk_new) { return 0x0c; }
     if (ltk) { memcpy(s_ltk, ltk, 16); }
     s_ltk_neg = !ltk; s_ltk_new = true; return 0;
+}
+uint8_t ctrl_start_enc(uint16_t handle, const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16])
+{
+    if (!ctrl_conn_up(handle)) { return 0x02; }
+    if (!s_conn.central) { return 0x0c; }
+    if (s_enc_start || s_ltk_new || s_conn.enc_state != ENC_OFF) { return 0x0c; }   /* re-encryption is not implemented */
+    memcpy(s_ltk, ltk, 16); memcpy(s_enc_rand, rand, 8); s_enc_ediv = ediv; s_enc_start = true; return 0;
 }
 void ctrl_reset(void)
 {
@@ -493,8 +502,9 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         }
         if (s_ltk_new) { s_ltk_new = false; blecore_conn_ltk(&s_conn, s_ltk_neg ? NULL : s_ltk); }
         if (s_conn.ltk_req) { s_conn.ltk_req = false; hci_ev_ltk_request(s_conn.enc_rand, s_conn.enc_ediv); }
+        if (s_enc_start) { s_enc_start = false; blecore_conn_start_enc(&s_conn, s_enc_rand, s_enc_ediv, s_ltk); }
         if (s_conn.enc_event) {
-            if (s_conn.enc_event == 2u) { hci_ev_key_refresh(0); } else { hci_ev_encryption(0, true); }
+            if (s_conn.enc_event == 2u) { hci_ev_key_refresh(0); } else { hci_ev_encryption(s_conn.enc_err, !s_conn.enc_err); }
             s_conn.enc_event = 0;
         }
         if (s_conn.proc_timeout) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x22; break; }   /* LL response timeout, 40 s */
@@ -506,7 +516,7 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
     }
     MARK_LO(MARK_EV | MARK_RX); MARK_LONG();
     blecore_conn_acl_rx = NULL;
-    s_conn_up = false; s_rv_req = s_conn_ver_valid = s_rf_req = s_ltk_new = false; s_hq_r = s_hq_w; s_hq_off = 0; s_dl_req = 0; s_cu_req = s_cpr_ans = false; s_phy_req_tx = s_phy_req_rx = 0; s_disc_req = false;
+    s_conn_up = false; s_rv_req = s_conn_ver_valid = s_rf_req = s_ltk_new = s_enc_start = false; s_hq_r = s_hq_w; s_hq_off = 0; s_dl_req = 0; s_cu_req = s_cpr_ans = false; s_phy_req_tx = s_phy_req_rx = 0; s_disc_req = false;
     if (reason >= 0) { hci_ev_disconn_complete((uint8_t)reason); }
     s_mode = MODE_IDLE;
 }

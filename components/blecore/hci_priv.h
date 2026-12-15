@@ -54,6 +54,7 @@ uint8_t ctrl_read_remote_version(uint16_t handle, bool *ready, uint8_t *ver, uin
 uint8_t ctrl_read_remote_features(uint16_t handle, bool *ready, uint8_t feat[8]);
 /* The host's answer to LE Long Term Key Request: ltk (16 bytes, LSO first) or NULL for the negative reply. */
 uint8_t ctrl_ltk_reply(uint16_t handle, const uint8_t *ltk);
+uint8_t ctrl_start_enc(uint16_t handle, const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16]);
 
 /* privacy: the address to advertise from at time `now_s` (printed order, *random = TxAdd), and the resolution of a CONNECT_IND's InitA
  * (over-the-air order, `random` = its TxAdd). hci_ev_conn_complete then reports the identity and both RPAs. 0 ok, else an HCI error. */

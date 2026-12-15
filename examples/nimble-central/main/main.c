@@ -4,7 +4,8 @@
  * and a per-source summary every 5 s. Build flags, printed at boot: SCAN_ACTIVE (0 passive, default), SCAN_DUP (filter duplicates),
  * SCAN_FAL (policy 1: only the address given by SCAN_FAL_ADDR, LSB first, public), OPENBLE_EXTADV (host uses the extended scan commands).
  * OPENBLE_CONNECT: connect to "S3-PERIPH" (tools/bench-s3-periph), read characteristic ...0002, hold the link, end it (even runs: we do,
- * odd runs: the S3 does, asked by writing 'D' to ...0003), scan again. Prints connected, read ok, disconnected reason=. */
+ * odd runs: the S3 does, asked by writing 'D' to ...0003), scan again. Prints connected, read ok, encrypted
+ * (ble_gap_security_initiate after the first read), read ok (encrypted), disconnected reason=. */
 #include <stdio.h>
 #include <string.h>
 #include "esp_mac.h"
@@ -40,13 +41,14 @@ static uint8_t s_own; static int gap_event(struct ble_gap_event *ev, void *arg);
 #if OPENBLE_CONNECT
 static const ble_uuid128_t CHR_UUID = BLE_UUID128_INIT(0x02, 0, 0, 0, 0, 0, 0, 0, 0x00, 0x65, 0x6c, 0x62, 0x6e, 0x65, 0x70, 0x6f);
 static const ble_uuid128_t CHR3_UUID = BLE_UUID128_INIT(0x03, 0, 0, 0, 0, 0, 0, 0, 0x00, 0x65, 0x6c, 0x62, 0x6e, 0x65, 0x70, 0x6f);
-static volatile uint16_t s_conn = BLE_HS_CONN_HANDLE_NONE, s_chr, s_chr3; static volatile int64_t s_end_at; static unsigned s_runs;
+static volatile uint16_t s_conn = BLE_HS_CONN_HANDLE_NONE, s_chr, s_chr3; static volatile int64_t s_end_at; static unsigned s_runs; static bool s_enc;
 static int on_read(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_attr *a, void *arg)
 {
     static char v[64]; static uint16_t vn;
     if (e->status == 0 && a) { uint16_t n = OS_MBUF_PKTLEN(a->om); if (vn + n > 63) { n = (uint16_t)(63 - vn); } os_mbuf_copydata(a->om, 0, n, v + vn); vn += n; return 0; }
     if (e->status != BLE_HS_EDONE) { printf("read failed status %d\n", e->status); vn = 0; return 0; }
-    v[vn] = 0; vn = 0; printf("read ok \"%s\"\n", v);
+    v[vn] = 0; vn = 0; printf("read ok%s \"%s\"\n", s_enc ? " (encrypted)" : "", v);
+    if (!s_enc) { printf("security initiate rc=%d\n", ble_gap_security_initiate(c)); return 0; }   /* then read again over the encrypted link */
     s_end_at = esp_timer_get_time() + (s_runs == 6 ? 65000000 : 5000000);   /* run 6 holds the link 65 s (supervision check), the others 5 s */
     return 0;
 }
@@ -76,9 +78,13 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
     if (ev->type == BLE_GAP_EVENT_CONNECT) {
         printf("connect status %d\n", ev->connect.status);
         if (ev->connect.status) { scan(); return 0; }
-        s_conn = ev->connect.conn_handle; s_chr = s_chr3 = 0; s_runs++; printf("connected (run %u)\n", s_runs);
+        s_conn = ev->connect.conn_handle; s_chr = s_chr3 = 0; s_enc = false; s_runs++; printf("connected (run %u)\n", s_runs);
         ble_gattc_disc_all_chrs(s_conn, 1, 0xffff, on_chr, NULL);
         return 0;
+    }
+    if (ev->type == BLE_GAP_EVENT_ENC_CHANGE) {
+        if (ev->enc_change.status) { printf("enc change status %d\n", ev->enc_change.status); return 0; }
+        printf("encrypted\n"); s_enc = true; ble_gattc_read_long(s_conn, s_chr, 0, on_read, NULL); return 0;
     }
     if (ev->type == BLE_GAP_EVENT_DISCONNECT) { printf("disconnected reason=0x%x\n", ev->disconnect.reason); s_conn = BLE_HS_CONN_HANDLE_NONE; s_end_at = 0; scan(); return 0; }
 #endif
@@ -135,6 +141,7 @@ void app_main(void)
     if (blecore_nimble_init(addr) != ESP_OK) { printf("controller init failed\n"); return; }
     if (nimble_port_init() != ESP_OK) { printf("nimble_port_init failed\n"); return; }
     ble_hs_cfg.sync_cb = on_sync;
+    ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT; ble_hs_cfg.sm_sc = 1;   /* Just Works, LE Secure Connections, as tools/bench-s3-periph; no bonding */
     nimble_port_freertos_init(host_task);
 #if OPENBLE_CONNECT
     for (;; vTaskDelay(pdMS_TO_TICKS(100))) {

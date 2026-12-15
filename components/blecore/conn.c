@@ -25,6 +25,7 @@
 #define LL_START_ENC_REQ 0x05u
 #define LL_START_ENC_RSP 0x06u
 #define LL_UNKNOWN_RSP   0x07u
+#define LL_REJECT_IND    0x0du
 #define LL_FEATURE_REQ   0x08u
 #define LL_FEATURE_RSP   0x09u
 #define LL_PAUSE_ENC_REQ 0x0au
@@ -121,7 +122,7 @@ static void queue_tx(blecore_conn_t *c, const uint8_t *payload, uint8_t len, uin
     c->ec_ctr[idx] = c->enc_tx && len ? (uint16_t)c->tx_ctr : 0xffffu;
 #endif
     if (c->enc_tx && len) {   /* Vol 6 Part E 2: AES-CCM, 4-byte MIC; header NESN/SN/MD are masked out of the AAD, CP/RFU are 0 */
-        uint8_t nonce[13]; ll_ccm_nonce(nonce, c->tx_ctr++, false, c->iv);
+        uint8_t nonce[13]; ll_ccm_nonce(nonce, c->tx_ctr++, c->central, c->iv);
         hci_ccm_crypt(true, c->sk, nonce, llid, payload, len, em + buf, em + buf + len);
         len += 4u;
     } else {
@@ -159,6 +160,7 @@ bool blecore_conn_tx(blecore_conn_t *c, uint8_t llid, const uint8_t *payload, ui
     if (llid == 3u) {   /* control PDUs go alone: the procedures they start change how the PDUs after them are sent */
         if (c->q_n) { return false; }
     } else {            /* host data waits for control replies, and queues behind data only */
+        if (c->central && c->enc_state != ENC_OFF && c->enc_state != ENC_ON) { return false; }   /* Vol 6 Part B 5.1.3.1: no data while encryption starts */
         if (c->q_n >= BLECORE_TXQ_MAX || c->llq.n || (c->q_n && c->q_kind[(c->q_head + c->q_n - 1u) % TXQ_N] == 0u)) { return false; }
     }
     queue_tx(c, payload, len, llid, llid == 3u ? 0u : last ? 2u : 1u);
@@ -257,11 +259,30 @@ void blecore_conn_ltk(blecore_conn_t *c, const uint8_t *ltk)
     blecore_conn_proc_begin(c, PROC_ENC);
 }
 
+void blecore_conn_start_enc(blecore_conn_t *c, const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16])
+{
+    uint8_t req[23] = { LL_ENC_REQ };
+    if (c->enc_state != ENC_OFF || c->enc_rx || c->enc_tx) { return; }
+    memcpy(c->sk, ltk, 16);                                    /* held here until LL_ENC_RSP brings SKDs */
+    hci_random(c->skd, 8); hci_random(c->iv, 4);               /* SKDm, IVm */
+    memcpy(req + 1, rand, 8); req[9] = (uint8_t)ediv; req[10] = (uint8_t)(ediv >> 8);
+    memcpy(req + 11, c->skd, 8); memcpy(req + 19, c->iv, 4);
+    ll_reply(c, req, sizeof req, 3u);
+    c->enc_state = ENC_WAIT_ENC_RSP;
+    blecore_conn_proc_begin(c, PROC_ENC);
+}
+
+static void enc_refused(blecore_conn_t *c, uint8_t err)
+{
+    if (!c->central || (c->enc_state != ENC_WAIT_ENC_RSP && c->enc_state != ENC_WAIT_START_REQ)) { return; }
+    c->enc_state = ENC_OFF; c->enc_err = err ? err : 0x01u; c->enc_event = 1u; proc_done(c, PROC_ENC);
+}
+
 bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t len)
 {
     uint8_t llid = hdr & 0x03u, plain[HCI_ACL_MAX];
     if (c->enc_rx && !(c->pausing && len == 1u && pdu[0] == LL_PAUSE_ENC_RSP)) {   /* the central's PAUSE_ENC_RSP comes unencrypted; an encrypted PDU is at least 5 bytes */
-        uint8_t nonce[13]; ll_ccm_nonce(nonce, c->rx_ctr, true, c->iv);
+        uint8_t nonce[13]; ll_ccm_nonce(nonce, c->rx_ctr, !c->central, c->iv);
         if (len < 5u || !hci_ccm_crypt(false, c->sk, nonce, hdr & 0xe3u, pdu, (size_t)len - 4u, plain, (uint8_t *)pdu + len - 4)) {
 #ifdef BLECORE_TRACE
             c->mic_hdr = hdr; c->mic_len = len; c->mic_ctr = c->rx_ctr; memcpy(c->mic_tail, pdu + (len > 8u ? len - 8u : 0u), len > 8u ? 8u : len);
@@ -350,10 +371,15 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
     case LL_UNKNOWN_RSP:
         if (len == 2u && (pdu[1] == LL_PERIPHERAL_FEATURE_REQ || pdu[1] == LL_FEATURE_REQ)) { c->feat_result = 2u; proc_done(c, PROC_FEATURES); }
         if (len == 2u && pdu[1] == LL_CONNECTION_PARAM_REQ) { c->cpr_fail = 0x1au; proc_done(c, PROC_CPR); }   /* Unsupported Remote Feature */
+        if (len == 2u && pdu[1] == LL_ENC_REQ) { enc_refused(c, 0x1au); }
+        break;
+    case LL_REJECT_IND:      /* 5.1.3.1: the peripheral has no LTK */
+        if (len == 2u) { enc_refused(c, pdu[1]); }
         break;
     case LL_REJECT_EXT_IND:
         if (len == 3u && (pdu[1] == LL_PERIPHERAL_FEATURE_REQ || pdu[1] == LL_FEATURE_REQ)) { c->feat_result = 3u; c->feat_err = pdu[2]; proc_done(c, PROC_FEATURES); }
         if (len == 3u && pdu[1] == LL_CONNECTION_PARAM_REQ) { c->cpr_fail = pdu[2] ? pdu[2] : 0x01u; proc_done(c, PROC_CPR); }
+        if (len == 3u && pdu[1] == LL_ENC_REQ) { enc_refused(c, pdu[2]); }
         break;
     case LL_PING_REQ: {      /* 5.1.9: the peer checks we are alive; any valid PDU also proves it, but the answer is mandatory */
         static const uint8_t R[1] = { LL_PING_RSP };
@@ -401,7 +427,24 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
             c->enc_state = ENC_WAIT_LTK; c->ltk_req = true;
         }
         break;
+    case LL_ENC_RSP:         /* 5.1.3.1, as central: SKDs and IVs; SK as blecore_conn_ltk; the peripheral then sends LL_START_ENC_REQ */
+        if (len == 13u && c->central && c->enc_state == ENC_WAIT_ENC_RSP) {
+            uint8_t k[16], p[16];
+            memcpy(c->skd + 8, pdu + 1, 8); memcpy(c->iv + 4, pdu + 9, 4);
+            for (int i = 0; i < 16; i++) { k[i] = c->sk[15 - i]; p[i] = c->skd[15 - i]; }
+            hci_aes128_ecb(k, p, c->sk);
+            c->tx_ctr = c->rx_ctr = 0; c->enc_state = ENC_WAIT_START_REQ;
+        }
+        break;
+    case LL_START_ENC_REQ:   /* 5.1.3.1, as central: arrives plain; both directions encrypted from here, answered encrypted */
+        if (c->central && c->enc_state == ENC_WAIT_START_REQ) {
+            static const uint8_t R[1] = { LL_START_ENC_RSP };
+            c->enc_rx = c->enc_tx = true; c->enc_state = ENC_WAIT_START_RSP;
+            ll_reply(c, R, sizeof R, 3u);
+        }
+        break;
     case LL_START_ENC_RSP:   /* encrypted, from the central: answer encrypted and report */
+        if (c->central && c->enc_state == ENC_WAIT_START_RSP) { c->enc_state = ENC_ON; c->enc_err = 0; c->enc_event = 1u; proc_done(c, PROC_ENC); break; }   /* as central: the peripheral's answer ends it */
         if (c->enc_state == ENC_WAIT_START_RSP) {
             static const uint8_t R[1] = { LL_START_ENC_RSP };
             c->enc_tx = true; c->enc_state = ENC_ON; proc_done(c, PROC_ENC);

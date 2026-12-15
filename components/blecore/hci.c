@@ -61,7 +61,7 @@ static const struct { uint8_t octet, bit; } SUPPORTED[] = {
     {26,0}, /* LE_Set_Scan_Response_Data */ {26,1}, /* LE_Set_Advertise_Enable */ {26,2}, /* LE_Set_Scan_Parameters */
     {26,3}, /* LE_Set_Scan_Enable */ {26,4}, /* LE_Create_Connection */ {26,5}, /* LE_Create_Connection_Cancel */
     {2,7},  /* Read_Remote_Version_Information */ {27,5}, /* LE_Read_Remote_Features */ {27,6}, /* LE_Encrypt */ {27,7}, /* LE_Rand */
-    {28,1}, /* LE_Long_Term_Key_Request_Reply */ {28,2}, /* LE_Long_Term_Key_Request_Negative_Reply */
+    {28,0}, /* LE_Enable_Encryption */ {28,1}, /* LE_Long_Term_Key_Request_Reply */ {28,2}, /* LE_Long_Term_Key_Request_Negative_Reply */
     {27,2}, /* LE_Connection_Update */
     {36,0}, /* LE_Set_Advertising_Set_Random_Address */ {36,1}, /* LE_Set_Extended_Advertising_Parameters (legacy PDUs only) */ {36,2}, /* LE_Set_Extended_Advertising_Data */
     {36,3}, /* LE_Set_Extended_Scan_Response_Data (length 0 only) */ {36,4}, /* LE_Set_Extended_Advertising_Enable */ {36,5}, /* LE_Read_Maximum_Advertising_Data_Length */
@@ -384,8 +384,9 @@ static size_t handle(const uint8_t *cmd, uint8_t *evt)
         if (p[4] != 0 || p[5] != 0 || p[12] != 0) { return cmd_status(evt, op, 0x11); }
         return cmd_status(evt, op, ctrl_create_conn(p + 6, (uint16_t)(p[13] | p[14] << 8), (uint16_t)(p[17] | p[18] << 8), (uint16_t)(p[19] | p[20] << 8)));
     }
-    case 0x2019:                                    /* Start_Encryption (central): not yet */
-        return cmd_status(evt, op, 0x11);
+    case 0x2019:                                    /* LE Enable Encryption (central): Command Status, then Encryption Change */
+        if (n != 28u) { return cmd_status(evt, op, 0x12); }
+        return cmd_status(evt, op, ctrl_start_enc((uint16_t)((p[0] | p[1] << 8) & 0x0fff), p + 2, (uint16_t)(p[10] | p[11] << 8), p + 12));
     case 0x200e: {                                  /* LE Create Connection Cancel: Command Complete, then LE (Enhanced) Connection Complete, Unknown Connection Identifier */
         uint8_t st = ctrl_create_cancel();
         if (!st) { bool enh = le_event_enabled(0x0a); uint8_t e[34] = { 0x04, 0x3e, enh ? 31 : 19, enh ? 0x0a : 0x01, 0x02 }; defer(e, enh ? 34u : 22u); }

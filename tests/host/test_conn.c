@@ -19,10 +19,10 @@ void blecore_em_publish(void) {}
 bool blecore_time_now(blecore_time_t *t) { t->halfslot = 0; t->fine = 0; return true; }
 void hci_random(uint8_t *out, size_t n) { for (size_t i = 0; i < n; i++) { out[i] = (uint8_t)(0x40 + i); } }
 void hci_aes128_ecb(const uint8_t k[16], const uint8_t in[16], uint8_t out[16]) { for (int i = 0; i < 16; i++) { out[i] = k[i] ^ in[i]; } }
-static unsigned ccm_calls; static bool ccm_ok = true;
+static unsigned ccm_calls; static bool ccm_ok = true; static uint8_t ccm_dir;
 bool hci_ccm_crypt(bool enc, const uint8_t key[16], const uint8_t nonce[13], uint8_t aad, const uint8_t *in, size_t n, uint8_t *out, uint8_t *mic)
 {   /* fake: xor with key[0], MIC = aad ^ nonce[0] ^ 0x5a repeated */
-    ccm_calls++; (void)nonce;
+    ccm_calls++; ccm_dir = nonce[4] >> 7;
     for (size_t i = 0; i < n; i++) { out[i] = in[i] ^ key[0]; }
     uint8_t m = (uint8_t)(aad ^ nonce[0] ^ 0x5a);
     if (enc) { memset(mic, m, 4); return true; }
@@ -163,6 +163,26 @@ int main(void)
     blecore_conn_ltk(&c, ltk); (void)pop(&c, p, &n); c.enc_rx = true; c.enc_state = ENC_WAIT_START_RSP;
     { uint8_t x[5] = { (uint8_t)(0x06 ^ c.sk[0]), 0, 0, 0, 0 }; memset(x + 1, (uint8_t)(3 ^ c.rx_ctr ^ 0x5a), 4); blecore_conn_rx(&c, x, 3, 5); }
     assert(c.enc_event == 2 && c.enc_state == ENC_ON);
+
+    /* as central (5.1.3.1): ENC_REQ, then ENC_RSP gives SK; plain START_ENC_REQ turns both directions on and is answered
+     * encrypted; the encrypted START_ENC_RSP reports. No host data meanwhile. Nonce direction bit: 1 central to peripheral. */
+    fresh(&c); c.central = true; memset(ltk, 0x11, sizeof ltk);
+    { uint8_t rnd[8] = { 1,2,3,4,5,6,7,8 }; blecore_conn_start_enc(&c, rnd, 0x1234, ltk); }
+    assert(pop(&c, p, &n) && n == 23 && p[0] == 0x03 && p[1] == 1 && p[9] == 0x34 && p[10] == 0x12 && p[11] == 0x40 /* SKDm */ && p[19] == 0x40 /* IVm */);
+    assert(c.enc_state == ENC_WAIT_ENC_RSP && (c.proc_pending & PROC_ENC));
+    { uint8_t d[4] = { 0 }; assert(!blecore_conn_tx(&c, 2, d, 4, true)); }
+    { uint8_t r[13] = { 0x04, 0xc0,0xc1,0xc2,0xc3,0xc4,0xc5,0xc6,0xc7, 0xd0,0xd1,0xd2,0xd3 }; ctl(&c, r, 13); }
+    assert(c.enc_state == ENC_WAIT_START_REQ && c.skd[8] == 0xc0 && c.iv[4] == 0xd0 && c.sk[0] == (uint8_t)(0x11 ^ 0xc7) && !c.enc_rx && !c.enc_tx);
+    { uint8_t r[1] = { 0x05 }; ctl(&c, r, 1); }
+    assert(c.enc_rx && c.enc_tx && c.enc_state == ENC_WAIT_START_RSP && pop(&c, p, &n) && n == 1 && p[0] == 0x06);
+    assert(blecore_conn_tx(&c, 3, p, 1, false) && c.tx_ctr == 1 && ccm_dir == 1);
+    { uint8_t x[5] = { (uint8_t)(0x06 ^ c.sk[0]), 0, 0, 0, 0 }; memset(x + 1, (uint8_t)(3 ^ 0 ^ 0x5a), 4); ctl(&c, x, 5); }
+    assert(ccm_dir == 0 && c.enc_state == ENC_ON && c.enc_event == 1 && !c.enc_err && !c.proc_pending && !pop(&c, p, &n));
+    /* refused: LL_REJECT_IND (no LTK) or LL_REJECT_EXT_IND for ENC_REQ; back to plain with the peer's error */
+    fresh(&c); c.central = true; { uint8_t rnd[8] = { 0 }; blecore_conn_start_enc(&c, rnd, 0, ltk); } (void)pop(&c, p, &n);
+    { uint8_t r[2] = { 0x0d, 0x06 }; ctl(&c, r, 2); } assert(c.enc_state == ENC_OFF && c.enc_event == 1 && c.enc_err == 0x06 && !c.proc_pending);
+    fresh(&c); c.central = true; { uint8_t rnd[8] = { 0 }; blecore_conn_start_enc(&c, rnd, 0, ltk); } (void)pop(&c, p, &n);
+    { uint8_t r[3] = { 0x11, 0x03, 0x1a }; ctl(&c, r, 3); } assert(c.enc_state == ENC_OFF && c.enc_err == 0x1a);
 
     /* E114: several PDUs queued behind each other; MD only while another follows; control waits for an empty ring, host data for control replies */
     fresh(&c); c.interval = 100; { uint8_t d[20] = { 0 };

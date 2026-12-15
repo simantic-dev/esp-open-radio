@@ -26,6 +26,8 @@ uint8_t ctrl_read_remote_version(uint16_t h, bool *ready, uint8_t *v, uint16_t *
 static bool rf_ready; static uint16_t ltk_h; static int ltk_neg; static uint8_t ltk0;
 uint8_t ctrl_read_remote_features(uint16_t h, bool *ready, uint8_t f[8])
 { if (!ctrl_conn_up(h)) { return 0x02; } *ready = rf_ready; memset(f, 0xa5, 8); return 0; }
+static uint16_t se_ediv; static uint8_t se_ltk0;
+uint8_t ctrl_start_enc(uint16_t h, const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16]) { (void)rand; se_ediv = ediv; se_ltk0 = ltk[0]; return h == 1 ? 0 : 0x02; }
 uint8_t ctrl_ltk_reply(uint16_t h, const uint8_t *ltk) { ltk_h = h; ltk_neg = !ltk; if (ltk) { ltk0 = ltk[0]; } return h == 1 ? 0 : 0x02; }
 static int cu_calls, cpr_calls; static const uint16_t *cpr_v; static uint8_t cpr_reason;
 uint8_t ctrl_conn_update(uint16_t h, uint16_t imin, uint16_t imax, uint16_t lat, uint16_t to) { cu_calls++; return h == 1 && imin == 12 && imax == 24 && lat == 0 && to == 200 ? 0 : 0x1a; }
@@ -69,7 +71,7 @@ int main(void)
     m = cmd(0x1002, 0, 0, o); assert(m == 71 && (o[7 + 5] & 0xc0) == 0xc0 && (o[7 + 2] & 0x80) && (o[7 + 27] & 0xc0) == 0xc0 && (o[7 + 35] & 0x70) == 0x70  && (o[7 + 27] & 0x04));   /* Reset+SetEventMask, Read_Remote_Version, Encrypt+Rand, PHY x3, Connection_Update yes */
     { const uint8_t *sc = o + 7;   /* every command the controller answers is claimed, and the ones it does not have (P-256, DHKey, central, test) are not */
       assert((sc[25] & 0x10) && (sc[34] & 0xf9) == 0xf9 && (sc[35] & 0x0f) == 0x0f && (sc[33] & 0xf0) == 0xf0);   /* Set_Random_Address; resolving list, RPAs, privacy timeout; data length; remote connection parameter reply */
-      assert(!(sc[34] & 0x06) && (sc[26] & 0x30) == 0x30 && !(sc[28] & 0xf1)); }   /* no P-256 key / DHKey; Create_Connection (+Cancel); no Start_Encryption / test commands */
+      assert(!(sc[34] & 0x06) && (sc[26] & 0x30) == 0x30 && (sc[28] & 0xf1) == 0x01); }   /* no P-256 key / DHKey; Create_Connection (+Cancel); Enable_Encryption, no test commands */
     m = cmd(0x1003, 0, 0, o); assert(m == 15 && o[7 + 4] == 0x60);
     m = cmd(0x2002, 0, 0, o); assert(m == 10 && o[7] == HCI_ACL_MAX && o[8] == 0 && o[9] == HCI_ACL_BUFS);
     m = cmd(0x2003, 0, 0, o); { const uint8_t f[8] = { BLECORE_LL_FEATURES }; assert(m == 15 && !memcmp(o + 7, f, 8) && (o[7] & 0x01) && (o[7] & 0x02)); }   /* encryption yes, connection parameters request yes */
@@ -106,7 +108,8 @@ int main(void)
     sp[0] = 1; expect_cc(0x200b, sp, 7, 0); assert(g_hci.scan_active); sp[0] = 0; expect_cc(0x200b, sp, 7, 0); sp[5] = 1; expect_cc(0x200b, sp, 7, 0x11); sp[5] = 0;   /* active is accepted; a random own address is not */
     uint8_t se[2] = { 1, 0 }; expect_cc(0x200c, se, 2, 0x0c);                    /* ctrl said disallowed */
     /* unsupported vs unknown */
-    expect_cs(0x2019, z, 28, 0x11); expect_cs(0x200d, z, 25, 0x00); expect_cs(0x200d, z, 24, 0x12);   /* Create_Connection: public peer, public own address, no accept list  */
+    { uint8_t e[28] = { 1, 0 }; e[10] = 0x34; e[11] = 0x12; e[12] = 0x77; expect_cs(0x2019, e, 28, 0); assert(se_ediv == 0x1234 && se_ltk0 == 0x77); expect_cs(0x2019, e, 27, 0x12); }
+    expect_cs(0x200d, z, 25, 0x00); expect_cs(0x200d, z, 24, 0x12);   /* Create_Connection: public peer, public own address, no accept list  */
     expect_cs(0x2025, z, 0, 0x01);
     /* disconnect */
     uint8_t d[3] = { 1, 0, 0x13 }; expect_cs(0x0406, d, 3, 0); assert(last_reason == 0x13);

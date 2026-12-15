@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e215_air.py PORT SNIFFER_PORT [FIRST LAST [LEVEL]] (hex; LEVEL is the value of +0x50c, default 0) -- C5 Bluetooth MAC block: is anything on air, and what +0x508 selects. PHY on,
 +0x200[0] set, +0x518 = 0003ffff (255 fixed bytes, the longest packet). For each value of +0x508 the firmware's `s` command sends

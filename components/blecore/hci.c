@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* HCI command parsing and event packing over blecore. See blecore_hci.h.
  * Pure logic: no register access here, so tests/host builds it with gcc.

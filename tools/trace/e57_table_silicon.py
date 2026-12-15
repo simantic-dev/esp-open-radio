@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Generate experiments/e57/main/e57_table.h from a SILICON store trace (experiments/e65) plus
 the model's EM recording (firmware data, not hardware read-modify-write).

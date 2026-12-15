@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* E162: bring up the BLE clocks and power domains the way components/blecore/bringup.c does on the C3, then read the core at the C3 base. Reads only; writes nothing but the power-domain and clock enables. */
 #include <stdio.h>

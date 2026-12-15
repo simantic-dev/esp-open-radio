@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e213_rx_hunt.py PORT -- look for receive activity on the C5 Bluetooth MAC with the PHY on. The room's advertising (access address 8e89bed6
 on 2402/2426/2480 MHz) is the signal source. For each start command and each candidate channel word and value: both MAC reset bits, the

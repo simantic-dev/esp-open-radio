@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """E70: report the rows the bisection kept, as a sequence to write into blecore.
 Usage: e70_report.py <state.json> <e57_table.h>"""

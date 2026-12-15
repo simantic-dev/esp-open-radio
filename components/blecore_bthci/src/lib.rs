@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 The esp-open-radio contributors
 //! bt-hci [`Transport`] over blecore, so a Rust host (TrouBLE) runs on the open controller in an ESP-IDF app.
 //!

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Central role, stage 1 (issue "Central role"): does the core send a CONNECT_IND when we program the initiating image of E124?
  * Phase A: active scan for a connectable advertiser named TARGET (default "S3-PERIPH"); phase B: the E124 initiating CS0 image against

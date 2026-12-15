@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: sim_frames_to_capture.py REC_DIR/frame.jsonl OUT.jsonl [MASTER_MACHINE]
 Turns the BLE frames of a simulator `--record` run into the capture format of tools/sniff_follow.py, so

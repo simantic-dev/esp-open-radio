@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e216_quiet.py PORT SNIFFER_PORT LEVEL VALUES ROUNDS -- C5 Bluetooth MAC block: is the board on air, by which advertisements of the room
 it blocks. As tools/trace/e215_air.py (255-byte packets back to back, 0.93 s per window), but a few values of +0x508 (hex,

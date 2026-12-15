@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e217_find.py PORT -- C5 Bluetooth MAC block: the two words receive needs beyond those of E216. Baseband block reset, PHY on,
 esp_btbb_enable() (firmware commands p b, e), the words of E216 for channel 37, +0x200[0] set.

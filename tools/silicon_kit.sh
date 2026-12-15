@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Build the four images the silicon test plan (docs/silicon-test-plan.md) flashes and write them,
 # with the esptool commands, to an output directory. Run it where idf.py works, e.g.

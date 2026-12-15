@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Control experiment: does an address that the ESP32-C3 TRM's own published
 // "Module/Peripheral Address Mapping" table (Table 3.3-3) marks "Reserved" in

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* blecore as an H4 packet pipe for a Rust host (bt-hci `Transport`, src/lib.rs). Public blecore_hci.h API only.
  * Packets in both directions are complete H4 packets with the indicator byte. */

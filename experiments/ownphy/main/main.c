@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Open PHY (issue #52): bringing the C3's radio up with our own register writes, as a baseline for understanding. Everything here
  * comes from "write X, read what the silicon does"; the vendor PHY is called only where an arm says so, as the reference state.

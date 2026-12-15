@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Pure logic shared by conn.c and ctrl.c (no hardware): the LL control PDU queue and the supervision limit.
  * Header-only so tests/host/run.sh can exercise it. */

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Generated from an EMULATED sim --trace-memory log of this firmware (tools/trace/phytrace_decode.py addrs): the addresses in the
  * radio, analog-I2C master, RTC control, SYSCON, SARADC and SYSTEM blocks that esp_phy_enable touched on the simulator. Where to look on silicon, nothing more. */
 static const uint32_t phy_addrs[] = {

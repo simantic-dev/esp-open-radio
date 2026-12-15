@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Fine (0x100-granularity) sweep of the TRM "Reserved" gap
 // 0x6002E000-0x60039FFF, which contains both our original all-zero

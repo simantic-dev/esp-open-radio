@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Blind BLE controller conformance: run an ELF on the `sim` simulator, stimulate it only from outside, print one row per requirement.
 

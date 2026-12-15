@@ -1,7 +1,7 @@
 esp-open-radio
 Copyright 2026 The esp-open-radio contributors
 
-Licensed under the Apache License, Version 2.0 (see LICENSE).
+Licensed under the MIT License (see LICENSE).
 
 Third-party software this project builds with or runs on. Except where listed below, none of it is
 copied into this repository:
@@ -17,6 +17,7 @@ copied into this repository:
   - examples/blehr is Espressif's `bluetooth/nimble/blehr` example from ESP-IDF
     v5.4.4 (Apache-2.0, Copyright Espressif Systems (Shanghai) CO., LTD.), with
     its licence headers kept and a few lines changed, marked `esp-open-radio`.
+    It stays under Apache-2.0; the licence text is examples/blehr/LICENSE.
   - The ESP32-C3 boot ROM runs as shipped on the chip.
 
 "Espressif", "ESP32" and "RivieraWaves" are trademarks of their owners and are

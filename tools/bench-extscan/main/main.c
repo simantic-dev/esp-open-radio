@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* S3 extended scanner for esp-open-radio (M10): scans on 1M primary, prints every LE Extended Advertising Report it gets.
  * A report line: "XR addr=.. type=%04x len=%d prim=%d sec=%d sid=%d data=<hex>". "XR-SUMMARY" every 5 s counts reports per source address. */

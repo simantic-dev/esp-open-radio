@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // The address list to probe. Edit this file to change what regprobe_run()
 // reads — nothing elsewhere needs to change.

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* E58: whole-chip register snapshot, printed as "addr value" lines.
  * Two passes ~10 ms apart; a word that differs between passes is volatile

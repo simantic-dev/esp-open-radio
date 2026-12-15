@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Classify experiments/phytrace SNAP lines over several boots (issue #52).  usage: phytrace_snap.py [-v] CAPTURE...
 same     = reads the same before and after esp_phy_enable in every boot

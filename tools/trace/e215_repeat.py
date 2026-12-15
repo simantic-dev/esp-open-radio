@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e215_repeat.py PORT -- C5 Bluetooth MAC block: what a second packet needs. PHY on, +0x200[0] set, a packet of 4 payload bytes in
 the firmware's RAM buffer. A start, a second start at once, the event words written 0, +0x010[0], and a start after it: each

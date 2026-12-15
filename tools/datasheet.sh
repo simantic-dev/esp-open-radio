@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Render a docs/*.md register document as a stamped PDF: pandoc to HTML, Chrome headless to PDF.
 # usage: tools/datasheet.sh [docs/open-phy-register-map.md] [out.pdf]

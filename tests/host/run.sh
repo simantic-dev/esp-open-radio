@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Host-side unit tests (no ESP-IDF needed): hci.c command parsing, conn.c LL procedures.
 set -euo pipefail

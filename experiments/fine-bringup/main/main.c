@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Closing the loop: fine word-sweep of the newly-discovered 0x60034000 page
 // (found dead at baseline, alive after esp_wifi_bt_power_domain_on() in the

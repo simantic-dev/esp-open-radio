@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: spec_check.py CAPTURE.jsonl [...]   (captures from tools/sniff_follow.py, data frames only are used)
 

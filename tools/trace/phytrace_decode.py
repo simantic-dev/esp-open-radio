@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Summarise a `sim --trace-memory` log of experiments/phytrace (issue #52). EMULATED: every line is a hypothesis, not a claim.
 

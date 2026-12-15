@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # The only gate: build the controller image and boot it in the simulator.
 # Regression check on our own code, not evidence about silicon (CONTRIBUTING.md).

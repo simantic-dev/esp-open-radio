@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: e147_analyze.py q1|q2|q3 C3LOG [C3LOG...]   (each .jsonl sits next to its log; E147+ tables)
 q1: TX descriptor: bit 15 mark at event end vs the master's ack, CS1 +0x18 / +0x1c vs sniffer SN/NESN.  q2: RX status word vs sniffer.  q3: next-event first-frame cases."""

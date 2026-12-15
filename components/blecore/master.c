@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Central role, stage 2. See blecore_master.h and docs/measured-behaviour.md E165. */
 #include <string.h>

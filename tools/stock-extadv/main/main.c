@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Instrument check for M10: the vendor controller (stock NimBLE) sends a non-connectable extended advertisement with a 100-byte payload,
  * so the S3 extended scanner of tools/bench-extscan can be shown to follow AUX_ADV_IND. Not part of the open controller. */

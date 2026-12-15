@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Host-side self-test of conn.c's LL procedures: connection update at its instant, feature/length/PHY/ping,
  * encryption state machine, procedure timeout. Registers and EM are stubs; AES/CCM are fakes (the real ones

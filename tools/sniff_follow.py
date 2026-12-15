@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Follow one advertiser with the nRF Sniffer and decode the connection.
 usage: sniff_follow.py PORT ADDR[|public|random] SECS OUT.jsonl   (ADDR 'scan' = no follow: advertising channels only, with timestamps; 'scan:37' = stay on that one advertising channel)

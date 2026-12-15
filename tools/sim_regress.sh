@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # The sim gate: our default nimble-peripheral image against the stock ESP32-S3 central (tools/bench-central) on the
 # the simulator, as the simulator's fixture repository fixture tests/esp/esp32c3/openble-bench (periph.elf is the image built here,

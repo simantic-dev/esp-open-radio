@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Build the stock Espressif reference images tools/ll_brute.py judges itself against: unmodified ESP-IDF examples on
 # Espressif's own controller, ESP32-C3. Needs ESP-IDF v5.4.4 activated; no simulator. The ELFs stay out of the repo

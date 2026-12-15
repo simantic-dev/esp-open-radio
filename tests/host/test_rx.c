@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Duplicate-PDU filter (Vol 6 Part B 4.5.9): new iff SN == NESN, empty PDUs count. The central sends `per_ev` PDUs per event
  * (MD set), SN alternating over every new PDU, data and empty alike; a retransmission repeats the previous PDU's SN. */

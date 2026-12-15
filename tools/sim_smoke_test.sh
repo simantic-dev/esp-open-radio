@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Pre-flight for the hardware lane: builds this app and boots it under `sim`
 # to confirm it reaches app_main and completes the probe list, so a broken

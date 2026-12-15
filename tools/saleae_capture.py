@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: saleae_capture.py OUT.csv SECONDS [RATE_HZ=100000000] [CHANNELS=5,6,7]
 Timed digital capture through the Logic 2 Automation server (Preferences > Automation > Enable server, port 10430) and a CSV export of

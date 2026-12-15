@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* advDelay (Vol 6 Part B 4.4.2.2.1): 0-10 ms per advertising event, and it varies with the random word. */
 #include <assert.h>

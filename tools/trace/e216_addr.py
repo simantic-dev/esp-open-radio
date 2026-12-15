@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e216_addr.py PORT SNIFFER_PORT [FIRST [LAST [LEVEL [VALUES]]]] (LEVEL: value of +0x50c, hex, default 0; VALUES: values of
 +0x508, hex with commas, default the 11 below) -- C5 Bluetooth MAC block: which words hold the access address. PHY on, +0x200[0]

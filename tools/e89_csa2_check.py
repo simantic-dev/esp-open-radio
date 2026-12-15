@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 import sys
 lines = [l.split() for l in open(sys.argv[1]) if 'aaaf9a' in l]

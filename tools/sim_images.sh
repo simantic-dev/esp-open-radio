@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Build the images tools/sim_faults.py and tools/conformance.py run. Needs ESP-IDF v5.4.4 activated; no simulator.
 # SKIP_EXISTING=1 leaves an image alone when OUTDIR already holds its ELF (CI restores unchanged images from its cache).

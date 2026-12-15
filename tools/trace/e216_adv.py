@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e216_adv.py PORT SNIFFER_PORT [LEVEL ...] -- C5 Bluetooth MAC block: an advertisement on channel 37 from our own register
 writes, and what +0x50c does to its level. PHY on. Written by us and nothing else in the MAC block: the packet's place in RAM

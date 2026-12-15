@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e218_scan.py PORT SCAN_PYTHON [N] -- C5 Bluetooth MAC block: turnaround through the chain word +0x200, judged by a scanner
 that is not ours. The peer is the Bluetooth of the Mac the bench hangs on, scanning actively through the bleak package

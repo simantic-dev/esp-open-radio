@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Register poke server (issue #52): the host-side tools/phy_poke.py at chip speed, with the radio able to be on. Builds for any
  * ESP-IDF target; first used on the ESP32-S31 (E193).

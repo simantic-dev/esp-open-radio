@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e213_follow.py PORT TABLE [phy] [WATCHBASE] -- toggle every writable bit of the C5 Bluetooth MAC block alone (others at the reset default) and
 print which other words of the watched 4 KB block change within one tick. Own firmware fw/poke, own writes only.

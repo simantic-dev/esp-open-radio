@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """ESP32-C5 conformance: every tools/conformance.py row plus the C5 rows of docs/chips/esp32c5-ble-controller-requirements.md.
 The same rows judge the other chips of this controller generation (--chip esp32c6, esp32s31); CHIPS holds what differs,

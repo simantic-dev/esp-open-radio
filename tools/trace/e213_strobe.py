@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e213_strobe.py PORT [phy] [WATCHBASE] [VALUE] -- write VALUE (default all ones) to every word of the C5 Bluetooth MAC block in turn, including
 the words that hold no value (candidates for write-only command bits), and print which words of the watched block change. The old value is

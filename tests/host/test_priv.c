@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Host-side test of blecore_priv.h with a real AES-128 (the other host tests fake it). */
 #include <assert.h>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: air_profile.py LABEL=glob [LABEL=glob ...]   (sniff_follow.py jsonl captures; side-by-side air profile, E156)
 Per controller (label): every quantity is min / median / max (n). Only CRC-ok, pc-consecutive frames are used for a quantity that

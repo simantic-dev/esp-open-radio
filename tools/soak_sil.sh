@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Silicon soak: tools/soak_sil.sh <first-run-number> <runs-per-config>
 # 8 configurations (interval 7.5/15/30/50 ms x encryption on/off) of tools/bench-central built with BENCH_ITVL=6|12|24|40 BENCH_ENC=0|1 BENCH_ADV=0

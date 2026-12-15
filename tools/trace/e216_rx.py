@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e216_rx.py PORT [bits OFFSET] -- C5 Bluetooth MAC block: what the +0x004 start needs before an event follows +0x100. PHY on, the
 address shortened to one byte (+0x518[18:16] = 0, so that noise alone should match it), +0x200[0] set, the firmware's RAM buffer

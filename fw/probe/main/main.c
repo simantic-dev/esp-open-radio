@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Baseline app: boots, prints, does nothing else. No Bluetooth is enabled.
 // This is the known-good recovery image we can always reflash back to.

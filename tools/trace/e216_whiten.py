@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e216_whiten.py PORT SNIFFER_PORT [OFFSET=VALUE,... | words [OFFSET=VALUE,...] | bits OFFSET [OFFSET=VALUE,...]] -- C5 Bluetooth
 MAC block: which word changes the bytes that go on air. PHY on, +0x200[0] set, +0x50c = f, +0x508 = 0 (channel 37, E216), the

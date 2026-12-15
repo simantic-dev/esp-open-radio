@@ -13,7 +13,7 @@
 # Usage: tools/sim_smoke_test.sh
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../experiments/regprobe"
 
 # The activation script's `idf.py` is a shell function, not a PATH entry, so
 # it isn't visible to this script's own process even after sourcing it in an
@@ -38,7 +38,7 @@ echo "==> idf.py build"
 "${IDF_PY[@]}" build
 
 echo "==> verifying no vendor BT/BLE code linked in"
-tools/verify_no_bt_link.sh build/openble.map
+../../tools/verify_no_bt_link.sh build/regprobe.map
 
 echo "==> idf.py merge-bin"
 "${IDF_PY[@]}" merge-bin -o merged.bin
@@ -49,7 +49,7 @@ trap 'rm -f "$OUT"' EXIT
 echo "==> sim --mcu ESP32-C3 --flash build/merged.bin"
 sim --mcu ESP32-C3 --flash build/merged.bin --timeout 15 --ascii --only-messages --output "$OUT"
 
-if ! grep -q "openble: app_main" "$OUT"; then
+if ! grep -q "regprobe: app_main" "$OUT"; then
     echo "FAIL: app_main was not reached under sim" >&2
     cat "$OUT" >&2
     exit 1

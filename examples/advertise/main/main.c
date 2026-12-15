@@ -2,7 +2,7 @@
 /* Copyright 2026 The esp-open-radio contributors */
 /* The open controller advertising through its HCI-shaped API. No vendor
  * Bluetooth controller is linked (tools/verify_no_bt_link.sh); the vendor PHY
- * is (docs/architecture.md). Receive it with fw/e69 or any BLE scanner:
+ * is (docs/architecture.md). Receive it with experiments/e69 or any BLE scanner:
  * ADV_IND from the chip's public address, name "OPENBLE". */
 #include <stdio.h>
 #include <string.h>

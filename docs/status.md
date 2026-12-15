@@ -191,8 +191,8 @@ room. To pin one device pass its address:
 
 - `tools/sniff_follow.py PORT ADDR SECS OUT.jsonl` takes the address as an argument.
 - `tools/trace/e57_bisect.py`: `OPENBLE_ADDR=aa:bb:cc:dd:ee:ff` (default `14:63:93:`).
-- `fw/e57` (advertised address) and `fw/e69` (receiver filter): build with
-  `EXTRA_CFLAGS=-DOPENBLE_ADDR=0xAA,0xBB,0xCC,0xDD,0xEE,0xFF`. Without it `fw/e57`
-  advertises `14:63:93:00:00:01` and `fw/e69` matches the `14:63:93` prefix.
+- `experiments/e57` (advertised address) and `experiments/e69` (receiver filter): build with
+  `EXTRA_CFLAGS=-DOPENBLE_ADDR=0xAA,0xBB,0xCC,0xDD,0xEE,0xFF`. Without it `experiments/e57`
+  advertises `14:63:93:00:00:01` and `experiments/e69` matches the `14:63:93` prefix.
 - `tools/bench-extscan` logs devices with the `14:63:93` prefix.
 

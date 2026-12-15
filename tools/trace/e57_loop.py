@@ -8,12 +8,12 @@ import os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 IDF = os.environ.get("IDF_PATH", os.path.expanduser("~/esp/esp-idf")); PYV = os.environ.get("IDF_PYTHON", sys.executable)
 T = os.environ.get("E55_DIR", "/tmp")
-the simulator, p1, p0 = sys.argv[1:4]
+simbin, p1, p0 = sys.argv[1:4]
 env = dict(os.environ, PYRITE_BLE_ACCESS="1", PYRITE_UART_TS="1", ESP32C3_ROM=os.path.expanduser("~/.sim_cache/roms/esp32c3-rom.bin"),
-           ESP32C3_FLASH_IMAGE=f"{ROOT}/fw/e55/merged-v0.bin")
+           ESP32C3_FLASH_IMAGE=f"{ROOT}/experiments/e55/merged-v0.bin")
 def rec(tag, extra, cap):
     with open(f"{T}/e55_v0_{tag}_out.txt", "w") as o, open(f"{T}/e55_v0_{tag}_log.txt", "w") as e:
-        subprocess.run([the simulator, str(cap)], env=dict(env, **extra), stdout=o, stderr=e, timeout=900)
+        subprocess.run([simbin, str(cap)], env=dict(env, **extra), stdout=o, stderr=e, timeout=900)
 rec("p1", {}, 250_000_000)
 sys.path.insert(0, HERE); os.environ["E55_DIR"] = T
 from e55_run import window
@@ -30,20 +30,20 @@ for tag in ("p2", "p3"):
 lines.sort(key=lambda x: x[0])
 open(f"{T}/e55_v0_merged_log.txt", "w").writelines(l for t, l in lines)
 ours = os.environ.get("OURS_MMIO_LOG", f"{T}/mmio_ours_log.txt")   # our firmware's MMIO recording, for the RF allow-list
-print(subprocess.run([sys.executable, f"{HERE}/e57_table.py", f"{T}/e55_v0_merged_log.txt", f"{ROOT}/fw/e57/main/e57_table.h", ours], capture_output=True, text=True).stdout)
+print(subprocess.run([sys.executable, f"{HERE}/e57_table.py", f"{T}/e55_v0_merged_log.txt", f"{ROOT}/experiments/e57/main/e57_table.h", ours], capture_output=True, text=True).stdout)
 def idf(arm, *args):
     e = dict(os.environ, IDF_PATH=IDF, IDF_TARGET="esp32c3", EXTRA_CFLAGS=f"-DE57_ARM={arm}")
-    return subprocess.run([PYV, f"{IDF}/tools/idf.py", "-B", f"build-arm{arm}", *args], cwd=f"{ROOT}/fw/e57", env=e, capture_output=True, text=True)
+    return subprocess.run([PYV, f"{IDF}/tools/idf.py", "-B", f"build-arm{arm}", *args], cwd=f"{ROOT}/experiments/e57", env=e, capture_output=True, text=True)
 for arm in (0, 5):
     r = idf(arm, "build"); assert r.returncode == 0, r.stdout[-3000:]
-    flags = set(re.findall(r"-DE57_ARM=(\d)", open(f"{ROOT}/fw/e57/build-arm{arm}/compile_commands.json").read()))
+    flags = set(re.findall(r"-DE57_ARM=(\d)", open(f"{ROOT}/experiments/e57/build-arm{arm}/compile_commands.json").read()))
     assert flags == {str(arm)}, flags
 print("both arms built, flags verified")
-procs = [subprocess.Popen([PYV, f"{IDF}/tools/idf.py", "-B", f"build-arm{a}", "-p", p, "flash"], cwd=f"{ROOT}/fw/e57", env=dict(os.environ, IDF_PATH=IDF), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for a, p in ((5, p1), (0, p0))]
+procs = [subprocess.Popen([PYV, f"{IDF}/tools/idf.py", "-B", f"build-arm{a}", "-p", p, "flash"], cwd=f"{ROOT}/experiments/e57", env=dict(os.environ, IDF_PATH=IDF), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for a, p in ((5, p1), (0, p0))]
 for p in procs: assert p.wait() == 0
-caps = [subprocess.Popen([PYV, f"{T}/cap.py", p, f"{ROOT}/fw/e57/e57-arm{a}.txt", "2"]) for a, p in ((5, p1), (0, p0))]
+caps = [subprocess.Popen([PYV, f"{T}/cap.py", p, f"{ROOT}/experiments/e57/e57-arm{a}.txt", "2"]) for a, p in ((5, p1), (0, p0))]
 for c in caps: c.wait()
 for a in (5, 0):
     print(f"===== ARM {a} =====")
-    for l in open(f"{ROOT}/fw/e57/e57-arm{a}.txt", "rb").read().decode("utf-8", "replace").splitlines():
+    for l in open(f"{ROOT}/experiments/e57/e57-arm{a}.txt", "rb").read().decode("utf-8", "replace").splitlines():
         if re.search(r"RESULT|ERRORTYPESTAT|entry after|burst:|^\s*\[", l): print(l)

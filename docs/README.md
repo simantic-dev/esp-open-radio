@@ -1,0 +1,36 @@
+# Documentation map
+
+Start with the first five. Everything else is reference or record.
+
+## Read these
+
+| Document | What it gives you |
+|---|---|
+| [`architecture.md`](architecture.md) | How a BLE controller works and how this one is built |
+| [`status.md`](status.md) | What works, what does not, and the evidence for each claim |
+| [`chips.md`](chips.md) | Which chips share a controller generation and how much work transfers |
+| [`porting.md`](porting.md) | How to add a role or a chip |
+| [`good-first-issues.md`](good-first-issues.md) | Small places to start |
+
+## Reference
+
+| Document | What it is |
+|---|---|
+| [`open-phy-register-map.md`](open-phy-register-map.md) | Radio register reference for the C3, S3, C6, C5 and S31, each table with its experiment |
+| [`rw-ble-public-map.md`](rw-ble-public-map.md), [`rw-ble-registers.md`](rw-ble-registers.md) | The BLE core's registers, from public documentation |
+| [`open-phy-calibration.md`](open-phy-calibration.md) | Where the radio's calibration lives, by register |
+| [`chips/`](chips/) | Per-chip requirements and success criteria |
+| [`test-coverage.md`](test-coverage.md) and its `-s3`, `-c5`, `-wifi` siblings | Which specification requirements the tests cover |
+| [`ble-learned.md`](ble-learned.md), [`wifi-learned.md`](wifi-learned.md) | Facts the boards taught us, and the simulator test that pins each |
+| [`simulator-model-spec.md`](simulator-model-spec.md), [`peers.md`](peers.md) | What the simulator's model and test peers must do |
+
+## Record
+
+| Document | What it is |
+|---|---|
+| [`measured-behaviour.md`](measured-behaviour.md) | The experiment log: every experiment, its raw observation and its conclusion |
+| [`reference/`](reference/) | Raw captures the log cites |
+| [`blob-trace.md`](blob-trace.md) | Traces of the vendor controller in the simulator (hypotheses, not claims) |
+| [`provenance-gen2.md`](provenance-gen2.md) | How each fact about the C5, C6 and S31 was learned |
+| [`experiment-queue.md`](experiment-queue.md), [`silicon-test-plan.md`](silicon-test-plan.md) | Planned experiments and the silicon test plan |
+| [`probe-output-format.md`](probe-output-format.md), [`ble-4.0-checklist.md`](ble-4.0-checklist.md), [`prior-hypotheses.md`](prior-hypotheses.md) | Smaller notes |

@@ -1,8 +1,8 @@
-# E230, ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40, Bluetooth address ac:eb:e6:0c:8e:42), 2026-12-06, own firmware fw/c6adv and fw/poke, own writes only.
+# E230, ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40, Bluetooth address ac:eb:e6:0c:8e:42), 2026-12-06, own firmware experiments/c6adv and fw/poke, own writes only.
 # Observer: ESP32-S3 rev v0.2 (CP2102, /dev/cu.usbserial-0001), ESP-IDF 5.4.4 NimBLE blecent patched to print every report (no duplicate filter, no connect).
-# Base commit 95834ef (agent/c5-r0-7c1e); firmware = this commit's fw/c6adv, fw/poke unchanged. Toolchain ESP-IDF v5.4.4.
+# Base commit 95834ef (agent/c5-r0-7c1e); firmware = this commit's experiments/c6adv, fw/poke unchanged. Toolchain ESP-IDF v5.4.4.
 # Ports: C6 /dev/cu.usbmodem5B8F0881531 (UART bridge), S3 /dev/cu.usbserial-0001. Python host side: tools/fw_poke.py (poke commands m b, p b, e, r, w, t, u, k, b).
-# Sim: sim 0.11.3 (build 5f179971), ROM from esp-rom-elfs 20260528 via sim-fixtures scripts esp_rom_bin.py + esp32c6_build_image.py (images used as tools only).
+# Sim: sim 0.11.3 (build 5f179971), ROM from esp-rom-elfs 20260528 via the simulator's fixture repository scripts esp_rom_bin.py + esp32c6_build_image.py (images used as tools only).
 # Commands (each wrapped in perl alarm): idf.py -p PORT flash; python mon.py PORT SECS (RTS pulse reset, print lines); sim ESP32-C6 run --elf c6adv.elf --ascii --timeout 2.
 # Nothing here is a word list of the stock controller; the stock bleprph is used only as a control for the observer.
 
@@ -164,7 +164,7 @@ ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-26 data=020106030311180f096e696
 ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-25 data=020106030311180f096e696d626c652d626c6570727068020a80
 ADV t=0 addr_type=0 addr=ac:eb:e6:0c:8e:42 rssi=-25 data=020106030311180f096e696d626c652d626c6570727068020a80
 
-## 7 C6 console, fw/c6adv default (ADV_IND on 37, 38, 39 every 100 ms)
+## 7 C6 console, experiments/c6adv default (ADV_IND on 37, 38, 39 every 100 ms)
 C6ADV tx power table (16): -15 -15 -15 -15 -12 -9 -6 -3 0 3 6 9 12 15 18 20; le tx on delay 29
 C6ADV ready, PDU at 4080faa0
 C6ADV words +0x100 00000001 +0x104 00000001 +0x108 00000001 +0x10c 00000001 +0x110 00000001 +0x13c 00000000 +0x200 00000001

@@ -35,11 +35,48 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the images
-        run: >-
-          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c
-          'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf
-          && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
+      # Two groups, each cached on what it is built from. The stock images (the central and Espressif's own
+      # peripheral) do not use our code and are built once. The images under test are rebuilt only when the
+      # controller or its examples change, and then ccache keeps the unchanged ESP-IDF objects.
+      - name: Look for the stock images in the cache
+        id: stock
+        uses: actions/cache@v4
+        with:
+          path: sim-stock.tgz
+          key: sim-stock-idf5.4.4-${{ hashFiles('tools/sim_central_exerciser/**', 'tools/sim_images.sh') }}
+
+      - name: Look for the images under test in the cache
+        id: dut
+        uses: actions/cache@v4
+        with:
+          path: sim-dut.tgz
+          key: sim-dut-idf5.4.4-${{ hashFiles('components/**', 'examples/nimble-peripheral/**', 'examples/trouble-peripheral/**', 'tools/sim_images.sh', 'tools/verify_no_bt_link.sh') }}
+
+      - name: Unpack what the cache had
+        run: |
+          mkdir -p build
+          for f in sim-stock.tgz sim-dut.tgz; do [ ! -f $f ] || tar -C build -xzf $f; done
+
+      - name: Restore the compiler cache
+        if: steps.stock.outputs.cache-hit != 'true' || steps.dut.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-sim-${{ hashFiles('components/**', 'examples/nimble-peripheral/**', 'examples/trouble-peripheral/**', 'tools/sim_central_exerciser/**', 'tools/sim_images.sh') }}
+          restore-keys: ccache-sim-
+
+      - name: Build the images the cache did not have
+        if: steps.stock.outputs.cache-hit != 'true' || steps.dut.outputs.cache-hit != 'true'
+        env:
+          HAVE_STOCK: ${{ steps.stock.outputs.cache-hit }}
+          HAVE_DUT: ${{ steps.dut.outputs.cache-hit }}
+        run: |
+          docker run --rm -e SKIP_EXISTING=1 -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=400M \
+            -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c \
+            'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf \
+            && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
+          [ "$HAVE_STOCK" = true ] || tar -C build -czf sim-stock.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/cent sim/cent.sdkconfig sim/ctl sim/ctl.sdkconfig
+          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig
 
       - name: Pack them without the object files
         run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
@@ -81,6 +118,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       - name: Run the fault cases
         env:
@@ -131,6 +169,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       - name: BLE ${{ matrix.name }}
         continue-on-error: true
@@ -171,16 +210,51 @@ jobs:
 
       # fw/poke twice per chip: the command server (wifi_silicon_checks.py) and -DPOKE_AUTO=1 (the mask survey, sim_wifi_mac.py).
       # The stock control images come from tools/wifi_reference_images.sh, which arrives with the Wi-Fi conformance PR (#103).
+      # Two caches: the probe changes only with fw/poke, the stock control images only with their script.
+      - name: Look for the probe images in the cache
+        id: poke
+        uses: actions/cache@v4
+        with:
+          path: poke-images.tgz
+          key: poke-both-${{ matrix.chip }}-idf5.4.4-${{ hashFiles('fw/poke/**') }}
+
+      - name: Look for the stock control images in the cache
+        id: ref
+        uses: actions/cache@v4
+        with:
+          path: wifi-images.tgz
+          key: wifi-ref-${{ matrix.chip }}-idf5.4.4-${{ hashFiles('tools/wifi_reference_images.sh') }}
+
+      - name: Restore the compiler cache
+        if: steps.poke.outputs.cache-hit != 'true' || steps.ref.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-wifi-${{ matrix.chip }}-${{ hashFiles('fw/poke/**', 'tools/wifi_reference_images.sh') }}
+          restore-keys: ccache-wifi-${{ matrix.chip }}-
+
       - name: Build the probe and control images
+        if: steps.poke.outputs.cache-hit != 'true' || steps.ref.outputs.cache-hit != 'true'
+        env:
+          HAVE_POKE: ${{ steps.poke.outputs.cache-hit }}
+          HAVE_REF: ${{ steps.ref.outputs.cache-hit }}
         run: |
-          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
+          docker run --rm -e HAVE_POKE -e HAVE_REF -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=200M \
+            -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
             set -e
-            for auto in 0 1; do
-              ( cd fw/poke && idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig \
-                  -DPOKE_AUTO=$auto set-target ${{ matrix.chip }} && \
-                idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig -DPOKE_AUTO=$auto build ) >/dev/null
-            done
-            if [ -f tools/wifi_reference_images.sh ]; then tools/wifi_reference_images.sh build/wifi ${{ matrix.chip }}; fi'
+            if [ "$HAVE_POKE" != true ]; then
+              for auto in 0 1; do
+                ( cd fw/poke && idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig \
+                    -DPOKE_AUTO=$auto set-target ${{ matrix.chip }} && \
+                  idf.py -B /project/build/poke$auto -DSDKCONFIG=/project/build/poke$auto.sdkconfig -DPOKE_AUTO=$auto build ) >/dev/null
+              done
+            fi
+            if [ "$HAVE_REF" != true ] && [ -f tools/wifi_reference_images.sh ]; then tools/wifi_reference_images.sh build/wifi ${{ matrix.chip }}; fi'
+          [ "$HAVE_POKE" = true ] || tar -czf poke-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' build/poke0 build/poke1
+          [ "$HAVE_REF" = true ] || tar -czf wifi-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' build/wifi
+
+      - name: Unpack the images
+        run: for f in poke-images.tgz wifi-images.tgz; do tar -xzf $f --skip-old-files; done
 
       # Needs sim >= 0.11.1 for the Wi-Fi medium and scripted UART peers used here.
       - name: Install the simulator
@@ -193,6 +267,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       # A mismatch is a simulator bug to file against the silicon capture it cites; report-only until the open ones are fixed.
       - name: Silicon facts as simulator tests
@@ -226,6 +301,7 @@ jobs:
   # docs/reference/silicon-verdicts/). Report only: no step or job here can fail the build.
   silicon-vs-sim:
     name: Silicon vs simulator (${{ matrix.chip }})
+    needs: images
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     continue-on-error: true
@@ -237,19 +313,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the images
+      # The controller images come from the images job. This job's own firmware does not use our controller code and
+      # is built only when its sources change: the probe (fw/poke) for the C3 and S3, experiments/c6adv for the C6.
+      - uses: actions/download-artifact@v4
+        if: matrix.chip != 'c6'
+        with:
+          name: sim-images
+
+      - name: Unpack the controller images
+        if: matrix.chip != 'c6'
+        run: mkdir -p build && tar -C build -xzf sim-images.tgz
+
+      - name: Look for this job's firmware in the cache
+        id: fw
+        uses: actions/cache@v4
+        with:
+          path: svs-fw.tgz
+          key: svs-fw-${{ matrix.chip }}-idf5.4.4-${{ matrix.chip == 'c6' && hashFiles('experiments/c6adv/**') || hashFiles('fw/poke/**') }}
+
+      - name: Restore the compiler cache
+        if: steps.fw.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-svs-${{ matrix.chip }}-${{ hashFiles('fw/poke/**', 'experiments/c6adv/**') }}
+          restore-keys: ccache-svs-${{ matrix.chip }}-
+
+      - name: Build this job's firmware
+        if: steps.fw.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
-          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
+          docker run --rm -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=200M \
+            -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c '
             set -e
             case ${{ matrix.chip }} in
-              c6) ( cd fw/c6adv && idf.py -B /project/build/c6adv -DSDKCONFIG=/project/build/c6adv.sdkconfig set-target esp32c6 && \
+              c6) ( cd experiments/c6adv && idf.py -B /project/build/c6adv -DSDKCONFIG=/project/build/c6adv.sdkconfig set-target esp32c6 && \
                     idf.py -B /project/build/c6adv -DSDKCONFIG=/project/build/c6adv.sdkconfig build ) >/dev/null ;;
-              *)  tools/sim_images.sh build/sim
-                  ( cd fw/poke && idf.py -B /project/build/poke0 -DSDKCONFIG=/project/build/poke0.sdkconfig -DPOKE_AUTO=0 \
+              *)  ( cd fw/poke && idf.py -B /project/build/poke0 -DSDKCONFIG=/project/build/poke0.sdkconfig -DPOKE_AUTO=0 \
                       set-target esp32${{ matrix.chip }} && \
                     idf.py -B /project/build/poke0 -DSDKCONFIG=/project/build/poke0.sdkconfig -DPOKE_AUTO=0 build ) >/dev/null ;;
             esac'
+          tar -czf svs-fw.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' build/$([ ${{ matrix.chip }} = c6 ] && echo c6adv || echo poke0)
+
+      - name: Unpack this job's firmware
+        continue-on-error: true
+        run: tar -xzf svs-fw.tgz --skip-old-files
 
       - name: Install the simulator
         env:
@@ -261,6 +369,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           umask 077
           printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
 
       - name: Run the simulator
         continue-on-error: true

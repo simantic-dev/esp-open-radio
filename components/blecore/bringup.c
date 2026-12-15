@@ -55,7 +55,7 @@ esp_err_t blecore_bringup(void)
      * CORRECTION. This used to clear only the BT pair, on the stated grounds
      * that WIFI_FORCE_PD/WIFI_FORCE_ISO were "already clear" at reset from a
      * measured DIG_PWC=0x00000800, DIG_ISO=0x00400080. That reading was wrong.
-     * fw/phyup photographs both registers cold on this board and gets
+     * experiments/phyup photographs both registers cold on this board and gets
      * DIG_PWC=0x00020800 (bit 17, WIFI_FORCE_PD, SET) and DIG_ISO=0x10400080
      * (bit 28, WIFI_FORCE_ISO, SET), and esp_bt_controller_init() clears exactly
      * those two along with the BT pair.

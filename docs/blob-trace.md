@@ -9,7 +9,7 @@ from a model's source. And per the same rule **nothing here is a claim**:
 each line is a hypothesis that names the silicon experiment that would confirm
 it. Confirmed items move to `measured-behaviour.md`; the rest stay here.
 
-Tooling: `fw/e55` (the instrumented advertiser), `tools/trace/e55_run.py`
+Tooling: `experiments/e55` (the instrumented advertiser), `tools/trace/e55_run.py`
 (two-pass recording; the EM window is derived from the mapping table the
 firmware programs), `tools/trace/e56_diff.py` (`summary | sequence | dump |
 diff`). The simulator branch `agent/ble-write-trace-c7a2` provides
@@ -33,7 +33,7 @@ diff`). The simulator branch `agent/ble-write-trace-c7a2` provides
 > answers `RWBLECONF` and the BB defaults from silicon
 > (`docs/reference/e58-silicon-bb-defaults.txt`).
 
-`fw/e55` variant 0, phases cut at the firmware's own UART markers. Register
+`experiments/e55` variant 0, phases cut at the firmware's own UART markers. Register
 writes and EM stores before the first `+0x100` START:
 
 | phase | register writes | EM bytes | what it touches |
@@ -110,7 +110,7 @@ the peripheral's exchange memory from its own mapping table plus the core
 register block). Stream: `docs/reference/e95-sim-m3-prph-writes.txt`
 (decoded by `tools/trace/e95_etw_decode.py`; the `[etw:a2b4]` tag is the
 peripheral, identified by its `+0x204` mapping write). Images:
-`hil-setups/c3-ble/{bleprph,blecent}-flash.bin`, ROM `~/.sim_cache/roms/esp32c3-rom.bin`.
+the bench rig's `{bleprph,blecent}-flash.bin`, ROM `~/.sim_cache/roms/esp32c3-rom.bin`.
 
 **What it confirms of the silicon record, in order, in one pass:** CS1 setup
 exactly as E91 (`+0x00 0x0003, +0x04 0x1100, +0x02 0x0801, AA, CRC, +0x16
@@ -378,7 +378,7 @@ scan/init-enable trigger this section hypothesises.
 
 ## E174 -- the accesses of `esp_phy_enable` on the simulator (2026-12-01, issue #52)
 
-`fw/phytrace` (first version, sha256 `679eae3a...`), `sim` 0.10.11, `ESP32-C3`:
+`experiments/phytrace` (first version, sha256 `679eae3a...`), `sim` 0.10.11, `ESP32-C3`:
 `sim ESP32-C3 run --elf build/phytrace.elf --timeout 5 --ascii --trace-memory phytrace_mark --trace-memory 0x60001000:237568
 --trace-memory 0x6003c000:606208`, cut at the firmware's marker and summed by `tools/trace/phytrace_decode.py`
 (`docs/reference/e174-sim-phy-access-map.txt`: counts per page, per address and per analog register, no order).

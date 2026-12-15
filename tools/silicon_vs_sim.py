@@ -9,7 +9,7 @@ usage: silicon_vs_sim.py --chip c3|s3|c6 [--conformance FILE] [--ble-checks FILE
   --conformance  stdout of tools/conformance.py (the 56-row sim runner)
   --ble-checks / --wifi-checks  stdout of ble_silicon_checks.py / wifi_silicon_checks.py: their expected values ARE silicon
                  measurements, so each PASS / SIM-MISMATCH line is a row whose silicon verdict is pass
-  --frames       sim --frames log of fw/c6adv: ADV_IND (header type 0) seen on air passes C6's ADV-ONAIR row
+  --frames       sim --frames log of experiments/c6adv: ADV_IND (header type 0) seen on air passes C6's ADV-ONAIR row
 Classes: agree | sim bug candidate (silicon pass, sim not pass) | silicon-only fail (silicon fail, sim pass; firmware/test
 question) | sim-only pass (sim pass, nothing to compare on silicon) | not observable on silicon."""
 import argparse, json, pathlib, re, sys

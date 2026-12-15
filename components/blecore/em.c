@@ -7,7 +7,7 @@
  * DRAM, and the translation is a table of 56 registers that FIRMWARE writes.
  * Nothing populates it for you, so building it is a controller job -- this file.
  *
- * MEASURED (fw/vendordelta, fw/vendorem; docs/measured-behaviour.md):
+ * MEASURED (experiments/vendordelta, experiments/vendorem; docs/measured-behaviour.md):
  *
  *   entry encoding   EM offset = (reg >> 18) << 2
  *                    RAM       = ((reg & 0x3ffff) << 2) | 0x3fc00000
@@ -161,7 +161,7 @@ void blecore_em_publish(void)
  * What IS testable, and is worth having:
  *
  *   1  Does our encoder agree with the vendor's own table, bit for bit? We have
- *      two entries measured out of a WORKING controller (fw/vendorem), with
+ *      two entries measured out of a WORKING controller (experiments/vendorem), with
  *      both their EM offsets and their RAM targets known. Feeding those RAM
  *      addresses into our encoder must reproduce the exact register words the
  *      vendor programmed. This is a real test against ground truth: it would
@@ -173,7 +173,7 @@ void blecore_em_publish(void)
  */
 bool blecore_em_selftest(void)
 {
-    /* MEASURED (fw/vendorem): the first two entries of the vendor's table while
+    /* MEASURED (experiments/vendorem): the first two entries of the vendor's table while
      * it was advertising, with the EM offsets they carry and the RAM they name. */
     static const struct { uint32_t em, ram, reg; } VENDOR[] = {
         { 0x0000u, 0x3fca0504u, 0x00028141u },   /* exchange + channel table */

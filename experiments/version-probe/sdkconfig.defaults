@@ -1,0 +1,16 @@
+# experiments/version-probe: standalone experiment, bringing the vendor BLE
+# controller up via its public API to test whether 0x60031004 reads a
+# plausible RW-BLE VERSION word once clocked (docs/measured-behaviour.md).
+CONFIG_IDF_TARGET="esp32c3"
+
+# Bench serial (see docs/measured-behaviour.md): USB-Serial-JTAG, not UART0.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# A fault must reboot-and-report, not silently halt.
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+
+# Bring the vendor BLE controller up, no host stack -- we only need
+# esp_bt_controller_init/enable, not Bluedroid/NimBLE.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_ONLY=y
+CONFIG_BT_CONTROLLER_ENABLED=y

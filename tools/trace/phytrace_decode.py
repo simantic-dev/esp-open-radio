@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
-"""Summarise a `sim --trace-memory` log of fw/phytrace (issue #52). EMULATED: every line is a hypothesis, not a claim.
+"""Summarise a `sim --trace-memory` log of experiments/phytrace (issue #52). EMULATED: every line is a hypothesis, not a claim.
 
 usage: phytrace_decode.py LOG [pages|addrs|i2c]   (default: all three)
        phytrace_decode.py LOG timeline [BIN_MS]    (inside esp_phy_enable: per time bin, radio-page accesses and analog commands)

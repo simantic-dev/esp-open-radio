@@ -1,4 +1,4 @@
-EMULATED (sim 0.10.11, fw/phytrace): hypotheses. tools/trace/phytrace_decode.py LOG timeline, then LOG phase LO HI for each stretch.
+EMULATED (sim 0.10.11, experiments/phytrace): hypotheses. tools/trace/phytrace_decode.py LOG timeline, then LOG phase LO HI for each stretch.
   0.00 ms | 60026:9 | 
   5.25 ms | 60006:104 60008:12 6001c:6 60026:1 60040:4 600c0:16 | W62.0x1 W62.10x1 W62.3x1 W62.4x1 W62.8x1 W62.9x1 W63.1x1 W64.4x1 W64.8x1 W67.2x1
   5.50 ms |  | R62.0x4 R62.11x2 R62.12x4 R62.2x7 R62.5x1 R62.7x2 R67.2x1 W62.0x5 W62.1x6 W62.11x3 W62.2x8 W63.0x2 W63.3x1 W63.4x1 W63.5x1 W67.12x1 W67.13x1 W67.14x1 W67.15x1 W67.2x1 W67.20x1 W67.21x1 W67.22x1 W67.23x1 W67.28x1 W67.29x1 W67.30x1 W67.31x1 W67.36x1 W67.37x1 W67.4x1 W67.40x1 W67.41x1 W67.44x1 W67.45x1 W67.48x1 W67.49x1 W67.5x1 W67.52x1 W67.53x1 W67.54x1 W67.55x1 W67.56x1 W67.6x1 W67.7x1

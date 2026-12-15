@@ -10,4 +10,4 @@ Attach a capture or `tools/spec_check.py` output for any behaviour change, with 
 - [ ] `tests/host/run.sh` passes
 - [ ] No vendor code and no decompiler or disassembler output (CONTRIBUTING.md)
 - [ ] Measurements recorded in `docs/measured-behaviour.md` with the silicon/core revision, inferences labelled
-- [ ] No device addresses or personal paths in files or captures
+- [ ] Captures hold only the boards in `docs/reference/pcap/devices.txt`, and no file names a personal path (`tests/host/run.sh` checks both)

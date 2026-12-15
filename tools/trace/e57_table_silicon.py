@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The esp-open-radio contributors
-"""Generate fw/e57/main/e57_table.h from a SILICON store trace (fw/e65) plus
+"""Generate experiments/e57/main/e57_table.h from a SILICON store trace (experiments/e65) plus
 the model's EM recording (firmware data, not hardware read-modify-write).
 
   kind 0  core-window register stores from silicon, in order, minus the EM
@@ -11,10 +11,10 @@ the model's EM recording (firmware data, not hardware read-modify-write).
           at the first silicon store of the SET_ADV_PARAMS phase (the entry,
           control structure, descriptor and payload are built by then)
   E67: with "silicon" as the EM argument, EM stores come from the same trace
-          (fw/e65 with the EM triggers armed), translated through the mapping
+          (experiments/e65 with the EM triggers armed), translated through the mapping
           table the blob wrote in that run, kept in sequence order (the blob's
-          slot-0 entry included: fw/e57 copies it into its own slot with its
-          own start time). The "ours" log may be an fw/e57 arm-12 (E66)
+          slot-0 entry included: experiments/e57 copies it into its own slot with its
+          own start time). The "ours" log may be an experiments/e57 arm-12 (E66)
           silicon trace instead of a model log.
 Usage: e57_table_silicon.py <e65 trace> <e55 p2 log (EM) | silicon> <ours mmio log or E66 trace (RF allow-list)> <out.h>
 """
@@ -73,7 +73,7 @@ for i, (a, v) in enumerate(recs):
     if emlog == 'silicon' and 0x3fc00000 <= a < 0x3fd00000:
         em = sil_em(a)
         if em is None: continue
-        # the blob's slot-0 entry is kept: fw/e57 reads it back as the template for its own (slot 1, its own T)
+        # the blob's slot-0 entry is kept: experiments/e57 reads it back as the template for its own (slot 1, its own T)
         rows.append((1, width(full[i][2]), em, v & ((1 << (8 * width(full[i][2]))) - 1)))
         continue
     if 0x60031000 <= a < 0x60032000:

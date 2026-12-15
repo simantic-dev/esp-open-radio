@@ -17,7 +17,7 @@
 # Usage: tools/verify_no_bt_link.sh path/to/build/<app>.map
 set -euo pipefail
 
-MAP="${1:-build/openble.map}"
+MAP="${1:-build/regprobe.map}"
 case "$MAP" in *.map) ;; *) echo "expected a linker map file, got: $MAP" >&2; exit 2 ;; esac
 if [ ! -f "$MAP" ]; then
     echo "map file not found: $MAP (run 'idf.py build' first)" >&2

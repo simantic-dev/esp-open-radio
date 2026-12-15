@@ -22,3 +22,7 @@ for t in "conformance_c5.py --chip esp32c6" "ll_brute.py --quick" "fault_matrix.
     { grep -q "skip (model)" "$out/t.txt" && ! grep -qE "FAIL|not-reached" "$out/t.txt"; } || { echo "$t: a refused scenario is not skip (model)"; exit 1; }
 done
 echo "refused-simulator check passed"
+# nothing that should not be published: captures hold only our own boards, and no file names a home directory
+python3 ../../tools/pcap_filter.py --check ../../docs/reference/pcap/*.pcap
+! git -C ../.. grep -nIE '/Use[r]s/[A-Za-z]|/ho[m]e/[a-z]+/' -- . || { echo "a tracked file names a home directory"; exit 1; }
+echo "publish check passed"

@@ -1,5 +1,9 @@
 # Chips and how much work transfers
 
+> **Newer than this table:** the ESP32-C6, C5 and S31 have since been measured at register level, and the C6
+> advertises from our own writes (E230). See [`provenance-gen2.md`](provenance-gen2.md) and sections 6 to 8 of
+> [`open-phy-register-map.md`](open-phy-register-map.md). The rows below still read as of 2026-11-26.
+
 Status as of 2026-11-26. **The ESP32-C3 and, as of E169, the ESP32-S3 (rev v0.2) have been run;** every other row is a hypothesis, built from two public sources, neither of which looks at the Bluetooth
 core itself:
 

@@ -103,7 +103,10 @@ static const uint8_t CMD_RESET[]      = { 0x01, 0x03, 0x0c, 0x00 };
 /* LE Set Scan Parameters: type, interval 0x0030, window 0x0030, own public, no filter */
 __attribute__((unused)) static const uint8_t CMD_SCAN_PARAMS[] = { 0x01, 0x0b, 0x20, 7, ESCAN_ACTIVE & 1, 0x30, 0x00, 0x30, 0x00, 0x00, 0x00 };
 /* LE Create Connection: interval = window = 0x30, no filter, peer (type, address in HCI order), own public, 30 ms interval, latency 0, 720 ms timeout */
-static const uint8_t CMD_CREATE_CONN[] = { 0x01, 0x0d, 0x20, 25, 0x30, 0x00, 0x30, 0x00, 0x00, 0x00,
+#ifndef ESCAN_PEER_TYPE
+#define ESCAN_PEER_TYPE 0   /* 0 public, 1 random: the peer address type of LE Create Connection */
+#endif
+static const uint8_t CMD_CREATE_CONN[] = { 0x01, 0x0d, 0x20, 25, 0x30, 0x00, 0x30, 0x00, 0x00, ESCAN_PEER_TYPE,
 #if ESCAN_ACTIVE == 3
 #ifdef ESCAN_PEER
     ESCAN_PEER,   /* the peer's public address in HCI (little-endian) order, from the build line */

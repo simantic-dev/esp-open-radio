@@ -92,11 +92,11 @@ uint8_t ctrl_scan_enable(bool on)
     if (s_mode == MODE_CONN || s_want_adv || s_want_init) { return 0x0c; }
     s_want_scan = true; return 0;
 }
-static uint8_t s_init_peer[6]; static uint16_t s_init_p[3];   /* LE Create Connection: peer (HCI order), interval, latency, timeout */
-uint8_t ctrl_create_conn(const uint8_t peer[6], uint16_t interval, uint16_t latency, uint16_t timeout)
+static uint8_t s_init_peer[6], s_init_ptype; static uint16_t s_init_p[3];   /* LE Create Connection: peer (HCI order), interval, latency, timeout */
+uint8_t ctrl_create_conn(const uint8_t peer[6], uint8_t peer_type, uint16_t interval, uint16_t latency, uint16_t timeout)
 {
     if (s_mode == MODE_CONN || s_want_adv || s_want_scan || s_want_init) { return 0x0c; }
-    memcpy(s_init_peer, peer, 6); s_init_p[0] = interval; s_init_p[1] = latency; s_init_p[2] = timeout;
+    memcpy(s_init_peer, peer, 6); s_init_ptype = peer_type; s_init_p[0] = interval; s_init_p[1] = latency; s_init_p[2] = timeout;
     s_want_init = true; kick(); return 0;
 }
 uint8_t ctrl_create_cancel(void)
@@ -639,7 +639,7 @@ static void on_init_report(const blecore_scan_report_t *r, void *arg)
 static void run_init(void)
 {
     s_mode = MODE_INIT;
-    blecore_scan_cfg_t cfg = { .window_us = 11250, .interval_hs = 32, .initiate = true };   /* the window E165 connected with */
+    blecore_scan_cfg_t cfg = { .window_us = 11250, .interval_hs = 32, .initiate = true, .peer_random = s_init_ptype == 1u };   /* the window E165 connected with */
     memcpy(cfg.addr, g_hci.addr, 6);
     for (unsigned i = 0; i < 6u; i++) { cfg.peer[i] = s_init_peer[5u - i]; }
     /* LLData (Vol 6 Part B 2.3.3.1): AA, CRCInit, WinSize 2, WinOffset 0 (the core writes the on-air value, E165), Interval, Latency, Timeout, all 37 channels, Hop 5..16, SCA 0 */
@@ -676,7 +676,7 @@ static void run_init(void)
             if (blecore_conn_start_central(&s_conn, ll, s_adv_hs, s_adv_fine, s_adv_len)) {
                 s_want_init = false;
                 blecore_scan_ring(&s_desc, &s_empty);
-                run_conn(s_init_peer, 0);
+                run_conn(s_init_peer, s_init_ptype);
                 return;
             }
             printf("init-late\n");

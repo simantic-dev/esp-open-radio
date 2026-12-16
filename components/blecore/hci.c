@@ -379,10 +379,10 @@ static size_t handle(const uint8_t *cmd, uint8_t *evt)
         uint8_t r[3] = { ctrl_cpr_reply((uint16_t)((p[0] | p[1] << 8) & 0x0fff), NULL, p[2]) }; put16(r + 1, (uint16_t)(p[0] | p[1] << 8));
         return cmd_complete(evt, op, r, sizeof r);
     }
-    case 0x200d: {                                  /* LE Create Connection: public peer and own address, no accept list; Command Status, LE Connection Complete when the link is up */
+    case 0x200d: {                                  /* LE Create Connection: public or random peer, public own address, no accept list; Command Status, LE Connection Complete when the link is up */
         if (n != 25u) { return cmd_status(evt, op, 0x12); }
-        if (p[4] != 0 || p[5] != 0 || p[12] != 0) { return cmd_status(evt, op, 0x11); }
-        return cmd_status(evt, op, ctrl_create_conn(p + 6, (uint16_t)(p[13] | p[14] << 8), (uint16_t)(p[17] | p[18] << 8), (uint16_t)(p[19] | p[20] << 8)));
+        if (p[4] != 0 || p[5] > 1u || p[12] != 0) { return cmd_status(evt, op, 0x11); }
+        return cmd_status(evt, op, ctrl_create_conn(p + 6, p[5], (uint16_t)(p[13] | p[14] << 8), (uint16_t)(p[17] | p[18] << 8), (uint16_t)(p[19] | p[20] << 8)));
     }
     case 0x2019:                                    /* LE Enable Encryption (central): Command Status, then Encryption Change */
         if (n != 28u) { return cmd_status(evt, op, 0x12); }

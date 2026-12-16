@@ -61,6 +61,7 @@ static int chr3_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt
     s_store_len = n;
     printf("chr3 write %u octets\n", n);
     if (n == 2 && s_store[0] == 'A') { s_stage = s_store[1]; return 0; }
+    if (n == 1 && s_store[0] == 'D') { printf("chr3: terminate rc=%d\n", ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM)); }   /* the central asks us to end the link (examples/nimble-central) */
     if (n == 5 && s_store[0] == 'N') {
         uint16_t count = (uint16_t)(s_store[1] | s_store[2] << 8), size = (uint16_t)(s_store[3] | s_store[4] << 8);
         if (size < 2 || size > sizeof s_store) { return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN; }
@@ -124,6 +125,12 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
     case BLE_GAP_EVENT_ENC_CHANGE:
         printf("gap: enc change status %d\n", ev->enc_change.status);
         break;
+    case BLE_GAP_EVENT_REPEAT_PAIRING: {   /* a bonded peer pairs again (it kept no bond): drop ours and let it, as IDF's bleprph does; the default ignores the request */
+        struct ble_gap_conn_desc d;
+        if (ble_gap_conn_find(ev->repeat_pairing.conn_handle, &d) == 0) { ble_store_util_delete_peer(&d.peer_id_addr); }
+        printf("gap: repeat pairing, old bond dropped\n");
+        return BLE_GAP_REPEAT_PAIRING_RETRY;
+    }
     case BLE_GAP_EVENT_MTU:
         printf("gap: att mtu %u\n", ev->mtu.value);
         break;

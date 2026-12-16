@@ -9055,3 +9055,20 @@ Not measured: more than one packet per event; anything with a payload from us; a
 time-out; intervals other than 30 ms; latency; channel selection algorithm #2 (our ADV_IND does not offer it); the
 event taken from the MAC interrupt instead of polling with interrupts off; encryption; the gap of our reply in
 microseconds (no sniffer).
+
+### E221 -- the peer address type while initiating: CS0 `+0x32` and the CONNECT_IND header (2026-12-15)
+
+Setup: ESP32-C3 rev v0.4 (MAC 14:63:93:xx:xx:xx) running the vendor controller in `experiments/escan`, `ESCAN_INIT=2` (peer `00:11:22:33:44:55`, which does not exist, so the core keeps initiating), built twice: `ESCAN_PEER_TYPE=0` (public, the run of E124) and the new `ESCAN_PEER_TYPE=1` (random). Three exchange-memory snapshots per run, 1 s after `LE Create Connection`.
+
+**MEASURED.** Bytes that are stable inside each run and differ between the two, leaving out the access address, CRCInit and hop the controller draws at random (LLData at EM 0x7400 and its copies) and the vendor's RAM outside the structures we program:
+
+| Where | Public peer | Random peer |
+|---|---|---|
+| CS0 `+0x32` | `0x0000` | `0x0001` |
+| CONNECT_IND TX descriptor `+2` (EM 0x1402, header) | `0x2225` | `0x22a5` (RxAdd set) |
+
+Every other word of CS0 `+0x00..+0x5f` is the same in both runs.
+
+**MEASURED, ours, before the change:** with the header at `0x22a5` and CS0 `+0x32` left at 0, our central made 15 `LE Create Connection` attempts in a row to our own peripheral advertising from a resolvable private address and none connected (host timeout, status 13); the peripheral logged no CONNECT_IND.
+
+**Not tried:** a peer that sends directed advertising, own address type random, the resolving list (peer address types 2 and 3), the accept list.

@@ -13,7 +13,7 @@ static int calls, last_on; static uint8_t last_reason, last_llid, last_len;
 void ctrl_reset(void) { calls++; }
 uint8_t ctrl_adv_enable(bool on) { last_on = on; return 0; }
 uint8_t ctrl_scan_enable(bool on) { last_on = on; return 0x0c; }
-uint8_t ctrl_create_conn(const uint8_t peer[6], uint16_t interval, uint16_t latency, uint16_t timeout) { (void)peer; (void)interval; (void)latency; (void)timeout; return 0; }
+uint8_t ctrl_create_conn(const uint8_t peer[6], uint8_t peer_type, uint16_t interval, uint16_t latency, uint16_t timeout) { (void)peer; (void)peer_type; (void)interval; (void)latency; (void)timeout; return 0; }
 uint8_t ctrl_create_cancel(void) { return 0x0c; }
 uint8_t ctrl_disconnect(uint16_t h, uint8_t r) { last_reason = r; return h == 1 ? 0 : 0x02; }
 uint8_t ctrl_acl_tx(uint8_t llid, const uint8_t *d, uint8_t len) { (void)d; last_llid = llid; last_len = len; return 0; }
@@ -110,6 +110,7 @@ int main(void)
     /* unsupported vs unknown */
     { uint8_t e[28] = { 1, 0 }; e[10] = 0x34; e[11] = 0x12; e[12] = 0x77; expect_cs(0x2019, e, 28, 0); assert(se_ediv == 0x1234 && se_ltk0 == 0x77); expect_cs(0x2019, e, 27, 0x12); }
     expect_cs(0x200d, z, 25, 0x00); expect_cs(0x200d, z, 24, 0x12);   /* Create_Connection: public peer, public own address, no accept list  */
+    { uint8_t r[25] = { 0 }; r[5] = 1; expect_cs(0x200d, r, 25, 0x00); r[5] = 2; expect_cs(0x200d, r, 25, 0x11); }   /* random peer address: accepted; resolving-list identity: not */
     expect_cs(0x2025, z, 0, 0x01);
     /* disconnect */
     uint8_t d[3] = { 1, 0, 0x13 }; expect_cs(0x0406, d, 3, 0); assert(last_reason == 0x13);

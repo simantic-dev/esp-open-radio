@@ -61,7 +61,7 @@ esp_err_t blecore_scan_program(const blecore_scan_cfg_t *cfg)
         blecore_em_w16(cs + 0x20u, 0x0030u); blecore_em_w16(cs + 0x22u, ival); blecore_em_w16(cs + 0x1au, 0x8030u); blecore_em_w16(cs + 0x1eu, 0x0002u);
         for (unsigned i = 0; i < 6u; i++) { em[cs + 0x2cu + i] = cfg->peer[5u - i]; }
         blecore_em_w16(cs + 0x36u, 0x0002u); blecore_em_w16(cs + 0x38u, ival); blecore_em_w16(cs + 0x3au, 0x0002u); blecore_em_w16(cs + 0x3cu, ival);   /* E124 calls these the connection interval (0x0018 there) */
-        memset(em + EM_TXDESC, 0, 16); blecore_em_w16(EM_TXDESC + 2u, 0x2225u); blecore_em_w16(EM_TXDESC + 4u, EM_LLDATA);   /* CONNECT_IND, ChSel, length 34 */
+        memset(em + EM_TXDESC, 0, 16); blecore_em_w16(EM_TXDESC + 2u, 0x2225u | (cfg->peer_random ? 0x80u : 0u));   /* RxAdd as adv.c sets it for ADV_DIRECT_IND; the vendor initiating to a random address was not recorded (E163 open) */ blecore_em_w16(EM_TXDESC + 4u, EM_LLDATA);   /* CONNECT_IND, ChSel, length 34 */
         memcpy(em + EM_LLDATA, cfg->lldata, 22);
     }
     /* the RX descriptor ring as HCI reset leaves it (E67): desc k owns buffer k, desc 9 has none */

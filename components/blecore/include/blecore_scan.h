@@ -18,7 +18,8 @@ typedef struct {
     uint32_t interval_hs;    /* scan interval in half-slots; == window: back to back as the vendor schedules it */
     bool     active;         /* active scan: the core sends SCAN_REQ to a connectable/scannable advertiser (E122) */
     bool     initiate;       /* E124: the initiating image: the core sends CONNECT_IND to `peer` (central role, stage 1; no connection state yet) */
-    uint8_t  peer[6];        /* initiate: the advertiser's address as printed (big-endian), public */
+    uint8_t  peer[6];        /* initiate: the advertiser's address as printed (big-endian) */
+    bool     peer_random;    /* initiate: its address type (RxAdd of the CONNECT_IND) */
     uint8_t  lldata[22];     /* initiate: the CONNECT_IND LLData: AA, CRCInit, WinSize, WinOffset, Interval, Latency, Timeout, ChM, Hop|SCA */
 } blecore_scan_cfg_t;
 

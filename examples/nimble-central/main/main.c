@@ -94,7 +94,7 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
 #endif
     else { return 0; }
     s_all++;
-    struct ble_hs_adv_fields f; bool named = ble_hs_adv_parse_fields(&f, d, len) == 0 && f.name && f.name_len == 9 && !memcmp(f.name, "S3-PERIPH", 9);
+    struct ble_hs_adv_fields f; bool named = ble_hs_adv_parse_fields(&f, d, len) == 0 && f.name && ((f.name_len == 9 && !memcmp(f.name, "S3-PERIPH", 9)) || (f.name_len == 14 && !memcmp(f.name, "OPENBLE-NIMBLE", 14)));   /* the stock bench peripheral, or our own examples/nimble-peripheral */
     bool mfg = len >= 6 && !memcmp(d, (const uint8_t[]){ 5, 0xff, 0x11, 0x22, 0x33, 0x44 }, 6);
     if (named) { s_s3++; }
 #if OPENBLE_CONNECT

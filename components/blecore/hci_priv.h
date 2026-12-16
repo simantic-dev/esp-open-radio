@@ -31,7 +31,7 @@ void    ctrl_reset(void);
 uint8_t ctrl_adv_enable(bool on);
 uint8_t ctrl_scan_enable(bool on);
 /* LE Create Connection to a public `peer` (HCI byte order): interval (1.25 ms), latency, supervision timeout (10 ms). Cancel: 0 or 0x0c (none pending). */
-uint8_t ctrl_create_conn(const uint8_t peer[6], uint16_t interval, uint16_t latency, uint16_t timeout);
+uint8_t ctrl_create_conn(const uint8_t peer[6], uint8_t peer_type, uint16_t interval, uint16_t latency, uint16_t timeout);
 uint8_t ctrl_create_cancel(void);
 uint8_t ctrl_disconnect(uint16_t handle, uint8_t reason);
 uint8_t ctrl_acl_tx(uint8_t llid, const uint8_t *data, uint8_t len);

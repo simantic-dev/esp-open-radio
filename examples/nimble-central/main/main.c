@@ -15,6 +15,7 @@
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
 #include "host/util/util.h"
+#include "host/ble_store.h"
 #include "blecore_nimble.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -141,6 +142,7 @@ void app_main(void)
     if (blecore_nimble_init(addr) != ESP_OK) { printf("controller init failed\n"); return; }
     if (nimble_port_init() != ESP_OK) { printf("nimble_port_init failed\n"); return; }
     ble_hs_cfg.sync_cb = on_sync;
+    ble_hs_cfg.store_status_cb = ble_store_util_status_rr;   /* a full bond table (3) drops its oldest entry; without it the 4th pairing is refused with BLE_HS_ENOTSUP */
     ble_hs_cfg.sm_io_cap = BLE_HS_IO_NO_INPUT_OUTPUT; ble_hs_cfg.sm_sc = 1;   /* Just Works, LE Secure Connections, as tools/bench-s3-periph; no bonding */
     nimble_port_freertos_init(host_task);
 #if OPENBLE_CONNECT

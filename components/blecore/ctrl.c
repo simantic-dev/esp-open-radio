@@ -44,12 +44,14 @@
 #define EM_DESCLIST 0x1000u
 #define N_DESC      10u
 
-enum { MODE_IDLE, MODE_ADV, MODE_SCAN, MODE_CONN };
+enum { MODE_IDLE, MODE_ADV, MODE_SCAN, MODE_CONN, MODE_INIT };
 static volatile int  s_mode;
-static volatile bool s_want_adv, s_want_scan, s_reset, s_conn_up, s_disc_req;
+static volatile bool s_want_adv, s_want_scan, s_want_init, s_reset, s_conn_up, s_disc_req;
 static volatile uint8_t s_disc_reason;
 static volatile bool s_conn_ver_valid, s_rv_req, s_rf_req, s_ltk_new, s_ltk_neg;
 static uint8_t s_ltk[16];
+static volatile bool s_enc_start;   /* as central: LE Start Encryption, s_ltk + s_enc_rand/s_enc_ediv */
+static uint8_t s_enc_rand[8]; static uint16_t s_enc_ediv;
 static volatile uint8_t s_phy_req_tx, s_phy_req_rx;   /* LE Set PHY: LL masks to ask for, 0 = nothing pending */
 static volatile bool s_cu_req, s_cpr_ans, s_cpr_ok; static uint16_t s_cu[4];   /* LE Connection Update: min, max, latency, timeout; the host's answer to a remote request */
 static volatile uint8_t s_cpr_reason;
@@ -81,14 +83,26 @@ static void sleep_us(int64_t us)
 uint8_t ctrl_adv_enable(bool on)
 {
     if (!on) { s_want_adv = false; kick(); return 0; }
-    if (s_mode == MODE_CONN || s_want_scan) { return 0x0c; }   /* Command Disallowed: one role at a time */
+    if (s_mode == MODE_CONN || s_want_scan || s_want_init) { return 0x0c; }   /* Command Disallowed: one role at a time */
     s_want_adv = true; return 0;
 }
 uint8_t ctrl_scan_enable(bool on)
 {
     if (!on) { s_want_scan = false; kick(); return 0; }
-    if (s_mode == MODE_CONN || s_want_adv) { return 0x0c; }
+    if (s_mode == MODE_CONN || s_want_adv || s_want_init) { return 0x0c; }
     s_want_scan = true; return 0;
+}
+static uint8_t s_init_peer[6]; static uint16_t s_init_p[3];   /* LE Create Connection: peer (HCI order), interval, latency, timeout */
+uint8_t ctrl_create_conn(const uint8_t peer[6], uint16_t interval, uint16_t latency, uint16_t timeout)
+{
+    if (s_mode == MODE_CONN || s_want_adv || s_want_scan || s_want_init) { return 0x0c; }
+    memcpy(s_init_peer, peer, 6); s_init_p[0] = interval; s_init_p[1] = latency; s_init_p[2] = timeout;
+    s_want_init = true; kick(); return 0;
+}
+uint8_t ctrl_create_cancel(void)
+{
+    if (!s_want_init) { return 0x0c; }   /* ponytail: a CONNECT_IND sent just before the cancel still reports a connection */
+    s_want_init = false; kick(); return 0;
 }
 uint8_t ctrl_disconnect(uint16_t handle, uint8_t reason)
 {
@@ -154,6 +168,13 @@ uint8_t ctrl_ltk_reply(uint16_t handle, const uint8_t *ltk)
     if (ltk) { memcpy(s_ltk, ltk, 16); }
     s_ltk_neg = !ltk; s_ltk_new = true; return 0;
 }
+uint8_t ctrl_start_enc(uint16_t handle, const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16])
+{
+    if (!ctrl_conn_up(handle)) { return 0x02; }
+    if (!s_conn.central) { return 0x0c; }
+    if (s_enc_start || s_ltk_new || s_conn.enc_state != ENC_OFF) { return 0x0c; }   /* re-encryption is not implemented */
+    memcpy(s_ltk, ltk, 16); memcpy(s_enc_rand, rand, 8); s_enc_ediv = ediv; s_enc_start = true; return 0;
+}
 void ctrl_reset(void)
 {
     s_reset = true; kick();
@@ -163,7 +184,7 @@ void ctrl_reset(void)
 /* ---- waiting ---- */
 static bool stop_wanted(void)
 {
-    return s_reset || (s_mode == MODE_ADV && !s_want_adv) || (s_mode == MODE_SCAN && !s_want_scan);
+    return s_reset || (s_mode == MODE_ADV && !s_want_adv) || (s_mode == MODE_SCAN && !s_want_scan) || (s_mode == MODE_INIT && !s_want_init);
 }
 
 /* 1 = the timer fired, 0 = `timeout_us` passed, -1 = asked to stop. Blocks until
@@ -393,7 +414,7 @@ static bool conn_pump(int64_t deadline_us)
 
 static void run_conn(const uint8_t peer[6], uint8_t peer_type)
 {
-    rx_t rx; unsigned cev = 0, missed = 0; bool cpr_reported = false;
+    rx_t rx; unsigned cev = 0, missed = 0; bool cpr_reported = false, heard = false;
     unsigned miss_limit = ll_supervision_events(s_conn.timeout, s_conn.interval);   /* from CONNECT_IND, not a fixed count */
     int reason = -1;                                   /* -1: no Disconnection Complete (Reset) */
     s_mode = MODE_CONN;
@@ -423,7 +444,7 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         s_conn.endseen = !!(endseen & BLECORE_INT_EVTEND); s_conn.waitus = (uint16_t)(esp_timer_get_time() - tw0);
         if (cev == 0u) {                               /* before any ACL can be delivered; after the first event, never before it (E96b) */
             s_conn_up = true;
-            hci_ev_conn_complete(peer, peer_type, s_conn.interval, s_conn.latency, s_conn.timeout, s_conn.sca);
+            hci_ev_conn_complete(peer, peer_type, s_conn.interval, s_conn.latency, s_conn.timeout, s_conn.sca, s_conn.central);
         }
         s_ev = cev;
         bool terminated = drain_rx(&rx, &s_conn);
@@ -439,7 +460,7 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
 #ifdef BLECORE_TRACE
         txk |= s_conn.sent_n;
 #endif
-        if (rx.anchor_valid) { missed = 0; } else { missed++; }
+        if (rx.anchor_valid) { missed = 0; heard = true; } else { missed++; }
         cev++;
         if (s_conn.upd_applied) {
             s_conn.upd_applied = false; miss_limit = ll_supervision_events(s_conn.timeout, s_conn.interval);
@@ -481,8 +502,9 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         }
         if (s_ltk_new) { s_ltk_new = false; blecore_conn_ltk(&s_conn, s_ltk_neg ? NULL : s_ltk); }
         if (s_conn.ltk_req) { s_conn.ltk_req = false; hci_ev_ltk_request(s_conn.enc_rand, s_conn.enc_ediv); }
+        if (s_enc_start) { s_enc_start = false; blecore_conn_start_enc(&s_conn, s_enc_rand, s_enc_ediv, s_ltk); }
         if (s_conn.enc_event) {
-            if (s_conn.enc_event == 2u) { hci_ev_key_refresh(0); } else { hci_ev_encryption(0, true); }
+            if (s_conn.enc_event == 2u) { hci_ev_key_refresh(0); } else { hci_ev_encryption(s_conn.enc_err, !s_conn.enc_err); }
             s_conn.enc_event = 0;
         }
         if (s_conn.proc_timeout) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x22; break; }   /* LL response timeout, 40 s */
@@ -490,10 +512,11 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         if (s_local_term && !s_conn.q_n) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x16; break; }
         if (s_reset) { quiesce(s_conn.dur_us, s_conn.slot); break; }
         if (missed >= miss_limit) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x08; break; }
+        if (s_conn.central && !heard && cev >= 6u) { quiesce(s_conn.dur_us, s_conn.slot); reason = 0x3e; break; }   /* Vol 6 Part B 4.5.2: nothing from the peripheral in the first 6 events: Connection Failed to be Established */
     }
     MARK_LO(MARK_EV | MARK_RX); MARK_LONG();
     blecore_conn_acl_rx = NULL;
-    s_conn_up = false; s_rv_req = s_conn_ver_valid = s_rf_req = s_ltk_new = false; s_hq_r = s_hq_w; s_hq_off = 0; s_dl_req = 0; s_cu_req = s_cpr_ans = false; s_phy_req_tx = s_phy_req_rx = 0; s_disc_req = false;
+    s_conn_up = false; s_rv_req = s_conn_ver_valid = s_rf_req = s_ltk_new = s_enc_start = false; s_hq_r = s_hq_w; s_hq_off = 0; s_dl_req = 0; s_cu_req = s_cpr_ans = false; s_phy_req_tx = s_phy_req_rx = 0; s_disc_req = false;
     if (reason >= 0) { hci_ev_disconn_complete((uint8_t)reason); }
     s_mode = MODE_IDLE;
 }
@@ -606,16 +629,76 @@ static void run_scan(void)
     s_mode = MODE_IDLE;
 }
 
+/* ---- initiating (central): the scanner's E124 image, then the connection from CS0 (E165) ---- */
+static uint32_t s_adv_hs; static uint16_t s_adv_fine; static uint8_t s_adv_len;
+static void on_init_report(const blecore_scan_report_t *r, void *arg)
+{
+    if (r->pdu_type == 0 && !memcmp(r->addr, arg, 6)) { s_adv_hs = blecore_scan_rx_hs; s_adv_fine = blecore_scan_rx_fine; s_adv_len = (uint8_t)(blecore_scan_rx_hdr >> 8); }   /* the last ADV_IND from the peer: the one the core answered */
+}
+
+static void run_init(void)
+{
+    s_mode = MODE_INIT;
+    blecore_scan_cfg_t cfg = { .window_us = 11250, .interval_hs = 32, .initiate = true };   /* the window E165 connected with */
+    memcpy(cfg.addr, g_hci.addr, 6);
+    for (unsigned i = 0; i < 6u; i++) { cfg.peer[i] = s_init_peer[5u - i]; }
+    /* LLData (Vol 6 Part B 2.3.3.1): AA, CRCInit, WinSize 2, WinOffset 0 (the core writes the on-air value, E165), Interval, Latency, Timeout, all 37 channels, Hop 5..16, SCA 0 */
+    uint8_t *ll = cfg.lldata; uint32_t aa;
+    do { hci_random((uint8_t *)&aa, sizeof aa); } while (!ll_aa_valid(aa));
+    hci_random(ll + 4, 3); hci_random(ll + 21, 1);
+    ll[0] = (uint8_t)aa; ll[1] = (uint8_t)(aa >> 8); ll[2] = (uint8_t)(aa >> 16); ll[3] = (uint8_t)(aa >> 24);
+    ll[7] = 2; ll[8] = ll[9] = 0;
+    ll[10] = (uint8_t)s_init_p[0]; ll[11] = (uint8_t)(s_init_p[0] >> 8); ll[12] = (uint8_t)s_init_p[1]; ll[13] = (uint8_t)(s_init_p[1] >> 8);
+    ll[14] = (uint8_t)s_init_p[2]; ll[15] = (uint8_t)(s_init_p[2] >> 8);
+    ll[16] = ll[17] = ll[18] = ll[19] = 0xff; ll[20] = 0x1f; ll[21] = (uint8_t)(5u + ll[21] % 12u);
+    blecore_scan_program(&cfg);
+    {   /* E86: core values the vendor holds while initiating that core.c does not write; +0x2c4/+0x2c8 are not: they mark the LLData page invalid on our mapping (E164) */
+        static const uint32_t W[][2] = { {0x084,0x00640064}, {0x088,0x00640064}, {0x08c,0x00000064}, {0x090,0x00200408}, {0x094,0x00020407},
+                                         {0x098,0x0f020407}, {0x09c,0x0a020008}, {0x0e0,0x0190012c}, {0x134,0x00000c00}, {0x138,0x000c0c00},
+                                         {0x13c,0x00000c00}, {0x170,0x000a0c60}, {0x174,0x00000c60},
+                                         {0x078,0x0cc10100}, {0x2cc,0x04040404}, {0x2d4,0x000000ff}, {0x2d8,0x0000801e} };
+        for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { blecore_wr(W[i][0], W[i][1]); }
+    }
+    uint32_t fire = blecore_scan_arm(8);
+    unsigned slot = 0;
+    while (!stop_wanted()) {
+        if (wait_fire(200000) <= 0) { break; }
+        slot = blecore_scan_fire(fire);
+        int64_t tw = esp_timer_get_time(); bool ci = false;
+        for (;;) {
+            uint32_t p = blecore_scan_pending();
+            if (p & 0x004u) { blecore_scan_rx(on_init_report, cfg.peer); }
+            if (p & 0x020u) { ci = blecore_em_r16(0x1400u) & 0x8000u; if (ci) { blecore_scan_rx(on_init_report, cfg.peer); } break; }   /* E165: the window ended with the CONNECT_IND descriptor sent */
+            if (esp_timer_get_time() - tw > (int64_t)cfg.window_us + 40000) { break; }
+            if (!p) { sleep_us(100); }
+        }
+        if (ci) {
+            if (blecore_conn_start_central(&s_conn, ll, s_adv_hs, s_adv_fine, s_adv_len)) {
+                s_want_init = false;
+                blecore_scan_ring(&s_desc, &s_empty);
+                run_conn(s_init_peer, 0);
+                return;
+            }
+            printf("init-late\n");
+            blecore_scan_program(&cfg);   /* too late to arm the first anchor: initiate again */
+        }
+        fire = blecore_scan_end(fire);
+    }
+    quiesce((uint16_t)cfg.window_us, slot);
+    s_mode = MODE_IDLE;
+}
+
 static void ctrl_task(void *arg)
 {
     (void)arg;
     for (;;) {
         if (s_reset) {
-            s_want_adv = s_want_scan = s_disc_req = false; s_hq_r = s_hq_w; s_hq_off = 0;
+            s_want_adv = s_want_scan = s_want_init = s_disc_req = false; s_hq_r = s_hq_w; s_hq_off = 0;
             s_reset = false;
         }
         if (s_want_adv) { run_adv(); }
         else if (s_want_scan) { run_scan(); }
+        else if (s_want_init) { run_init(); }
         else { vTaskDelay(1); }
     }
 }

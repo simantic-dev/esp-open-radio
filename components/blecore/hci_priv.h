@@ -30,6 +30,9 @@ extern hci_cfg_t g_hci;
 void    ctrl_reset(void);
 uint8_t ctrl_adv_enable(bool on);
 uint8_t ctrl_scan_enable(bool on);
+/* LE Create Connection to a public `peer` (HCI byte order): interval (1.25 ms), latency, supervision timeout (10 ms). Cancel: 0 or 0x0c (none pending). */
+uint8_t ctrl_create_conn(const uint8_t peer[6], uint16_t interval, uint16_t latency, uint16_t timeout);
+uint8_t ctrl_create_cancel(void);
 uint8_t ctrl_disconnect(uint16_t handle, uint8_t reason);
 uint8_t ctrl_acl_tx(uint8_t llid, const uint8_t *data, uint8_t len);
 bool    ctrl_conn_up(uint16_t handle);
@@ -51,6 +54,7 @@ uint8_t ctrl_read_remote_version(uint16_t handle, bool *ready, uint8_t *ver, uin
 uint8_t ctrl_read_remote_features(uint16_t handle, bool *ready, uint8_t feat[8]);
 /* The host's answer to LE Long Term Key Request: ltk (16 bytes, LSO first) or NULL for the negative reply. */
 uint8_t ctrl_ltk_reply(uint16_t handle, const uint8_t *ltk);
+uint8_t ctrl_start_enc(uint16_t handle, const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16]);
 
 /* privacy: the address to advertise from at time `now_s` (printed order, *random = TxAdd), and the resolution of a CONNECT_IND's InitA
  * (over-the-air order, `random` = its TxAdd). hci_ev_conn_complete then reports the identity and both RPAs. 0 ok, else an HCI error. */
@@ -66,7 +70,7 @@ void hci_aes128_ecb(const uint8_t key[16], const uint8_t in[16], uint8_t out[16]
 bool hci_ccm_crypt(bool enc, const uint8_t key[16], const uint8_t nonce[13], uint8_t aad, const uint8_t *in, size_t n, uint8_t *out, uint8_t *mic);
 
 /* event side (hci.c), called from the ctrl task */
-void hci_ev_conn_complete(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca);
+void hci_ev_conn_complete(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca, bool central);
 void hci_ev_disconn_complete(uint8_t reason);
 void hci_ev_adv_timeout(void);   /* LE Connection Complete, status 0x3c: high duty cycle directed advertising ended without a connection */
 bool hci_fal_has(uint8_t type, const uint8_t addr_le[6]);   /* is the device (over-the-air byte order, type 0 public / 1 random) on the filter accept list */

@@ -32,7 +32,7 @@
 #endif
 
 /* enc_state */
-enum { ENC_OFF, ENC_WAIT_LTK, ENC_WAIT_START_RSP, ENC_ON };
+enum { ENC_OFF, ENC_WAIT_LTK, ENC_WAIT_START_RSP, ENC_ON, ENC_WAIT_ENC_RSP, ENC_WAIT_START_REQ };   /* the last two: as central */
 /* proc_pending bits */
 enum { PROC_VERSION = 1, PROC_FEATURES = 2, PROC_ENC = 4, PROC_LENGTH = 8, PROC_PHY = 16, PROC_CPR = 32 };
 
@@ -42,6 +42,8 @@ typedef struct {
     uint8_t  winsize, sca, hop;
     uint16_t winoffset, interval, latency, timeout;   /* 1.25 ms / 10 ms units */
     uint8_t  chmap[5];
+    uint16_t cs;            /* control structure: CS1 (peripheral) or CS0 (central, E124/E165) */
+    bool     central;
     /* the event program */
     uint64_t entry;         /* time of the next exchange-table entry, half-microseconds on the core's clock */
     uint32_t T;             /* the same as (half-slot, fine) */
@@ -103,7 +105,8 @@ typedef struct {
     bool     enc_rx, enc_tx;  /* decrypt received / encrypt sent data PDUs */
     bool     pausing;         /* LL_PAUSE_ENC_REQ seen: the next start reports a key refresh */
     bool     ltk_req;         /* the owner asks the host for the LTK (enc_rand, enc_ediv), then clears this */
-    uint8_t  enc_event;       /* 1 Encryption Change (on), 2 Key Refresh Complete, 3 Encryption Change (off, pause); owner clears */
+    uint8_t  enc_event;       /* 1 Encryption Change (on, or off with enc_err), 2 Key Refresh Complete, 3 Encryption Change (off, pause); owner clears */
+    uint8_t  enc_err;         /* as central: why the peer refused LL_ENC_REQ */
     uint8_t  enc_rand[8]; uint16_t enc_ediv;
     uint8_t  skd[16], iv[8], sk[16];
     uint64_t tx_ctr, rx_ctr;  /* packetCounter, one per direction (39 bit) */
@@ -138,6 +141,10 @@ typedef struct {
  * already too close to arm. `slot` is the exchange-table slot last used by
  * advertising (blecore_adv_fire's return). */
 bool blecore_conn_start(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot);
+
+/* Central (E124/E165): the core sent the CONNECT_IND carrying `ll` (LLData, 22 octets) after the ADV_IND received at (adv_hs,
+ * adv_fine) with `adv_len` payload octets. Programs CS0 and the TX ring, arms the first event. False if its anchor is already too close. */
+bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint8_t adv_len);
 
 /* The timer-fire handler: per-event CS1 fields, the entry for this event, START. */
 unsigned blecore_conn_fire(blecore_conn_t *c);
@@ -179,6 +186,8 @@ bool blecore_conn_tx(blecore_conn_t *c, uint8_t llid, const uint8_t *payload, ui
 /* The host answered LE Long Term Key Request: ltk (16 bytes, LSO first as on HCI) or NULL for the negative reply.
  * Derives the session key and queues LL_START_ENC_REQ, or rejects the LL_ENC_REQ (PIN or Key Missing). */
 void blecore_conn_ltk(blecore_conn_t *c, const uint8_t *ltk);
+/* As central (Vol 6 Part B 5.1.3.1): send LL_ENC_REQ; enc_event reports the result. */
+void blecore_conn_start_enc(blecore_conn_t *c, const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16]);
 /* Start an initiated procedure's 40 s response timer (set by PROC_* bit); stopped when the reply arrives. */
 void blecore_conn_proc_begin(blecore_conn_t *c, uint8_t proc);
 /* LL_PERIPHERAL_FEATURE_REQ, unless the peer's features are already known (feat_result then says so). */

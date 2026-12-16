@@ -63,3 +63,5 @@ unsigned blecore_scan_overruns(void);
 
 /* E165: end-of-access-address timestamp of the last descriptor blecore_scan_rx drained (half-slot, fine count-down). */
 extern uint32_t blecore_scan_rx_hs; extern uint16_t blecore_scan_rx_fine, blecore_scan_rx_hdr;
+/* The RX ring position blecore_scan_rx has reached (the next descriptor the core fills, the chain end): a connection started from initiating continues from it. */
+void blecore_scan_ring(unsigned *desc, unsigned *empty);

@@ -1,3 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
-idf_component_register(SRCS "main.c" INCLUDE_DIRS "." PRIV_REQUIRES bt nvs_flash)
+set(req bt nvs_flash)
+if(DEFINED ENV{OPENBLE})
+    list(APPEND req blecore_nimble)
+endif()
+idf_component_register(SRCS "main.c" INCLUDE_DIRS "." PRIV_REQUIRES ${req})

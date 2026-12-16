@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: saleae_agg.py DIR [--loss run1,run2 ...]   (DIR holds mark-<id>.csv (Saleae export), mark-<id>.jsonl (sniffer), mark-<id>.c3 per run;
 the runs listed in --loss ended with a link loss, the others with the central's own disconnect at the end of the stages)

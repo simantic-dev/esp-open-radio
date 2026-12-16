@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Build the images tools/sim_faults.py and tools/conformance.py run. Needs ESP-IDF v5.4.4 activated; no simulator.
 # SKIP_EXISTING=1 leaves an image alone when OUTDIR already holds its ELF (CI restores unchanged images from its cache).
 # usage: sim_images.sh OUTDIR  ->  OUTDIR/periph/nimble-peripheral.elf  OUTDIR/cent/sim_central_exerciser.elf
 #                                OUTDIR/periph-s3/nimble-peripheral.elf (the same example for the ESP32-S3: same BLE core)
+#                                OUTDIR/cent-open/sim_central_exerciser.elf (the same central on our controller: tools/sim_central_link.py)
 #                                OUTDIR/ctl/bleprph.elf (stock IDF bleprph on Espressif's controller: the control of tools/conformance.py)
 #                                OUTDIR/trouble/trouble-peripheral.elf (TrouBLE Rust host on blecore; needs cargo + riscv32imc-unknown-none-elf)
 set -euo pipefail
@@ -23,5 +24,7 @@ build "$here/examples/nimble-peripheral" periph
 build "$here/examples/nimble-peripheral" periph-s3 esp32s3
 "$here/tools/verify_no_bt_link.sh" "$out"/periph-s3/*.map
 build "$here/tools/sim_central_exerciser" cent
+OPENBLE=1 build "$here/tools/sim_central_exerciser" cent-open
+"$here/tools/verify_no_bt_link.sh" "$out"/cent-open/*.map
 build "$IDF_PATH/examples/bluetooth/nimble/bleprph" ctl
 if command -v cargo >/dev/null; then build "$here/examples/trouble-peripheral" trouble; else echo "no cargo: skipping the TrouBLE image"; fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e220_conn.py PORT SCAN_PYTHON [EVENTS [RUNS]] -- C5 Bluetooth MAC block: a connection's radio side. The central is the
 Bluetooth of the Mac the bench hangs on (the bleak package; SCAN_PYTHON is a Python that has it): it finds the advertiser by

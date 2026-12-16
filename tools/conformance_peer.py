@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # The air-side stimulus of tools/conformance.py: a simulator Wireless.ScriptedBlePeer driven by PLAN, which conformance.py
 # prepends to a copy of this file. Uses only the peer's public API (ctx.pair/encrypt/update_connection/

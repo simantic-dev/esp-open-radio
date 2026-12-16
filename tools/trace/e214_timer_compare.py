@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_timer_compare.py PORT -- C5 Bluetooth timer unit 0: looking for the effect of a compare match. 64 settings (+0x150, the five
 32-bit words written before or after the start, +0x028, +0x034), every bit of +0x02c set; prints a line only if a word of the block

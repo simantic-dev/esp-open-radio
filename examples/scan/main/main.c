@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* The open controller scanning (M3). No vendor Bluetooth controller is linked.
  * Prints every advertising report it decodes. Null arm: SCAN_NULL=1 blanks the

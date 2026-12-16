@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e217_rx.py PORT SNIFFER_PORT [N [nobb] [OFFSET=VALUE,...] ...] -- C5 Bluetooth MAC block: receiving the room's advertisements through our
 own writes. The baseband block reset to its default, PHY on (firmware command p b), then ESP-IDF's public esp_btbb_enable()

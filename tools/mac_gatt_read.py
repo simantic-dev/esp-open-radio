@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Mac side of M6: scan for OPENBLE-NIMBLE, connect, discover, read the characteristic.
 usage: mac_gatt_read.py [attempts=10] [hold_s=0]   (needs: pip install bleak)"""

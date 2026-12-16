@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e215_latency.py PORT [words | bits OFFSET | field OFFSET LOW WIDTH | pointer [BYTE]] -- C5 Bluetooth MAC block: how long after a command its event word is set, in microseconds, timed on
 the chip by the `u` command of fw/poke (smallest of 5 runs). PHY on. Rows: +0x000[0] and +0x004[0] to +0x100; then, 2 ms after

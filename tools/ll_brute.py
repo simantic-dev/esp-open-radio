@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Brute-force BLE link layer cases, enumerated from Core 6.0 Vol 6 Part B (not from any implementation).
 

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Controller privacy (Core spec Vol 6 Part B 1.3.2, Vol 3 Part H 2.2.2): the resolving list and resolvable private addresses.
  * Pure logic over the AES-128 the caller links (hci_aes128_ecb), header-only so tests/host/run.sh can exercise it.

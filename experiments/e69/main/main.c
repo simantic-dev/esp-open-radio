@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* E69: the receiver for the M1 gate. A second board (any ESP32 with BLE; here
  * an ESP32-S3) runs the VENDOR controller as a passive scanner over raw VHCI

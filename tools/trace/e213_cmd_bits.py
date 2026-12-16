@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e213_cmd_bits.py PORT [phy] -- the command words of the C5 Bluetooth MAC block (+0x000..+0x03c), one bit at a time: which state words change,
 and, with that state left set, which words of the MAC block, the baseband block and the two timer blocks change by themselves in 100 ms.

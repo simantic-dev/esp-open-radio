@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Blind Wi-Fi conformance: run station/softAP images on the `sim` simulator, stimulate them only from outside, one row per requirement.
 

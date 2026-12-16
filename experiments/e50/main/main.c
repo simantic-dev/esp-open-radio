@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* E50: same recipe as E49 (a clean START in the vendor's order, at a slot the
  * vendor does not want), but the tail between START and the register-only

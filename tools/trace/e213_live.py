@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e213_live.py PORT -- with the PHY on: which words of each modem block change by themselves in 100 ms, idle and after each start command
 (addresses only). Own firmware fw/poke."""

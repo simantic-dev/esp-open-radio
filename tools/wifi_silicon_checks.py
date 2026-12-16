@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Silicon facts about the S3/C3-layout Wi-Fi MAC block (base 0x60033000) as simulator tests. Runs the stock fw/poke image on
 `sim` with a scripted UART peer that types its commands (tools/wifi_checks/uart_driver.py), and compares each reply with the value

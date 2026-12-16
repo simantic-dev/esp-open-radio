@@ -1,0 +1,16 @@
+body{font:10.5pt/1.4 -apple-system,"Helvetica Neue",Arial,sans-serif;max-width:none;margin:0;padding:0}
+code,pre{font:9pt Menlo,"DejaVu Sans Mono",monospace}
+table{border-collapse:collapse;margin:.8em 0;font-size:9.5pt;break-inside:auto}
+th,td{border:1px solid #bbb;padding:2px 6px;text-align:left;vertical-align:top}
+th{background:#eee}tr{break-inside:avoid}h1,h2,h3{break-after:avoid}
+pre{white-space:pre-wrap;background:#f6f6f6;padding:6px}
+@page{size:A4;margin:18mm 15mm}
+/* cover page: pandoc's title block plus the logo, then the document */
+#title-block-header{height:230mm;display:flex;flex-direction:column;justify-content:center;break-after:page}
+#title-block-header .title{font-size:30pt;margin:0 0 .3em}
+#title-block-header .subtitle{font-size:14pt;color:#444}
+#title-block-header .author,#title-block-header .date{font-size:11pt;color:#444;margin:.2em 0}
+.cover-logo{position:absolute;top:0;left:0;height:14mm}
+body>h1:first-of-type{display:none}
+@page{@bottom-right{content:counter(page) " / " counter(pages);font:8pt sans-serif;color:#666}}
+@page:first{@bottom-right{content:none}@bottom-left{content:none}}

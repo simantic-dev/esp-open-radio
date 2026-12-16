@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Silicon facts about the ESP32-C3 Bluetooth LE core (0x60031000) and the block beside it (0x60035000) as simulator tests.
 Runs the stock fw/poke image on `sim` with the scripted UART peer of tools/wifi_checks/uart_driver.py: `m b` (BT clocks),

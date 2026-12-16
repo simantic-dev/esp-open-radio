@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* OPENBLE_GPIO_MARK=1 (env at build): logic-analyser markers on three C3 pins, direct stores to the GPIO set/clear registers,
  * no driver call and no print in the event path. Off by default; the macros then expand to nothing.

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* ESP32-C6 legacy advertising (ADV_IND on channels 37, 38, 39) from our own writes to the Bluetooth MAC block (E230).
  * No Bluetooth controller library: only the vendor PHY (esp_phy_enable) and esp_btbb_enable(), as fw/poke does. The register words

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_timer.py PORT -- the two counting words of the C5 modem window (E213): rate against the chip's own tick, what each published
 reset bit does to them, and the Bluetooth bits of the published interrupt status word at rest. Own firmware fw/poke, PHY off."""

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* TrouBLE peripheral on the open controller: blecore under a Rust host (embassy-rs/trouble) through the
  * bt-hci adapter in components/blecore_bthci. The app itself is ../src/lib.rs. */

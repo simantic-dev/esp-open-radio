@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 CONFIG_BT_ENABLED=n
 CONFIG_ESP_TASK_WDT_INIT=n
 # no stored calibration: every boot runs the full calibration

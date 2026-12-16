@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* NimBLE host transport -> blecore HCI. Public host API only (nimble/transport.h). */
 #include <string.h>

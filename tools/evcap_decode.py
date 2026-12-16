@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: evcap_decode.py C3LOG [SNIFF.jsonl] [--ctx N=4] [--classify] [--rxt]
 --rxt: the RX tail ring (RT lines, last 64 descriptors per dump) and the per-link 'bad_rx seen=N dropped=M' / BX lines (E145/E146): prints every dump's bad_rx counters and each RT descriptor with status bit 3 set.

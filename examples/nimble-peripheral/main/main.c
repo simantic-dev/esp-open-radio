@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* M6: a stock NimBLE GATT server on the open controller. One service, one
  * readable characteristic. The host is Espressif's packaged NimBLE, unmodified;

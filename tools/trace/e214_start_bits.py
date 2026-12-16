@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_start_bits.py PORT START_OFFSET [FROM_OFFSET] -- C5 Bluetooth MAC block: which single writable bit changes what a start command does.
 PHY on, the three Bluetooth timer units running. For each writable bit of docs/reference/e213-c5-bt-mac-table.txt: both MAC reset bits,

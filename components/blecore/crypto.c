@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* Randomness and AES-128 for LE_Rand / LE_Encrypt. Public ESP-IDF APIs only. */
 #include "esp_random.h"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e215_reach.py PORT START_OFFSET [WORD_OFFSET] -- C5 Bluetooth MAC block: which MAC words reach the radio. PHY on. For each
 writable word of docs/reference/e213-c5-bt-mac-table.txt: both MAC reset bits, the word's writable bits inverted, then bit 0 of

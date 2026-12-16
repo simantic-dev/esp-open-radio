@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* S3 test peripheral for esp-open-radio (M11): stock NimBLE controller and host. Advertises "S3-PERIPH" (scan response: manufacturer data
  * 11 22 33 44) and serves the GATT service of examples/nimble-peripheral: ...0002 readable, ...0003 read / write (long write up to 244
@@ -55,6 +55,7 @@ static int chr3_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt
     if (os_mbuf_copydata(ctxt->om, 0, n, s_store) != 0) { return BLE_ATT_ERR_UNLIKELY; }
     s_store_len = n;
     printf("chr3 write %u octets\n", n);
+    if (n == 1 && s_store[0] == 'D') { printf("chr3: terminate rc=%d\n", ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM)); }   /* the central asks us to end the link */
     if (n == 5 && s_store[0] == 'N') {
         uint16_t count = (uint16_t)(s_store[1] | s_store[2] << 8), size = (uint16_t)(s_store[3] | s_store[4] << 8);
         if (size < 2 || size > sizeof s_store) { return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN; }

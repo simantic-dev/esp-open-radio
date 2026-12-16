@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Scripted UART peer for tools/wifi_silicon_checks.py. The runner prepends `CMDS = [...]`; this types one fw/poke command per
 reply line, after the banner, and logs each reply as `CHK <command> => <reply>` on stderr."""

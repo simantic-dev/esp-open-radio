@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 /* M3: passive legacy scanning as code. See blecore_scan.h. */
 #include <string.h>
@@ -55,11 +55,12 @@ esp_err_t blecore_scan_program(const blecore_scan_cfg_t *cfg)
     blecore_em_w16(cs + 0x18u, 0); blecore_em_w16(cs + 0x18u, 0x0bu);
     blecore_em_w16(cs + 0x00u, 0x0228u); blecore_em_w16(cs + 0x04u, 0x1000u);
     blecore_em_w16(cs + 0x20u, 0x0010u); blecore_em_w16(cs + 0x1au, 0x8010u);
+    uint16_t ival = (uint16_t)(cfg->lldata[10] | cfg->lldata[11] << 8);
     if (s_init) {   /* E124, vendor controller initiating: CS0 words, the peer in CS0 +0x2c, the CONNECT_IND descriptor and its LLData (the core prepends InitA and AdvA) */
         blecore_em_w16(cs + 0x00u, 0x060eu); blecore_em_w16(cs + 0x04u, 0x2000u);
-        blecore_em_w16(cs + 0x20u, 0x0030u); blecore_em_w16(cs + 0x22u, 0x0018u); blecore_em_w16(cs + 0x1au, 0x8030u); blecore_em_w16(cs + 0x1eu, 0x0002u);
+        blecore_em_w16(cs + 0x20u, 0x0030u); blecore_em_w16(cs + 0x22u, ival); blecore_em_w16(cs + 0x1au, 0x8030u); blecore_em_w16(cs + 0x1eu, 0x0002u);
         for (unsigned i = 0; i < 6u; i++) { em[cs + 0x2cu + i] = cfg->peer[5u - i]; }
-        blecore_em_w16(cs + 0x36u, 0x0002u); blecore_em_w16(cs + 0x38u, 0x0018u); blecore_em_w16(cs + 0x3au, 0x0002u); blecore_em_w16(cs + 0x3cu, 0x0018u);
+        blecore_em_w16(cs + 0x36u, 0x0002u); blecore_em_w16(cs + 0x38u, ival); blecore_em_w16(cs + 0x3au, 0x0002u); blecore_em_w16(cs + 0x3cu, ival);   /* E124 calls these the connection interval (0x0018 there) */
         memset(em + EM_TXDESC, 0, 16); blecore_em_w16(EM_TXDESC + 2u, 0x2225u); blecore_em_w16(EM_TXDESC + 4u, EM_LLDATA);   /* CONNECT_IND, ChSel, length 34 */
         memcpy(em + EM_LLDATA, cfg->lldata, 22);
     }
@@ -74,7 +75,7 @@ esp_err_t blecore_scan_program(const blecore_scan_cfg_t *cfg)
     blecore_em_publish();
     blecore_wr(0x124u, 0x00010001u);                        /* E83 gate 1 */
     blecore_wr(0x364u, blecore_rd(0x364u));                 /* read-modify-write, unchanged (0xc0007900 measured) */
-    if (s_init) { blecore_wr(0x024u, EM_DESCLIST); }   /* E164/E165: the core's RX ring pointer stays where the scan phase left it; restart it at desc 0 with our ring */
+    blecore_wr(0x024u, EM_DESCLIST);   /* E164/E165: the core's RX ring pointer stays where the last role left it (a scan, or a connection); restart it at desc 0 with our ring */
     s_slot = blecore_rd(BLECORE_O_EVTPROG) & 0x0fu; s_desc = 0; s_empty = N_DESC - 1u;
     return ESP_OK;
 }
@@ -192,3 +193,5 @@ uint32_t blecore_scan_end(uint32_t prev_fire_hs)
     blecore_wr(BLECORE_O_INTCNTL, blecore_rd(BLECORE_O_INTCNTL) | BLECORE_INT_EVT);
     return fire;
 }
+
+void blecore_scan_ring(unsigned *desc, unsigned *empty) { *desc = s_desc; *empty = s_empty; }

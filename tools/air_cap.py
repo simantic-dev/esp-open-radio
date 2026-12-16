@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Reset boards, then log their consoles and a Pico 2 W Wi-Fi sniffer side by side, host-timestamped.
 

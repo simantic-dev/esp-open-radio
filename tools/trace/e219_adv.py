@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e219_adv.py PORT SCAN_PYTHON [COUNT [MS]] -- C5 Bluetooth MAC block: scannable advertising on channels 37, 38 and 39 with
 the decision "answer or not" taken by our firmware inside the 150 us, judged by a scanner that is not ours (the Bluetooth of

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 The esp-open-radio contributors
 // A NimBLE central that exercises one peripheral. One task runs the steps in order; every step prints "EX: <step> rc=<code>".
 #include <stdio.h>
@@ -10,6 +10,10 @@
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
 #include "host/util/util.h"
+#ifdef OPENBLE
+#include "esp_mac.h"
+#include "blecore_nimble.h"
+#endif
 
 #define DONE BIT0
 #define LOST BIT1
@@ -323,6 +327,11 @@ static void host_task(void *arg) { nimble_port_run(); nimble_port_freertos_deini
 void app_main(void)
 {
     ESP_ERROR_CHECK(nvs_flash_init());
+#ifdef OPENBLE
+    uint8_t mac[6];
+    esp_read_mac(mac, ESP_MAC_BT);
+    ESP_ERROR_CHECK(blecore_nimble_init(mac));
+#endif
     ESP_ERROR_CHECK(nimble_port_init());
     unsigned a[6];
     if (sscanf(CONFIG_EX_PEER_ADDR, "%x:%x:%x:%x:%x:%x", &a[5], &a[4], &a[3], &a[2], &a[1], &a[0]) != 6) {

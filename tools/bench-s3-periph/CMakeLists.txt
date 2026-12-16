@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # The following lines of boilerplate have to be in your project's
 # CMakeLists in this exact order for cmake to work correctly

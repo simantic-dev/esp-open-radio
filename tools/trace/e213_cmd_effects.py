@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e213_cmd_effects.py PORT -- with the PHY on: each MAC command bit, then which words of the front-end, baseband, MAC and analog-master blocks changed
 20 ms later (addresses only for blocks the vendor PHY has written; values shown only for the MAC block, which the vendor PHY call leaves at

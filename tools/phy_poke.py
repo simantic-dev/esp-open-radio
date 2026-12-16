@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """Poke the ESP32-C3's radio registers from the host, chip in download mode, no firmware (issue #52).
 Everything goes through esptool's read_reg / write_reg, so each line printed is one question to the silicon and its answer.

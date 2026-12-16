@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Same 96-page coarse survey again, after esp_wifi_bt_power_domain_on()
 // AND esp_phy_enable(PHY_MODEM_BT) -- our sanctioned PHY/RF boundary call

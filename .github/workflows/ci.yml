@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Host tests for every change; where the simulator credentials are available, the images are built once and two jobs
 # use them side by side: the fault cases (tools/sim_faults.py, the gate) and the report-only tables (conformance,
 # fault matrix, link layer brute force, coverage). One job for all of it ran past its limit before the reports started.
@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: sim-dut.tgz
-          key: sim-dut-idf5.4.4-${{ hashFiles('components/**', 'examples/nimble-peripheral/**', 'examples/trouble-peripheral/**', 'tools/sim_images.sh', 'tools/verify_no_bt_link.sh') }}
+          key: sim-dut-idf5.4.4-${{ hashFiles('components/**', 'examples/nimble-peripheral/**', 'examples/trouble-peripheral/**', 'tools/sim_central_exerciser/**', 'tools/sim_images.sh', 'tools/verify_no_bt_link.sh') }}
 
       - name: Unpack what the cache had
         run: |
@@ -76,7 +76,7 @@ jobs:
             'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf \
             && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
           [ "$HAVE_STOCK" = true ] || tar -C build -czf sim-stock.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/cent sim/cent.sdkconfig sim/ctl sim/ctl.sdkconfig
-          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig
+          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig sim/cent-open sim/cent-open.sdkconfig
 
       - name: Pack them without the object files
         run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
@@ -195,6 +195,49 @@ jobs:
             sim-fault-matrix/cases.csv
             sim-ll-brute/summary.md
             sim-ll-brute/cases.csv
+
+  central:  # our controller as central; report only until the central role connects (#19)
+    name: Simulator central link (report only)
+    needs: images
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sim-images
+
+      - name: Unpack the images and install the simulator
+        env:
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
+        run: |
+          mkdir -p build && tar -C build -xzf sim-images.tgz
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login --version 0.11.3
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
+
+      # the control first: the same central on Espressif's controller must pass, or the test itself is wrong
+      - name: Control, Espressif's controller as central
+        env: {OUT: sim-central/control}
+        run: tools/sim_central_link.py build/sim/cent/sim_central_exerciser.elf build/sim/ctl/bleprph.elf
+
+      - name: Our controller as central
+        env: {OUT: sim-central/open}
+        run: tools/sim_central_link.py build/sim/cent-open/sim_central_exerciser.elf build/sim/ctl/bleprph.elf
+
+      - name: Keep the consoles and air captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-central
+          path: sim-central/
 
   wifi:
     name: Wi-Fi simulator checks

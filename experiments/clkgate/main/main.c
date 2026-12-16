@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Sweep 0x60031000..0x6003107c read-only, once with the BT peripheral clock
 // left at its reset default, then again after calling periph_module_enable()

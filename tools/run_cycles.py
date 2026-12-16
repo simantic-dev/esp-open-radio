@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: run_cycles.py PORT N LOG OUT  -- serial log (bounded, timestamped) + N Mac cycles + adv check."""
 import asyncio, sys, time, threading, serial

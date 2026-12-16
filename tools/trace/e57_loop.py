@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """E57 loop: record the blob on the simulator -> regenerate the replay table -> build
 both E57 arms -> flash one per C3 -> capture -> summarise.

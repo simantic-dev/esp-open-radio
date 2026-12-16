@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 # Sim soak: tools/soak_sim.sh <config e.g. i6-e1> <runs> <suffix>: loops a copy of the simulator's fixture repository openble-bench fixture on the simulator with one S3 variant
 # (soak-<config>.bin from tools/bench-central, BENCH_ADV=0) and the default non-trace peripheral ($OUT/c3-default.bin). One PASS/FAIL line per run in $SUM.

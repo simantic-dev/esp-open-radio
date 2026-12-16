@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 cmake_minimum_required(VERSION 3.16)
 set(EXTRA_COMPONENT_DIRS "../../components")
@@ -14,5 +14,9 @@ endif()
 # OPENBLE_EXTADV=1: the host is built with BLE_EXT_ADV (sdkconfig.extadv) and the example advertises through the extended HCI commands
 if(DEFINED ENV{OPENBLE_EXTADV})
     idf_build_set_property(COMPILE_OPTIONS "-DOPENBLE_EXTADV=1" APPEND)
+endif()
+# OPENBLE_CONNECT=1: connect to "S3-PERIPH", read its characteristic, disconnect (alternately from each side), repeat
+if(DEFINED ENV{OPENBLE_CONNECT})
+    idf_build_set_property(COMPILE_OPTIONS "-DOPENBLE_CONNECT=1" APPEND)
 endif()
 project(nimble-central)

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-License-Identifier: MIT */
 /* Copyright 2026 The esp-open-radio contributors */
 // Sanity check: read a known, public, non-zero register (SYSTEM_DATE_REG,
 // DR_REG_SYSTEM_BASE + 0xFFC = 0x600c0ffc, from the public esp-idf

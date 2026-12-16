@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: violation_context.py CAPTURE.jsonl [N=3]  -- for each spec_check R1 / R3 violation, print the frames of the N events before and after it.
 Per frame: M>S or S>M, SN/NESN, MD, length, and for a plain ATT notification its counter (first two value octets). A master frame with no S>M reply after it is a silent slave event."""

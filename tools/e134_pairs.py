@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: e134_pairs.py DIR  -- reads DIR/b<N>-c3.log (trace build console), b<N>-sn.jsonl (tools/sniff_follow.py), b<N>-s3.log.
 For every connection event whose first PDU was announced but not marked sent and was sent again in the next event (E134), print what the nRF sniffer heard from the slave in both events."""

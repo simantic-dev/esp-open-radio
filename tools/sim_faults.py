@@ -33,7 +33,7 @@ def rule(kind, p, sender=None, receiver=None):
 
 
 # name: (medium impairment, peripheral clock ppm, central clock ppm, seed, mute window or None, checks)
-ALL = ("link-held", "connects", "no-mic")
+ALL = ("link-held", "connects", "no-mic", "chan-map")
 CASES = {
     "baseline":       ("", 0, 0, 1, None, ALL),
     "cent-vanish":    (mute("cent", 5, 20), 0, 0, 1, (5, 20), ALL + ("recovers",)),
@@ -98,6 +98,10 @@ def judge(name, log, window, checks, known=KNOWN):
     if "no-mic" in checks:
         fail("no-mic", ["mic" if name.startswith(("loss", "corrupt")) else None
                         for _ in at(r"event (disconnect reason|enc_change status)=573\b")])
+    if "chan-map" in checks:  # the peripheral asks its own controller for the link's channel map on every connect (LE Read Channel Map)
+        maps = re.findall(r"gap: channel map rc (-?\d+) ([0-9a-f]{10})", log)
+        if any(rc != "0" or int(m, 16) == 0 for rc, m in maps):
+            failed["chan-map"] = None
     if "recovers" in checks and not any(rc == 0 and t > end for t, rc in tries):
         after = [rc for t, rc in tries if t > end]   # no reconnect after the fault: the reconnect bug if that is all that failed
         failed["recovers"] = "reconnect" if "reconnect" in known and after and all(rc == 7 for rc in after) and "reason = 0x3e" in log else None
@@ -124,6 +128,9 @@ def selftest():
     mic = ok + line(9.0, "event disconnect reason=573")
     assert j("loss-5", mic, None, ALL) == {"no-mic": "mic"} and j("baseline", mic, None, ALL) == {"no-mic": None}
     assert j("cent-vanish", ok, (5, 20), ("recovers",)) == {"recovers": None}
+    cm = lambda rc, m: ok + f"[periph] [2.1s] (uart0) gap: channel map rc {rc} {m}\n"
+    assert j("baseline", cm(0, "ffffffff1f"), None, ALL) == {}
+    assert j("baseline", cm(513, "0000000000"), None, ALL) == {"chan-map": None} and j("baseline", cm(0, "0000000000"), None, ALL) == {"chan-map": None}
     assert judge("baseline", died, None, ALL, known=()) == {"link-held": None}  # a bug removed from KNOWN fails the run
 
 

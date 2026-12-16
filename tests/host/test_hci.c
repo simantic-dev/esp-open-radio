@@ -34,6 +34,7 @@ uint8_t ctrl_conn_update(uint16_t h, uint16_t imin, uint16_t imax, uint16_t lat,
 uint8_t ctrl_cpr_reply(uint16_t h, const uint16_t *v, uint8_t reason) { cpr_calls++; cpr_v = v; cpr_reason = reason; return h == 1 ? 0 : 0x02; }
 uint8_t ctrl_set_phy(uint16_t h, uint8_t tx, uint8_t rx) { phy_tx = tx; phy_rx = rx; return ctrl_conn_up(h) ? 0 : 0x02; }
 uint8_t ctrl_read_phy(uint16_t h, uint8_t *tx, uint8_t *rx) { *tx = 1; *rx = 1; return ctrl_conn_up(h) ? 0 : 0x02; }
+uint8_t ctrl_read_chan_map(uint16_t h, uint8_t map[5]) { if (!ctrl_conn_up(h)) { return 0x02; } for (int i = 0; i < 5; i++) { map[i] = (uint8_t)(0x11 * (i + 1)); } return 0; }
 uint8_t ctrl_set_data_len(uint16_t h, uint16_t o) { (void)o; return ctrl_conn_up(h) ? 0 : 0x02; }
 void hci_random(uint8_t *out, size_t n) { for (size_t i = 0; i < n; i++) { out[i] = (uint8_t)(0xa0 + i); } }
 void hci_aes128_ecb(const uint8_t k[16], const uint8_t in[16], uint8_t out[16]) { aes_key0 = k[0]; aes_in0 = in[0]; for (int i = 0; i < 16; i++) { out[i] = k[i] ^ in[i]; } }
@@ -125,6 +126,10 @@ int main(void)
     ph[0] = 3; ph[1] = ph[2] = 0; expect_cc(0x2031, ph, 3, 0); ph[0] = 4; expect_cc(0x2031, ph, 3, 0x12); ph[0] = 0; ph[1] = 0; expect_cc(0x2031, ph, 3, 0x12);
     uint8_t rp[2] = { 1, 0 }; m = cmd(0x2030, rp, 2, o); assert(m == 11 && o[6] == 0 && o[7] == 1 && o[9] == 1 && o[10] == 1);
     rp[0] = 5; m = cmd(0x2030, rp, 2, o); assert(o[6] == 0x02);
+    /* LE Read Channel Map: Command Complete with status, handle and the link's 5-octet map; 0x02 for a handle that is not a link */
+    rp[0] = 1; m = cmd(0x2015, rp, 2, o); assert(m == 14 && o[1] == 0x0e && o[6] == 0 && o[7] == 1 && o[8] == 0 && o[9] == 0x11 && o[13] == 0x55);
+    rp[0] = 5; m = cmd(0x2015, rp, 2, o); assert(o[1] == 0x0e && o[6] == 0x02);
+    expect_cc(0x2015, rp, 1, 0x12);
     uint8_t mk[8] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x3f }, lm[8] = { 0xff, 0xff };
     expect_cc(0x0c01, mk, 8, 0); expect_cc(0x2001, lm, 8, 0);
     int nev0 = nev;

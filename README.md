@@ -5,13 +5,13 @@
 Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
 directly, under any standard Bluetooth host stack (NimBLE today).
 
-> **Early and rough. Help wanted.** It works as a BLE peripheral on the ESP32-C3 and runs on the ESP32-S3. It is not a
+> **Early and rough. Help wanted.** It works as a BLE peripheral and, for one link, as a central on the ESP32-C3, and runs on the ESP32-S3. It is not a
 > drop-in replacement yet. If you have a board, a sniffer or an hour, see [Contribute](#contribute).
 
-| Works | Peripheral on the ESP32-C3: advertising, connections, pairing and encryption, with an S3, a Mac and an iPhone |
+| Works | Peripheral on the ESP32-C3: advertising, connections, pairing and encryption, with an S3, a Mac and an iPhone. Central on the ESP32-C3 from a NimBLE host: connect, read, pair and encrypt, against one stock S3 peripheral |
 |---|---|
 | Known bugs | Link loss during connection updates, failed reconnects, MIC failures under packet loss (simulation) |
-| Not yet | 2M/Coded PHY, extended advertising, multiple links, central behind HCI, power figures, open PHY |
+| Not yet | 2M/Coded PHY, extended advertising, multiple links, the central in the simulator and against phones, power figures, open PHY |
 
 Full status and measurements: [`docs/status.md`](docs/status.md).
 

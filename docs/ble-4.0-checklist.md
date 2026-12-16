@@ -16,7 +16,7 @@ of about two minutes. Entries are in `measured-behaviour.md`.
 | LL_ENC_REQ/RSP, START_ENC (AES-CCM in software), pause | measured | E109, E112 |
 | Bonded reconnect with privacy | measured once | E132 |
 | Supervision timeout, slave latency | latency: not tested | |
-| Central role (scan, initiate, master ARQ) | not implemented | |
+| Central role (scan, initiate, master ARQ) | works for one link from a NimBLE host on the C3, with encryption; one stock S3 peripheral tested; not in the simulator | #19, PR #106 |
 | Advertising restart after disconnect | not tested (#8) | |
 | Long runs, phones, other centrals | not tested | |
 

@@ -20,7 +20,7 @@ Every claim below cites an entry in [`measured-behaviour.md`](measured-behaviour
 | Advertising restart after a disconnect | worked after each of the 8 recorded phone disconnects (3 + 3 on our test image, 2 on `blehr`) | E160, E161 |
 | Long runs (30 min+), bonded reconnect cycles | **not tested** | |
 | Duplicate-PDU bug (same data sent under two SNs) | fixed by `OPENBLE_KEEP_PARITY` (now default on): 0 of 20 runs with a duplicate, was 6 of 20 | E143 |
-| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). No HCI, no host data, no LL procedures beyond answering version and features (placeholder values), not usable from a host yet. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
+| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. Not run in the simulator (no connection event after the CONNECT_IND there), no central-initiated updates. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
 | 2M and Coded PHY, extended/periodic advertising, multiple links, ISO | not implemented | |
 | Phone interop | one iPhone 17 (iOS 26.6): connect, read and reconnect worked, 6 of 6 cycles on our test image (built without the DROP_BADRX_LEN default, repeat pending) and 2 sniffed links on Espressif's `blehr` showing the Heart Rate service; one earlier second-connect failure, cause not established | E160, E161 |
 | Bluedroid/VHCI glue | not written; `components/blecore_nimble` is NimBLE-transport-only | |
@@ -41,7 +41,7 @@ the same central (E134), so the cause is in how we drive the core.
   0 dBm as a fixed value, not a measurement.
 - **Power use is not measured and not optimised.** The RF stays on while the
   controller runs.
-- **One connection, one PHY (1M), peripheral role from a host.** The central role exists only as a bench link layer, not behind HCI. (The central role and the ESP32-S3 were run on the bench as measured in E169, not as supported features: S3 rev v0.2, 6 + 12 runs, empty-PDU links at 30 ms only.)
+- **One connection, one PHY (1M).** From a host: peripheral, and central on the C3 for one link (PR #106). (The central role and the ESP32-S3 were run on the bench as measured in E169, not as supported features: S3 rev v0.2, 6 + 12 runs, empty-PDU links at 30 ms only.)
 - **No Wi-Fi alongside Bluetooth.** Nothing here shares the radio with a Wi-Fi
   stack and it has not been tried. Open Wi-Fi is a separate project,
   [esp32-open-mac](https://github.com/esp32-open-mac), which by its own README
@@ -90,7 +90,7 @@ what this project is short of.
    link ends from 28/85 to 0/85. We do not know *why* those receptions are bad
    (E145, E148). One run at 7.5 ms encrypted was dead from the start (cause not
    investigated). Set `OPENBLE_DROP_BADRX_LEN=0` to turn the fix off.
-3. **Central role through HCI.** The link layer initiates and holds a link on the bench (E164 to E169); `LE Create Connection`, host data, LL procedures and a stock NimBLE central on top are not built.
+3. **Central role: the rest (#19).** One link works from a NimBLE host on the C3 with encryption. Open: the simulator cannot run it, other peripherals and phones are untested, and connection updates, channel map updates, several links and the accept list are not built.
 4. **Phone interop.** One iPhone has been tried (E160): it works, with one unexplained failed attempt. Android and other iPhones are untested. Reports welcome.
 5. **Bluedroid VHCI glue.** `components/blecore_nimble` only speaks NimBLE's transport API.
 6. **2M and Coded PHY, extended and periodic advertising.**

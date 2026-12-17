@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright 2026 The esp-open-radio contributors
 // The phone test sheet (docs/test-matrix.md) run through iOS CoreBluetooth inside the iOS Simulator.
-// Built and started by tools/phone/ios_sim.sh; prints one "STEP Pn PASS|FAIL detail" line per step.
+// Built and started by tools/phone/run.sh ios; prints one "STEP Pn PASS|FAIL detail" line per step.
 import CoreBluetooth
 import Foundation
 

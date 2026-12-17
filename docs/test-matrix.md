@@ -48,8 +48,8 @@ What this says:
   hard on a bench. The quick fault matrix on `c36d2d9`: 106 pass, 8 fail, 15 not reached; link-layer brute force:
   273 pass, 5 fail.
 - **Boards are ahead of the simulator on the central role and on phones.** The central does not run in the simulator.
-  A phone's link layer does not either: the simulator runs the phone sheet from the iOS Simulator's own Bluetooth API, over
-  its scripted central (see below).
+  A phone's link layer does not either: the simulator runs the phone sheet from a host script or the iOS Simulator's own
+  Bluetooth API, over its scripted central (see below).
 - **Three rows fail on boards and pass in the simulator** (CON-3, CON-9, CON-18). Those are the most useful places to
   work: either our firmware is wrong in a way the model does not show, or the test is.
 
@@ -97,21 +97,26 @@ Report with the `Hardware test report` issue template (it has these steps as tic
 (`esptool.py chip_id` prints it), commit, and pass or fail per step with counts. A failed step with its serial log is
 worth more than twelve passes. Results go into the compatibility table in [`status.md`](status.md).
 
-### The sheet without a phone: iOS Simulator
+### The sheet without a phone: simulator surfaces
 
-`tools/phone/ios_sim.sh APP.elf` runs P1 to P6 and P13 from iOS CoreBluetooth inside the iOS Simulator against the image
-in the simulator, and applies the sheet's board-log rules to the image's console. It needs a Mac with Xcode; no board,
-phone or radio.
+`tools/phone/run.sh SURFACE APP.elf` runs P1 to P6 and P13 against the image in the simulator and applies the sheet's
+board-log rules to the image's console. No board, phone or radio. The steps are the same on every surface; what changes is
+whose Bluetooth API asks for them.
 
-The app side is real iOS. The link layer facing the image is the simulator's scripted central, not an iPhone's, so a pass
-says the image serves what an iOS app does and says nothing about an iPhone's connection parameters or timing. **It does
-not replace G4.** P7 to P9 need a physical phone, and P10 needs an encrypted characteristic in the image. Android is not
-built yet (issue #112).
+| Surface | Who drives the image | Needs | Run time |
+|---|---|---|---|
+| `host` | a plain host script (`tools/phone/host_sheet.py`) | the simulator | about 1 minute |
+| `ios` | iOS CoreBluetooth inside the iOS Simulator (`tools/phone/ios_sheet.swift`) | a Mac with Xcode | about 4 minutes (wall-clock paced) |
+| Android Emulator | Android's Bluetooth stack | not built yet (issue #112) | |
 
-| Image | Result | Simulator |
-|---|---|---|
-| `nimble-peripheral`, ESP32-C3 (CI image of `395e2af`) | P1 to P6 and P13 pass: 20 of 20 reads, 10 of 10 reconnects, 1000 of 1000 notifications | 0.11.6, iOS 27.3 Simulator |
-| `nimble-peripheral`, ESP32-S3 (same) | the same, with P6's idle cut to 10 s | 0.11.6, iOS 27.3 Simulator |
+On every surface the link layer facing the image is the simulator's scripted central, not a phone's. A pass says the image
+serves what that API asks of it and says nothing about a phone's connection parameters or timing. **It does not replace G4
+or G5.** P7 to P9 need a physical phone, and P10 needs an encrypted characteristic in the image.
+
+| Image (CI image of `395e2af`) | `host` | `ios` | Simulator |
+|---|---|---|---|
+| `nimble-peripheral`, ESP32-C3 | 7 of 7 steps: 20 of 20 reads, 10 of 10 reconnects, 1000 of 1000 notifications | the same | 0.11.6, iOS 27.3 Simulator |
+| `nimble-peripheral`, ESP32-S3 | 7 of 7, with P6's idle cut to 10 s | the same | 0.11.6, iOS 27.3 Simulator |
 
 ## Release test
 

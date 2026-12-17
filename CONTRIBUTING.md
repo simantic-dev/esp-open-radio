@@ -122,7 +122,7 @@ A green check is a simulator result, not proof on silicon, and a bug that stops
 appearing without its cause being understood is not fixed: say what the cause
 was. Matching is by log symptom, so two different bugs with one symptom look alike.
 
-To run it locally (ESP-IDF v5.4.4 activated, `sim` 0.11.3 installed and logged in):
+To run it locally (ESP-IDF v5.4.4 activated, `sim` 0.11.6 installed and logged in):
 
     tools/sim_images.sh build/sim
     SEEDS=3 tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf

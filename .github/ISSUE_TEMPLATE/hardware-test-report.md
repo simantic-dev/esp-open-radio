@@ -15,7 +15,7 @@ Steps from `docs/test-matrix.md`. Tick what passed, write `FAIL` or `not run` be
 - [ ] P3 read 20 times: __ of 20
 - [ ] P4 notify and write
 - [ ] P5 disconnect and reconnect: __ of 10
-- [ ] P6 idle 10 minutes, then read
+- [ ] P6 idle 2 minutes, then read
 - [ ] P7 phone locked 5 minutes
 - [ ] P8 out of range and back
 - [ ] P9 phone Bluetooth off and on

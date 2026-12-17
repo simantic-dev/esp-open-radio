@@ -79,7 +79,7 @@ A step fails if the log shows `Guru Meditation`, `ASSERT` or `abort`, whatever t
 | P3 | Read characteristic `6f70656e-626c-6500-0000-000000000002`, 20 times | value `hello from the open controller` every time |
 | P4 | Subscribe to notifications on `...0003`, then write a few bytes to it | log has `chr3 write N octets`; the subscription stays up |
 | P5 | Disconnect on the phone, reconnect, read. 10 times | log has `gap: disconnect reason 0x213` then `adv_start 0` each time; 10 of 10 reconnect and read |
-| P6 | Connect, read, leave idle 10 minutes with the screen on, read again | still connected; second read succeeds |
+| P6 | Connect, read, leave idle 2 minutes with the screen on, read again | still connected; second read succeeds |
 | P7 | Connect, lock the phone for 5 minutes, unlock, read | still connected, or reconnects without a board reset |
 | P8 | Connect, walk out of range until it drops, come back, reconnect | log has `gap: disconnect reason 0x208`, then `adv_start 0`; reconnect works |
 | P9 | Connect, turn the phone's Bluetooth off, then on, reconnect | advertising resumes; reconnect works |
@@ -110,11 +110,15 @@ earlier commit: a row is run again or written `not run`.
 | G4 | Phone sheet P1 to P9 and P13 | C3 and S3 | one iPhone | all pass; P3 20 of 20, P5 10 of 10, P13 1000 of 1000 |
 | G5 | Phone sheet P1 to P10 and P13 | C3 and S3 | one Android phone | same |
 | G6 | Central: connect, read, pair, read encrypted, disconnect, 50 links | C3 | stock NimBLE peripheral | 50 of 50 |
-| G7 | One encrypted link held 5 minutes with a read every 10 s | C3 and S3 | stock NimBLE central | no drop, 30 of 30 reads |
+| G7 | One encrypted link at 7.5 ms held 9 minutes (past the wrap of the 16-bit connection event counter at 65,536 events, 8.2 minutes), a read every 10 s, then a connection update to 30 ms and 10 more reads | C3 and S3 | stock NimBLE central | no drop, 64 of 64 reads, link follows the update |
 | G8 | Every serial log from G2 to G7 | | | no `Guru Meditation`, `ASSERT` or `abort` |
 
-The central role (G6) is C3 only: it has not been run from a host on the S3. The hold in G7 is short on purpose
-for now; lengthen it once it passes routinely.
+The central role (G6) is C3 only: it has not been run from a host on the S3.
+
+Length is counted in connection events, not minutes. Most faults are per event, and a 7.5 ms link gives 8000 events a
+minute. Longer runs only add something when they cross a threshold: the event counter wrap (G7), a phone changing the
+connection parameters when it locks (P7), private address rotation at 15 minutes, heat. Soaks of an hour or more are
+welcome as reports and are not blocking.
 
 **Recorded, not blocking: run, and publish the count whatever it is.**
 

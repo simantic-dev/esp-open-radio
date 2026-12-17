@@ -433,6 +433,7 @@ jobs:
           tools/silicon_vs_sim.py --selftest
           tools/silicon_vs_sim.py --chip ${{ matrix.chip }} --conformance svs/conformance.txt --ble-checks svs/ble-checks.txt \
             --wifi-checks svs/wifi-checks.txt $([ -f svs/frames.txt ] && echo --frames svs/frames.txt) --md svs/silicon-vs-sim-${{ matrix.chip }}.md > /dev/null
+          printf '\nSimulator: %s\n' "$(sim --version)" >> svs/silicon-vs-sim-${{ matrix.chip }}.md
           cat svs/silicon-vs-sim-${{ matrix.chip }}.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the comparison

@@ -15,7 +15,11 @@ A simulator pass with no board result behind it is not a claim about the chip.
 
 Verdicts for our controller as a peripheral under a stock NimBLE host. Board columns are from
 `docs/reference/silicon-verdicts/` (each row cites its capture); simulator columns are from the CI run on commit
-`395e2af` (sim 0.11.6, the version the install step logged), artifact `silicon-vs-sim-<chip>`. "n/o" = not observable with the equipment used.
+`395e2af` (sim 0.11.6), artifact `silicon-vs-sim-<chip>`. "n/o" = not observable with the equipment used.
+
+CI installs the latest simulator on every run, so this table is a snapshot: it is refreshed at a release, not at each
+simulator release. Between releases the artifact of the latest run on `main` has the current numbers, and its last
+line names the simulator version that produced them.
 
 | Requirement | ID | Simulator | C3 board (v0.4) | S3 board (v0.2) |
 |---|---|---|---|---|
@@ -106,7 +110,7 @@ earlier commit: a row is run again or written `not run`.
 
 | # | Test | Board | Peer | Must be |
 |---|---|---|---|---|
-| G1 | CI gates on the tagged commit (host tests, simulator images, simulator fault cases) | none | none | green |
+| G1 | CI gates on the tagged commit (host tests, simulator images, simulator fault cases) | none | none | green, with the simulator version of that run written in the release notes |
 | G2 | Peripheral, intervals 7.5, 15, 30, 50 ms, each with and without encryption, 10 runs of two minutes per cell | C3 and S3 | stock NimBLE central (`tools/bench-central`) | 0 link ends in 80 runs, per board |
 | G3 | Stream: the central asks for 1000 notifications of 244 octets (the `N` command on characteristic `...0003`), once plain and once encrypted, at 7.5 ms and at 30 ms | C3 and S3 | stock NimBLE central (`tools/bench-central`, its `RESULT` line) | 1000 of 1000 in all four runs, link still up after each |
 | G4 | Phone sheet P1 to P9 and P13 | C3 and S3 | one iPhone | all pass; P3 20 of 20, P5 10 of 10, P13 1000 of 1000 |

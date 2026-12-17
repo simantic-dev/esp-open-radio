@@ -85,6 +85,7 @@ A step fails if the log shows `Guru Meditation`, `ASSERT` or `abort`, whatever t
 | P9 | Connect, turn the phone's Bluetooth off, then on, reconnect | advertising resumes; reconnect works |
 | P10 | Pair (Android: the Bond button in nRF Connect), read, disconnect, reconnect, read | log has `gap: enc change status 0` on both connections |
 | P11 | Flash `examples/blehr` instead; open the Heart Rate service and subscribe | values update for 2 minutes |
+| P13 | Stream: subscribe to `...0003`, then write the five bytes `4E E8 03 14 00` to it (1000 notifications of 20 octets) | the app's log shows 1000 notifications; board log has `notify task done`; still connected |
 | P12 | While connected, try to connect from a second phone | the second phone does not see the device (one link only); the first link is unharmed |
 
 P10 on an iPhone: iOS pairs only when a characteristic demands encryption, and this image has none, so it cannot be
@@ -104,21 +105,24 @@ earlier commit: a row is run again or written `not run`.
 | # | Test | Board | Peer | Must be |
 |---|---|---|---|---|
 | G1 | CI gates on the tagged commit (host tests, simulator images, simulator fault cases) | none | none | green |
-| G2 | Peripheral, intervals 7.5, 15, 30, 50 ms, each with and without encryption, 10 runs of two minutes per cell | C3 | stock NimBLE central (`tools/bench-central`) | 0 link ends in 80 runs |
-| G3 | Phone sheet P1 to P9 | C3 | one iPhone | all pass; P3 20 of 20, P5 10 of 10 |
-| G4 | Phone sheet P1 to P10 | C3 | one Android phone | all pass; P3 20 of 20, P5 10 of 10 |
-| G5 | Central: connect, read, pair, read encrypted, disconnect, 50 links | C3 | stock NimBLE peripheral | 50 of 50 |
-| G6 | One encrypted link held 30 minutes with a read every minute | C3 | stock NimBLE central | no drop, 30 of 30 reads |
-| G7 | Every serial log from G2 to G6 | | | no `Guru Meditation`, `ASSERT` or `abort` |
+| G2 | Peripheral, intervals 7.5, 15, 30, 50 ms, each with and without encryption, 10 runs of two minutes per cell | C3 and S3 | stock NimBLE central (`tools/bench-central`) | 0 link ends in 80 runs, per board |
+| G3 | Stream: the central asks for 1000 notifications of 244 octets (the `N` command on characteristic `...0003`), once plain and once encrypted, at 7.5 ms and at 30 ms | C3 and S3 | stock NimBLE central (`tools/bench-central`, its `RESULT` line) | 1000 of 1000 in all four runs, link still up after each |
+| G4 | Phone sheet P1 to P9 and P13 | C3 and S3 | one iPhone | all pass; P3 20 of 20, P5 10 of 10, P13 1000 of 1000 |
+| G5 | Phone sheet P1 to P10 and P13 | C3 and S3 | one Android phone | same |
+| G6 | Central: connect, read, pair, read encrypted, disconnect, 50 links | C3 | stock NimBLE peripheral | 50 of 50 |
+| G7 | One encrypted link held 5 minutes with a read every 10 s | C3 and S3 | stock NimBLE central | no drop, 30 of 30 reads |
+| G8 | Every serial log from G2 to G7 | | | no `Guru Meditation`, `ASSERT` or `abort` |
+
+The central role (G6) is C3 only: it has not been run from a host on the S3. The hold in G7 is short on purpose
+for now; lengthen it once it passes routinely.
 
 **Recorded, not blocking: run, and publish the count whatever it is.**
 
 | # | Test | Board | Peer |
 |---|---|---|---|
 | N1 | `tools/silicon_conformance.py`, 3 runs | C3, S3 | ESP32-C6 central |
-| N2 | Phone sheet P1 to P9 | S3 | one phone |
-| N3 | Central to our own peripheral, 20 links | C3 | our peripheral on an S3 |
-| N4 | Known board failures (#94, #95, #96): still failing, or fixed | C3, S3 | as in each issue |
+| N2 | Central to our own peripheral, 20 links | C3 | our peripheral on an S3 |
+| N3 | Known board failures (#95, #96): still failing, or fixed | C3, S3 | as in each issue |
 
 Rules:
 
@@ -129,7 +133,9 @@ Rules:
 - A reported result from someone else's board (the `Hardware test report` issue template) is added to the
   compatibility table in [`status.md`](status.md) with a link to their issue. It does not replace a blocking row.
 
-Today (commit `c36d2d9`) G4 and G6 have never been run, and G2, G3 and G5 were last run on older commits.
+Today (commit `c36d2d9`): G5 has never been run, G3 and G7 have never been run in this form, and nothing blocking has
+been run on the S3 with a phone. G2, G4 and G6 were last run on the C3 on older commits. The S3 rows cannot pass until
+#94 (no response after CONNECT_IND on some links) is fixed.
 
 ## Running the other tests
 

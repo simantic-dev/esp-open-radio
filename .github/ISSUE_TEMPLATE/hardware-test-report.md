@@ -22,6 +22,7 @@ Steps from `docs/test-matrix.md`. Tick what passed, write `FAIL` or `not run` be
 - [ ] P10 pair, reconnect encrypted
 - [ ] P11 `blehr` Heart Rate for 2 minutes
 - [ ] P12 second phone refused, first link unharmed
+- [ ] P13 stream of 1000 notifications: __ of 1000
 
 **What happened** on anything that failed: what you did, what the phone showed, and the serial log around it (attach the whole log if you can).
 

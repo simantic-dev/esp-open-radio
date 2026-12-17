@@ -67,6 +67,7 @@ Each E-entry names the images and settings used.
 
 Rows are filled in by people who ran it. Report yours with the
 `measurement-report` issue template.
+The steps to run and the simulator-against-board table are in [`test-matrix.md`](test-matrix.md).
 
 | Central | Board / silicon | Result |
 |---|---|---|

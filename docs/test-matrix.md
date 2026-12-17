@@ -90,9 +90,46 @@ A step fails if the log shows `Guru Meditation`, `ASSERT` or `abort`, whatever t
 P10 on an iPhone: iOS pairs only when a characteristic demands encryption, and this image has none, so it cannot be
 run from an iPhone today. That is a gap in the test image, not a result.
 
-Report with the `measurement-report` issue template: phone model, OS version, app, board and silicon revision
+Report with the `Hardware test report` issue template (it has these steps as tick boxes): phone model, OS version, app, board and silicon revision
 (`esptool.py chip_id` prints it), commit, and pass or fail per step with counts. A failed step with its serial log is
 worth more than twelve passes. Results go into the compatibility table in [`status.md`](status.md).
+
+## Release test
+
+A release is a tagged commit plus a table of what was run on boards **at that commit**. Nothing carries over from an
+earlier commit: a row is run again or written `not run`.
+
+**Blocking: every row must meet its count, or there is no release.**
+
+| # | Test | Board | Peer | Must be |
+|---|---|---|---|---|
+| G1 | CI gates on the tagged commit (host tests, simulator images, simulator fault cases) | none | none | green |
+| G2 | Peripheral, intervals 7.5, 15, 30, 50 ms, each with and without encryption, 10 runs of two minutes per cell | C3 | stock NimBLE central (`tools/bench-central`) | 0 link ends in 80 runs |
+| G3 | Phone sheet P1 to P9 | C3 | one iPhone | all pass; P3 20 of 20, P5 10 of 10 |
+| G4 | Phone sheet P1 to P10 | C3 | one Android phone | all pass; P3 20 of 20, P5 10 of 10 |
+| G5 | Central: connect, read, pair, read encrypted, disconnect, 50 links | C3 | stock NimBLE peripheral | 50 of 50 |
+| G6 | One encrypted link held 30 minutes with a read every minute | C3 | stock NimBLE central | no drop, 30 of 30 reads |
+| G7 | Every serial log from G2 to G6 | | | no `Guru Meditation`, `ASSERT` or `abort` |
+
+**Recorded, not blocking: run, and publish the count whatever it is.**
+
+| # | Test | Board | Peer |
+|---|---|---|---|
+| N1 | `tools/silicon_conformance.py`, 3 runs | C3, S3 | ESP32-C6 central |
+| N2 | Phone sheet P1 to P9 | S3 | one phone |
+| N3 | Central to our own peripheral, 20 links | C3 | our peripheral on an S3 |
+| N4 | Known board failures (#94, #95, #96): still failing, or fixed | C3, S3 | as in each issue |
+
+Rules:
+
+- The release notes carry both tables with, per row: result as a count (`10 of 10`, never "works"), board and silicon
+  revision, peer and its software version, and the logs attached to the release.
+- A blocking row that fails is fixed, or it is moved to "recorded" in a pull request that says why, before the tag.
+  It is never dropped from the table.
+- A reported result from someone else's board (the `Hardware test report` issue template) is added to the
+  compatibility table in [`status.md`](status.md) with a link to their issue. It does not replace a blocking row.
+
+Today (commit `c36d2d9`) G4 and G6 have never been run, and G2, G3 and G5 were last run on older commits.
 
 ## Running the other tests
 

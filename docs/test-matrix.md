@@ -53,7 +53,9 @@ What this says:
 - **The simulator is ahead of boards on faults.** Loss, corruption, clock drift and malformed PDUs are easy there and
   hard on a bench. The quick fault matrix on `395e2af`: 111 pass, 8 fail, 11 not reached; link-layer brute force:
   280 pass, 6 fail.
-- **Boards are ahead of the simulator on the central role and on phones.** Neither runs in the simulator.
+- **Boards are ahead of the simulator on the central role and on phones.** The central does not run in the simulator.
+  A phone's link layer does not either: the simulator runs the phone sheet from a host script, the iOS Simulator or the
+  Android Emulator, over its scripted central (see below).
 - **Three rows fail on boards and pass in the simulator** (CON-3, CON-9, CON-18), and on the S3 a fourth, CON-1 (#94). Those are the most useful places to
   work: either our firmware is wrong in a way the model does not show, or the test is.
 
@@ -100,6 +102,45 @@ run from an iPhone today. That is a gap in the test image, not a result.
 Report with the `Hardware test report` issue template (it has these steps as tick boxes): phone model, OS version, app, board and silicon revision
 (`esptool.py chip_id` prints it), commit, and pass or fail per step with counts. A failed step with its serial log is
 worth more than twelve passes. Results go into the compatibility table in [`status.md`](status.md).
+
+### The sheet without a phone: simulator surfaces
+
+`tools/phone/run.sh SURFACE APP.elf` runs P1 to P6 and P13 against the image in the simulator and applies the sheet's
+board-log rules to the image's console. No board, phone or radio. The steps are the same on every surface; what changes is
+whose Bluetooth API asks for them.
+
+| Surface | Who drives the image | Needs | Run time |
+|---|---|---|---|
+| `host` | a plain host script (`tools/phone/host_sheet.py`) | the simulator | under 1 minute |
+| `ios` | iOS CoreBluetooth inside the iOS Simulator (`tools/phone/ios_sheet.swift`) | a Mac with Xcode | about 4 minutes (wall-clock paced) |
+| `android` | Android's Bluetooth stack in the Android Emulator (`tools/phone/android/Sheet.java`) | the Android SDK and emulator, a JDK, Bumble | about 4 minutes (wall-clock paced) |
+
+On every surface the link layer facing the image is the simulator's scripted central, not a phone's. A pass says the image
+serves what that API asks of it and says nothing about a phone's connection parameters or timing. **It does not replace G4
+or G5.** P7 to P9 need a physical phone, and P10 needs an encrypted characteristic in the image; on `android` pairing would
+also stop at the relay, which carries ATT only.
+
+The runner also applies the board-log rules, among them that the image logged all 10 disconnects of P5. That rule exists
+because Android keeps the radio link for about 2 s after an app disconnects and reuses it for a quick reconnect: without a
+pause the app counts 10 reconnects and the image sees one connection.
+
+All 7 steps pass everywhere so far (20 of 20 reads, 10 of 10 reconnects, 1000 of 1000 notifications), on simulator 0.11.6
+with the CI images of `395e2af`, iOS 27.3 Simulator and Android 15 in emulator 37.3.10:
+
+| Image | `host` | `ios` | `android` |
+|---|---|---|---|
+| `nimble-peripheral`, ESP32-C3 | pass | pass, 2 of 2 runs | pass |
+| `nimble-peripheral`, ESP32-S3 | pass (P6's idle cut to 10 s) | pass, full length, 2 of 2 runs | pass (idle cut to 10 s) |
+
+The same sheet runs over the air against a board with `tools/phone/mac_sheet.py`, from a Mac's own Bluetooth. A Mac is
+not a phone, so this does not sign G4 or G5 either. One run so far: ESP32-S3 (revision v0.2) with the CI image of
+`a1141c5`, macOS 27.0: all 7 steps pass at full length, 1 of 1 run, and the board logged 11 connects and 11 disconnects.
+
+A first phone has also talked to that board by hand: an iPhone 17 on iOS 26.6 with LightBlue, same image. This was a
+look, not the sheet, so it signs nothing in G4: 4 connects and 4 clean disconnects (`0x213`) in the board log, reads of
+`...0002` and one write to `...0003` acknowledged, no reset. On the first connect the app listed no services although the
+air capture shows discovery completing; the next three connects were fine and the cause is not known. P5's count, P6 to
+P9 and P13 were not run.
 
 ## Release test
 

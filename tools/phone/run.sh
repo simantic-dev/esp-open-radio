@@ -6,6 +6,7 @@
 #
 #   host   a plain host script (tools/phone/host_sheet.py). Runs anywhere the simulator does.
 #   ios    iOS CoreBluetooth in the iOS Simulator (tools/phone/ios_sheet.swift). macOS with Xcode.
+#   android  Android's Bluetooth stack in a running Android Emulator (tools/phone/android/Sheet.java).
 #
 # In every surface the link layer facing the image is the simulator's scripted central, NOT a phone's. A pass says the
 # image serves what that surface's Bluetooth API asks of it; it says nothing about a phone's connection parameters or
@@ -15,12 +16,17 @@
 # socket (/tmp/impossible.sock, fixed by ImpossiBLE: one run at a time per Mac). peers/ble/impossible_provider.py from
 # github.com/simantic-dev/examples serves that socket from the simulator's host-driven central.
 #
-# usage: tools/phone/run.sh host|ios APP.elf [OUTDIR]     e.g. build/sim/periph/nimble-peripheral.elf (tools/sim_images.sh)
+# android: a Bumble device (tools/phone/android_bridge.py) joins the emulator's virtual radio, advertises what the image
+# advertises and relays raw ATT to the simulator central (tools/phone/att_relay_peer.py), so Android's own stack does the
+# GATT work. Needs a booted emulator (adb), ANDROID_HOME with build-tools and a platform, a JDK, and
+# `pip install 'bumble[android]'` in the python3 on PATH.
+#
+# usage: tools/phone/run.sh host|ios|android APP.elf [OUTDIR]     e.g. build/sim/periph/nimble-peripheral.elf (tools/sim_images.sh)
 # env:   SIM (default sim), MCU (default ESP32-C3), PHONE_IDLE_S (P6's idle, default 120),
 #        IOS_DEVICE (simctl device, default the booted one or "iPhone 17")
 set -euo pipefail
-case "${1:-}" in host|ios) surface=$1; shift ;; *) sed -n '4,22p' "$0"; exit 2 ;; esac
-[ $# -ge 1 ] || { sed -n '4,22p' "$0"; exit 2; }
+case "${1:-}" in host|ios|android) surface=$1; shift ;; *) sed -n '4,28p' "$0"; exit 2 ;; esac
+[ $# -ge 1 ] || { sed -n '4,28p' "$0"; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 elf="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 out="${2:-$(mktemp -d)}"; mkdir -p "$out"; out="$(cd "$out" && pwd)"
@@ -49,7 +55,23 @@ if [ $surface = ios ]; then
     xcrun simctl bootstatus "$dev" -b >/dev/null
 fi
 
-printf 'PORT = %s\nexec(compile(open("%s").read(), "host_central.py", "exec"))\n' $PORT "$peers/host_central.py" >"$out/phone.py"
+if [ $surface = android ]; then
+    bt="$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)"; jar="$(ls -d "$ANDROID_HOME"/platforms/android-* | tail -1)/android.jar"
+    mkdir -p "$out/apk/classes"
+    javac --release 17 -Xlint:-options -cp "$jar" -d "$out/apk/classes" "$here/android/Sheet.java"
+    "$bt/d8" --lib "$jar" --min-api 33 --output "$out/apk" $(find "$out/apk/classes" -name '*.class')
+    "$bt/aapt2" link --manifest "$here/android/AndroidManifest.xml" -I "$jar" -o "$out/apk/unsigned.apk"
+    (cd "$out/apk" && zip -qj unsigned.apk classes.dex)
+    "$bt/zipalign" -f 4 "$out/apk/unsigned.apk" "$out/apk/aligned.apk"
+    [ -f "$cache/debug.keystore" ] || keytool -genkeypair -keystore "$cache/debug.keystore" -storepass android -keypass android \
+        -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=throwaway debug" >/dev/null 2>&1
+    "$bt/apksigner" sign --ks "$cache/debug.keystore" --ks-pass pass:android --out "$out/apk/sheet.apk" "$out/apk/aligned.apk"
+    adb install -r "$out/apk/sheet.apk" >/dev/null
+    for p in BLUETOOTH_SCAN BLUETOOTH_CONNECT; do adb shell pm grant openradio.sheet android.permission.$p; done
+fi
+
+peer="$peers/host_central.py"; [ $surface != android ] || peer="$here/att_relay_peer.py"
+printf 'PORT = %s\nexec(compile(open("%s").read(), "peer.py", "exec"))\n' $PORT "$peer" >"$out/phone.py"
 printf 'blepeer: Wireless.ScriptedBlePeer @ sysbus 0x21000000\n    file: "%s"\n' "$out/phone.py" >"$out/dut.board"
 cat >"$out/scenario.yaml" <<Y
 machines:
@@ -62,12 +84,19 @@ media:
     connect: [dut.radio, dut.blepeer]
 timeout: 1800
 Y
-pace=; [ $surface = ios ] && pace=--real-time   # a phone OS runs on wall-clock time
-"${SIM:-sim}" run --scenario "$out/scenario.yaml" $pace --ascii --only-messages >"$out/console.txt" 2>&1 &
+pace=--real-time; [ $surface != host ] || pace=   # a phone OS runs on wall-clock time
+"${SIM:-sim}" run --scenario "$out/scenario.yaml" $pace --ascii uart0 --only-messages >"$out/console.txt" 2>&1 &
 pids=$!
 trap 'kill $pids 2>/dev/null; wait 2>/dev/null; [ $surface != ios ] || rm -f /tmp/impossible.sock' EXIT
 if [ $surface = host ]; then
     PYTHONPATH="$peers" python3 -u "$here/host_sheet.py" $PORT | tee "$out/sheet.txt"
+elif [ $surface = android ]; then
+    python3 -u "$here/android_bridge.py" $PORT OPENBLE-NIMBLE >"$out/bridge.txt" 2>&1 &
+    pids="$pids $!"
+    for _ in $(seq 150); do grep -q advertising "$out/bridge.txt" && break; sleep 0.2; done
+    grep -q advertising "$out/bridge.txt" || { echo "the bridge did not start: $out/bridge.txt, $out/console.txt"; exit 1; }
+    adb shell am instrument -w -r -e idle "${PHONE_IDLE_S:-120}" openradio.sheet/.Sheet |
+        sed -n 's/^INSTRUMENTATION_STATUS: stream=//p' | tee "$out/sheet.txt"
 else
     PYTHONPATH="$peers" python3 -u "$peers/impossible_provider.py" --port $PORT >"$out/provider.txt" 2>&1 &
     pids="$pids $!"
@@ -82,6 +111,8 @@ rc=0
 # the board-log half of the sheet's pass rules
 grep -q 'gap: connect status 0' "$out/console.txt" || { echo "FAIL log: no 'gap: connect status 0'"; rc=1; }
 grep -q 'notify task done' "$out/console.txt" || { echo "FAIL log: no 'notify task done'"; rc=1; }
+n=$(grep -c 'gap: disconnect reason 0x213' "$out/console.txt" || true)   # P5: the image saw each of the 10 disconnects
+[ "$n" -ge 10 ] || { echo "FAIL log: $n of 10 'gap: disconnect reason 0x213' (did the reconnects reach the image?)"; rc=1; }
 if grep -E 'Guru Meditation|ASSERT|abort' "$out/console.txt"; then echo "FAIL log: the image crashed"; rc=1; fi
 echo "logs: $out"
 [ $rc = 0 ] && echo "PHONE SHEET ($surface): PASS" || echo "PHONE SHEET ($surface): FAIL"

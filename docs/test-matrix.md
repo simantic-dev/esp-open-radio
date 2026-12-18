@@ -48,8 +48,8 @@ What this says:
   hard on a bench. The quick fault matrix on `c36d2d9`: 106 pass, 8 fail, 15 not reached; link-layer brute force:
   273 pass, 5 fail.
 - **Boards are ahead of the simulator on the central role and on phones.** The central does not run in the simulator.
-  A phone's link layer does not either: the simulator runs the phone sheet from a host script or the iOS Simulator's own
-  Bluetooth API, over its scripted central (see below).
+  A phone's link layer does not either: the simulator runs the phone sheet from a host script, the iOS Simulator or the
+  Android Emulator, over its scripted central (see below).
 - **Three rows fail on boards and pass in the simulator** (CON-3, CON-9, CON-18). Those are the most useful places to
   work: either our firmware is wrong in a way the model does not show, or the test is.
 
@@ -105,18 +105,26 @@ whose Bluetooth API asks for them.
 
 | Surface | Who drives the image | Needs | Run time |
 |---|---|---|---|
-| `host` | a plain host script (`tools/phone/host_sheet.py`) | the simulator | about 1 minute |
+| `host` | a plain host script (`tools/phone/host_sheet.py`) | the simulator | under 1 minute |
 | `ios` | iOS CoreBluetooth inside the iOS Simulator (`tools/phone/ios_sheet.swift`) | a Mac with Xcode | about 4 minutes (wall-clock paced) |
-| Android Emulator | Android's Bluetooth stack | not built yet (issue #112) | |
+| `android` | Android's Bluetooth stack in the Android Emulator (`tools/phone/android/Sheet.java`) | the Android SDK and emulator, a JDK, Bumble | about 4 minutes (wall-clock paced) |
 
 On every surface the link layer facing the image is the simulator's scripted central, not a phone's. A pass says the image
 serves what that API asks of it and says nothing about a phone's connection parameters or timing. **It does not replace G4
-or G5.** P7 to P9 need a physical phone, and P10 needs an encrypted characteristic in the image.
+or G5.** P7 to P9 need a physical phone, and P10 needs an encrypted characteristic in the image; on `android` pairing would
+also stop at the relay, which carries ATT only.
 
-| Image (CI image of `395e2af`) | `host` | `ios` | Simulator |
+The runner also applies the board-log rules, among them that the image logged all 10 disconnects of P5. That rule exists
+because Android keeps the radio link for about 2 s after an app disconnects and reuses it for a quick reconnect: without a
+pause the app counts 10 reconnects and the image sees one connection.
+
+All 7 steps pass everywhere so far (20 of 20 reads, 10 of 10 reconnects, 1000 of 1000 notifications), on simulator 0.11.6
+with the CI images of `395e2af`, iOS 27.3 Simulator and Android 15 in emulator 37.3.10:
+
+| Image | `host` | `ios` | `android` |
 |---|---|---|---|
-| `nimble-peripheral`, ESP32-C3 | 7 of 7 steps: 20 of 20 reads, 10 of 10 reconnects, 1000 of 1000 notifications | the same | 0.11.6, iOS 27.3 Simulator |
-| `nimble-peripheral`, ESP32-S3 | 7 of 7, with P6's idle cut to 10 s | the same | 0.11.6, iOS 27.3 Simulator |
+| `nimble-peripheral`, ESP32-C3 | pass | pass | pass |
+| `nimble-peripheral`, ESP32-S3 | pass (P6's idle cut to 10 s) | pass (same cut) | pass (same cut) |
 
 ## Release test
 

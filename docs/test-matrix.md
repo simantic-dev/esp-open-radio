@@ -130,6 +130,12 @@ The same sheet runs over the air against a board with `tools/phone/mac_sheet.py`
 not a phone, so this does not sign G4 or G5 either. One run so far: ESP32-S3 (revision v0.2) with the CI image of
 `a1141c5`, macOS 27.0: all 7 steps pass at full length, 1 of 1 run, and the board logged 11 connects and 11 disconnects.
 
+A first phone has also talked to that board by hand: an iPhone 17 on iOS 26.6 with LightBlue, same image. This was a
+look, not the sheet, so it signs nothing in G4: 4 connects and 4 clean disconnects (`0x213`) in the board log, reads of
+`...0002` and one write to `...0003` acknowledged, no reset. On the first connect the app listed no services although the
+air capture shows discovery completing; the next three connects were fine and the cause is not known. P5's count, P6 to
+P9 and P13 were not run.
+
 ## Release test
 
 A release is a tagged commit plus a table of what was run on boards **at that commit**. Nothing carries over from an

@@ -123,8 +123,8 @@ with the CI images of `395e2af`, iOS 27.3 Simulator and Android 15 in emulator 3
 
 | Image | `host` | `ios` | `android` |
 |---|---|---|---|
-| `nimble-peripheral`, ESP32-C3 | pass | pass | pass |
-| `nimble-peripheral`, ESP32-S3 | pass (P6's idle cut to 10 s) | pass (same cut) | pass (same cut) |
+| `nimble-peripheral`, ESP32-C3 | pass | pass, 2 of 2 runs | pass |
+| `nimble-peripheral`, ESP32-S3 | pass (P6's idle cut to 10 s) | pass, full length, 2 of 2 runs | pass (idle cut to 10 s) |
 
 ## Release test
 

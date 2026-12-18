@@ -15,13 +15,17 @@ A simulator pass with no board result behind it is not a claim about the chip.
 
 Verdicts for our controller as a peripheral under a stock NimBLE host. Board columns are from
 `docs/reference/silicon-verdicts/` (each row cites its capture); simulator columns are from the CI run on commit
-`c36d2d9` (sim 0.11.3), artifact `silicon-vs-sim-<chip>`. "n/o" = not observable with the equipment used.
+`395e2af` (sim 0.11.6), artifact `silicon-vs-sim-<chip>`. "n/o" = not observable with the equipment used.
+
+CI installs the latest simulator on every run, so this table is a snapshot: it is refreshed at a release, not at each
+simulator release. Between releases the artifact of the latest run on `main` has the current numbers, and its last
+line names the simulator version that produced them.
 
 | Requirement | ID | Simulator | C3 board (v0.4) | S3 board (v0.2) |
 |---|---|---|---|---|
 | Advertising PDUs, interval, channel order, ADV_IND format | ADV-1 to 4 | pass | pass | pass |
-| Stops advertising once connected | ADV-5 | fails (on the C3 the stock controller fails it too: a simulator problem) | pass | pass |
-| Answers in the first connection event | CON-1 | fails (as above) | pass | **fail** (#94) |
+| Stops advertising once connected | ADV-5 | pass | pass | pass |
+| Answers in the first connection event | CON-1 | pass | pass | **fail** (#94) |
 | T_IFS 150 us on every response | CON-2 | pass | pass | pass |
 | SN/NESN acknowledgement | CON-3 | pass | **fail** (#95) | **fail** |
 | Version and feature exchange | CON-4, 5 | pass | pass | pass |
@@ -39,16 +43,18 @@ Verdicts for our controller as a peripheral under a stock NimBLE host. Board col
 | Scanner and initiator timing (our central) | SCN-1, INI-1 to 5 | **not reached**: the simulator cannot run our central yet (#19) | not run with this tool; see below | not run |
 | HCI commands | HCI-1 to 21 | not run (no HCI access); covered by host tests | n/o | n/o |
 
-Totals over every compared row, including register read-backs: C3 40 agree, 27 pass on the board but not in the
-simulator, 3 fail only on the board, 4 pass only in the simulator, 23 not observable. S3: 322, 50, 3, 4, 26.
+Totals over every compared row, including register read-backs: C3 55 agree, 12 pass on the board but not in the
+simulator, 3 fail only on the board, 4 pass only in the simulator, 23 not observable. S3: 335, 36, 4, 4, 26.
+On sim 0.11.3 (commit `c36d2d9`) the same counts were C3 40, 27, 3, 4, 23 and S3 322, 50, 3, 4, 26: ADV-5 and CON-1
+failed there, for the stock controller too.
 
 What this says:
 
 - **The simulator is ahead of boards on faults.** Loss, corruption, clock drift and malformed PDUs are easy there and
-  hard on a bench. The quick fault matrix on `c36d2d9`: 106 pass, 8 fail, 15 not reached; link-layer brute force:
-  273 pass, 5 fail.
+  hard on a bench. The quick fault matrix on `395e2af`: 111 pass, 8 fail, 11 not reached; link-layer brute force:
+  280 pass, 6 fail.
 - **Boards are ahead of the simulator on the central role and on phones.** Neither runs in the simulator.
-- **Three rows fail on boards and pass in the simulator** (CON-3, CON-9, CON-18). Those are the most useful places to
+- **Three rows fail on boards and pass in the simulator** (CON-3, CON-9, CON-18), and on the S3 a fourth, CON-1 (#94). Those are the most useful places to
   work: either our firmware is wrong in a way the model does not show, or the test is.
 
 ## Roles and peers: what has been run on boards
@@ -104,7 +110,7 @@ earlier commit: a row is run again or written `not run`.
 
 | # | Test | Board | Peer | Must be |
 |---|---|---|---|---|
-| G1 | CI gates on the tagged commit (host tests, simulator images, simulator fault cases) | none | none | green |
+| G1 | CI gates on the tagged commit (host tests, simulator images, simulator fault cases) | none | none | green, with the simulator version of that run written in the release notes |
 | G2 | Peripheral, intervals 7.5, 15, 30, 50 ms, each with and without encryption, 10 runs of two minutes per cell | C3 and S3 | stock NimBLE central (`tools/bench-central`) | 0 link ends in 80 runs, per board |
 | G3 | Stream: the central asks for 1000 notifications of 244 octets (the `N` command on characteristic `...0003`), once plain and once encrypted, at 7.5 ms and at 30 ms | C3 and S3 | stock NimBLE central (`tools/bench-central`, its `RESULT` line) | 1000 of 1000 in all four runs, link still up after each |
 | G4 | Phone sheet P1 to P9 and P13 | C3 and S3 | one iPhone | all pass; P3 20 of 20, P5 10 of 10, P13 1000 of 1000 |

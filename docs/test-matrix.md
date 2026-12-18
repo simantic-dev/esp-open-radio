@@ -126,6 +126,10 @@ with the CI images of `395e2af`, iOS 27.3 Simulator and Android 15 in emulator 3
 | `nimble-peripheral`, ESP32-C3 | pass | pass, 2 of 2 runs | pass |
 | `nimble-peripheral`, ESP32-S3 | pass (P6's idle cut to 10 s) | pass, full length, 2 of 2 runs | pass (idle cut to 10 s) |
 
+The same sheet runs over the air against a board with `tools/phone/mac_sheet.py`, from a Mac's own Bluetooth. A Mac is
+not a phone, so this does not sign G4 or G5 either. One run so far: ESP32-S3 (revision v0.2) with the CI image of
+`a1141c5`, macOS 27.0: all 7 steps pass at full length, 1 of 1 run, and the board logged 11 connects and 11 disconnects.
+
 ## Release test
 
 A release is a tagged commit plus a table of what was run on boards **at that commit**. Nothing carries over from an

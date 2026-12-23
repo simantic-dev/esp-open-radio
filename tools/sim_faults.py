@@ -48,7 +48,6 @@ CASES = {
 }
 
 KNOWN = {  # open bugs, E173
-    "reconnect":  "reconnect fails (574): the stock central sends its first packet one interval after its CONNECT_IND's transmit window, on event 0's channel (#29)",
     "mic":        "MIC failure (573) when frames are lost or corrupted",
     "ppm-connect": "connect times out (13) with clocks 500 ppm apart, cause unknown",
     "central-hang": "the stock central's host never reports a connection the peripheral logged, then its connects return 6",
@@ -56,7 +55,6 @@ KNOWN = {  # open bugs, E173
 # Entries of KNOWN that real boards do not show: a simulator (or stock central) issue, reported as SIM ISSUE with where it is tracked.
 # Move a bug here only with a board result on its issue; delete it from both when the simulator is fixed. The list: issue #105.
 SIM_ISSUE = {
-    "reconnect": "simantic-dev/pyrite#6576; boards: 26 reconnections, 0 failed starts (#29)",
     "central-hang": "suspected, not confirmed: the peripheral's side of the link is normal (#29)",
     "mic": "simantic-dev/pyrite#4732; every failure follows a PDU resent under a new SN, the class boards lost with KEEP_PARITY (E143: 0 of 20 runs) (#30)",
 }

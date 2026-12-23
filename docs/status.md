@@ -39,8 +39,9 @@ the same central (E134), so the cause is in how we drive the core.
   runs, was 6 of 20), which relies on the hardware rewriting a word the simulator's
   model does not rewrite. One board run in E143 still ended in a MIC failure with the
   cause not established, so a lossy-link run on a board is still wanted.
-- **Found in simulation, not seen on boards:** failed reconnects (#29). Boards showed
-  26 reconnections with 0 failed starts, so this is tracked as a simulator issue (#105).
+- **Fixed in the simulator:** failed reconnects (#29). Boards never showed them (26
+  reconnections, 0 failed starts) and simulator 0.11.10 does not either, so the entry
+  is gone from the known list and a recurrence now fails CI.
 - **No longer seen in the simulator fault cases, never exercised on a board:** link
   loss at a connection update with a non-zero WinOffset (#28).
 - **Simulator only, cause unknown:** connects time out with the two clocks 500 ppm
@@ -171,6 +172,14 @@ authority; the simulator is how we keep what silicon taught us.
 
 So contributors get a loop that works without hardware (host tests, then the
 simulator where available), and every silicon finding makes the loop stronger.
+
+### Simulator drift
+
+When the simulator shows a failure that boards do not, the board is right. The failure is
+filed against the simulator and listed under `SIM_ISSUE` in `tools/sim_faults.py` with that
+reference, so CI reports it without failing. When the simulator is fixed the entry is deleted,
+and from then on the same failure is a new failure: that is how a simulator regression is
+caught. The running list is issue #105.
 
 ### The Simantic simulator
 The firmware also runs on the Simantic simulator, which can show

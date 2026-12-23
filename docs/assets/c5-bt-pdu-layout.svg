@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" font-family="Helvetica Neue, Arial, sans-serif" font-size="12">
+  <title>ESP32-C5 BTMAC PDU buffer address and access address mapping</title>
+  <rect width="760" height="300" fill="#fff"/>
+  <text x="20" y="22" font-weight="500" fill="#1f4e79">(a) PDU buffer address and contents</text>
+  <g stroke="#1f4e79" fill="#eef1f4"><rect x="20" y="36" width="180" height="30"/><rect x="200" y="36" width="300" height="30"/></g>
+  <text x="40" y="56">BTMAC+0x844 [31:20]</text><text x="270" y="56">BTMAC+0x830 or +0x834 [19:0]</text>
+  <text x="20" y="84" font-size="10.5" fill="#555">address bits [31:20]</text>
+  <text x="200" y="84" font-size="10.5" fill="#555">address bits [19:0]: +0x830 transmit, +0x834 receive</text>
+  <text x="520" y="56" font-size="10.5" fill="#555">+0x844 resets to 0x3FC00000</text>
+  <g stroke="#1f4e79" fill="#cfdcea"><rect x="20" y="106" width="90" height="30"/><rect x="110" y="106" width="90" height="30"/><rect x="200" y="106" width="300" height="30"/></g>
+  <text x="38" y="126">byte 0</text><text x="128" y="126">byte 1</text><text x="320" y="126">bytes 2..</text>
+  <text x="38" y="154" font-size="10.5" fill="#555">header</text><text x="128" y="154" font-size="10.5" fill="#555">length</text><text x="320" y="154" font-size="10.5" fill="#555">payload</text>
+  <text x="520" y="126" font-size="10.5" fill="#555">CRC is added on transmit and</text><text x="520" y="140" font-size="10.5" fill="#555">not stored on receive</text>
+
+  <text x="20" y="194" font-weight="500" fill="#1f4e79">(b) Access address 0x8E89BED6 (advertising)</text>
+  <g stroke="#1f4e79" fill="#eef1f4"><rect x="20" y="208" width="110" height="30"/><rect x="130" y="208" width="110" height="30"/><rect x="240" y="208" width="110" height="30"/><rect x="350" y="208" width="110" height="30" fill="#ddd"/><rect x="520" y="208" width="110" height="30"/></g>
+  <text x="58" y="228">0x89</text><text x="168" y="228">0xBE</text><text x="278" y="228">0xD6</text><text x="388" y="228">0x00</text><text x="558" y="228">0x8E</text>
+  <g font-size="10.5" fill="#555">
+    <text x="52" y="254">[31:24]</text><text x="162" y="254">[23:16]</text><text x="272" y="254">[15:8]</text><text x="388" y="254">[7:0]</text><text x="558" y="254">[7:0]</text>
+    <text x="20" y="276">BTMAC+0x51C = 0x89BED600 (address bits [23:0] shifted left by 8)</text>
+    <text x="520" y="276">BTMAC+0x524 = 0x8E</text>
+    <text x="20" y="292">On air the lowest address byte (0xD6) is sent first.</text>
+  </g>
+</svg>

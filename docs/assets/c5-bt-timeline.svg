@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="Helvetica Neue, Arial, sans-serif" font-size="12">
+  <title>ESP32-C5 BTMAC packet timeline and scannable-advertising turnaround</title>
+  <rect width="760" height="330" fill="#fff"/>
+  <text x="20" y="22" font-weight="500" fill="#1f4e79">(a) One transmitted packet, empty payload (not to scale)</text>
+  <line x1="40" y1="80" x2="720" y2="80" stroke="#333"/>
+  <g stroke="#333"><line x1="60" y1="50" x2="60" y2="86"/><line x1="250" y1="50" x2="250" y2="86"/><line x1="300" y1="50" x2="300" y2="86"/><line x1="430" y1="50" x2="430" y2="86"/><line x1="560" y1="50" x2="560" y2="86"/></g>
+  <rect x="300" y="62" width="260" height="18" fill="#cfdcea" stroke="#1f4e79"/>
+  <text x="318" y="75" font-size="10.5">preamble + address</text><text x="446" y="75" font-size="10.5">header, length, CRC</text>
+  <line x1="430" y1="62" x2="430" y2="80" stroke="#1f4e79"/>
+  <g font-size="10.5" fill="#111">
+    <text x="30" y="44">start command</text><text x="30" y="100">BTMAC+0x000[0]</text>
+    <text x="215" y="44">event +0x100</text><text x="222" y="100">100.5 µs</text>
+    <text x="285" y="118">+0x008[0]</text><text x="285" y="132" fill="#555">(or chain bit 0)</text>
+    <text x="400" y="44">event +0x104</text><text x="408" y="100">+40.4 µs</text>
+    <text x="530" y="44">event +0x10C</text><text x="538" y="100">+80.3 µs</text>
+    <text x="600" y="75" fill="#555">+8 µs per payload byte</text>
+  </g>
+
+  <text x="20" y="178" font-weight="500" fill="#1f4e79">(b) Scannable advertising with the chain word BTMAC+0x200 (not to scale)</text>
+  <line x1="40" y1="250" x2="720" y2="250" stroke="#333"/>
+  <rect x="70" y="228" width="150" height="22" fill="#cfdcea" stroke="#1f4e79"/><text x="96" y="243" font-size="10.5">TX ADV_SCAN_IND</text>
+  <rect x="300" y="250" width="130" height="22" fill="#f3e3c8" stroke="#8a5a00"/><text x="322" y="265" font-size="10.5">RX SCAN_REQ</text>
+  <rect x="510" y="228" width="150" height="22" fill="#cfdcea" stroke="#1f4e79"/><text x="546" y="243" font-size="10.5">TX SCAN_RSP</text>
+  <g stroke="#333" stroke-dasharray="3 3"><line x1="220" y1="205" x2="220" y2="290"/><line x1="300" y1="205" x2="300" y2="290"/><line x1="430" y1="205" x2="430" y2="290"/><line x1="510" y1="205" x2="510" y2="290"/></g>
+  <g font-size="10.5" fill="#111">
+    <text x="232" y="218">T_IFS 150 µs</text><text x="442" y="218">T_IFS 150 µs</text>
+    <text x="70" y="200">+0x200 = 0x0B, then +0x000[0]</text>
+    <text x="300" y="296">during RX: +0x830 at the response, +0x200 = 0x07</text>
+    <text x="300" y="312" fill="#555">at the RX end event: keep, or +0x200 = 0x01 and +0x010[0] to cancel</text>
+  </g>
+  <text x="500" y="178" font-size="10.5" fill="#555">above the line: DUT transmits; below: DUT receives</text>
+</svg>

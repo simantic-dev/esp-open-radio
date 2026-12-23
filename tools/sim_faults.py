@@ -58,6 +58,7 @@ KNOWN = {  # open bugs, E173
 SIM_ISSUE = {
     "reconnect": "simantic-dev/pyrite#6576; boards: 26 reconnections, 0 failed starts (#29)",
     "central-hang": "suspected, not confirmed: the peripheral's side of the link is normal (#29)",
+    "mic": "simantic-dev/pyrite#4732; every failure follows a PDU resent under a new SN, the class boards lost with KEEP_PARITY (E143: 0 of 20 runs) (#30)",
 }
 
 NOT_TESTED = [

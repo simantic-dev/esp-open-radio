@@ -33,9 +33,12 @@ the same central (E134), so the cause is in how we drive the core.
 
 ### Known limitations
 
-- **One open bug found in simulation, not yet tried on a board:** encrypted links
-  hit MIC failures when frames are lost or corrupted (#30). It needs a lossy link on
-  the bench (an attenuator or distance) to reproduce.
+- **MIC failures under packet loss in simulation (#30) are a simulator gap.** Each one
+  follows a packet our peripheral resent under a new sequence number after a lost
+  acknowledgement. Boards lost that duplicate with `OPENBLE_KEEP_PARITY` (E143: 0 of 20
+  runs, was 6 of 20), which relies on the hardware rewriting a word the simulator's
+  model does not rewrite. One board run in E143 still ended in a MIC failure with the
+  cause not established, so a lossy-link run on a board is still wanted.
 - **Found in simulation, not seen on boards:** failed reconnects (#29). Boards showed
   26 reconnections with 0 failed starts, so this is tracked as a simulator issue (#105).
 - **No longer seen in the simulator fault cases, never exercised on a board:** link
@@ -116,7 +119,8 @@ what this project is short of.
 2. **Phones and desktops.** One iPhone works (E160). Android, Linux (BlueZ) and
    Windows are untested.
 3. **Long runs.** Nothing has been held for 30 minutes or more.
-4. **The MIC failure under packet loss (#30).** Reproduce it on a board, then fix it.
+4. **A lossy-link run on a board (#30).** Encrypted, with an attenuator or distance,
+   to confirm that boards show no MIC failure where the simulator does.
 5. **Confirm the simulator findings on boards (#39):** the connection update with a
    non-zero WinOffset (#28), the 500 ppm connect (#40), the conformance rows (#62 to #67).
 6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set and

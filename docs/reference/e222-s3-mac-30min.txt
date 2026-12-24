@@ -1,0 +1,101 @@
+# E222: console of the ESP32-S3 (rev v0.2), connection lines only; first column is seconds of capture
+   11.03 gap: connect status 0 handle 1
+   12.04 connind: link ended (seen 1 started 1 rejected 0 late 0, rf on 16701 ms)
+   12.04 gap: disconnect reason 0x213
+   15.05 gap: connect status 0 handle 1
+   15.05 connind: link ended (seen 2 started 2 rejected 0 late 0, rf on 19881 ms)
+   15.05 gap: disconnect reason 0x213
+   18.06 gap: connect status 0 handle 1
+   18.06 connind: link ended (seen 3 started 3 rejected 0 late 0, rf on 23091 ms)
+   18.06 gap: disconnect reason 0x213
+   29.09 gap: connect status 0 handle 1
+   30.10 connind: link ended (seen 4 started 4 rejected 0 late 0, rf on 34311 ms)
+   30.10 gap: disconnect reason 0x213
+   32.10 gap: connect status 0 handle 1
+   33.11 connind: link ended (seen 5 started 5 rejected 0 late 0, rf on 37521 ms)
+   33.11 gap: disconnect reason 0x213
+   35.11 gap: connect status 0 handle 1
+   36.11 connind: link ended (seen 6 started 6 rejected 0 late 0, rf on 40491 ms)
+   36.11 gap: disconnect reason 0x213
+   38.12 gap: connect status 0 handle 1
+   39.12 connind: link ended (seen 7 started 7 rejected 0 late 0, rf on 43671 ms)
+   39.12 gap: disconnect reason 0x213
+   41.13 gap: connect status 0 handle 1
+   42.13 connind: link ended (seen 8 started 8 rejected 0 late 0, rf on 46851 ms)
+   42.13 gap: disconnect reason 0x213
+   45.13 gap: connect status 0 handle 1
+   45.13 connind: link ended (seen 9 started 9 rejected 0 late 0, rf on 50061 ms)
+   45.13 gap: disconnect reason 0x213
+   48.15 gap: connect status 0 handle 1
+   48.15 connind: link ended (seen 10 started 10 rejected 0 late 0, rf on 53151 ms)
+   48.15 gap: disconnect reason 0x213
+   51.15 gap: connect status 0 handle 1
+   52.15 connind: link ended (seen 11 started 11 rejected 0 late 0, rf on 56451 ms)
+   52.15 gap: disconnect reason 0x213
+   54.16 gap: connect status 0 handle 1
+   55.16 connind: link ended (seen 12 started 12 rejected 0 late 0, rf on 59931 ms)
+   55.16 gap: disconnect reason 0x213
+   58.17 gap: connect status 0 handle 1
+   58.17 connind: link ended (seen 13 started 13 rejected 0 late 0, rf on 63141 ms)
+   58.17 gap: disconnect reason 0x213
+   61.17 gap: connect status 0 handle 1
+   62.17 connind: link ended (seen 14 started 14 rejected 0 late 0, rf on 66291 ms)
+   62.17 gap: disconnect reason 0x213
+   64.17 gap: connect status 0 handle 1
+   64.17 connind: link ended (seen 15 started 15 rejected 0 late 0, rf on 69231 ms)
+   64.17 gap: disconnect reason 0x213
+   67.18 gap: connect status 0 handle 1
+   67.18 connind: link ended (seen 16 started 16 rejected 0 late 0, rf on 72141 ms)
+   67.18 gap: disconnect reason 0x213
+   70.20 gap: connect status 0 handle 1
+   71.20 connind: link ended (seen 17 started 17 rejected 0 late 0, rf on 75351 ms)
+   71.20 gap: disconnect reason 0x213
+   73.21 gap: connect status 0 handle 1
+   74.21 connind: link ended (seen 18 started 18 rejected 0 late 0, rf on 78561 ms)
+   74.21 gap: disconnect reason 0x213
+   76.21 gap: connect status 0 handle 1
+   77.22 connind: link ended (seen 19 started 19 rejected 0 late 0, rf on 81741 ms)
+   77.22 gap: disconnect reason 0x213
+   80.23 gap: connect status 0 handle 1
+   80.23 connind: link ended (seen 20 started 20 rejected 0 late 0, rf on 85221 ms)
+   80.23 gap: disconnect reason 0x213
+   83.24 gap: connect status 0 handle 1
+   84.24 connind: link ended (seen 21 started 21 rejected 0 late 0, rf on 88521 ms)
+   84.24 gap: disconnect reason 0x213
+   86.25 gap: connect status 0 handle 1
+   87.25 connind: link ended (seen 22 started 22 rejected 0 late 0, rf on 91731 ms)
+   87.25 gap: disconnect reason 0x213
+   89.26 gap: connect status 0 handle 1
+   90.26 connind: link ended (seen 23 started 23 rejected 0 late 0, rf on 94701 ms)
+   90.26 gap: disconnect reason 0x213
+   92.27 gap: connect status 0 handle 1
+ 1893.07 connind: link ended (seen 24 started 24 rejected 0 late 0, rf on 1898000 ms)
+ 1893.07 gap: disconnect reason 0x213
+
+# Mac side (tools/mac_gatt_read.py 20, then tools/mac_gatt_read.py 1 1800), with wall-clock times
+18:47:16
+1 ok
+2 ok
+3 ok
+4 ok
+5 ok
+6 ok
+7 ok
+8 ok
+9 ok
+10 ok
+11 ok
+12 ok
+13 ok
+14 ok
+15 ok
+16 ok
+17 ok
+18 ok
+19 ok
+20 ok
+20/20 reads OK
+18:48:20
+1 ok
+1/1 reads OK
+19:18:23

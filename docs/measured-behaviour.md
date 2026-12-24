@@ -9073,6 +9073,20 @@ Every other word of CS0 `+0x00..+0x5f` is the same in both runs.
 
 **Not tried:** a peer that sends directed advertising, own address type random, the resolving list (peer address types 2 and 3), the accept list.
 
+### E222 -- ESP32-S3 peripheral against a Mac: 23 connect-and-read cycles and one link held 30 minutes (2026-12-23)
+
+Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx) running `examples/nimble-peripheral` on our controller, default build, commit `94b7857`. Central: a MacBook Pro (Apple M5, macOS 26.6.2) running `tools/mac_gatt_read.py` (bleak): scan by name, connect, discover services, read one characteristic and compare its value, disconnect. No sniffer. Board console and Mac output: `docs/reference/e222-s3-mac-30min.txt`.
+
+**MEASURED.**
+
+| Run | Result |
+|---|---|
+| `mac_gatt_read.py 3`, then `mac_gatt_read.py 20` | 23 of 23 cycles read the expected value |
+| `mac_gatt_read.py 1 1800` (read, then hold the link 1800 s) | still connected at the end; the board logged the connect at 92.27 s and the disconnect at 1893.07 s of the capture |
+| Board, whole capture | 24 links: `connind` seen 24, started 24, rejected 0, late 0; all 24 ended with reason 0x213 (the Mac ended them); no reset or crash text |
+
+**Limits:** the held link carried no application data after the first read; no pairing or encryption; the connection interval is whatever macOS chose and was not recorded; one board, one Mac, one run of each kind; without a sniffer no spec check was run on the air.
+
 ### E223 -- S3: the sample capture engine runs from the host with no firmware (2026-12-23)
 
 Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx) in download mode, `tools/phy_poke.py` over the UART bridge, no firmware and

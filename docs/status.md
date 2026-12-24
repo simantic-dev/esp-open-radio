@@ -18,7 +18,7 @@ Every claim below cites an entry in [`measured-behaviour.md`](measured-behaviour
 | Encryption (AES-CCM in software), LE Secure Connections, bonded reconnect with privacy | works | E109, E112, E132 |
 | Connection interval 7.5, 15, 30, 50 ms, with and without encryption | 10 runs per cell, about two minutes each, 0 link ends with the default build; 1 of the 80 runs (7.5 ms, encrypted) never carried data. The fix behind this is a workaround whose cause we do not understand | E158, E159 |
 | Advertising restart after a disconnect | worked after each of the 8 recorded phone disconnects (3 + 3 on our test image, 2 on `blehr`) | E160, E161 |
-| Long runs (30 min+), bonded reconnect cycles | **not tested** | |
+| Long runs | one unencrypted, idle link held 30 minutes, S3 against a Mac; encrypted or busy long links and bonded reconnect cycles **not tested** | E222 |
 | Duplicate-PDU bug (same data sent under two SNs) | fixed by `OPENBLE_KEEP_PARITY` (now default on): 0 of 20 runs with a duplicate, was 6 of 20 | E143 |
 | Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI runs it as a report: the plain link passes all 6 checks, the encrypted one fails the two encryption checks. No central-initiated updates. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
 | 2M and Coded PHY, extended/periodic advertising, multiple links, ISO | not implemented | |
@@ -33,11 +33,17 @@ the same central (E134), so the cause is in how we drive the core.
 
 ### Known limitations
 
-- **One open bug found in simulation, not yet tried on a board:** encrypted links
-  hit MIC failures when frames are lost or corrupted (#30). It needs a lossy link on
-  the bench (an attenuator or distance) to reproduce.
-- **Found in simulation, not seen on boards:** failed reconnects (#29). Boards showed
-  26 reconnections with 0 failed starts, so this is tracked as a simulator issue (#105).
+- **MIC failures under packet loss in simulation (#30) are a simulator gap.** Each one
+  follows a packet our peripheral resent under a new sequence number after a lost
+  acknowledgement. Boards lost that duplicate with `OPENBLE_KEEP_PARITY` (E143: 0 of 20
+  runs, was 6 of 20), which relies on the hardware rewriting a word the simulator's
+  model does not rewrite. One board run in E143 still ended in a MIC failure with the
+  cause not established, so a lossy-link run on a board is still wanted.
+- **Connections that never start (0x3e), an open controller bug (#94).** On an ESP32-S3
+  board against an S31 central, 28% of attempts failed at 30 ms and 52% at 7.5 ms, where
+  Espressif's controller connected 12 of 12 (E226). The C3 board showed none in 26
+  reconnections. The simulator shows it under 30% packet loss (#29); whether that is the
+  same fault is not established.
 - **No longer seen in the simulator fault cases, never exercised on a board:** link
   loss at a connection update with a non-zero WinOffset (#28).
 - **Simulator only, cause unknown:** connects time out with the two clocks 500 ppm
@@ -85,6 +91,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Android | any | not tested |
 | BlueZ (Linux) | any | not tested |
 | Windows / macOS native | any | macOS discovers and reads GATT (E135) |
+| MacBook Pro (M5), macOS 26.6.2 | ESP32-S3, v0.2 | 23 of 23 connect-and-read cycles, one link held 30 minutes (E222) |
 | Other C3 boards or silicon revisions | any | not tested |
 | ESP32-C2, C6, H2 | any | not tested; not expected to work unchanged |
 
@@ -115,8 +122,9 @@ what this project is short of.
    `examples/nimble-peripheral`, connect, and file a `measurement-report` issue.
 2. **Phones and desktops.** One iPhone works (E160). Android, Linux (BlueZ) and
    Windows are untested.
-3. **Long runs.** Nothing has been held for 30 minutes or more.
-4. **The MIC failure under packet loss (#30).** Reproduce it on a board, then fix it.
+3. **Long runs.** One idle, unencrypted link was held for 30 minutes (E222). Encrypted links, links carrying data, and anything longer are untested.
+4. **A lossy-link run on a board (#30).** Encrypted, with an attenuator or distance,
+   to confirm that boards show no MIC failure where the simulator does.
 5. **Confirm the simulator findings on boards (#39):** the connection update with a
    non-zero WinOffset (#28), the 500 ppm connect (#40), the conformance rows (#62 to #67).
 6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set and
@@ -167,6 +175,14 @@ authority; the simulator is how we keep what silicon taught us.
 
 So contributors get a loop that works without hardware (host tests, then the
 simulator where available), and every silicon finding makes the loop stronger.
+
+### Simulator drift
+
+When the simulator shows a failure that boards do not, the board is right. The failure is
+filed against the simulator and listed under `SIM_ISSUE` in `tools/sim_faults.py` with that
+reference, so CI reports it without failing. When the simulator is fixed the entry is deleted,
+and from then on the same failure is a new failure: that is how a simulator regression is
+caught. The running list is issue #105.
 
 ### The Simantic simulator
 The firmware also runs on the Simantic simulator, which can show

@@ -9087,3 +9087,34 @@ Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx) running `examples/nimble-periph
 
 **Limits:** the held link carried no application data after the first read; no pairing or encryption; the connection interval is whatever macOS chose and was not recorded; one board, one Mac, one run of each kind; without a sniffer no spec check was run on the air.
 
+### E223 -- S3: the sample capture engine runs from the host with no firmware (2026-12-23)
+
+Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx) in download mode, `tools/phy_poke.py` over the UART bridge, no firmware and
+no vendor library running. `SYSCON_WIFI_CLK_EN_REG` (`0x60026014`) written all ones first. The addresses tested were taken as
+claims from the ESP-SDR project's description of the capture path (ESPARGOS/esp-sdr, `docs/how-it-works.md`); nothing but
+the addresses was used. Raw output: `docs/reference/e223-s3-capture-words.txt`.
+
+**MEASURED.**
+
+- **Control word, Wi-Fi MAC `+0xD5C` (`0x60033D5C`).** Resets to 0. Writable mask `0xFFFBFFFF`: bit [18] cannot be written.
+  After `0x80000000 | n`, then bit [19] set, then bit [19] cleared, it reads `0x80040000 | n`: bit [18] is set by the
+  hardware. With n = 0 bit [18] stays clear.
+- **What a trigger writes.** With a RAM bank handed over (below), exactly n words from the bank's first word are written:
+  n = 16 changed words 0 to 15 and not 16; n = 1024 changed 0 to 1023 and not 1024; n = 16380 changed 0 to 16379 and not
+  16380. With n = 0 all 16384 words of the bank were written and bit [18] never set. Without the trigger pulse nothing is
+  written. Every word written is `0x00000000`: no radio path is on in download mode.
+- **Bits [16:15]** (1 and 3 tried) are accepted and do not change how many words are written.
+- **Memory owner word `0x600C101C`.** This is the published `SENSITIVE_INTERNAL_SRAM_USAGE_3_REG`, field
+  `INTERNAL_SRAM_MAC_DUMP_USAGE` [3:0], which the header leaves without a description. Bits [3:0] hold; bits [31:4] read
+  zero. Bit [0] hands `0x3FCB0000` to the engine and bit [1] hands `0x3FCC0000`. While a bank is handed over the CPU does not
+  read its RAM (word 0 read `0xCE177643` and `0x13303024` where the marker `0xA5A0055A` had been written); after the bit is
+  cleared the CPU reads what the engine wrote. Bits [2] and [3] each stop the ROM loader answering.
+- **`+0xD90` (`0x60033D90`)** holds 25 bits (`0x01FFFFFF`), as Table A-1 of the register reference already had it.
+
+**INFERRED.** Bit [18] is "capture complete", bit [19] the trigger, bits [14:0] the word count, and count 0 runs without
+end over the whole bank. The banks are 64 KB each; bits [2] and [3] are then `0x3FCD0000` and `0x3FCE0000`, where the ROM
+loader keeps its own data.
+
+**Not measured:** any sample from the radio (needs the receive path on, so firmware), the sample rate, what bits [16:15] and
+[31:20] select, `+0xD90`'s fields, and the S31.
+

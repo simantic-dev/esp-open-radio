@@ -39,9 +39,11 @@ the same central (E134), so the cause is in how we drive the core.
   runs, was 6 of 20), which relies on the hardware rewriting a word the simulator's
   model does not rewrite. One board run in E143 still ended in a MIC failure with the
   cause not established, so a lossy-link run on a board is still wanted.
-- **Fixed in the simulator:** failed reconnects (#29). Boards never showed them (26
-  reconnections, 0 failed starts) and simulator 0.11.10 does not either, so the entry
-  is gone from the known list and a recurrence now fails CI.
+- **Connections that never start (0x3e), an open controller bug (#94).** On an ESP32-S3
+  board against an S31 central, 28% of attempts failed at 30 ms and 52% at 7.5 ms, where
+  Espressif's controller connected 12 of 12 (E226). The C3 board showed none in 26
+  reconnections. The simulator shows it under 30% packet loss (#29); whether that is the
+  same fault is not established.
 - **No longer seen in the simulator fault cases, never exercised on a board:** link
   loss at a connection update with a non-zero WinOffset (#28).
 - **Simulator only, cause unknown:** connects time out with the two clocks 500 ppm

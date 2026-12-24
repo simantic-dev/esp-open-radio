@@ -10,7 +10,7 @@ directly, under any standard Bluetooth host stack (NimBLE today).
 
 | Works | Peripheral on the ESP32-C3: advertising, connections, pairing and encryption, with an S3, a Mac and an iPhone. Central on the ESP32-C3 from a NimBLE host: connect, read, pair and encrypt, against one stock S3 peripheral |
 |---|---|
-| Known bugs | About 3 in 15 links fail with our controller on both ends; one unexplained MIC failure in 20 board runs (E143). The simulator's MIC failures under packet loss are a simulator gap |
+| Known bugs | On the ESP32-S3, 28 to 52% of connection attempts from an S31 central never start (E226, #94); about 3 in 15 links fail with our controller on both ends; one unexplained MIC failure in 20 board runs (E143). The simulator's MIC failures under packet loss are a simulator gap |
 | Not yet | 2M/Coded PHY, extended advertising, multiple links, sleep and power figures, Android and long-run testing, open PHY. Full list: [`docs/status.md`](docs/status.md#not-implemented) |
 
 Full status and measurements: [`docs/status.md`](docs/status.md).

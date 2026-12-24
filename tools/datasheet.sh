@@ -44,6 +44,7 @@ img { max-width: 100%; }
 h1 + p:has(> strong:only-child) { font-size: 15pt; margin: 0 0 6mm; }
 /* Tables of up to 14 rows stay on one page. */
 table:not(:has(tbody tr:nth-child(15))) { break-inside: avoid; }
+pre { break-inside: avoid; font-size: 8pt; }
 table { display: table; border-collapse: collapse; margin: 0 0 5mm; width: 100%; font-size: 8.5pt; line-height: 1.35; border-top: 1.2pt solid #1f4e79; border-bottom: .8pt solid #1f4e79; }
 thead { display: table-header-group; }
 th, td { border: 0; border-bottom: .4pt solid #c9d1d9; padding: 1.4mm 2.4mm; vertical-align: top; text-align: left; } th { background: #e3ebf3; color: #17385a; border-bottom: .8pt solid #1f4e79; }

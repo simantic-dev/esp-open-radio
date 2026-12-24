@@ -48,6 +48,7 @@ CASES = {
 }
 
 KNOWN = {  # open bugs, E173
+    "reconnect":  "connection never established (0x3e, 574): seen on S3 boards too (E226, #94); not in simulator 0.11.10, back in 0.11.11 under 30% loss (#29)",
     "mic":        "MIC failure (573) when frames are lost or corrupted",
     "ppm-connect": "connect times out (13) with clocks 500 ppm apart, cause unknown",
     "central-hang": "the stock central's host never reports a connection the peripheral logged, then its connects return 6",

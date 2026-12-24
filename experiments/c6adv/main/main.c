@@ -5,6 +5,7 @@
  * are the C5's (E216, E219), the block is at the same address on the C6; the reset register is not (0x600a9810, not 0x600a9c10).
  * Default: ADV_IND on 37, 38, 39 every 100 ms. Measurement modes, by -DCMAKE_C_FLAGS=-D...: FAST=1 (back to back on the three channels),
  * FAST=2 (channel 37 only), SWEEP=1 (values of +0x508), SWEEP=2 (values of +0x50c), LEVELS=1 (+0x50c from 0, 600 ms each, printed),
+ * SCAN=1 (scannable: a receive after each packet and a SCAN_RSP to a SCAN_REQ addressed to us, the shape of E219 on the C5),
  * RESETLATE=1 (baseband reset after the library), NOBTBB=1 (no esp_btbb_enable), STOCKLIKE=1 (more of bt.c's calls), SIMPROBE=1 (what the command words do, printed: for a simulator). The PDU carries the value in use in its last byte. */
 #include <stdio.h>
 #include <inttypes.h>
@@ -25,6 +26,9 @@
 extern const int8_t *bt_bb_get_tx_pwr_table(uint8_t *length);   /* declared as ESP-IDF's ieee802154 driver does */
 extern uint32_t bt_bb_get_le_tx_on_delay(void);
 static uint8_t pdu[64] __attribute__((aligned(16)));
+#ifdef SCAN
+static uint8_t rsp[64] __attribute__((aligned(16))), rx[272] __attribute__((aligned(16)));
+#endif
 
 static int until(uint32_t off, uint32_t us)
 {
@@ -106,6 +110,31 @@ void app_main(void)
             BM(0x104) = 0; BM(0x10c) = 0; BM(0x110) = 0; BM(0x13c) = 0;
             BM(0x010) = 1; BM(0x000) = 1; until(0x10c, 3000); BM(0x010) = 1; vTaskDelay(pdMS_TO_TICKS(5));
         }
+    }
+#endif
+#ifdef SCAN   /* E219's shape: our packet then a receive (+0x200 = 0xb); 7 arms the response, taken back unless a SCAN_REQ to us arrived */
+    static const uint8_t sr[] = { 0x44, 14, 0x01, 0xad, 0xc6, 0xee, 0xff, 0xc0, 7, 0x09, 'C', '6', 'S', 'C', 'A', 'N' };
+    for (unsigned i = 0; i < sizeof sr; i++) rsp[i] = sr[i];
+    BM(0x530) = 1; BM(0x834) = (uint32_t)(uintptr_t)rx & 0xfffff;
+    for (uint32_t ev = 1, sent = 0, req = 0, rs = 0, other = 0;; ev++) {
+        for (int ch = 0; ch < 3; ch++) {
+            portDISABLE_INTERRUPTS();
+            BM(0x508) = freq[ch]; pdu[21] = freq[ch]; BM(0x554) = 0x40 | (37 + ch); BM(0x830) = a & 0xfffff;
+            BM(0x104) = 0; BM(0x10c) = 0; BM(0x110) = 0; BM(0x130) = 0; rx[0] = 0;
+            BM(0x200) = 0xb; BM(0x000) = 1;
+            if (until(0x10c, 2000) && until(0x110, 200)) {
+                sent++; BM(0x104) = 0; BM(0x10c) = 0;
+                BM(0x830) = (uint32_t)(uintptr_t)rsp & 0xfffff; BM(0x200) = 7;
+                int end = until(0x10c, 600), match = end && BM(0x130) && (rx[0] & 0xf) == 3;
+                for (int k = 0; match && k < 6; k++) match = rx[8 + k] == pdu[2 + k];
+                if (match) { BM(0x200) = 3; BM(0x10c) = 0; req++; rs += until(0x10c, 1000); }
+                else { BM(0x200) = 1; BM(0x010) = 1; other += end; }
+            }
+            BM(0x200) = 1; BM(0x010) = 1;
+            portENABLE_INTERRUPTS();
+        }
+        if (ev % 10 == 0) printf("C6SCAN events %" PRIu32 " sent %" PRIu32 " requests %" PRIu32 " responses %" PRIu32 " other %" PRIu32 "\n", ev, sent, req, rs, other);
+        vTaskDelay(pdMS_TO_TICKS(100));
     }
 #endif
     for (uint32_t ev = 1;; ev++) {

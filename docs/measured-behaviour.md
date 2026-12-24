@@ -9162,3 +9162,38 @@ Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx), `fw/poke` built with ESP-IDF v
 **Not measured:** a signal of known frequency (so the sign of the frequency axis and the tuning are open), the receiver
 without the vendor receive test, the other 59 lanes, bits [31:20] of the control word, dB per gain step.
 
+### E226 -- S3 peripheral against an S31 central on the vendor controller: 28% and 52% of connection attempts fail to establish (2026-12-24)
+
+Setup: ESP32-S3 rev v0.2 running `examples/nimble-peripheral` on our controller (commit e491c0e). Central: ESP32-S31 rev v0.0
+(Korvo-1) running `tools/bench-central` on the vendor controller (ESP-IDF v6.1), built with `BENCH_ENC=1 BENCH_ADV=0` and
+`BENCH_ITVL=24` (30 ms) or `6` (7.5 ms). Both boards are reset for each run and both consoles recorded for 150 s; pass
+criteria of `tools/soak_sil.sh`. Boards a few centimetres apart. Summary lines and example logs:
+`docs/reference/e226-s3-periph-s31-central-soak.txt`.
+
+**MEASURED.**
+
+| Interval | Runs passed | Connection attempts | Ended `0x3e` (failed to be established) |
+|---|---|---|---|
+| 30 ms | 37 of 41 | 109 | 30 (28%) |
+| 7.5 ms | 13 of 40 | 148 | 77 (52%) |
+| 7.5 ms, control: the S3 on the vendor controller | 12 of 12 connected at the first attempt | 12 | 0 |
+
+- **A passing run** has all 20 results: 20 plain reads, a connection update held 30 s, data length, a 240-octet write
+  read back, 60 of 60 notifications of 240 octets (254 kbit/s), a PHY update, a channel map update, pairing with LE Secure
+  Connections, 20 encrypted reads, encrypted write and throughput, re-encryption, a 45 s hold, and a reconnect from a
+  resolvable private address with the stored key.
+- **Every failed run failed at a connection start**, never inside a link. Of 31 failed runs, 16 never connected: the
+  central's host gives up after three attempts in a row end `0x3e`. The other 15 passed everything up to the last stage
+  and then timed out on the reconnect from the private address, after one or two attempts ended `0x3e`.
+- **On our side** each such attempt is taken (`connind: ... started` counts it, `rejected 0 late 0`), the host sees the
+  connection, and it ends with reason `0x208` or as `Reattempt advertising; reason: 0x8`.
+- **No link was lost and no read failed** in any run: no `LINK LOST`, `MISMATCH`, `NOT encrypted`, MIC failure or crash.
+- **A foreign central** with a random address connected to the peripheral first in 15 runs (11 of them among the
+  7.5 ms runs that never connected). It is not ours; its links end `0x208`.
+
+**INFERRED.** The fault is in our controller's first connection events with this central: the vendor controller on the same
+board connects every time. This is the failure of issue #94.
+
+**Not measured:** the CONNECT_IND's WinOffset and WinSize in failed and good attempts, anything on air (no sniffer), the
+30 ms control, the runs without encryption, and whether the foreign central's attempts cause some of the failures.
+

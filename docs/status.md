@@ -20,7 +20,7 @@ Every claim below cites an entry in [`measured-behaviour.md`](measured-behaviour
 | Advertising restart after a disconnect | worked after each of the 8 recorded phone disconnects (3 + 3 on our test image, 2 on `blehr`) | E160, E161 |
 | Long runs (30 min+), bonded reconnect cycles | **not tested** | |
 | Duplicate-PDU bug (same data sent under two SNs) | fixed by `OPENBLE_KEEP_PARITY` (now default on): 0 of 20 runs with a duplicate, was 6 of 20 | E143 |
-| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. Not run in the simulator (no connection event after the CONNECT_IND there), no central-initiated updates. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
+| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI runs it as a report: the plain link passes all 6 checks, the encrypted one fails the two encryption checks. No central-initiated updates. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
 | 2M and Coded PHY, extended/periodic advertising, multiple links, ISO | not implemented | |
 | Phone interop | one iPhone 17 (iOS 26.6): connect, read and reconnect worked, 6 of 6 cycles on our test image (built without the DROP_BADRX_LEN default, repeat pending) and 2 sniffed links on Espressif's `blehr` showing the Heart Rate service; one earlier second-connect failure, cause not established | E160, E161 |
 | Bluedroid/VHCI glue | not written; `components/blecore_nimble` is NimBLE-transport-only | |
@@ -33,9 +33,16 @@ the same central (E134), so the cause is in how we drive the core.
 
 ### Known limitations
 
-- **Known failures found in simulation, unfixed and not yet tried on silicon
-  (E173):** the link dies after a connection update with a non-zero WinOffset;
-  reconnecting often fails; encrypted links hit MIC failures under packet loss.
+- **One open bug found in simulation, not yet tried on a board:** encrypted links
+  hit MIC failures when frames are lost or corrupted (#30). It needs a lossy link on
+  the bench (an attenuator or distance) to reproduce.
+- **Found in simulation, not seen on boards:** failed reconnects (#29). Boards showed
+  26 reconnections with 0 failed starts, so this is tracked as a simulator issue (#105).
+- **No longer seen in the simulator fault cases, never exercised on a board:** link
+  loss at a connection update with a non-zero WinOffset (#28).
+- **Simulator only, cause unknown:** connects time out with the two clocks 500 ppm
+  apart (#40); link-loss rows of the conformance table (#62 to #67, #94 to #96).
+- **Our controller on both ends:** about 3 in 15 links fail, not diagnosed (#19).
 - **TX power is not controlled or measured.** The radio runs at whatever
   Espressif's `libphy` sets, and the HCI command that reports it answers
   0 dBm as a fixed value, not a measurement.
@@ -47,9 +54,10 @@ the same central (E134), so the cause is in how we drive the core.
   [esp32-open-mac](https://github.com/esp32-open-mac), which by its own README
   does not run on the C3.
 - **No Bluetooth Classic.** The ESP32-C3 has no BR/EDR radio.
-- **The ESP32-S3 is only partly run, other chips not at all.** The S3 ran our
-  controller on the bench as central and peripheral (E169 to E172); one data
-  channel showed violations there with an unexplained cause (E170).
+- **The ESP32-S3 is less measured than the C3.** It ran our controller on the bench
+  as central and peripheral (E169 to E172) and runs the simulator cases in CI; one data
+  channel showed violations with an unexplained cause (E170, #20). The ESP32-C5, C6 and
+  S31 have register references and no controller (see the README).
 - **Soaks and a second silicon revision have not been run.**
 
 These are tracked as issues and listed under Help wanted.
@@ -80,26 +88,51 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Other C3 boards or silicon revisions | any | not tested |
 | ESP32-C2, C6, H2 | any | not tested; not expected to work unchanged |
 
+## Not implemented
+
+| Feature | State | Issue |
+|---|---|---|
+| 2M and Coded PHY | not implemented | #41 |
+| Extended and periodic advertising | not implemented | #41 |
+| More than one connection | not implemented | #41 |
+| Isochronous channels (LE Audio), direction finding, channel sounding | not implemented, not planned yet | |
+| Central: connection updates, channel map updates, accept list | not implemented | #19 |
+| HCI: LE Read Channel Map, LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #22 to #25 |
+| Bluedroid (VHCI) host glue | not written | |
+| Sleep between events, RF off when idle | not implemented | #15 to #17 |
+| TX power control | fixed at what `libphy` sets | #14 |
+| Wi-Fi coexistence | not implemented, not tried | |
+| Open PHY (replacing `libphy`) | parked | #44 |
+| Bluetooth Classic | not started | #47 |
+| A controller for the ESP32-C5, C6 and S31 | register references only | #42, #74 to #84 |
+
 ## Help wanted
 
-These are the open problems, most valuable first. Silicon contributors are
+These are the open problems, most valuable first. People with boards are
 what this project is short of.
 
-1. **The three simulator failures of E173.** Reproduce them on a board, then fix them.
-2. **Why the fix works.** Dropping receptions whose RX status has bit 3 set and
+1. **A second board.** Everything measured is one C3 (v0.4) and one S3 (v0.2). Flash
+   `examples/nimble-peripheral`, connect, and file a `measurement-report` issue.
+2. **Phones and desktops.** One iPhone works (E160). Android, Linux (BlueZ) and
+   Windows are untested.
+3. **Long runs.** Nothing has been held for 30 minutes or more.
+4. **The MIC failure under packet loss (#30).** Reproduce it on a board, then fix it.
+5. **Confirm the simulator findings on boards (#39):** the connection update with a
+   non-zero WinOffset (#28), the 500 ppm connect (#40), the conformance rows (#62 to #67).
+6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set and
    len > 0 (`OPENBLE_DROP_BADRX_LEN`, now the default, E159) took 7.5 ms encrypted
    link ends from 28/85 to 0/85. We do not know *why* those receptions are bad
-   (E145, E148). One run at 7.5 ms encrypted was dead from the start (cause not
-   investigated). Set `OPENBLE_DROP_BADRX_LEN=0` to turn the fix off.
-3. **Central role: the rest (#19).** One link works from a NimBLE host on the C3 with encryption. Open: the simulator cannot run it, other peripherals and phones are untested, and connection updates, channel map updates, several links and the accept list are not built.
-4. **Phone interop.** One iPhone has been tried (E160): it works, with one unexplained failed attempt. Android and other iPhones are untested. Reports welcome.
-5. **Bluedroid VHCI glue.** `components/blecore_nimble` only speaks NimBLE's transport API.
-6. **2M and Coded PHY, extended and periodic advertising.**
-7. **The unexplained 114 us reply.** After an empty master PDU Espressif's
-   controller answers at about 114 us in roughly half the exchanges instead of
-   150 (E138, E156); ours always answers at 150. We do not know which register
-   or field produces it.
-8. **A different silicon revision, or a second board.** Everything here is one board.
+   (E145, E148). Set `OPENBLE_DROP_BADRX_LEN=0` to turn the fix off.
+7. **Central role: the rest (#19).** See "Not implemented"; also the 3 in 15 failed
+   links with our controller on both ends.
+8. **Small HCI commands (#23, #24, #25).** Good first issues, each with a test.
+9. **Features:** 2M PHY and extended advertising first (#41), then Bluedroid glue.
+10. **Power (#14 to #17).** Nothing is measured; a power analyser on a board is the start.
+11. **The unexplained 114 us reply.** After an empty master PDU Espressif's
+    controller answers at about 114 us in roughly half the exchanges instead of
+    150 (E138, E156); ours always answers at 150.
+12. **The second chip family.** A radio driver for the C5 from its measured sequences
+    (#81 to #84, #88), then the C6 (#76 to #79) and the S31 (#42).
 
 See [`good-first-issues.md`](good-first-issues.md) for smaller items,
 and `CONTRIBUTING.md` for where the code comes from.
@@ -160,7 +193,7 @@ the simulator misses becomes a model fix and then a permanent regression.
 - **Hardware matrix:** 7.5, 15, 30 and 50 ms, with and without encryption, run
   on the bench before a tagged release. Contributor measurement reports
   (the `measurement-report` issue template) count as evidence.
-- The workflow in `.github/workflows/ci.yml` has not yet run on GitHub.
+- The workflow in `.github/workflows/ci.yml` runs on every pull request and on `main`.
 
 ## Layout
 

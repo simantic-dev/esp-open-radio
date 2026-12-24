@@ -10,24 +10,33 @@ directly, under any standard Bluetooth host stack (NimBLE today).
 
 | Works | Peripheral on the ESP32-C3: advertising, connections, pairing and encryption, with an S3, a Mac and an iPhone. Central on the ESP32-C3 from a NimBLE host: connect, read, pair and encrypt, against one stock S3 peripheral |
 |---|---|
-| Known bugs | Link loss during connection updates, failed reconnects, MIC failures under packet loss (simulation) |
-| Not yet | 2M/Coded PHY, extended advertising, multiple links, the central in the simulator and against phones, power figures, open PHY |
+| Known bugs | MIC failures on encrypted links under packet loss (simulation, not yet tried on a board); about 3 in 15 links fail with our controller on both ends |
+| Not yet | 2M/Coded PHY, extended advertising, multiple links, sleep and power figures, Android and long-run testing, open PHY. Full list: [`docs/status.md`](docs/status.md#not-implemented) |
 
 Full status and measurements: [`docs/status.md`](docs/status.md).
 
-## Controller generations
+## Two chip families
 
-ESP chips carry one of two BLE controller generations. The work goes one generation at a time: open one chip, then
-reuse it across that generation's other chips, with the simulator cases guarding every chip that joins.
+ESP chips carry one of two Bluetooth LE cores. They are different hardware with different registers, so each family
+needs its own radio driver; the layers above it (control procedures, encryption, HCI, host adapters) are shared.
 
-| Generation | Espressif library | Chips | Classic (BR/EDR) | State |
-|---|---|---|---|---|
-| 1 | `libbtdm_app` | **ESP32-C3**, ESP32-S3, ESP32 | ESP32 only | C3 working; S3 measured with the same core; ESP32 unmeasured, after the S31 |
-| 2 | `libble_app` | **ESP32-S31**, C5, C6, C2, H2 | S31 only (`libbredr_app`) | S31 bring-up started; others follow it |
+| Family | Espressif library | Chips | What exists here |
+|---|---|---|---|
+| 1 | `libbtdm_app` | **ESP32-C3**, **ESP32-S3**, ESP32 | **A working controller** on the C3 and S3 (peripheral, and central for one link). ESP32 not measured. |
+| 2 | `libble_app` | **ESP32-C5**, **C6**, **S31**, C2, H2 | **Register references and radio experiments, no controller yet.** See below. |
 
-Classic is a separate link layer, started on the S31 once its BLE works, then the ESP32.
+Family 2, chip by chip:
 
-Generations are read from ESP-IDF's library layout. The controller has run on the C3 and the S3; for the C6, C5 and S31 there are register measurements so far ([`docs/provenance-gen2.md`](docs/provenance-gen2.md)). Details: [`docs/chips.md`](docs/chips.md).
+| Chip | Measured on a board | Read it |
+|---|---|---|
+| ESP32-C5 | Advertising, receiving, scannable advertising and the radio side of a connection (200 of 200 events against a Mac), all from our own register writes (E216 to E220) | [`docs/chips/esp32c5.md`](docs/chips/esp32c5.md) |
+| ESP32-C6 | Bluetooth register block mapped and compared with the C5; advertising firmware in [`experiments/c6adv`](experiments/c6adv) | [section 6](docs/open-phy-register-map.md#6-esp32-c6) |
+| ESP32-S31 | Radio and Bluetooth register blocks mapped; the link-layer core is not yet identified | [section 8](docs/open-phy-register-map.md#8-esp32-s31) |
+
+All five chips are in one register reference, [`docs/open-phy-register-map.md`](docs/open-phy-register-map.md); `tools/datasheet.sh` builds it and the C5 reference as PDFs.
+The next step for family 2 is a radio driver for its core under the existing upper layers, C5 first. Bluetooth Classic (ESP32 and S31 only) is a separate link layer and not started.
+
+How each family-2 fact was learned: [`docs/provenance-gen2.md`](docs/provenance-gen2.md). Chip details: [`docs/chips.md`](docs/chips.md).
 Plan: the [milestones](https://github.com/simantic-dev/esp-open-radio/milestones).
 
 ## Try it

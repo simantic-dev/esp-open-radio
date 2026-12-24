@@ -1,10 +1,6 @@
 # Chips and how much work transfers
 
-> **Newer than this table:** the ESP32-C6, C5 and S31 have since been measured at register level, and the C6
-> advertises from our own writes (E230). See [`provenance-gen2.md`](provenance-gen2.md) and sections 6 to 8 of
-> [`open-phy-register-map.md`](open-phy-register-map.md). The rows below still read as of 2026-11-26.
-
-Status as of 2026-11-26. **The ESP32-C3 and, as of E169, the ESP32-S3 (rev v0.2) have been run;** every other row is a hypothesis, built from two public sources, neither of which looks at the Bluetooth
+Status as of 2026-12-23. **The controller has run on the ESP32-C3 and the ESP32-S3 (rev v0.2, E169). The ESP32-C5, C6 and S31 are measured at register level and have no controller yet.** Every other row is a hypothesis, built from two public sources, neither of which looks at the Bluetooth
 core itself:
 
 - **Capabilities** are what ESP-IDF v6.1 declares in each chip's `soc_caps.h`.
@@ -21,8 +17,10 @@ bring-up and bench on it, and the result is an E-entry in `measured-behaviour.md
 | ESP32-C3 | BLE 5 | `libbtdm_app` (shared C3/S3 family dir), `linker_rw_bt_controller` | the reference | measured: v0.4, core `0x09001b00` | n/a |
 | ESP32-S3 | BLE 5 | the same family dir as the C3, `libbtdm_app` | **same core address, VERSION `0x09001b00`, EM mapping registers and event engine as the C3 on rev v0.2 (E162, E169)**; measured: advertising, peripheral and central role run on our controller, both directions against the C3 (E169) | **measured on rev v0.2 (E169):** advertise, NimBLE peripheral, central; 6 + 12 runs double-sided, link held | the link layer, HCI, crypto and tools ran unchanged; the one difference found is that the S3 headers have no BT low-power clock registers (that step is C3-only). Not measured: S3 low-power clock, interrupts (the controller does not use them), encryption, other intervals, phones; R2 violations on data channel 17 with the S3 as slave (E169) |
 | ESP32 (original) | BLE 4.2 + Classic | `libbtdm_app`, own dir, `linker_rw_bt_controller` | BLE side may be RivieraWaves-derived; Classic is a separate block; **unmeasured** | none | the BLE side possibly; Classic would be its own project |
-| ESP32-C2, C5, C6, H2, H4 | BLE 5 | `libble_app`, a different controller generation (`linker_esp_ble_controller`, C2 has its own script) | **different generation, unmeasured**; do not assume the C3's registers | none | the method, tools, HCI layer, host glue, spec checker; not the register code |
-| ESP32-S31 | BLE 5 + Classic | `libble_app` + `libbredr_app` + `libbtdm_common` (dual-mode architecture) | newer generation, **unmeasured**; probably not the C3's core | **next validation target** | the method, tools, HCI layer; a fresh measurement campaign |
+| ESP32-C5 | BLE 5 | `libble_app`, a different controller generation (`linker_esp_ble_controller`) | **different core, measured:** baseband at `0x600A2000`, MAC at `0x600A1000`, timer at `0x600A8400` (E212 to E215) | **measured, no controller:** advertising, receiving, scannable advertising and the radio side of a connection from our own register writes (E216 to E220); reference in [`chips/esp32c5.md`](chips/esp32c5.md) | the method, tools, HCI layer, host glue, spec checker; not the register code |
+| ESP32-C6 | BLE 5 | `libble_app` | **different core, the C5's family:** register block mapped and compared with the C5 ([section 6](open-phy-register-map.md#6-esp32-c6)) | **measured, no controller:** advertising firmware in `experiments/c6adv` | as the C5 |
+| ESP32-C2, H2, H4 | BLE 5 | `libble_app` (C2 has its own linker script) | **different generation, unmeasured** | none | as the C5, once measured |
+| ESP32-S31 | BLE 5 + Classic | `libble_app` + `libbredr_app` + `libbtdm_common` (dual-mode architecture) | **register blocks mapped; link-layer core not yet identified** ([section 8](open-phy-register-map.md#8-esp32-s31)) | **measured at register level, nothing runs** | the method, tools, HCI layer; the C5's driver if the core proves the same |
 | ESP32-C61, H21 | BLE 5 | not checked (no separate library directory in IDF v6.1) | unknown | none | unknown |
 | ESP32-P4, S2 | none | none | no Bluetooth radio | n/a | n/a |
 

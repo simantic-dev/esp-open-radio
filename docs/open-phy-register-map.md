@@ -666,7 +666,8 @@ Everything in the open items of the C3, and also:
 - the C3 pages from power-on, for a clean word-by-word comparison;
 - whether the synthesiser code the loop holds (Section 5.2.3, E208) is right for a channel;
 - the registers of 0x6B, 0x67 and the front-end trigger words with a radio path running;
-- a capture of a signal of known frequency, and the receive path on without the vendor receive test (Section 5.5.6).
+- a capture of a signal of known frequency (Section 5.5.6);
+- the receive path on without the vendor library: the digital side comes up from the host with `SYSCON` `WIFI_BB_CFG` and `WIFI_BB_CFG_2` written, the analog side does not yet (E232).
 
 ## 6. ESP32-C6
 
@@ -1745,7 +1746,7 @@ different answer, that is a finding: please open an issue with the chip revision
 
 ## 10. Sources and revision history
 
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223 to E229 and E231, with raw
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212, E223 to E229, E231 and E232, with raw
 captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
 `docs/reference/e180-host-sweeps.txt`.
 

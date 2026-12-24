@@ -9335,3 +9335,51 @@ it in, which explains the fixed 2462 MHz centre of E229.
 **Not measured:** what the init does to the scheduler or the UART, the S31 tuned to another frequency, and a tone of known
 frequency in the S3's capture. The -10.999 MHz line in the S3's captures is not explained.
 
+### E232 -- S3: what the receive path depends on, and a cold chip brought to live baseband words from the host (2026-12-24)
+
+Setup: ESP32-S3 rev v0.2. The capture engine of E223 is the instrument: its words are zero until the receive chain
+delivers. Two states are compared: cold (download mode, no firmware, `tools/phy_poke.py`) and live (`fw/poke` with the vendor
+receive test on channel 6, where the capture shows receiver samples, E225). Every value written to the cold chip below is
+one the vendor init left in the live state; none is ours. Raw output: `docs/reference/e232-s3-receive-path-dependencies.txt`.
+
+**MEASURED, cold, one register at a time.** With the analog power bits and all Wi-Fi clocks on, no single word of the
+front-end page (128 words), the RF page (1024) or `0x6001D000` (256) written all ones, and no single analog register of blocks
+`0x62`, `0x63`, `0x64`, `0x65`, `0x67`, `0x6B`, `0x6A`, `0x6D` written `0xFF` or `0x00`, changes the captured words from zero.
+Writing register 5 of analog block `0x61` stopped the ROM loader.
+
+**MEASURED, live: what the samples depend on.** Each non-zero word written 0 alone, then restored (66 front-end words, 204 RF
+words, 36 at `0x6001D000`). The samples stop changing for six of them:
+
+| Word | Live value | Bits that matter |
+|---|---|---|
+| `0x60006074` | `0x0853FFFF` | no single bit |
+| `0x6000608C` | `0xA7000040` | [26] must be set |
+| `0x600060C0` | `0xBF0F8413` (changes between reads) | [0] must be set; [2] set stops them |
+| `0x60006110` | `0x01000050` | [24] must be set; [9], [15] or [26] set stops them. Slow to recover |
+| `0x6001C114` | `0x001C2E3B` | no single bit |
+| `0x6001D000` | `0x07E0A001` | no single bit. Slow to recover |
+
+Analog registers, each written `0x00` and its inverse alone: the samples stop for block `0x64` register 5 (`0x12`, written 0)
+and block `0x67` register 2 (`0x26`, either value). No register of `0x62`, `0x63` or `0x6B` stops them. Blocks `0x65`, `0x6A`
+and `0x6D` read `0xFF` throughout in this state.
+
+**MEASURED, cold replay.**
+
+- The six words and the live analog values written to a cold chip: the capture stays zero. The RF page takes writes only
+  with the system clock on the PLL (`SYSTEM_SYSCLK_CONF` `SOC_CLK_SEL` = 1); `0x600060C0` reads back `0x00000013`.
+- All five live radio pages replayed as well (front end, RF, `0x6001D000`, Wi-Fi MAC, `0x60035000`: 163 words differed and
+  were written): still zero.
+- **`SYSCON` `+0x0C` = `0x10000002` and `+0x10` = `0x000F000B`** (the published `WIFI_BB_CFG` and `WIFI_BB_CFG_2`, no
+  description): the captured words stop being zero (`0x50080254`, constant).
+- With the analog master's words `+0x40`..`+0x60`, `RTC_CNTL` `+0x94` = `0x80` and `+0x90` = 0 also written, the words take a
+  few values. Decoded as in E225 the two samples sit at -512 and -428 and switch between them now and then. Eleven more
+  differing `RTC_CNTL` words, one at a time, do not change that.
+
+**INFERRED.** The digital receive path can be brought up from the host with no firmware; `WIFI_BB_CFG` is what gates it.
+The samples at the rails mean the analog side is not delivering: the receive front end, the ADC or its clock still lack
+something the vendor init sets up, most likely the results of its calibration.
+
+**Not measured:** which of the two `SYSCON` words is the gate and which bits, analog blocks `0x61`, `0x66` and `0x69` in the
+live state, the values that do not hold from the host (`0x62` registers, the upper bits of `0x600060C0`), and anything on
+the transmit side.
+

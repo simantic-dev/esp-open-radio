@@ -1,0 +1,118 @@
+# E232. 2026-12-24. ESP32-S3 rev v0.2. Parts 1, 4, 5: download mode, tools/phy_poke.py, no firmware. Parts 2, 3: fw/poke with the vendor receive test live (m, x i, x r 6 0).
+### Part 1: cold search, one register at a time
+## S3 download mode, RTC_CNTL_ANA_CONF power bits [31,30,28,27] set, all Wi-Fi clocks on. Baseline capture: 00000000 00000000 00000000 00000000
+## each word of 60006000 written all ones alone, then restored; listed when an 8-word capture is not the baseline
+## done 128 words
+## each word of 6001c000 written all ones alone, then restored; listed when an 8-word capture is not the baseline
+## done 1024 words
+## each word of 6001d000 written all ones alone, then restored; listed when an 8-word capture is not the baseline
+## done 256 words
+## S3 download mode, analog power bits on. Each analog register written 0xff then 0x00 alone, restored; listed when a capture is not the baseline 00000000 00000000
+   block 62: 16 registers tried, 0 changed the capture
+   block 63: 32 registers tried, 0 changed the capture
+   block 64: 32 registers tried, 0 changed the capture
+   block 65: 32 registers tried, 0 changed the capture
+   block 67: 64 registers tried, 0 changed the capture
+   block 6b: 32 registers tried, 0 changed the capture
+   block 6a: 16 registers tried, 0 changed the capture
+   block 6d: 16 registers tried, 0 changed the capture
+   block 61: stopped at reg 5: Serial data stream stopped: Possible serial noise 
+### Part 2: live, which words the samples depend on
+## S3 fw/poke, vendor receive test running on channel 6 (samples live: True ). Each non-zero word written 0 alone, a 16-word capture, then restored.
+## listed: words whose clearing stops the samples changing (STOP), and whether they come back after the restore
+   60006074 (was 0853ffff): STOP, first words 24c00000 24c00000; after restore: live
+   6000608c (was a7000040): STOP, first words 24c00000 24c00000; after restore: live
+   600060c0 (was b0f78413): STOP, first words 24c007fa 24c007fa; after restore: live
+   60006110 (was 01000050): STOP, first words 24c8b23c 24c8b23c; after restore: still stopped
+## page 60006000: 66 non-zero words tried, 4 stop the samples
+   6001c114 (was 001c2e3b): STOP, first words 20001002 20001002; after restore: live
+## page 6001c000: 204 non-zero words tried, 1 stop the samples
+   6001d000 (was 07e0a001): STOP, first words 24c8b23c 24c8b23c; after restore: still stopped
+## page 6001d000: 36 non-zero words tried, 1 stop the samples
+### Part 3: live, bits and analog registers
+## S3, receive test live. Part 1: each set bit of the six words cleared alone (bits listed stop the samples), then each clear bit set alone
+   60006074 = 0853ffff: needed set bits []; clear bits that stop it when set []
+   6000608c = a7000040: needed set bits [26]; clear bits that stop it when set []
+   600060c0 = bf0f8413: needed set bits [0]; clear bits that stop it when set [2]
+   60006110 = 01000050: needed set bits [24]; clear bits that stop it when set [9, 15, 26]
+   6001c114 = 001c2e3b: needed set bits []; clear bits that stop it when set []
+   6001d000 = 07e0a001: needed set bits []; clear bits that stop it when set []
+## Part 2: analog registers through the bus master at 0x6000E004; each written 0x00 and its inverse alone, restored
+   block 62 after the vendor init: a8 ca 85 7f 3f ca 05 03 00 02 f0 48 00 00 00 00
+   block 62: stops the samples: none
+   block 63 after the vendor init: 17 f3 00 31 3b bb 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+   block 63: stops the samples: none
+   block 64 after the vendor init: 00 00 00 00 44 12 10 48 94 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+   block 64: stops the samples: ['reg 5 (was 12) = 00']
+   block 65 after the vendor init: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+   block 65: stops the samples: none
+   block 67 after the vendor init: 00 00 26 f4 1f 1f 0a 0a 10 10 10 10 1f 1f 0a 0a 10 10 10 10 15 15 10 10 1e 1e 1e 1e 1e 14 10 10 1e 1e 1e 1e 48 08 90 90 48 08 90 90 88 88 90 90 88 88 90 90 11 11 00 00 ff 00 00 00 00 00 00 00
+   block 67: stops the samples: ['reg 2 (was 26) = 00', 'reg 2 (was 26) = d9']
+   block 6b after the vendor init: 00 1b 5d 08 a4 0a 08 5f 0a 00 74 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+   block 6b: stops the samples: none
+   block 6a after the vendor init: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+   block 6a: stops the samples: none
+   block 6d after the vendor init: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+   block 6d: stops the samples: none
+### Part 4: cold replay of the dependent values
+## S3 download mode, no firmware. Values written are those the vendor init left (E232)
+cold, power bits and clocks only: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+   block 62: 12 registers written, 2 did not read back
+   block 63: 6 registers written, 0 did not read back
+   block 64: 11 registers written, 0 did not read back
+   block 6b: 12 registers written, 0 did not read back
+   block 67: 57 registers written, 0 did not read back
+after the analog values: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+   60006074 <- 0853ffff reads 0853ffff
+   6000608c <- a7000040 reads a7000040
+   600060c0 <- bf0f8413 reads 00000013
+   60006110 <- 01000050 reads 01000050
+   6001c114 <- 001c2e3b reads 00000000
+   6001d000 <- 07e0a001 reads 00000000
+after the six words: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+   lane word 041041: distinct 1 of 8; first 00000000 00000000 00000000 00000000 00000000
+   lane word 082082: distinct 1 of 8; first 00000000 00000000 00000000 00000000 00000000
+   lane word 0c30c3: distinct 1 of 8; first 00000000 00000000 00000000 00000000 00000000
+   lane word 104104: distinct 1 of 8; first 00000000 00000000 00000000 00000000 00000000
+## S3 download mode, no firmware. Values written are those the vendor init left (E232)
+cold, system clock on the PLL, power bits and clocks only: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after the analog values: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+   60006074 <- 0853ffff reads 0853ffff
+   6000608c <- a7000040 reads a7000040
+   600060c0 <- bf0f8413 reads 00000013
+   60006110 <- 01000050 reads 01000050
+   6001c114 <- 001c2e3b reads 001c2e3b
+   6001d000 <- 07e0a001 reads 07e0a001
+after the six words: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+   RF words now: 6001c02c=30404ffe 6001c08c=03fffa00 6001c114=001c2e3b 6001d000=07e0a001
+### Part 5: cold replay of whole pages, then the differing system words
+page 60008000: 26 words differ (offset cold->live): 000 1c00a000->1c008080; 010 00000000->0000902b; 01c 28140403->14140143; 024 14160a08->02010201; 028 10200a08->02010201; 02c 00008000->00000200; 030 10200a08->02010201; 034 d8440000->d8400000; 040 00000000->00000200; 044 00020004->00021000; 054 00000000->0035d573; 074 1158321c->30c8069c; 084 a0000000->103fc000; 088 00000925->00000005; 090 00545010->00000000; 094 aa805080->00000080; 098 00013214->4007ee00; 09c 00030d40->000956a0; 0b0 50d83aa1->00000000; 0b4 04b00000->84b00000; 0b8 8f1d312a->00000000; 0c0 00000000->00280028; 0d4 0271fe00->0271be00; 0e8 43ff0010->4bffc020; 0ec 00000000->00008ffd; 148 00000007->00000000
+page 60026000: 5 words differ (offset cold->live): 00c 00000000->10000002; 010 00000000->000f000b; 09c 00000055->00000040; 0a8 00003fff->00000000; 0b0 00003fff->00000000
+page 600c0000: 9 words differ (offset cold->live): 000 00000004->00000002; 010 0000000c->00000005; 014 00000001->00000000; 018 f9c1e06f->7100e007; 01c 00000600->00000400; 020 00000000->8eff9ff8; 024 000001fe->000003ce; 028 000000ff->00000000; 02c 02001001->01001001
+page 6000e000: 10 words differ (offset cold->live): 000 04000000->05fc006a; 004 04000000->04000c62; 040 2100e408->2900e444; 044 0000002d->00fff7ff; 048 00000004->0001fe04; 050 070908bd->1f0908ea; 054 00070727->80070f0f; 058 004f1757->00ff1764; 05c 000005a8->a000016a; 060 00000000->00ff501a
+cold + PLL clock + analog values: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after page 60006000 (52 words written): distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after page 6001c000 (41 words written): distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after page 6001d000 (4 words written): distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after page 60033000 (50 words written): distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after page 60035000 (16 words written): distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+cold + PLL clock + analog values: distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after SYSCON +0x9c, +0xa8, +0xb0 (memory power): distinct 1 of 16; first 00000000 00000000 00000000 00000000 00000000
+after SYSCON +0x0c, +0x10: distinct 1 of 16; first 50080254 50080254 50080254 50080254 50080254
+after analog master +0x40..+0x60: distinct 2 of 16; first 500a0e00 500a0e00 500a0e00 50080254 50080254
+after RTC_CNTL +0x94 (isolation): distinct 3 of 16; first 504a0e00 504a0e00 504a0e00 504a0e00 504a0e00
+after RTC_CNTL +0x90 (digital power): distinct 1 of 16; first 51c80200 51c80200 51c80200 51c80200 51c80200
+after RTC_CNTL +0x88: distinct 3 of 16; first 51c80200 51c80200 51c80200 51c80200 51c80200
+after SYSTEM +0x14, +0x18, +0x20, +0x24, +0x28: distinct 1 of 16; first 504a0e00 504a0e00 504a0e00 504a0e00 504a0e00
+state so far (pages, analog, SYSCON, analog master, isolation, digital power): distinct words 7 of 64; I -512..-428 Q -512..-428; first 51c80200 51c80200 51c80200
+after RTC_CNTL +0x00 = 1c008080: distinct words 1 of 64; I -428..-428 Q -512..-512; first 30080254 30080254 30080254
+after RTC_CNTL +0x34 = d8400000: distinct words 6 of 64; I -512..-428 Q -512..-512; first 30080254 30080254 30080254
+after RTC_CNTL +0xb4 = 84b00000: distinct words 2 of 64; I -428..-428 Q -512..-512; first 50080254 50080254 50080254
+after RTC_CNTL +0xe8 = 4bffc020: distinct words 7 of 64; I -512..-428 Q -512..-428; first 30080254 30080254 30080254
+after RTC_CNTL +0xec = 00008ffd: distinct words 4 of 64; I -512..-428 Q -512..-512; first 30080254 30080254 30080254
+after RTC_CNTL +0x84 = 103fc000: distinct words 7 of 64; I -512..-428 Q -512..-428; first 30080254 30080254 30080254
+after RTC_CNTL +0xc0 = 00280028: distinct words 6 of 64; I -512..-428 Q -512..-428; first 40080254 51c80254 51c80254
+after RTC_CNTL +0xd4 = 0271be00: distinct words 2 of 64; I -428..-428 Q -512..-512; first 50080254 50080254 50080254
+after RTC_CNTL +0x98 = 4007ee00: distinct words 5 of 64; I -512..-428 Q -512..-428; first 50480200 50495200 50495200
+after RTC_CNTL +0xb0 = 00000000: distinct words 3 of 64; I -512..-428 Q -512..-428; first 50095200 50095200 50095200
+after RTC_CNTL +0xb8 = 00000000: distinct words 7 of 64; I -512..-428 Q -512..-428; first 51c80200 51c80200 51c80200

@@ -232,13 +232,14 @@ static void connectable(uint32_t count, uint32_t ms, uint32_t events)
 #if CONFIG_IDF_TARGET_ESP32S31
 /* z MS: after MS ms (hex), on the second core, one capture of 16380 words with the sequence of E227, then one line "Z ..." through
  * the ROM's polled print. For a capture while a vendor test call holds the console (x r). */
+static int z_dump;
 static void ztask(void *arg)
 {
     static uint8_t seen[4][32];
     for (uint32_t ms = (uint32_t)(uintptr_t)arg; ms; ms--) esp_rom_delay_us(1000);   /* busy: the vendor call may stop the tick */
     RD(0x20109c04) |= 1u << 31; RD(0x20109c08) |= 1u << 31;
-    for (uint32_t k = 0; k < 16; k++) {   /* lanes 4k..4k+3 in bytes 0..3 */
-        uint32_t n = 4096, st;
+    for (uint32_t k = 0; k < (z_dump ? 1u : 16u); k++) {   /* lanes 4k..4k+3 in bytes 0..3; with y only lanes 0..3, all words printed */
+        uint32_t n = z_dump ? 16380 : 4096, st;
         RD(0x20109018) = 4 * k | (4 * k + 1) << 6 | (4 * k + 2) << 12 | (4 * k + 3) << 18;
         RD(0x20586114) = 0xff0000; RD(0x20109004) = 0x03c00000; RD(0x20109008) = 1u << 17;
         RD(0x20109004) = 0x83c00000 | n; RD(0x20109004) = 0x83c80000 | n; RD(0x20109004) = 0x83c00000 | n; RD(0x20109008) = 0;
@@ -251,8 +252,9 @@ static void ztask(void *arg)
         esp_rom_printf(" first:");
         for (uint32_t i = 0; i < 6; i++) esp_rom_printf(" %08x", RD(0x2f040000 + 4 * i));
         esp_rom_printf("\n");
+        for (uint32_t i = 0; z_dump && i < n; i++) esp_rom_printf("%08x%c", RD(0x2f040000 + 4 * i), i % 16 == 15 ? '\n' : ' ');
     }
-    esp_rom_printf("Z done\n");
+    esp_rom_printf("\nZ done\n");
     vTaskDelete(NULL);
 }
 #endif
@@ -303,7 +305,7 @@ static void run(char *line)
     case 'c': connectable(a, b, strtoul(end, NULL, 16)); break;
 #endif
 #if CONFIG_IDF_TARGET_ESP32S31
-    case 'z': xTaskCreatePinnedToCore(ztask, "z", 4096, (void *)(uintptr_t)a, 5, NULL, 1); printf("Z armed\n"); vTaskDelay(2); break;
+    case 'y': case 'z': z_dump = line[0] == 'y'; xTaskCreatePinnedToCore(ztask, "z", 4096, (void *)(uintptr_t)a, 5, NULL, 1); printf("Z armed\n"); vTaskDelay(2); break;
 #endif
     case 'u': {
         uint32_t addr = strtoul(end, &end, 16), mask = strtoul(end, NULL, 16), per = esp_rom_get_cpu_ticks_per_us(), v = 0;

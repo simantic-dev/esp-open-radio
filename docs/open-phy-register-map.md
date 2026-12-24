@@ -1625,8 +1625,8 @@ vendor PHY on and the published `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` bits.
 | 5 | `+0x04` = `0x03C00000`, `0x20586114` = 0 | Released; the CPU reads the words |
 
 > [!NOTE]
-> With the vendor receive test running the words are receiver samples (E228). The word is not laid out as on the S3:
-> the smoothest 10-bit field is [25:16]. With the PHY on and no receive call the words are zero.
+> With the vendor receive test running the words are receiver samples at 80 MS/s (E228). The word is the S3's rotated by
+> 16 bits: one signed 10-bit sample in [25:16], the other with its low six bits in [31:26] and its top four in [3:0]. With the PHY on and no receive call the words are zero.
 
 ### 8.6 Open items
 

@@ -54,3 +54,11 @@ Z lanes 52..55 ctrl 83c41000 distinct per byte 6 6 252 128 first: f7d8eeee 6bbbf
 Z lanes 56..59 ctrl 83c41000 distinct per byte 2 2 96 128 first: 24050000 1ffd0000 13f70000 f7f0ffff dbecffff cfe9ffff
 Z lanes 60..63 ctrl 83c41000 distinct per byte 9 9 255 136 first: 2398eeee 87cedddd 2017dddd 105bdddd 8481dddd 6484eeee
 Z done
+## S31: one complete capture off the chip (command y), receive test on channel 6; decoded statistics
+nibbles 0..3 identical in 16380 of 16380
+A = [25:16]: mean -39.2 sd 34.5 range -168..179 step/sd 0.34
+B = nibble<<6 | [31:26]: mean -47.6 sd 29.3 range -205..81 step/sd 0.39
+B = [31:26]<<4 | nibble: mean 30.7 sd 301.4 range -512..511 step/sd 0.87
+A + jB at 80 MS/s: 99% of power within -12.6..+12.5 MHz; mean power dB by 10 MHz band from -40 MHz: 41 41 67 75 75 66 41 40
+## first 64 words
+a3ebeeee d3f7eeee fbf7eeee 13ebffff f7d6eeee d7d1eeee cbd6eeee efeaeeee 0bf6ffff 57f0ffff 53e4ffff 37ccffff 03d6ffff aff5eeee a824eeee 9c49eeee 7051eeee 3843eeee f42ddddd e410dddd 1ffceeee 8ff4eeee 23efffff 9febffff dfe4ffff c3d8ffff 77bfffff 13a6ffff db8feeee af8deeee ab96eeee dfafeeee 03c7ffff 23ddffff 3be9ffff 3bebffff 17e3ffff f7dceeee c7e2eeee a3edeeee d3f6eeee 0ff6ffff 33e7ffff 33dbffff c7d8eeee 5be2eeee 0408eeee 0026eeee 603feeee ac3deeee ec28eeee 0407ffff ebe4eeee afc3eeee 97b1eeee 9b9eeeee ff99eeee 4f98ffff cfa9ffff efc5ffff ebddffff 8ff8ffff 0bf9ffff abfaeeee

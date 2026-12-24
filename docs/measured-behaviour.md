@@ -9259,10 +9259,15 @@ test stops the console answering; the vendor test call is pinned to the first co
   byte 2 takes 209 to 256 distinct values in fifteen of them and 96 in one (lanes 56 to 59); byte 3 takes 128 to 234;
   bytes 0 and 1 take 2 to 16.
 
+- **One complete capture taken off the chip** (16380 words, lanes 0 to 3, receive test on channel 6; `fw/poke` command `y`).
+  The four low nibbles are identical in all 16380 words. [25:16] as a signed 10-bit value: mean -39, standard deviation 34.5,
+  mean step 0.34 of it. The nibble as the top four bits over [31:26] as the low six: mean -48, standard deviation 29.3,
+  mean step 0.39. The other order of those ten bits gives a step of 0.87 and the full range, so it is not a sample. Taken as a
+  complex pair at 80 MS/s: 99% of the power within -12.6..+12.5 MHz, 34 dB down beyond 20 MHz.
+
 **INFERRED.** On the S31 [25:16] is one 10-bit sample, [31:26] the low six bits of the other and the repeated nibble its top
-four: the S3's word rotated by 16 bits. Bits [28] and [30] of the S3's control word select a start condition other than the
+four: the S3's word rotated by 16 bits. They are I and Q after the 20 MHz channel filter, as on the S3. Bits [28] and [30] of the S3's control word select a start condition other than the
 trigger bit.
 
-**Not measured:** the S31's lanes one at a time, a full S31 capture off the chip (only statistics and the first words are
-printed), a signal of known frequency on either chip, and the ESP32-C5 and ESP32-C6.
+**Not measured:** the S31's lanes one at a time, a signal of known frequency on either chip, and the ESP32-C5 and ESP32-C6.
 

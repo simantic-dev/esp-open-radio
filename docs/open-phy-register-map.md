@@ -1594,14 +1594,15 @@ The register list is Table A-8 in Appendix A.
 
 #### 8.5.9 Data dump block
 
-Base `0x20109000`, the published `DR_REG_MODEM_DATADUMP_BASE`; its registers are not published (E224).
+Base `0x20109000`, the published `DR_REG_MODEM_DATADUMP_BASE`; its registers are not published (E224, E227). It needs the
+vendor PHY on and the published `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` bits.
 
 **Table 8-27: Data dump block registers**
 
 | Offset | Writable mask | Description | Confidence |
 |---|---|---|---|
 | `+0x00` | `0x00000001` | Function | NOT MEASURED |
-| `+0x04` | `0xBFFBFFFF` | Reset `0x03C00000`. [14:0] word count, [19] arm, [18] complete (read only) | MEASURED |
+| `+0x04` | `0xBFFBFFFF` | Reset `0x03C00000`. [14:0] word count, [19] arm, [18] complete (read only). [15] delays the start by 410 us. [16], [21]: the capture does not complete. 80 words per microsecond; no rate field found | MEASURED |
 | `+0x08` | `0x01FE0000` | [17] gate: an armed capture starts when it is cleared. [15:0] reads count - 1 and [16] reads 1 when complete | MEASURED |
 | `+0x0C` | `0x8FF9FFFF` | Function | NOT MEASURED |
 | `+0x10` | `0x8003FFFF` | Function | NOT MEASURED |
@@ -1609,12 +1610,24 @@ Base `0x20109000`, the published `DR_REG_MODEM_DATADUMP_BASE`; its registers are
 | `+0x18` | `0x01FFFFFF` | The same 25 bits as the S3's lane select word | GUESS |
 | `+0x1C` | none | Reads `0x02202221` | MEASURED |
 
+| `0x20586114` `HP_SYSTEM_TCM_DATA_DUMP_CTRL_REG` | published, [31:0] | [23:16] all set: the capture writes to `0x2F040000`, up to 32767 words. A subset writes word 0 only or nothing | MEASURED |
+
+**Table 8-28: Capture sequence, ESP32-S31**
+
+| Step | Write | Effect |
+|---|---|---|
+| 1 | `0x20586114` = `0x00FF0000` | Hands `0x2F040000`..`0x2F05FFFF` to the capture |
+| 2 | `+0x08` = `0x00020000` | Gate closed |
+| 3 | `+0x04` = `0x83C00000` \| n, then with bit [19] set, then without | Armed for n words |
+| 4 | `+0x08` = 0 | Capture starts; `+0x04` [18] sets when n words are written |
+| 5 | `+0x04` = `0x03C00000`, `0x20586114` = 0 | Released; the CPU reads the words |
+
 > [!NOTE]
-> Where the words are written has not been found: no word of `0x2F000000`..`0x2F080000` changed.
+> No sample from the receiver has been captured on this chip yet: with the PHY on and no receive call the words are zero.
 
 ### 8.6 Open items
 
-**Table 8-28: Open items**
+**Table 8-29: Open items**
 
 | Item | Description |
 |---|---|
@@ -1727,7 +1740,7 @@ different answer, that is a finding: please open an issue with the chip revision
 
 ## 10. Sources and revision history
 
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223 to E225, with raw
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223 to E227, with raw
 captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
 `docs/reference/e180-host-sweeps.txt`.
 

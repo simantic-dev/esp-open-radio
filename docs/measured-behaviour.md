@@ -9197,3 +9197,37 @@ board connects every time. This is the failure of issue #94.
 **Not measured:** the CONNECT_IND's WinOffset and WinSize in failed and good attempts, anything on air (no sniffer), the
 30 ms control, the runs without encryption, and whether the foreign central's attempts cause some of the failures.
 
+### E227 -- S31: the capture lands at 0x2F040000 once the TCM hand-over word is set; 80 words per microsecond (2026-12-24)
+
+Setup: ESP32-S31 rev v0.0 (Korvo-1, MAC 1c:29:04:xx:xx:xx), `fw/poke` built with ESP-IDF v6.1 (vendor PHY `phy_version 100`),
+vendor PHY on, `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` set, the arming sequence of E224. The hand-over word is the published
+`HP_SYSTEM_TCM_DATA_DUMP_CTRL_REG` (`0x20586114`), field `TCM_DATA_DUMP_EN` [31:0], which the header leaves without a
+description. Raw output: `docs/reference/e227-s31-capture-handover.txt`.
+
+**MEASURED.**
+
+- **Hand-over.** With `0x20586114` = `0x00FF0000` a capture of n words writes words 0 to n - 1 at `0x2F040000` and no more:
+  n = 1024 overwrote markers at 0 to 1023 and not 1024; n = 32767 overwrote 0 to 32766 and not 32767 or 32768. The words
+  written are `0x00000000`.
+- **All eight bits [23:16] are needed.** With `0x00010000`, `0x00030000`, `0x000F0000`, `0x00550000`, `0x007F0000`,
+  `0x00810000` or `0x00110000` only word 0 is written. With `0x00800000`, `0x00C00000`, `0x00F00000`, `0x00AA0000` or
+  `0x00FE0000` nothing is. With `0xFF000000` or `0x01FF0000` the capture does not complete. With the word at 0 nothing is
+  written (E224).
+- **While the block is handed over** with `0x00010000` the CPU still read its own markers there.
+- **Rate.** From the gate release to the complete flag: 50.4 us for 4000 words and 200.4 us for 16000, so 80 words per
+  microsecond.
+- **Control bits are not those of the S3.** With bit [15] set the times are 459.9 us and 609.9 us: the same 80 words per
+  microsecond after a 410 us delay. With bit [16] set, or bit [21], the capture never completes. With bit [17] or bit [20]
+  the flag is already set 0.3 us after the release.
+- **`+0x14` = `0xFFFF`** changes the count read back in `+0x08` from n - 1 to n - 2. `+0x00`, `+0x0C`, `+0x10` and `+0x18`
+  changed nothing seen.
+- **With `esp_phy_enable()` only** every word is zero under each of eight lane values of `+0x18`.
+
+**INFERRED.** Bits [23:16] are the eight 16 KB blocks of `0x2F040000`..`0x2F05FFFF` (bit k for `0x2F000000` + k x 16 KB);
+bit [15] of the control word delays the start; there is no rate divider in [16:15] on this chip.
+
+**Not measured:** a sample from the receiver (the vendor receive test stops the console of this firmware answering, so the
+capture has to be started on the chip), why a subset of the eight bits writes only word 0, the other 24 bits one at a time
+(bit 15 stopped the firmware: its own RAM), and the ESP32-C5 and ESP32-C6, whose headers publish
+`HP_SYSTEM_SRAM_USAGE_CONF_REG` (`SRAM_USAGE` [11:8] "mac-dump accessing hp-memory", `MAC_DUMP_ALLOC` [16]) for the same job.
+

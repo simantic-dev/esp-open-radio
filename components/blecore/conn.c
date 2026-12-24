@@ -537,6 +537,8 @@ void blecore_evcap_dump(void)
 }
 #endif
 
+uint32_t blecore_ci_dbg[6];   /* #94 probe: WinOffset, WinSize, resume path taken, lead, event of the first anchor + 1 (0: none), interval */
+
 bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot)
 {
     memset(c, 0, sizeof *c);
@@ -603,7 +605,9 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
      * channel ends, 1.25-1.5 ms after the CONNECT_IND). Run event 0 as a dummy listen just ahead of now, so the
      * hardware's channel sequence advances, and resume the central's schedule from the real first anchor. */
     c->resume = 0;
+    blecore_ci_dbg[0] = c->winoffset; blecore_ci_dbg[1] = c->winsize; blecore_ci_dbg[2] = 0; blecore_ci_dbg[3] = 0; blecore_ci_dbg[4] = 0; blecore_ci_dbg[5] = c->interval;
     if (lead > (1u << 20) || (lead == 0u && now.fine <= c->fine)) {
+        blecore_ci_dbg[2] = 1;
         c->resume = c->entry;
         set_entry_time(c, (uint64_t)(now.halfslot + 8u) * 625u);
         c->dur_us = US_DUR_STEADY;
@@ -890,6 +894,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         c->resume = 0;
         set_entry_time(c, nominal);
         c->dur_us = dur;
+        if (!c->synced) { blecore_ci_dbg[4] = c->counter + 1u; }
         c->synced = true;
     } else {
         /* no anchor: keep the interval, widen by both clocks' drift over it (spec SCA; ours taken as 500 ppm) */
@@ -905,6 +910,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         c->upd_pending = false; c->upd_applied = true; proc_done(c, PROC_CPR);
     }
     c->counter++;
+    blecore_ci_dbg[3] = c->counter;   /* #94 probe: events run (replaces lead after the start) */
     arm(c);
     MARK_LO(MARK_EV);
 }

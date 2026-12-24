@@ -580,6 +580,7 @@ static void run_adv(void)
                 s_want_adv = false;                    /* HCI: connecting ends advertising */
                 s_ci.started++;
                 run_conn(peer, ptype);
+                { extern uint32_t blecore_ci_dbg[6]; printf("ci94: winoff %u winsize %u resume %u events %u anchor_ev %d interval %u\n", (unsigned)blecore_ci_dbg[0], (unsigned)blecore_ci_dbg[1], (unsigned)blecore_ci_dbg[2], (unsigned)blecore_ci_dbg[3], (int)blecore_ci_dbg[4] - 1, (unsigned)blecore_ci_dbg[5]); }
                 printf("connind: link ended (seen %u started %u rejected %u late %u, rf on %llu ms)\n", s_ci.seen, s_ci.started, s_ci.rejected, s_ci.late, (unsigned long long)(blecore_phy_rf_on_us() / 1000u));
                 return;
             }

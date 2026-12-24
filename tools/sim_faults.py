@@ -93,7 +93,8 @@ def judge(name, log, window, checks, known=KNOWN):
     if "connects" in checks:
         up = [float(t) for t in re.findall(r"(?m)^\[periph\] \[([\d.]+)s\] \(uart0\) gap: connect status 0", log)]
         hung = any(rc == -1 and any(t - 11 < u < t for u in up) for t, rc in tries)  # the peripheral was connected while the central's step timed out
-        fail("connects", ["central-hang" if hung and rc in (-1, 6) else "reconnect" if rc == 7 and "reason = 0x3e" in log else "ppm-connect" if rc == 13 and name == "ppm-500" else None
+        mic = at(r"event (disconnect reason|enc_change status)=573\b") if name.startswith(("loss", "corrupt")) else []  # after a MIC failure the central's next connect can time out with the peripheral advertising (loss-30 seed 201, simulator 0.11.9)
+        fail("connects", ["central-hang" if hung and rc in (-1, 6) else "reconnect" if rc == 7 and "reason = 0x3e" in log else "ppm-connect" if rc == 13 and name == "ppm-500" else "mic" if rc == 13 and any(m < t for m in mic) else None
                           for t, rc in tries if rc and not (window and start <= t <= end + 1)])
     if "no-mic" in checks:
         fail("no-mic", ["mic" if name.startswith(("loss", "corrupt")) else None
@@ -120,6 +121,10 @@ def selftest():
     hang = "[periph] [2.6s] (uart0) gap: connect status 0 handle 1\n" + line(12.0, "cycle=1 connect rc=-1") + line(20.0, "cycle=2 connect rc=6")
     assert j("baseline", hang, None, ALL) == {"connects": "central-hang"}
     assert j("baseline", line(12.0, "cycle=1 connect rc=-1"), None, ALL) == {"connects": None}
+    late = line(9.0, "event disconnect reason=573") + line(30.0, "cycle=3 connect rc=13")
+    assert j("loss-30", ok + late, None, ALL) == {"connects": "mic", "no-mic": "mic"}
+    assert j("baseline", ok + late, None, ALL) == {"connects": None, "no-mic": None}  # only where frames are lost or corrupted
+    assert j("loss-30", ok + line(30.0, "cycle=3 connect rc=13"), None, ALL) == {"connects": None}  # and only after a MIC failure
     assert set(SIM_ISSUE) <= set(KNOWN)
     mic = ok + line(9.0, "event disconnect reason=573")
     assert j("loss-5", mic, None, ALL) == {"no-mic": "mic"} and j("baseline", mic, None, ALL) == {"no-mic": None}

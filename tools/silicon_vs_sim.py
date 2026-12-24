@@ -23,7 +23,7 @@ def norm_sim(v):
 def parse_conformance(text):
     rows = {}
     for l in text.splitlines():
-        m = re.match(r"([A-Z]+-\d+)\s+(pass|FAIL|control-fails|not-reached|skip \([^)]*\))\s+\S.*?(?: -- (.*))?$", l)
+        m = re.match(r"([A-Z][A-Z0-9]*-\d+)\s+(pass|FAIL|control-fails|not-reached|skip \([^)]*\))\s+\S.*?(?: -- (.*))?$", l)
         if m: rows[m[1]] = (norm_sim(m[2]), (m[3] or "")[:100])
     return rows
 

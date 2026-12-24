@@ -20,7 +20,7 @@ Every claim below cites an entry in [`measured-behaviour.md`](measured-behaviour
 | Advertising restart after a disconnect | worked after each of the 8 recorded phone disconnects (3 + 3 on our test image, 2 on `blehr`) | E160, E161 |
 | Long runs | one unencrypted, idle link held 30 minutes, S3 against a Mac; encrypted or busy long links and bonded reconnect cycles **not tested** | E222 |
 | Duplicate-PDU bug (same data sent under two SNs) | fixed by `OPENBLE_KEEP_PARITY` (now default on): 0 of 20 runs with a duplicate, was 6 of 20 | E143 |
-| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI runs it as a report: the plain link passes all 6 checks, the encrypted one fails the two encryption checks. No central-initiated updates. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
+| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI the plain link passes and the two encryption checks do not run yet ([`simulator.md`](simulator.md)). No central-initiated updates. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
 | 2M and Coded PHY, extended/periodic advertising, multiple links, ISO | not implemented | |
 | Phone interop | one iPhone 17 (iOS 26.6): connect, read and reconnect worked, 6 of 6 cycles on our test image (built without the DROP_BADRX_LEN default, repeat pending) and 2 sniffed links on Espressif's `blehr` showing the Heart Rate service; one earlier second-connect failure, cause not established | E160, E161 |
 | Bluedroid/VHCI glue | not written; `components/blecore_nimble` is NimBLE-transport-only | |
@@ -105,7 +105,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | More than one connection | not implemented | #41 |
 | Isochronous channels (LE Audio), direction finding, channel sounding | not implemented, not planned yet | |
 | Central: connection updates, channel map updates, accept list | not implemented | #19 |
-| HCI: LE Read Channel Map, LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #22 to #25 |
+| HCI: LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #23 to #25 |
 | Bluedroid (VHCI) host glue | not written | |
 | Sleep between events, RF off when idle | not implemented | #15 to #17 |
 | TX power control | fixed at what `libphy` sets | #14 |
@@ -183,7 +183,8 @@ When the simulator shows a failure that boards do not, the board is right. The f
 filed against the simulator and listed under `SIM_ISSUE` in `tools/sim_faults.py` with that
 reference, so CI reports it without failing. When the simulator is fixed the entry is deleted,
 and from then on the same failure is a new failure: that is how a simulator regression is
-caught. The running list is issue #105.
+caught. The other suites follow the same rule with one table, [`simulator.md`](simulator.md): a row passes, or
+the table says it does not run yet and why. The running list is issue #105.
 
 ### The Simantic simulator
 The firmware also runs on the Simantic simulator, which can show
@@ -205,6 +206,8 @@ the simulator misses becomes a model fix and then a permanent regression.
   Known bugs are reported and anything new fails; a fix removes its bug from the
   list (`CONTRIBUTING.md`). It needs a simulator account, so a pull request from
   a fork gets it only after maintainer review.
+- **Simulator suites:** conformance, fault matrix, link-layer brute force, central, Wi-Fi. Every row passes or is listed
+  in [`simulator.md`](simulator.md) (`tools/sim_split.py`).
 - **Maintainer gate:** `tools/sim_regress.sh` and impairment sweeps, run locally
   before a release.
 - **Hardware matrix:** 7.5, 15, 30 and 50 ms, with and without encryption, run

@@ -10,6 +10,7 @@ Start with the first five. Everything else is reference or record.
 | [`status.md`](status.md) | What works, what does not, and the evidence for each claim |
 | [`chips.md`](chips.md) | Which chips share a controller generation and how much work transfers |
 | [`porting.md`](porting.md) | How to add a role or a chip |
+| [`simulator.md`](simulator.md) | What runs in the simulator, what does not yet and what is missing. CI enforces it |
 | [`test-matrix.md`](test-matrix.md) | What the simulator covers, what boards cover, and a phone test sheet you can run |
 | [`good-first-issues.md`](good-first-issues.md) | Small places to start |
 

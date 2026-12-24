@@ -12,7 +12,7 @@ usage: fault_matrix.py --quick|--full [--control ELF] [--out DIR] [--seeds N] [-
   --chip   a conformance.py chip (default esp32c3)
   --quick  the CI subset (one seed, coarse sweeps)     --full  the whole matrix, every seed (overnight)
   --list   print the generated cases and exit, no simulator
-  Writes OUT/summary.md (one table) and OUT/cases.csv (one row per case). Exit 0 always (report-only).
+  Writes OUT/summary.md (one table) and OUT/cases.csv (one row per case). Exit 0 always: tools/sim_split.py is the gate.
 """
 import argparse, concurrent.futures, csv, itertools, os, pathlib, sys, tempfile, threading
 

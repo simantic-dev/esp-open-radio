@@ -13,7 +13,7 @@ usage: conformance.py --chip esp32c3|esp32s3|esp32s31|esp32c5|esp32c6 [--control
   Verdicts: pass, FAIL, control-fails, not-reached (the ELF never did that, e.g. a peripheral never scans),
             skip (peer) (the peer or air log cannot do it yet; simulator issue), skip (no HCI),
             skip (model) (the simulator refused the scenario or never ran the image; its own error line is the reason).
-  Exit 0 always (report-only); SIM picks the `sim` command; GITHUB_STEP_SUMMARY gets the table if set.
+  Exit 0 always: tools/sim_split.py is the gate; SIM picks the `sim` command; GITHUB_STEP_SUMMARY gets the table if set.
 """
 import argparse, concurrent.futures, os, pathlib, re, subprocess, sys, tempfile, time
 

@@ -11,7 +11,7 @@ Cases a stimulus hook is missing for are generated and reported `skip (peer: <ho
 usage: ll_brute.py --quick|--full [--chip CHIP] [--role periph|central] [--control ELF] [--out DIR] [--only PREFIX] [--list] ELF
   --role  the DUT's role on the link: periph (default; the peer is the central) or central (the DUT scans and connects
           to an advertising peer, e.g. stock blecent). Cases of the other role are not run.
-  Writes OUT/summary.md and OUT/cases.csv like fault_matrix.py. Exit 0 always (report-only).
+  Writes OUT/summary.md and OUT/cases.csv like fault_matrix.py. Exit 0 always: tools/sim_split.py is the gate.
 """
 import argparse, itertools, pathlib, sys
 

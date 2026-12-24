@@ -156,14 +156,12 @@ def main():
         (out / f"{n}.board").write_text(f'// factory MAC\nefuse:\n    MacAddress: "02:b2:00:00:00:{mac}"\n')
     new, seen = [], {k: [] for k in KNOWN}
     seeds = int(os.environ.get("SEEDS", "1"))
-    pmcu, skipped = os.environ.get("PERIPH_MCU", "ESP32-C3"), 0
-    def one(job):  # -> (run, skip line or None, sim's exit status, failed checks, error text)
+    pmcu = os.environ.get("PERIPH_MCU", "ESP32-C3")
+    def one(job):  # -> (run, sim's exit status, failed checks, error text)
         name, k = job
         extra, pp, cp, seed, window, checks = CASES[name]
         seed += 100 * k
         run = f"{name}.s{seed}"
-        if pp and pmcu != "ESP32-C3":  # the simulator refuses the scenario: not a pass
-            return run, f"{run:20} {'ran':10} SKIP (model): clockPpm is not modelled on the {pmcu}, simulator issue 5932", 0, {}, ""
         m = "".join(f"  {n}: {{mcu: {mcu}, elf: {e}, overlay: {out}/{n}.board" + (f", clockPpm: {ppm}" if ppm else "") + "}\n"
                     for n, e, ppm, mcu in (("periph", periph, pp, pmcu), ("cent", cent, cp, "ESP32-C3")))
         (out / f"{run}.yaml").write_text(f"machines:\n{m}media:\n  - type: ble\n    connect: [periph.radio, cent.radio]\n{extra}seed: {seed}\n")
@@ -181,18 +179,14 @@ def main():
         failed = judge(name, con.read_text(errors="replace") if con.exists() else "", window, checks)
         if rc != 0:
             failed["ran"] = None
-        return run, None, rc, failed, err
+        return run, rc, failed, err
 
     # Each run is its own single-threaded simulator process, so they run side by side, one per core (JOBS overrides).
     # Results are printed in case order whatever order they finish in.
     jobs = [(n, k) for n in names for k in range(seeds)]
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("JOBS") or os.cpu_count() or 1)) as pool:
         results = list(pool.map(one, jobs))
-    for (name, _), (run, skip, rc, failed, err) in zip(jobs, results):
-        if skip:
-            skipped += 1
-            print(skip, flush=True)
-            continue
+    for (name, _), (run, rc, failed, err) in zip(jobs, results):
         if err:
             print(err, flush=True)
         for c in dict.fromkeys(("ran", "no-crash") + CASES[name][5]):
@@ -209,7 +203,7 @@ def main():
         print(f"{'SIM ISSUE' if k in SIM_ISSUE else 'OPEN BUG':15} {k}: {text}{' [' + SIM_ISSUE[k] + ']' if k in SIM_ISSUE else ''}; " + (f"seen in {', '.join(hit)}" if hit else "not seen in this run"))
     for n in NOT_TESTED:
         print(f"NOT TESTED      {n}")
-    total = f"sim_faults: {len(new)} new failure(s), {sum(len(v) for k, v in seen.items() if k not in SIM_ISSUE)} known failure(s), {sum(len(seen[k]) for k in SIM_ISSUE)} simulator issue(s) in {runs} runs" + (f", {skipped} skipped (model)" if skipped else "")
+    total = f"sim_faults: {len(new)} new failure(s), {sum(len(v) for k, v in seen.items() if k not in SIM_ISSUE)} known failure(s), {sum(len(seen[k]) for k in SIM_ISSUE)} simulator issue(s) in {runs} runs"
     print(total)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         md = [f"### Simulator fault cases", total, "", "| open bug | kind | what fails | runs showing it |", "|---|---|---|---|"]

@@ -106,6 +106,11 @@ runs the simulator fault cases, and maintainers run the hardware matrix before a
 release (see `docs/status.md`). A silicon finding the simulator misses is filed as a
 model gap, not dismissed.
 
+### What the simulator can run
+
+[`docs/simulator.md`](docs/simulator.md) lists every simulator row that does not run yet and what is missing. Any row
+not listed there must pass. If your change makes a listed row pass, delete its line in the same pull request.
+
 ### Fixing a bug the simulator shows
 
 The open simulator bugs are listed in `KNOWN` in `tools/sim_faults.py` and

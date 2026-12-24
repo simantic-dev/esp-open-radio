@@ -11,7 +11,7 @@ requirements.md, each row citing IEEE 802.11-2020. A model run, NOT evidence abo
 usage: conformance_wifi.py --chip esp32c3|esp32s3 [--control DIR] [--out DIR] DIR
   DIR (and --control DIR) hold station/ station_open/ softap/ scan/, one .elf each (tools/wifi_reference_images.sh layout)
   Verdicts: pass, FAIL, control-fails (the stock control fails it too), not-reached (never seen on air, or the sim cannot
-  show it yet; the note says which). Exit 0 always (report-only). SIM picks the `sim` command.
+  show it yet; the note says which). Exit 0 always: tools/sim_split.py is the gate. SIM picks the `sim` command.
 """
 import argparse, collections, hashlib, hmac, os, pathlib, struct, subprocess, sys, tempfile
 

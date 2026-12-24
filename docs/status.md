@@ -18,7 +18,7 @@ Every claim below cites an entry in [`measured-behaviour.md`](measured-behaviour
 | Encryption (AES-CCM in software), LE Secure Connections, bonded reconnect with privacy | works | E109, E112, E132 |
 | Connection interval 7.5, 15, 30, 50 ms, with and without encryption | 10 runs per cell, about two minutes each, 0 link ends with the default build; 1 of the 80 runs (7.5 ms, encrypted) never carried data. The fix behind this is a workaround whose cause we do not understand | E158, E159 |
 | Advertising restart after a disconnect | worked after each of the 8 recorded phone disconnects (3 + 3 on our test image, 2 on `blehr`) | E160, E161 |
-| Long runs (30 min+), bonded reconnect cycles | **not tested** | |
+| Long runs | one unencrypted, idle link held 30 minutes, S3 against a Mac; encrypted or busy long links and bonded reconnect cycles **not tested** | E222 |
 | Duplicate-PDU bug (same data sent under two SNs) | fixed by `OPENBLE_KEEP_PARITY` (now default on): 0 of 20 runs with a duplicate, was 6 of 20 | E143 |
 | Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI runs it as a report: the plain link passes all 6 checks, the encrypted one fails the two encryption checks. No central-initiated updates. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
 | 2M and Coded PHY, extended/periodic advertising, multiple links, ISO | not implemented | |
@@ -89,6 +89,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Android | any | not tested |
 | BlueZ (Linux) | any | not tested |
 | Windows / macOS native | any | macOS discovers and reads GATT (E135) |
+| MacBook Pro (M5), macOS 26.6.2 | ESP32-S3, v0.2 | 23 of 23 connect-and-read cycles, one link held 30 minutes (E222) |
 | Other C3 boards or silicon revisions | any | not tested |
 | ESP32-C2, C6, H2 | any | not tested; not expected to work unchanged |
 
@@ -119,7 +120,7 @@ what this project is short of.
    `examples/nimble-peripheral`, connect, and file a `measurement-report` issue.
 2. **Phones and desktops.** One iPhone works (E160). Android, Linux (BlueZ) and
    Windows are untested.
-3. **Long runs.** Nothing has been held for 30 minutes or more.
+3. **Long runs.** One idle, unencrypted link was held for 30 minutes (E222). Encrypted links, links carrying data, and anything longer are untested.
 4. **A lossy-link run on a board (#30).** Encrypted, with an attenuator or distance,
    to confirm that boards show no MIC failure where the simulator does.
 5. **Confirm the simulator findings on boards (#39):** the connection update with a

@@ -9231,3 +9231,38 @@ capture has to be started on the chip), why a subset of the eight bits writes on
 (bit 15 stopped the firmware: its own RAM), and the ESP32-C5 and ESP32-C6, whose headers publish
 `HP_SYSTEM_SRAM_USAGE_CONF_REG` (`SRAM_USAGE` [11:8] "mac-dump accessing hp-memory", `MAC_DUMP_ALLOC` [16]) for the same job.
 
+### E228 -- S3: the capture's write index; S31: receiver samples through the data dump block (2026-12-24)
+
+Setup: as E223 (ESP32-S3 rev v0.2, download mode, no firmware) and E227 (ESP32-S31 rev v0.0, `fw/poke`). New in `fw/poke` for
+the S31: command `z MS` runs the capture sequence of E227 on the second core after a busy wait, because the vendor receive
+test stops the console answering; the vendor test call is pinned to the first core. Raw output:
+`docs/reference/e228-s3-index-s31-samples.txt`.
+
+**MEASURED, ESP32-S3.**
+
+- **Write index, Wi-Fi MAC `+0xD60`.** Read only (all ones and all zeros both read back 0). After a capture of 16, 1024 and
+  16380 words it reads `0x10`, `0x400` and `0x3FFC`. It reads 0 once the control word is written 0. During a capture with
+  count 0 two reads differed (`0x1A50`, `0x0D00`) and the word stood still after the control word was cleared.
+- **Control bits.** With bit [28] or bit [30] set the trigger writes nothing and the complete flag stays clear. With any
+  one of bits [17], [20] to [27] or [29] set the capture runs as before. With bit [31] clear nothing is written.
+- **Lanes with no radio path on.** Of the 64 values of a lane field, four give a constant that is not zero: lane 6 reads
+  `0x01`, lanes 11 and 13 `0x08`, lane 24 `0x80`.
+
+**MEASURED, ESP32-S31.**
+
+- **With the vendor receive test running** (`esp_phy_enable()`, `esp_phy_rftest_init()`, `esp_phy_wifi_rx(6, 0)`) all 16380
+  words of a capture are non-zero. With `esp_phy_enable()` only, the same command gives 16380 zero words.
+- **The word is not laid out as on the S3.** With lanes 0, 1, 2, 3 selected, bytes 2 and 3 change from word to word and
+  bytes 0 and 1 hold one nibble four times over (`0000`, `FFFF`, `EEEE`, `DDDD`, `1111` ...). In 24 consecutive words the
+  smoothest 10-bit field is [25:16] (mean step 0.40 of the standard deviation); [9:0] and [19:10], the S3's fields, are not.
+- **Every group of four lanes carries a changing signal.** Sixteen captures of 4096 words, lanes 4k to 4k+3 for k = 0 to 15:
+  byte 2 takes 209 to 256 distinct values in fifteen of them and 96 in one (lanes 56 to 59); byte 3 takes 128 to 234;
+  bytes 0 and 1 take 2 to 16.
+
+**INFERRED.** On the S31 [25:16] is one 10-bit sample, [31:26] the low six bits of the other and the repeated nibble its top
+four: the S3's word rotated by 16 bits. Bits [28] and [30] of the S3's control word select a start condition other than the
+trigger bit.
+
+**Not measured:** the S31's lanes one at a time, a full S31 capture off the chip (only statistics and the first words are
+printed), a signal of known frequency on either chip, and the ESP32-C5 and ESP32-C6.
+

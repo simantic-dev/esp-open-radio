@@ -56,6 +56,11 @@
 SOC_RESERVE_MEMORY_REGION(0x3fcd0000, 0x3fce0000, capture);   /* E223: a RAM bank the capture engine may be given */
 #endif
 
+#if CONFIG_IDF_TARGET_ESP32S31
+#include "heap_memory_layout.h"
+SOC_RESERVE_MEMORY_REGION(0x2f040000, 0x2f060000, capture);   /* E227: the RAM the data dump block writes */
+#endif
+
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
 static uint32_t snap[1024];
 static uint32_t buf[1024];
@@ -224,6 +229,34 @@ static void connectable(uint32_t count, uint32_t ms, uint32_t events)
 }
 #endif
 
+#if CONFIG_IDF_TARGET_ESP32S31
+/* z MS: after MS ms (hex), on the second core, one capture of 16380 words with the sequence of E227, then one line "Z ..." through
+ * the ROM's polled print. For a capture while a vendor test call holds the console (x r). */
+static void ztask(void *arg)
+{
+    static uint8_t seen[4][32];
+    for (uint32_t ms = (uint32_t)(uintptr_t)arg; ms; ms--) esp_rom_delay_us(1000);   /* busy: the vendor call may stop the tick */
+    RD(0x20109c04) |= 1u << 31; RD(0x20109c08) |= 1u << 31;
+    for (uint32_t k = 0; k < 16; k++) {   /* lanes 4k..4k+3 in bytes 0..3 */
+        uint32_t n = 4096, st;
+        RD(0x20109018) = 4 * k | (4 * k + 1) << 6 | (4 * k + 2) << 12 | (4 * k + 3) << 18;
+        RD(0x20586114) = 0xff0000; RD(0x20109004) = 0x03c00000; RD(0x20109008) = 1u << 17;
+        RD(0x20109004) = 0x83c00000 | n; RD(0x20109004) = 0x83c80000 | n; RD(0x20109004) = 0x83c00000 | n; RD(0x20109008) = 0;
+        for (uint32_t i = 0; i < 2000000 && !(RD(0x20109004) & 1u << 18); i++) { }
+        st = RD(0x20109004); RD(0x20109004) = 0x03c00000; RD(0x20586114) = 0;
+        memset(seen, 0, sizeof seen);
+        for (uint32_t i = 0; i < n; i++) { uint32_t w = RD(0x2f040000 + 4 * i); for (int b = 0; b < 4; b++) { uint8_t v = w >> (8 * b); seen[b][v >> 3] |= 1u << (v & 7); } }
+        esp_rom_printf("Z lanes %u..%u ctrl %08x distinct per byte", 4 * k, 4 * k + 3, st);
+        for (int b = 0; b < 4; b++) { unsigned d = 0; for (int q = 0; q < 32; q++) d += __builtin_popcount(seen[b][q]); esp_rom_printf(" %u", d); }
+        esp_rom_printf(" first:");
+        for (uint32_t i = 0; i < 6; i++) esp_rom_printf(" %08x", RD(0x2f040000 + 4 * i));
+        esp_rom_printf("\n");
+    }
+    esp_rom_printf("Z done\n");
+    vTaskDelete(NULL);
+}
+#endif
+
 static void run(char *line)
 {
     char *end; uint32_t a = strtoul(line + 1, &end, 16), b = strtoul(end, &end, 16);
@@ -263,11 +296,14 @@ static void run(char *line)
         if (k == 'g') { esp_phy_rx_result_t x = {0}; esp_phy_get_rx_result(&x); printf("X correct=%" PRIu32 " total=%" PRIu32 " flag=%" PRIu32 "\n", x.phy_rx_correct_count, x.phy_rx_total_count, x.phy_rx_result_flag); break; }
         if (k == 'i') { esp_wifi_power_domain_on(); esp_phy_rftest_config(1); esp_phy_rftest_init(); }
         else if (k == 's') esp_phy_test_start_stop(0);
-        else { strlcpy(xl, line, sizeof xl); xTaskCreate(xtask, "x", 20480, xl, 0, NULL)   /* below the command loop: the call spins */; }
+        else { strlcpy(xl, line, sizeof xl); xTaskCreatePinnedToCore(xtask, "x", 20480, xl, 0, NULL, 0)   /* below the command loop: the call spins */; }
         printf("X ok\n"); break; }
 #if CONFIG_IDF_TARGET_ESP32C5
     case 'a': advertise(a, b); break;
     case 'c': connectable(a, b, strtoul(end, NULL, 16)); break;
+#endif
+#if CONFIG_IDF_TARGET_ESP32S31
+    case 'z': xTaskCreatePinnedToCore(ztask, "z", 4096, (void *)(uintptr_t)a, 5, NULL, 1); printf("Z armed\n"); vTaskDelay(2); break;
 #endif
     case 'u': {
         uint32_t addr = strtoul(end, &end, 16), mask = strtoul(end, NULL, 16), per = esp_rom_get_cpu_ticks_per_us(), v = 0;

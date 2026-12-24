@@ -645,7 +645,9 @@ with no radio path on, every word it writes is zero. With the vendor receive tes
 | | [16:15] | Rate: 0 = 80, 1 = 40, 2 and 3 = 16 words per microsecond | MEASURED |
 | | [18] | Set by the hardware when the count is reached. Not writable | MEASURED |
 | | [19] | Trigger: written 1 then 0 | MEASURED |
-| | [31] | Written 1 in every capture made; not tried at 0 | NOT MEASURED |
+| | [28], [30] | Either set: the trigger writes nothing | MEASURED |
+| | [31] | Enable: clear, nothing is written | MEASURED |
+| Wi-Fi MAC `+0xD60` | [14:0] | Write index: the number of words written. Read only; 0 once the control word is 0 | MEASURED |
 | `0x600C101C` `SENSITIVE_INTERNAL_SRAM_USAGE_3_REG` | [0] | `INTERNAL_SRAM_MAC_DUMP_USAGE`: hands `0x3FCB0000` to the capture | MEASURED |
 | | [1] | Hands `0x3FCC0000` to the capture | MEASURED |
 | | [2] | Hands `0x3FCD0000` to the capture. Stops the ROM loader | MEASURED |
@@ -1623,7 +1625,8 @@ vendor PHY on and the published `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` bits.
 | 5 | `+0x04` = `0x03C00000`, `0x20586114` = 0 | Released; the CPU reads the words |
 
 > [!NOTE]
-> No sample from the receiver has been captured on this chip yet: with the PHY on and no receive call the words are zero.
+> With the vendor receive test running the words are receiver samples (E228). The word is not laid out as on the S3:
+> the smoothest 10-bit field is [25:16]. With the PHY on and no receive call the words are zero.
 
 ### 8.6 Open items
 
@@ -1740,7 +1743,7 @@ different answer, that is a finding: please open an issue with the chip revision
 
 ## 10. Sources and revision history
 
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223 to E227, with raw
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223 to E228, with raw
 captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
 `docs/reference/e180-host-sweeps.txt`.
 

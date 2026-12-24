@@ -1,4 +1,4 @@
-# E230. 2026-12-24. ESP32-S31 rev v0.0 as the transmitter, ESP32-S3 rev v0.2 capturing (fw/poke on both).
+# E231. 2026-12-24. ESP32-S31 rev v0.0 as the transmitter, ESP32-S3 rev v0.2 capturing (fw/poke on both).
 ## S31 sends a tone (fw/poke: m, p, q bb8 x O N or x B K, x i: the tone call queued to run after the init, without the start call); S3 captures 16380 words, receive test on channel RX. z = [9:0] + j [19:10]
 S31 off, S3 receive test channel 6: sd I 39.6 Q 39.9; peak at -10.999 MHz, 22 dB above the in-band median; gain index [73, 82]
 S31 o6, S3 receive test channel 6: sd I 22.3 Q 21.6; peak at -10.999 MHz, 24 dB above the in-band median; gain index [76]

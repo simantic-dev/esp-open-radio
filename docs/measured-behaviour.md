@@ -9312,11 +9312,11 @@ z = [25:16] + j x (the other sample). Boards a few centimetres apart. Raw output
 **Not measured:** the S31 tuned to anything else, the same check on the S3's capture (the S31 as the transmitter), the
 5.040 MHz line, and the level in dB against a calibrated source.
 
-### E230 -- S31: after the vendor receive-test init the serial input is dead and no tone is sent (2026-12-24)
+### E231 -- S31: after the vendor receive-test init the serial input is dead and no tone is sent (2026-12-24)
 
 Setup: ESP32-S31 rev v0.0, `fw/poke` (ESP-IDF v6.1, vendor PHY `phy_version 100`), after `esp_phy_enable()` and
 `esp_phy_rftest_init()` (command `x i`). The ESP32-S3 captures as in E225 with its receive test on channel 6. Raw output:
-`docs/reference/e230-s31-after-rftest-init.txt`.
+`docs/reference/e231-s31-after-rftest-init.txt`.
 
 **MEASURED.**
 

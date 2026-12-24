@@ -66,7 +66,7 @@ static uint32_t snap[1024];
 static uint32_t buf[1024];
 
 #if CONFIG_IDF_TARGET_ESP32S31
-#define X_CORE(k) ((k) == 'i' ? 0 : 1)   /* E230: the init stops the first core; the calls after it run under the console on the second */
+#define X_CORE(k) ((k) == 'i' ? 0 : 1)   /* E231: the init stops the first core; the calls after it run under the console on the second */
 #else
 #define X_CORE(k) 0
 #endif
@@ -74,7 +74,7 @@ static void xtask(void *arg)
 {
     char *l = arg, *end; uint32_t c = strtoul(l + 3, &end, 10), r = strtoul(end, &end, 16), n = strtoul(end, &end, 10), m = strtoul(end, &end, 10);
     if (l[2] == 'i') { esp_wifi_power_domain_on(); esp_phy_rftest_config(1); esp_phy_rftest_init(); vTaskDelete(NULL); }   /* S31: on the first core */
-    if (l[2] >= 'a') esp_phy_test_start_stop(3); else l[2] |= 0x20;   /* a capital letter leaves the start call out (E230: it stops the S31) */
+    if (l[2] >= 'a') esp_phy_test_start_stop(3); else l[2] |= 0x20;   /* a capital letter leaves the start call out (E231: it stops the S31) */
     if (l[2] == 'b') esp_phy_bt_tx_tone(1, c, 0);     /* x b K: a tone at 2402 + 2K MHz by the Bluetooth test call */
     else if (l[2] == 'o') esp_phy_wifi_tx_tone(1, c, 0);   /* x o CHAN: a single tone at the channel's centre (E229) */
     else if (l[2] == 'r') esp_phy_wifi_rx(c, r); else esp_phy_wifi_tx(c, r, 0, n, 1000, m);
@@ -269,7 +269,7 @@ static void ztask(void *arg)
 
 static void run(char *line);
 /* q MS LINE: run LINE after MS ms (hex), from its own task. For commands that have to follow a vendor call after which the
- * console input is dead (the S31 after x i, E230). Up to four at a time. */
+ * console input is dead (the S31 after x i, E231). Up to four at a time. */
 static void qtask(void *arg)
 {
     char *q = arg; uint32_t ms = strtoul(q, &q, 16);
@@ -365,7 +365,7 @@ void app_main(void)
     CLOCKS(0); printf("M ok\n"); survey(WIFI_MAC_BASE); fflush(stdout);
 #endif
 #if CONFIG_IDF_TARGET_ESP32S31
-    /* On the S31 nothing on the first core runs after esp_phy_rftest_init() (E230): the command loop goes to the second. */
+    /* On the S31 nothing on the first core runs after esp_phy_rftest_init() (E231): the command loop goes to the second. */
     xTaskCreatePinnedToCore(console, "console", 16384, NULL, 1, NULL, 1);
 #else
     console(NULL);

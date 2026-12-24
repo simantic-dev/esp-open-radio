@@ -9312,3 +9312,26 @@ z = [25:16] + j x (the other sample). Boards a few centimetres apart. Raw output
 **Not measured:** the S31 tuned to anything else, the same check on the S3's capture (the S31 as the transmitter), the
 5.040 MHz line, and the level in dB against a calibrated source.
 
+### E230 -- S31: after the vendor receive-test init the serial input is dead and no tone is sent (2026-12-24)
+
+Setup: ESP32-S31 rev v0.0, `fw/poke` (ESP-IDF v6.1, vendor PHY `phy_version 100`), after `esp_phy_enable()` and
+`esp_phy_rftest_init()` (command `x i`). The ESP32-S3 captures as in E225 with its receive test on channel 6. Raw output:
+`docs/reference/e230-s31-after-rftest-init.txt`.
+
+**MEASURED.**
+
+- After `x i` returns `X ok`, no line sent to the S31's console is answered: not this firmware's commands, and not the
+  names the vendor's RF test tool uses. This holds with the command loop on the first core and on the second.
+- Code already running goes on: the capture command queued before the init runs to its end and prints (E228). Of four
+  commands queued for 4, 5, 6 and 7 s, two printed, at 5.0 and 9.0 s.
+- **No tone from the S31 reached the S3.** With `esp_phy_wifi_tx_tone()` or `esp_phy_bt_tx_tone()` queued to run after the
+  init, five S3 captures show the same spectrum as with nothing sent: the strongest line stays at -10.999 MHz, 22 to 24 dB
+  above the in-band median, and the standard deviation stays at 15 to 22.
+
+**INFERRED.** The receive, transmit and tone calls made after the init in E228 and E229 never ran on the S31: each is started
+in a new task, and nothing new is scheduled after the init. The S31's receiver was therefore in the state the init leaves
+it in, which explains the fixed 2462 MHz centre of E229.
+
+**Not measured:** what the init does to the scheduler or the UART, the S31 tuned to another frequency, and a tone of known
+frequency in the S3's capture. The -10.999 MHz line in the S3's captures is not explained.
+

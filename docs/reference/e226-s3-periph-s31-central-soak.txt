@@ -1,0 +1,131 @@
+# E226. Peripheral: ESP32-S3 rev v0.2, examples/nimble-peripheral on our controller (commit e491c0e). Central: ESP32-S31 rev v0.0, tools/bench-central on the vendor controller (ESP-IDF v6.1). 150 s per run, both boards reset. 2026-12-24.
+# runs 1-41: BENCH_ITVL=24 BENCH_ENC=1 BENCH_ADV=0; runs 101-140: BENCH_ITVL=6; runs 201-212: control, the S3 on the vendor controller (ESP-IDF v5.4.4 bleprph under our device name), 25 s per run, judged by connection attempts only (their FAIL lines below are the 150 s criteria and do not apply)
+run1 i24-e1 PASS results=20
+run2 i24-e1 PASS results=20
+run3 i24-e1 PASS results=20
+run4 i24-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run5 i24-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run6 i24-e1 PASS results=20
+run7 i24-e1 PASS results=20
+run8 i24-e1 PASS results=20
+run9 i24-e1 PASS results=20
+run10 i24-e1 PASS results=20
+run11 i24-e1 PASS results=20
+run12 i24-e1 PASS results=20
+run13 i24-e1 PASS results=20
+run14 i24-e1 PASS results=20
+run15 i24-e1 PASS results=20
+run16 i24-e1 PASS results=20
+run17 i24-e1 PASS results=20
+run18 i24-e1 FAIL [no privacy] results=18
+run19 i24-e1 PASS results=20
+run20 i24-e1 PASS results=20
+run21 i24-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run22 i24-e1 PASS results=20
+run23 i24-e1 PASS results=20
+run24 i24-e1 PASS results=20
+run25 i24-e1 PASS results=20
+run26 i24-e1 PASS results=20
+run27 i24-e1 PASS results=20
+run28 i24-e1 PASS results=20
+run29 i24-e1 PASS results=20
+run30 i24-e1 PASS results=20
+run31 i24-e1 PASS results=20
+run32 i24-e1 PASS results=20
+run33 i24-e1 PASS results=20
+run34 i24-e1 PASS results=20
+run35 i24-e1 PASS results=20
+run36 i24-e1 PASS results=20
+run37 i24-e1 PASS results=20
+run38 i24-e1 PASS results=20
+run39 i24-e1 PASS results=20
+run40 i24-e1 PASS results=20
+run41 i24-e1 PASS results=20
+run101 i6-e1 PASS results=20
+run102 i6-e1 FAIL [no privacy] results=18
+run103 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run104 i6-e1 FAIL [no privacy] results=18
+run105 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run106 i6-e1 FAIL [no privacy] results=18
+run107 i6-e1 PASS results=20
+run108 i6-e1 FAIL [no privacy] results=18
+run109 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run110 i6-e1 PASS results=20
+run111 i6-e1 PASS results=20
+run112 i6-e1 PASS results=20
+run113 i6-e1 FAIL [no privacy] results=18
+run114 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run115 i6-e1 PASS results=20
+run116 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run117 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run118 i6-e1 PASS results=20
+run119 i6-e1 PASS results=20
+run120 i6-e1 PASS results=20
+run121 i6-e1 PASS results=20
+run122 i6-e1 FAIL [no privacy] results=18
+run123 i6-e1 PASS results=20
+run124 i6-e1 FAIL [no privacy] results=18
+run125 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run126 i6-e1 FAIL [no privacy] results=18
+run127 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run128 i6-e1 FAIL [no privacy] results=18
+run129 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run130 i6-e1 FAIL [no privacy] results=18
+run131 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run132 i6-e1 FAIL [no privacy] results=18
+run133 i6-e1 PASS results=20
+run134 i6-e1 FAIL [no privacy] results=18
+run135 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run136 i6-e1 PASS results=20
+run137 i6-e1 FAIL [no privacy] results=18
+run138 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run139 i6-e1 FAIL [no privacy] results=18
+run140 i6-e1 FAIL [no final; tput-dle not 60; no privacy; tput-enc not 60] results=0
+run201 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run202 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run203 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run204 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run205 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run206 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run207 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run208 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run209 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run210 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run211 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+run212 ctl-stock-i6 FAIL [bad reads; no final; tput-dle not 60] results=1
+# the central's results in a passing run (run 1)
+I (373) cent: bench cfg: itvl=24 (x1.25 ms) enc=1 adv=0
+I (16743) cent: RESULT plain: reads ok=20 bad=0 (of 20)
+I (46753) cent: RESULT conn-update: link held after 30 s
+I (47103) cent: RESULT after-update: reads ok=3 bad=0 (of 3)
+I (49053) cent: RESULT after-datalen: reads ok=3 bad=0 (of 3)
+I (50653) cent: RESULT long-write: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (51153) cent: RESULT tput-dle: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 452 ms = 254686 bit/s
+I (53103) cent: RESULT after-phy: reads ok=3 bad=0 (of 3)
+I (57103) cent: RESULT chan-map: link held after 4 s
+I (57753) cent: RESULT after-chanmap: reads ok=5 bad=0 (of 5)
+I (58653) cent: RESULT encryption: encrypted
+I (59653) cent: RESULT sc-pairing: PASS (LE Secure Connections used, store rc=0)
+I (62553) cent: RESULT encrypted: reads ok=20 bad=0 (of 20)
+I (64153) cent: RESULT long-write-enc: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (64753) cent: RESULT tput-enc: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 452 ms = 254672 bit/s
+I (65053) cent: RESULT re-encryption: encrypted
+I (65703) cent: RESULT re-encrypted: reads ok=5 bad=0 (of 5)
+I (110703) cent: RESULT final: link held after 45 s
+I (111153) cent: RESULT final: reads ok=3 bad=0 (of 3)
+I (113573) cent: RESULT privacy: reconnected with our RPA (own type 1), encryption restored from the stored key, bonded=1
+I (114323) cent: RESULT privacy: reads ok=5 bad=0 (of 5)
+# a run that never connected (run 4), central
+I (553) cent: FOUND rssi -38, connecting
+I (773) NimBLE: Reattempt connection; reason = 0x3e, status = 0,reattempt count = 0 
+I (4823) NimBLE: Reattempt connection; reason = 0x3e, status = 0,reattempt count = 1 
+I (5063) NimBLE: Reattempt connection; reason = 0x3e, status = 0,reattempt count = 2 
+# the same run, peripheral
+connind: link ended (seen 1 started 1 rejected 0 late 0, rf on 5116 ms)
+I (5501) NimBLE: Reattempt advertising; reason: 0x8, status = 0
+connind: link ended (seen 2 started 2 rejected 0 late 0, rf on 5330 ms)
+I (5715) NimBLE: Reattempt advertising; reason: 0x8, status = 0
+connind: link ended (seen 3 started 3 rejected 0 late 0, rf on 5566 ms)
+I (5951) NimBLE: Reattempt advertising; reason: 0x8, status = 0
+connind: link ended (seen 4 started 4 rejected 0 late 0, rf on 5806 ms)
+I (6191) NimBLE: Reattempt advertising; reason: 0x8, status = 0

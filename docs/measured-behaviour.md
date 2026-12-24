@@ -9118,3 +9118,282 @@ loader keeps its own data.
 **Not measured:** any sample from the radio (needs the receive path on, so firmware), the sample rate, what bits [16:15] and
 [31:20] select, `+0xD90`'s fields, and the S31.
 
+### E224 -- S31: the data dump block arms and completes; where it writes is not found (2026-12-24)
+
+Setup: ESP32-S31 rev v0.0 (Korvo-1, MAC 1c:29:04:xx:xx:xx). Host runs with `tools/phy_poke.py` in download mode, then the
+`fw/poke` build already on the board (ESP-IDF v6.1, vendor PHY `phy_version 100`). The block's base is the published
+`DR_REG_MODEM_DATADUMP_BASE` (`0x20109000`); its registers are not published. The control word's address was taken as a
+claim from the ESP-SDR project. Raw output: `docs/reference/e224-s31-capture-words.txt`.
+
+**MEASURED.**
+
+- **Layout.** Eight words that repeat every `0x20`. Writable masks: `+0x00` `0x00000001`, `+0x04` `0xBFFBFFFF` (reset value
+  `0x03C00000`; bits [18] and [30] cannot be written), `+0x08` `0x01FE0000`, `+0x0C` `0x8FF9FFFF`, `+0x10` `0x8003FFFF`,
+  `+0x14` `0x0000FFFF`, `+0x18` `0x01FFFFFF`, `+0x1C` reads `0x02202221` (a date word).
+- **A trigger pulse alone does nothing**, in download mode or under firmware, with the modem clocks on, with the vendor PHY
+  on, and with the published `MODEM_SYSCON_CLK_DATA_DUMP_EN`, `_FO` and `_MUX` bits in either state. 110 single-bit
+  settings of the block were tried on top.
+- **The sequence that completes**, each time from a fresh reset with the vendor PHY on: `+0x08` bit [17] set; `+0x04`
+  written `0x83C00000 | n`, then with bit [19] set, then without; `+0x08` bit [17] cleared. After the last step `+0x04`
+  reads with bit [18] set and `+0x08` reads `0x00010000 | (n - 1)` (n = 16: `0x0001000F`; n = 1024: `0x000103FF`).
+  Bit [17] set and cleared without the pulse in between does nothing; the pulse with bit [17] left set does nothing.
+- **No RAM word changed.** A 1024-word capture was run once per 4 KB block of `0x2F000000`..`0x2F080000` with the block
+  compared before and after: no block had 64 or more changed words. Markers at `0x2F040000` stayed.
+
+**INFERRED.** `+0x04` bits [14:0], [18], [19] are count, complete and arm as on the S3. `+0x08` [15:0] is the index of the
+last word, [16] a second complete flag, [17] a gate: the armed capture starts when it falls. `+0x18` has the 25 bits of the
+S3's lane select word.
+
+**Not measured:** where the words go (a hand-over control like the S3's has not been found; none is published for this
+chip), whether the PHY is needed for the working sequence (it failed without the PHY only before the sequence was known),
+bits [24:18] of `+0x08`, and any sample.
+
+### E225 -- S3: samples from the receiver, 10-bit I and Q at 80, 40 and 16 MS/s (2026-12-24)
+
+Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx), `fw/poke` built with ESP-IDF v5.4.4 (vendor PHY `phy_version 711`), with
+`0x3FCD0000`..`0x3FCDFFFF` reserved from the heap. Commands from `tools/fw_poke.py`. Raw output and the decoded statistics:
+`docs/reference/e225-s3-capture-fw.txt`.
+
+**MEASURED.**
+
+- **Bank.** Owner bit [2] of `0x600C101C` is `0x3FCD0000`: 17 words written, word 17 kept its marker.
+- **Rate.** Time from the trigger to the complete flag, 16000 words: 200.2 us with bits [16:15] = 0, 400.3 us with 1,
+  1000.3 us with 2 and with 3. That is 80, 40 and 16 words per microsecond. The flag sets while the trigger bit is still high.
+- **With `esp_phy_enable()` only** the words are constant (`0x07070707` with `+0xD90` = 0); of the 64 lane values one
+  changes (lane 23, two values).
+- **With the vendor receive test running** (`esp_phy_rftest_init()`, `esp_phy_wifi_rx(6, 0)`; the main task needs more
+  than the default stack for the first call) lanes 0, 1, 2 and 4 change.
+- **`+0xD90`** has four 6-bit fields, [5:0], [11:6], [17:12], [23:18]. Field k selects which of 64 byte lanes is written
+  to byte k of each word.
+- **Format with `+0xD90` = `0x000C2040`** (lanes 0, 1, 2, 3 in order): bits [9:0] and [19:10] are two signed 10-bit values
+  that move smoothly (mean step 0.31 to 0.39 of the standard deviation at 80 MS/s). Four shots of 16380 words on Wi-Fi
+  channel 6: 99% of the power within -11.5..+11.4 MHz, 30 dB down beyond 20 MHz. Bits [27:20] read 73 to 78 and step
+  together with the level (standard deviation 15 to 21 at 73 and 76; 93 and 128 in the two shots that caught a burst).
+  Bits [31:28] change during a burst.
+
+**INFERRED.** [9:0] is I and [19:10] is Q after the 20 MHz channel filter; [27:20] is the receiver's gain index.
+
+**Not measured:** a signal of known frequency (so the sign of the frequency axis and the tuning are open), the receiver
+without the vendor receive test, the other 59 lanes, bits [31:20] of the control word, dB per gain step.
+
+### E226 -- S3 peripheral against an S31 central on the vendor controller: 28% and 52% of connection attempts fail to establish (2026-12-24)
+
+Setup: ESP32-S3 rev v0.2 running `examples/nimble-peripheral` on our controller (commit e491c0e). Central: ESP32-S31 rev v0.0
+(Korvo-1) running `tools/bench-central` on the vendor controller (ESP-IDF v6.1), built with `BENCH_ENC=1 BENCH_ADV=0` and
+`BENCH_ITVL=24` (30 ms) or `6` (7.5 ms). Both boards are reset for each run and both consoles recorded for 150 s; pass
+criteria of `tools/soak_sil.sh`. Boards a few centimetres apart. Summary lines and example logs:
+`docs/reference/e226-s3-periph-s31-central-soak.txt`.
+
+**MEASURED.**
+
+| Interval | Runs passed | Connection attempts | Ended `0x3e` (failed to be established) |
+|---|---|---|---|
+| 30 ms | 37 of 41 | 109 | 30 (28%) |
+| 7.5 ms | 13 of 40 | 148 | 77 (52%) |
+| 7.5 ms, control: the S3 on the vendor controller | 12 of 12 connected at the first attempt | 12 | 0 |
+
+- **A passing run** has all 20 results: 20 plain reads, a connection update held 30 s, data length, a 240-octet write
+  read back, 60 of 60 notifications of 240 octets (254 kbit/s), a PHY update, a channel map update, pairing with LE Secure
+  Connections, 20 encrypted reads, encrypted write and throughput, re-encryption, a 45 s hold, and a reconnect from a
+  resolvable private address with the stored key.
+- **Every failed run failed at a connection start**, never inside a link. Of 31 failed runs, 16 never connected: the
+  central's host gives up after three attempts in a row end `0x3e`. The other 15 passed everything up to the last stage
+  and then timed out on the reconnect from the private address, after one or two attempts ended `0x3e`.
+- **On our side** each such attempt is taken (`connind: ... started` counts it, `rejected 0 late 0`), the host sees the
+  connection, and it ends with reason `0x208` or as `Reattempt advertising; reason: 0x8`.
+- **No link was lost and no read failed** in any run: no `LINK LOST`, `MISMATCH`, `NOT encrypted`, MIC failure or crash.
+- **A foreign central** with a random address connected to the peripheral first in 15 runs (11 of them among the
+  7.5 ms runs that never connected). It is not ours; its links end `0x208`.
+
+**INFERRED.** The fault is in our controller's first connection events with this central: the vendor controller on the same
+board connects every time. This is the failure of issue #94.
+
+**Not measured:** the CONNECT_IND's WinOffset and WinSize in failed and good attempts, anything on air (no sniffer), the
+30 ms control, the runs without encryption, and whether the foreign central's attempts cause some of the failures.
+
+### E227 -- S31: the capture lands at 0x2F040000 once the TCM hand-over word is set; 80 words per microsecond (2026-12-24)
+
+Setup: ESP32-S31 rev v0.0 (Korvo-1, MAC 1c:29:04:xx:xx:xx), `fw/poke` built with ESP-IDF v6.1 (vendor PHY `phy_version 100`),
+vendor PHY on, `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` set, the arming sequence of E224. The hand-over word is the published
+`HP_SYSTEM_TCM_DATA_DUMP_CTRL_REG` (`0x20586114`), field `TCM_DATA_DUMP_EN` [31:0], which the header leaves without a
+description. Raw output: `docs/reference/e227-s31-capture-handover.txt`.
+
+**MEASURED.**
+
+- **Hand-over.** With `0x20586114` = `0x00FF0000` a capture of n words writes words 0 to n - 1 at `0x2F040000` and no more:
+  n = 1024 overwrote markers at 0 to 1023 and not 1024; n = 32767 overwrote 0 to 32766 and not 32767 or 32768. The words
+  written are `0x00000000`.
+- **All eight bits [23:16] are needed.** With `0x00010000`, `0x00030000`, `0x000F0000`, `0x00550000`, `0x007F0000`,
+  `0x00810000` or `0x00110000` only word 0 is written. With `0x00800000`, `0x00C00000`, `0x00F00000`, `0x00AA0000` or
+  `0x00FE0000` nothing is. With `0xFF000000` or `0x01FF0000` the capture does not complete. With the word at 0 nothing is
+  written (E224).
+- **While the block is handed over** with `0x00010000` the CPU still read its own markers there.
+- **Rate.** From the gate release to the complete flag: 50.4 us for 4000 words and 200.4 us for 16000, so 80 words per
+  microsecond.
+- **Control bits are not those of the S3.** With bit [15] set the times are 459.9 us and 609.9 us: the same 80 words per
+  microsecond after a 410 us delay. With bit [16] set, or bit [21], the capture never completes. With bit [17] or bit [20]
+  the flag is already set 0.3 us after the release.
+- **`+0x14` = `0xFFFF`** changes the count read back in `+0x08` from n - 1 to n - 2. `+0x00`, `+0x0C`, `+0x10` and `+0x18`
+  changed nothing seen.
+- **With `esp_phy_enable()` only** every word is zero under each of eight lane values of `+0x18`.
+
+**INFERRED.** Bits [23:16] are the eight 16 KB blocks of `0x2F040000`..`0x2F05FFFF` (bit k for `0x2F000000` + k x 16 KB);
+bit [15] of the control word delays the start; there is no rate divider in [16:15] on this chip.
+
+**Not measured:** a sample from the receiver (the vendor receive test stops the console of this firmware answering, so the
+capture has to be started on the chip), why a subset of the eight bits writes only word 0, the other 24 bits one at a time
+(bit 15 stopped the firmware: its own RAM), and the ESP32-C5 and ESP32-C6, whose headers publish
+`HP_SYSTEM_SRAM_USAGE_CONF_REG` (`SRAM_USAGE` [11:8] "mac-dump accessing hp-memory", `MAC_DUMP_ALLOC` [16]) for the same job.
+
+### E228 -- S3: the capture's write index; S31: receiver samples through the data dump block (2026-12-24)
+
+Setup: as E223 (ESP32-S3 rev v0.2, download mode, no firmware) and E227 (ESP32-S31 rev v0.0, `fw/poke`). New in `fw/poke` for
+the S31: command `z MS` runs the capture sequence of E227 on the second core after a busy wait, because the vendor receive
+test stops the console answering; the vendor test call is pinned to the first core. Raw output:
+`docs/reference/e228-s3-index-s31-samples.txt`.
+
+**MEASURED, ESP32-S3.**
+
+- **Write index, Wi-Fi MAC `+0xD60`.** Read only (all ones and all zeros both read back 0). After a capture of 16, 1024 and
+  16380 words it reads `0x10`, `0x400` and `0x3FFC`. It reads 0 once the control word is written 0. During a capture with
+  count 0 two reads differed (`0x1A50`, `0x0D00`) and the word stood still after the control word was cleared.
+- **Control bits.** With bit [28] or bit [30] set the trigger writes nothing and the complete flag stays clear. With any
+  one of bits [17], [20] to [27] or [29] set the capture runs as before. With bit [31] clear nothing is written.
+- **Lanes with no radio path on.** Of the 64 values of a lane field, four give a constant that is not zero: lane 6 reads
+  `0x01`, lanes 11 and 13 `0x08`, lane 24 `0x80`.
+
+**MEASURED, ESP32-S31.**
+
+- **With the vendor receive test running** (`esp_phy_enable()`, `esp_phy_rftest_init()`, `esp_phy_wifi_rx(6, 0)`) all 16380
+  words of a capture are non-zero. With `esp_phy_enable()` only, the same command gives 16380 zero words.
+- **The word is not laid out as on the S3.** With lanes 0, 1, 2, 3 selected, bytes 2 and 3 change from word to word and
+  bytes 0 and 1 hold one nibble four times over (`0000`, `FFFF`, `EEEE`, `DDDD`, `1111` ...). In 24 consecutive words the
+  smoothest 10-bit field is [25:16] (mean step 0.40 of the standard deviation); [9:0] and [19:10], the S3's fields, are not.
+- **Every group of four lanes carries a changing signal.** Sixteen captures of 4096 words, lanes 4k to 4k+3 for k = 0 to 15:
+  byte 2 takes 209 to 256 distinct values in fifteen of them and 96 in one (lanes 56 to 59); byte 3 takes 128 to 234;
+  bytes 0 and 1 take 2 to 16.
+
+- **One complete capture taken off the chip** (16380 words, lanes 0 to 3, receive test on channel 6; `fw/poke` command `y`).
+  The four low nibbles are identical in all 16380 words. [25:16] as a signed 10-bit value: mean -39, standard deviation 34.5,
+  mean step 0.34 of it. The nibble as the top four bits over [31:26] as the low six: mean -48, standard deviation 29.3,
+  mean step 0.39. The other order of those ten bits gives a step of 0.87 and the full range, so it is not a sample. Taken as a
+  complex pair at 80 MS/s: 99% of the power within -12.6..+12.5 MHz, 34 dB down beyond 20 MHz.
+
+**INFERRED.** On the S31 [25:16] is one 10-bit sample, [31:26] the low six bits of the other and the repeated nibble its top
+four: the S3's word rotated by 16 bits. They are I and Q after the 20 MHz channel filter, as on the S3. Bits [28] and [30] of the S3's control word select a start condition other than the
+trigger bit.
+
+**Not measured:** the S31's lanes one at a time, a signal of known frequency on either chip, and the ESP32-C5 and ESP32-C6.
+
+### E229 -- A tone of known frequency in the S31's capture: centre 2462 MHz, 5 kHz agreement, second sample is -Q (2026-12-24)
+
+Setup: the ESP32-S3 (rev v0.2, `fw/poke`) transmits a single tone with one of two vendor test calls, `esp_phy_wifi_tx_tone(1, N, 0)`
+(Wi-Fi channel N) or `esp_phy_bt_tx_tone(1, K, 0)` (2402 + 2K MHz by its header). The ESP32-S31 (rev v0.0) captures 16380
+words at 80 MS/s with the vendor receive test running (`esp_phy_wifi_rx(CH, 0)`), decoded as in E228 with
+z = [25:16] + j x (the other sample). Boards a few centimetres apart. Raw output:
+`docs/reference/e229-s3-tone-s31-capture.txt`.
+
+**MEASURED.** Spectral peak of z, receive test called with channel 6 unless stated:
+
+| Tone from the S3 | Nominal frequency | Peak in the S31's capture |
+|---|---|---|
+| Wi-Fi tone, channel 11 | 2462 MHz | +0.005 MHz (twice) |
+| Bluetooth tone, K = 30 | 2462 MHz | +0.005 MHz |
+| Bluetooth tone, K = 28 | 2458 MHz | +4.010 MHz |
+| Wi-Fi tone, channel 8 | 2447 MHz | +15.009 MHz |
+| Wi-Fi tone, channel 7 | 2442 MHz | +20.010 MHz |
+| Wi-Fi tone, channel 6 | 2437 MHz | +25.006 MHz |
+| Wi-Fi tone, channel 5 | 2432 MHz | +30.007 MHz |
+| Wi-Fi tone, channel 6, receive test called with channel 1 | 2437 MHz | +25.006 MHz |
+| Bluetooth tone, K = 18, receive test called with channel 1 | 2438 MHz | +24.005 MHz |
+| Wi-Fi tone, channel 13, receive test called with channel 8 | 2472 MHz | -9.993 MHz |
+
+- The peak is 32 to 61 dB above the in-band median with a tone and moves 5.00 MHz per Wi-Fi channel and 2.00 MHz per step of K.
+- The level follows the channel filter: the standard deviation of the samples is 262 with the tone at the centre, 187 at
+  15 MHz, 159 at 20 MHz, 87 at 25 MHz and 55 at 30 MHz.
+- Not explained: with no tone, and with tones more than 20 MHz away, the strongest line is often at +5.040 MHz. Tones at
+  2412 and 2427 MHz gave peaks at +10.007 and -4.991 MHz, which do not fit the table.
+
+**INFERRED.**
+
+- The capture is centred on **2462 MHz** whatever channel the receive test is called with (1, 6 and 8 tried): on this
+  preview PHY the call does not tune the receiver, or this firmware's use of it is wrong. The two S3 tone calls agree with
+  each other, so the offset is on the S31's side.
+- The frequency axis of z is inverted: a tone below the centre appears above it. The second sample is therefore -Q and the
+  baseband signal is [25:16] - j x (the other sample).
+- The two boards' crystals agree to about 5 kHz at 2462 MHz (2 ppm), one FFT bin.
+
+**Not measured:** the S31 tuned to anything else, the same check on the S3's capture (the S31 as the transmitter), the
+5.040 MHz line, and the level in dB against a calibrated source.
+
+### E231 -- S31: after the vendor receive-test init the serial input is dead and no tone is sent (2026-12-24)
+
+Setup: ESP32-S31 rev v0.0, `fw/poke` (ESP-IDF v6.1, vendor PHY `phy_version 100`), after `esp_phy_enable()` and
+`esp_phy_rftest_init()` (command `x i`). The ESP32-S3 captures as in E225 with its receive test on channel 6. Raw output:
+`docs/reference/e231-s31-after-rftest-init.txt`.
+
+**MEASURED.**
+
+- After `x i` returns `X ok`, no line sent to the S31's console is answered: not this firmware's commands, and not the
+  names the vendor's RF test tool uses. This holds with the command loop on the first core and on the second.
+- Code already running goes on: the capture command queued before the init runs to its end and prints (E228). Of four
+  commands queued for 4, 5, 6 and 7 s, two printed, at 5.0 and 9.0 s.
+- **No tone from the S31 reached the S3.** With `esp_phy_wifi_tx_tone()` or `esp_phy_bt_tx_tone()` queued to run after the
+  init, five S3 captures show the same spectrum as with nothing sent: the strongest line stays at -10.999 MHz, 22 to 24 dB
+  above the in-band median, and the standard deviation stays at 15 to 22.
+
+**INFERRED.** The receive, transmit and tone calls made after the init in E228 and E229 never ran on the S31: each is started
+in a new task, and nothing new is scheduled after the init. The S31's receiver was therefore in the state the init leaves
+it in, which explains the fixed 2462 MHz centre of E229.
+
+**Not measured:** what the init does to the scheduler or the UART, the S31 tuned to another frequency, and a tone of known
+frequency in the S3's capture. The -10.999 MHz line in the S3's captures is not explained.
+
+### E232 -- S3: what the receive path depends on, and a cold chip brought to live baseband words from the host (2026-12-24)
+
+Setup: ESP32-S3 rev v0.2. The capture engine of E223 is the instrument: its words are zero until the receive chain
+delivers. Two states are compared: cold (download mode, no firmware, `tools/phy_poke.py`) and live (`fw/poke` with the vendor
+receive test on channel 6, where the capture shows receiver samples, E225). Every value written to the cold chip below is
+one the vendor init left in the live state; none is ours. Raw output: `docs/reference/e232-s3-receive-path-dependencies.txt`.
+
+**MEASURED, cold, one register at a time.** With the analog power bits and all Wi-Fi clocks on, no single word of the
+front-end page (128 words), the RF page (1024) or `0x6001D000` (256) written all ones, and no single analog register of blocks
+`0x62`, `0x63`, `0x64`, `0x65`, `0x67`, `0x6B`, `0x6A`, `0x6D` written `0xFF` or `0x00`, changes the captured words from zero.
+Writing register 5 of analog block `0x61` stopped the ROM loader.
+
+**MEASURED, live: what the samples depend on.** Each non-zero word written 0 alone, then restored (66 front-end words, 204 RF
+words, 36 at `0x6001D000`). The samples stop changing for six of them:
+
+| Word | Live value | Bits that matter |
+|---|---|---|
+| `0x60006074` | `0x0853FFFF` | no single bit |
+| `0x6000608C` | `0xA7000040` | [26] must be set |
+| `0x600060C0` | `0xBF0F8413` (changes between reads) | [0] must be set; [2] set stops them |
+| `0x60006110` | `0x01000050` | [24] must be set; [9], [15] or [26] set stops them. Slow to recover |
+| `0x6001C114` | `0x001C2E3B` | no single bit |
+| `0x6001D000` | `0x07E0A001` | no single bit. Slow to recover |
+
+Analog registers, each written `0x00` and its inverse alone: the samples stop for block `0x64` register 5 (`0x12`, written 0)
+and block `0x67` register 2 (`0x26`, either value). No register of `0x62`, `0x63` or `0x6B` stops them. Blocks `0x65`, `0x6A`
+and `0x6D` read `0xFF` throughout in this state.
+
+**MEASURED, cold replay.**
+
+- The six words and the live analog values written to a cold chip: the capture stays zero. The RF page takes writes only
+  with the system clock on the PLL (`SYSTEM_SYSCLK_CONF` `SOC_CLK_SEL` = 1); `0x600060C0` reads back `0x00000013`.
+- All five live radio pages replayed as well (front end, RF, `0x6001D000`, Wi-Fi MAC, `0x60035000`: 163 words differed and
+  were written): still zero.
+- **`SYSCON` `+0x0C` = `0x10000002` and `+0x10` = `0x000F000B`** (the published `WIFI_BB_CFG` and `WIFI_BB_CFG_2`, no
+  description): the captured words stop being zero (`0x50080254`, constant).
+- With the analog master's words `+0x40`..`+0x60`, `RTC_CNTL` `+0x94` = `0x80` and `+0x90` = 0 also written, the words take a
+  few values. Decoded as in E225 the two samples sit at -512 and -428 and switch between them now and then. Eleven more
+  differing `RTC_CNTL` words, one at a time, do not change that.
+
+**INFERRED.** The digital receive path can be brought up from the host with no firmware; `WIFI_BB_CFG` is what gates it.
+The samples at the rails mean the analog side is not delivering: the receive front end, the ADC or its clock still lack
+something the vendor init sets up, most likely the results of its calibration.
+
+**Not measured:** which of the two `SYSCON` words is the gate and which bits, analog blocks `0x61`, `0x66` and `0x69` in the
+live state, the values that do not hold from the host (`0x62` registers, the upper bits of `0x600060C0`), and anything on
+the transmit side.
+

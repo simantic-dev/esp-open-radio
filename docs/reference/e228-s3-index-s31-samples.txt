@@ -1,0 +1,64 @@
+# E228. 2026-12-24. Part 1: ESP32-S3 rev v0.2 in download mode, tools/phy_poke.py (no firmware). Part 2: ESP32-S31 rev v0.0, fw/poke with the on-chip capture command z.
+chip ESP32-S3
+chip ESP32-S3 mac e8:3d:c1:xx:xx:xx
+## S3 download mode. Free-running capture (count 0), owner bit 0: words of Wi-Fi MAC +0xC00..+0xFFC that differ between two reads
+   live: ['+0xd4c 000478c5->0010e3e7', '+0xd60 00001a50->00000d00', '+0xd6c 00000000->000fffff', '+0xd70 00000000->00000001']
+   ctrl reads 80000000 stop by writing 0:
+   ctrl 00000000
+   live after stop: ['+0xd4c', '+0xd6c', '+0xd70']
+## control bits [31:20] one at a time on top of 0x80000010 (n=16): complete flag and how many of words 0..31 were written
+   bit 20: ctrl 80140010; written 16 words 0..15 values ['00000000']
+   bit 21: ctrl 80240010; written 16 words 0..15 values ['00000000']
+   bit 22: ctrl 80440010; written 16 words 0..15 values ['00000000']
+   bit 23: ctrl 80840010; written 16 words 0..15 values ['00000000']
+   bit 24: ctrl 81040010; written 16 words 0..15 values ['00000000']
+   bit 25: ctrl 82040010; written 16 words 0..15 values ['00000000']
+   bit 26: ctrl 84040010; written 16 words 0..15 values ['00000000']
+   bit 27: ctrl 88040010; written 16 words 0..15 values ['00000000']
+   bit 28: ctrl 90000010; written 0 words  values []
+   bit 29: ctrl a0040010; written 16 words 0..15 values ['00000000']
+   bit 30: ctrl c0000010; written 0 words  values []
+   bit 17: ctrl 80060010; written 16 words 0..15 values ['00000000']
+   bit 31 clear (enable off): ctrl 00000010; written 0 words  values []
+## S3: +0xD60 after finite captures, and under bits 28 and 30
+   at rest: 00000000
+   n=16: ctrl 80040010 +0xD60 00000010 00000010
+      after ctrl=0: 00000000
+   n=1024: ctrl 80040400 +0xD60 00000400 00000400
+      after ctrl=0: 00000000
+   n=16380: ctrl 80043ffc +0xD60 00003ffc 00003ffc
+      after ctrl=0: 00000000
+   bit 28, n=16: ctrl 90000010; +0xD60 four reads 00000000 00000000 00000000 00000000; word 0 of the bank 00000000
+   bit 30, n=16: ctrl c0000010; +0xD60 four reads 00000000 00000000 00000000 00000000; word 0 of the bank 00000000
+   mask of +0xD60: ff->00000000 00->00000000
+## S3 download mode, no radio path: byte 0 of the first 4 words for each lane value in field 0 of +0xD90 (lanes not listed read 00 in all four)
+   lane 6: 01 01 01 01; lane 11: 08 08 08 08; lane 13: 08 08 08 08; lane 24: 80 80 80 80
+## S31: one 16380-word capture started on the chip 7 s after 'z', lanes 0,1,2,3; without and with the vendor receive test (m, p, x i, x r 6 0)
+no receive call:  Z ctrl 83c43ffc nonzero 0 of 16380, [9:0] 0..0, [19:10] 0..0, first: 00000000 x 24
+receive test, channel 6:  Z ctrl 83c43ffc nonzero 16380 of 16380, [9:0] -478..477, [19:10] -512..511, first: d47bffff ac5fffff 6c35ffff 2006ffff fbd5eeee 1bb2ffff 83a4ffff fba8ffff 5fc10000 97dc0000 87f90000 4c040000 d3faffff 53e0ffff dbc9eeee b3cfeeee e3f6eeee 683bffff 14870000 a4c20000 c0d30000 a8ae0000 7c640000 58170000
+## S31, vendor receive test on channel 6 (m, p, x i, x r 6 0), 4096-word captures started on the chip, lanes 4k..4k+3 in bytes 0..3
+Z lanes 0..3 ctrl 83c41000 distinct per byte 16 16 253 146 first: e33f0000 9336ffff 5b56eeee 6f94dddd ffe9cccc 283fdddd
+Z lanes 4..7 ctrl 83c41000 distinct per byte 16 16 255 211 first: a7d81111 1bc11111 a3ae0000 57a30000 27b10000 f7d3ffff
+Z lanes 8..11 ctrl 83c41000 distinct per byte 10 10 256 234 first: d887cccc 33c1cccc cf1cdddd d2fb0000 4b6f3333 c0363333
+Z lanes 12..15 ctrl 83c41000 distinct per byte 5 5 210 128 first: 6bbfffff 6fcbffff 73deffff 67faffff 4814ffff 201fffff
+Z lanes 16..19 ctrl 83c41000 distinct per byte 9 9 255 142 first: a0b21111 344c3333 77ba3333 53412222 3f170000 4347eeee
+Z lanes 20..23 ctrl 83c41000 distinct per byte 12 12 256 136 first: 53ad2222 e3861111 33611111 634e0000 a751ffff 176cffff
+Z lanes 24..27 ctrl 83c41000 distinct per byte 11 11 256 170 first: 8439ffff 403e0000 ac500000 bc5b0000 84530000 14370000
+Z lanes 28..31 ctrl 83c41000 distinct per byte 8 8 254 128 first: 702e0000 93eb0000 43a00000 a354ffff eb28eeee 3f20eeee
+Z lanes 32..35 ctrl 83c41000 distinct per byte 5 5 209 128 first: f3f6eeee 2feeffff 8fe1ffff dfd9ffff dfd8ffff 8bdbffff
+Z lanes 36..39 ctrl 83c41000 distinct per byte 10 10 255 143 first: bc72ffff e44effff c832ffff 881affff 4810ffff 0c07ffff
+Z lanes 40..43 ctrl 83c41000 distinct per byte 11 11 256 171 first: 2c2e0000 43f90000 7fdb0000 c3dd0000 bbf90000 501a0000
+Z lanes 44..47 ctrl 83c41000 distinct per byte 5 5 246 128 first: e00aeeee fc17eeee 1821ffff 181fffff 0816ffff dc06eeee
+Z lanes 48..51 ctrl 83c41000 distinct per byte 5 5 253 128 first: 502bffff 6032ffff 441fffff 3803ffff 23f0ffff 0febffff
+Z lanes 52..55 ctrl 83c41000 distinct per byte 6 6 252 128 first: f7d8eeee 6bbbffff 1fb50000 bbcd0000 fbf60000 dc230000
+Z lanes 56..59 ctrl 83c41000 distinct per byte 2 2 96 128 first: 24050000 1ffd0000 13f70000 f7f0ffff dbecffff cfe9ffff
+Z lanes 60..63 ctrl 83c41000 distinct per byte 9 9 255 136 first: 2398eeee 87cedddd 2017dddd 105bdddd 8481dddd 6484eeee
+Z done
+## S31: one complete capture off the chip (command y), receive test on channel 6; decoded statistics
+nibbles 0..3 identical in 16380 of 16380
+A = [25:16]: mean -39.2 sd 34.5 range -168..179 step/sd 0.34
+B = nibble<<6 | [31:26]: mean -47.6 sd 29.3 range -205..81 step/sd 0.39
+B = [31:26]<<4 | nibble: mean 30.7 sd 301.4 range -512..511 step/sd 0.87
+A + jB at 80 MS/s: 99% of power within -12.6..+12.5 MHz; mean power dB by 10 MHz band from -40 MHz: 41 41 67 75 75 66 41 40
+## first 64 words
+a3ebeeee d3f7eeee fbf7eeee 13ebffff f7d6eeee d7d1eeee cbd6eeee efeaeeee 0bf6ffff 57f0ffff 53e4ffff 37ccffff 03d6ffff aff5eeee a824eeee 9c49eeee 7051eeee 3843eeee f42ddddd e410dddd 1ffceeee 8ff4eeee 23efffff 9febffff dfe4ffff c3d8ffff 77bfffff 13a6ffff db8feeee af8deeee ab96eeee dfafeeee 03c7ffff 23ddffff 3be9ffff 3bebffff 17e3ffff f7dceeee c7e2eeee a3edeeee d3f6eeee 0ff6ffff 33e7ffff 33dbffff c7d8eeee 5be2eeee 0408eeee 0026eeee 603feeee ac3deeee ec28eeee 0407ffff ebe4eeee afc3eeee 97b1eeee 9b9eeeee ff99eeee 4f98ffff cfa9ffff efc5ffff ebddffff 8ff8ffff 0bf9ffff abfaeeee

@@ -634,20 +634,27 @@ The register list is Table A-1 in Appendix A.
 #### 5.5.6 Sample capture
 
 The Wi-Fi MAC block can write a run of words into a bank of internal RAM. It runs in download mode with no firmware (E223);
-with no radio path on, every word it writes is zero.
+with no radio path on, every word it writes is zero. With the vendor receive test running the words are receiver samples
+(E225).
 
 **Table 5-8: Sample capture registers**
 
 | Register | Bits | Description | Confidence |
 |---|---|---|---|
 | Wi-Fi MAC `+0xD5C` | [14:0] | Number of words to write. 0: writes the whole bank and does not complete | MEASURED |
-| | [16:15] | Accepted; the word count does not change. Function | NOT MEASURED |
+| | [16:15] | Rate: 0 = 80, 1 = 40, 2 and 3 = 16 words per microsecond | MEASURED |
 | | [18] | Set by the hardware when the count is reached. Not writable | MEASURED |
 | | [19] | Trigger: written 1 then 0 | MEASURED |
-| | [31] | Written 1 in every capture made; not tried at 0 | NOT MEASURED |
+| | [28], [30] | Either set: the trigger writes nothing | MEASURED |
+| | [31] | Enable: clear, nothing is written | MEASURED |
+| Wi-Fi MAC `+0xD60` | [14:0] | Write index: the number of words written. Read only; 0 once the control word is 0 | MEASURED |
 | `0x600C101C` `SENSITIVE_INTERNAL_SRAM_USAGE_3_REG` | [0] | `INTERNAL_SRAM_MAC_DUMP_USAGE`: hands `0x3FCB0000` to the capture | MEASURED |
 | | [1] | Hands `0x3FCC0000` to the capture | MEASURED |
-| | [3:2] | Each stops the ROM loader. Banks `0x3FCD0000`, `0x3FCE0000` | INFERRED |
+| | [2] | Hands `0x3FCD0000` to the capture. Stops the ROM loader | MEASURED |
+| | [3] | Stops the ROM loader. Bank `0x3FCE0000` | INFERRED |
+| Wi-Fi MAC `+0xD90` | [5:0], [11:6], [17:12], [23:18] | Byte lane written to byte 0, 1, 2, 3 of each word, one of 64 each | MEASURED |
+| Sample word, lanes 0, 1, 2, 3 | [9:0], [19:10] | Signed 10-bit pair after the 20 MHz channel filter: I and Q | MEASURED (values); I and Q INFERRED |
+| | [27:20] | Steps with the signal level: the gain index | INFERRED |
 
 > [!WARNING]
 > **HW QUIRK.** While a bank is handed over, the CPU does not read that RAM. Clear the bit before reading the capture.
@@ -659,7 +666,8 @@ Everything in the open items of the C3, and also:
 - the C3 pages from power-on, for a clean word-by-word comparison;
 - whether the synthesiser code the loop holds (Section 5.2.3, E208) is right for a channel;
 - the registers of 0x6B, 0x67 and the front-end trigger words with a radio path running;
-- a capture with the receive path on: the sample format and rate (Section 5.5.6).
+- a capture of a signal of known frequency (Section 5.5.6);
+- the receive path on without the vendor library: the digital side comes up from the host with `SYSCON` `WIFI_BB_CFG` and `WIFI_BB_CFG_2` written, the analog side does not yet (E232).
 
 ## 6. ESP32-C6
 
@@ -1587,9 +1595,45 @@ The S31's MAC has the same kinds of register as the original ESP32's (an interru
 
 The register list is Table A-8 in Appendix A.
 
+#### 8.5.9 Data dump block
+
+Base `0x20109000`, the published `DR_REG_MODEM_DATADUMP_BASE`; its registers are not published (E224, E227). It needs the
+vendor PHY on and the published `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` bits.
+
+**Table 8-27: Data dump block registers**
+
+| Offset | Writable mask | Description | Confidence |
+|---|---|---|---|
+| `+0x00` | `0x00000001` | Function | NOT MEASURED |
+| `+0x04` | `0xBFFBFFFF` | Reset `0x03C00000`. [14:0] word count, [19] arm, [18] complete (read only). [15] delays the start by 410 us. [16], [21]: the capture does not complete. 80 words per microsecond; no rate field found | MEASURED |
+| `+0x08` | `0x01FE0000` | [17] gate: an armed capture starts when it is cleared. [15:0] reads count - 1 and [16] reads 1 when complete | MEASURED |
+| `+0x0C` | `0x8FF9FFFF` | Function | NOT MEASURED |
+| `+0x10` | `0x8003FFFF` | Function | NOT MEASURED |
+| `+0x14` | `0x0000FFFF` | Function | NOT MEASURED |
+| `+0x18` | `0x01FFFFFF` | The same 25 bits as the S3's lane select word | GUESS |
+| `+0x1C` | none | Reads `0x02202221` | MEASURED |
+
+| `0x20586114` `HP_SYSTEM_TCM_DATA_DUMP_CTRL_REG` | published, [31:0] | [23:16] all set: the capture writes to `0x2F040000`, up to 32767 words. A subset writes word 0 only or nothing | MEASURED |
+
+**Table 8-28: Capture sequence, ESP32-S31**
+
+| Step | Write | Effect |
+|---|---|---|
+| 1 | `0x20586114` = `0x00FF0000` | Hands `0x2F040000`..`0x2F05FFFF` to the capture |
+| 2 | `+0x08` = `0x00020000` | Gate closed |
+| 3 | `+0x04` = `0x83C00000` \| n, then with bit [19] set, then without | Armed for n words |
+| 4 | `+0x08` = 0 | Capture starts; `+0x04` [18] sets when n words are written |
+| 5 | `+0x04` = `0x03C00000`, `0x20586114` = 0 | Released; the CPU reads the words |
+
+> [!NOTE]
+> With the vendor receive test running the words are receiver samples at 80 MS/s (E228). The word is the S3's rotated by
+> 16 bits: one signed 10-bit sample in [25:16], the other with its low six bits in [31:26] and its top four in [3:0].
+> Against tones of known frequency (E229) the first is I and the second -Q, and the capture was centred on 2462 MHz
+> whatever channel the vendor receive test was called with: on this chip the call never ran (E231). With the PHY on and no receive call the words are zero.
+
 ### 8.6 Open items
 
-**Table 8-27: Open items**
+**Table 8-29: Open items**
 
 | Item | Description |
 |---|---|
@@ -1702,7 +1746,7 @@ different answer, that is a finding: please open an issue with the chip revision
 
 ## 10. Sources and revision history
 
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223, with raw
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212, E223 to E229, E231 and E232, with raw
 captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
 `docs/reference/e180-host-sweeps.txt`.
 
@@ -1715,7 +1759,7 @@ Third-party source, used only for claims that were then tested on the chip: the 
 |---|---|
 | 2026-12-01 | First issue: ESP32-C3, ESP32-S3, ESP32-C6, ESP32-C5, ESP32-S31 |
 | 2026-12-23 | Reorganised by chip in datasheet form, with numbered tables and confidence tags |
-| 2026-12-23 | ESP32-S3 sample capture registers (Section 5.5.6) |
+| 2026-12-24 | ESP32-S3 sample capture registers and sample format (Section 5.5.6); ESP32-S31 data dump block (Section 8.5.9) |
 | 2026-12-23 | Long register lists moved to Appendix A; cross-references, coverage table and blank cells corrected; a block diagram of the two families added |
 
 ## Appendix A: Register lists

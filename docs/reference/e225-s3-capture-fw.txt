@@ -1,0 +1,207 @@
+# ESP32-S3 rev v0.2, fw/poke (ESP-IDF v5.4.4), tools/fw_poke.py, 2026-12-24. Bank 0x3fcd0000 reserved from the heap.
+M ok
+R 60033d5c 00000000
+R 600c101c 00000000
+W 3fcd0000 a5a0055a
+W 3fcd0040 a5a0055a
+W 3fcd0044 a5a0055a
+W 600c101c 00000004
+W 60033d5c 80000011
+U 761 800c0011 160
+W 60033d5c 80040011
+R 60033d5c 80040011
+W 60033d5c 00000000
+W 600c101c 00000000
+R 3fcd0000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 a5a0055a b82aeb9f bc555693
+P returned
+   | P calling nvs=0
+   | I (384) phy_init: phy_version 711,97bcf0a2,Aug 25 2025,19:04:10
+W 3fcd0000 a5a0055a
+W 600c101c 00000004
+W 60033d5c 80000011
+U 761 800c0011 160
+W 60033d5c 80040011
+R 60033d5c 80040011
+W 60033d5c 00000000
+W 600c101c 00000000
+R 3fcd0000 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 07070707 a5a0055a b82aeb9f bc555693
+M ok
+P returned
+## time from trigger to done flag, PHY on (cycles/160 = us)
+divider 0 count 1000: 13.2 us -> 75.79 words/us
+divider 0 count 4000: 50.3 us -> 79.59 words/us
+divider 0 count 16000: 200.2 us -> 79.91 words/us
+divider 1 count 1000: 25.2 us -> 39.63 words/us
+divider 1 count 4000: 100.3 us -> 39.88 words/us
+divider 1 count 16000: 400.3 us -> 39.97 words/us
+divider 2 count 1000: 62.9 us -> 15.91 words/us
+divider 2 count 4000: 250.3 us -> 15.98 words/us
+divider 2 count 16000: 1000.3 us -> 16.00 words/us
+divider 3 count 1000: 62.7 us -> 15.95 words/us
+divider 3 count 4000: 250.3 us -> 15.98 words/us
+divider 3 count 16000: 1000.3 us -> 16.00 words/us
+## receiver on: x i, x r 6 0 (channel 6)
+X ok
+X ok
++0xD90=00000000: eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea eaeaeaea
++0xD90=000c2040: 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea
++0xD90=00041041: 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f 2f2f2f2f
++0xD90=00082082: 90909090 90909090 90909090 90909090 90909090 90909090 90909090 90909090 90909090 90909090 90909090 90909090
++0xD90=000c30c3: 04040404 04040404 04040404 04040404 04040404 04040404 04040404 04040404 04040404 04040404 04040404 04040404
++0xD90=000c2040 ctrl|=00100000: 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea
++0xD90=000c2040 ctrl|=00200000: 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea
++0xD90=000c2040 ctrl|=00300000: 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea
++0xD90=000c2040 ctrl|=01000000: 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea 04902fea
+M ok
+P returned
+## lane sweep, PHY on, no receive call: field 0 of +0xD90 = lane, 256 words at 80 MS/s; byte 0 distinct values, min..max, first 8
+lane  0: distinct   1 range 04..04  04 04 04 04 04 04 04 04
+lane  1: distinct   1 range 2c..2c  2c 2c 2c 2c 2c 2c 2c 2c
+lane  2: distinct   1 range 90..90  90 90 90 90 90 90 90 90
+lane  3: distinct   1 range 04..04  04 04 04 04 04 04 04 04
+lane  4: distinct   1 range 40..40  40 40 40 40 40 40 40 40
+lane  5: distinct   1 range 12..12  12 12 12 12 12 12 12 12
+lane  6: distinct   1 range 01..01  01 01 01 01 01 01 01 01
+lane  7: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane  8: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane  9: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 10: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 11: distinct   1 range 08..08  08 08 08 08 08 08 08 08
+lane 12: distinct   1 range 64..64  64 64 64 64 64 64 64 64
+lane 13: distinct   1 range 08..08  08 08 08 08 08 08 08 08
+lane 14: distinct   1 range 90..90  90 90 90 90 90 90 90 90
+lane 15: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 16: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 17: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 18: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 19: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 20: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 21: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 22: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 23: distinct   2 range 00..20  00 00 00 00 00 00 00 00
+lane 24: distinct   1 range 80..80  80 80 80 80 80 80 80 80
+lane 25: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 26: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 27: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 28: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 29: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 30: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 31: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 32: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 33: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 34: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 35: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 36: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 37: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 38: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 39: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 40: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 41: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 42: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 43: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 44: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 45: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 46: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 47: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 48: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 49: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 50: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 51: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 52: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 53: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 54: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 55: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 56: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 57: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 58: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 59: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 60: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 61: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 62: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 63: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+X ok
+(host script stopped here: the board rebooted in the receive-test init, main task stack overflow)
+M ok
+X ok
+(host script stopped here: the board rebooted in the receive-test init, main task stack overflow)
+M ok
+X ok
+X ok
+X correct=0 total=0 flag=0
+## lane sweep, x i, x r 6 0, no p: field 0 of +0xD90 = lane, 256 words at 80 MS/s; byte 0 distinct values, min..max, first 8
+lane  0: distinct  52 range 00..ff  f3 f0 e4 dc dd eb 00 13
+lane  1: distinct  95 range 00..ff  98 98 77 5b 53 5b 53 2f
+lane  2: distinct   4 range 20..2f  20 20 20 20 21 21 20 20
+lane  3: distinct   1 range b5..b5  b5 b5 b5 b5 b5 b5 b5 b5
+lane  4: distinct  14 range 80..bf  bd bf 81 83 83 82 82 82
+lane  5: distinct   1 range d4..d4  d4 d4 d4 d4 d4 d4 d4 d4
+lane  6: distinct   1 range ad..ad  ad ad ad ad ad ad ad ad
+lane  7: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane  8: distinct   1 range 07..07  07 07 07 07 07 07 07 07
+lane  9: distinct   1 range 02..02  02 02 02 02 02 02 02 02
+lane 10: distinct   1 range a7..a7  a7 a7 a7 a7 a7 a7 a7 a7
+lane 11: distinct   1 range 08..08  08 08 08 08 08 08 08 08
+lane 12: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 13: distinct   1 range 08..08  08 08 08 08 08 08 08 08
+lane 14: distinct   1 range 80..80  80 80 80 80 80 80 80 80
+lane 15: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 16: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 17: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 18: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 19: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 20: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 21: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 22: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 23: distinct   2 range 00..20  00 00 00 00 00 00 00 00
+lane 24: distinct   1 range 80..80  80 80 80 80 80 80 80 80
+lane 25: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 26: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 27: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 28: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 29: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 30: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 31: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 32: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 33: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 34: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 35: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 36: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 37: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 38: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 39: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 40: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 41: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 42: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 43: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 44: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 45: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 46: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 47: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 48: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 49: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 50: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 51: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 52: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 53: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 54: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 55: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 56: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 57: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 58: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 59: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 60: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 61: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 62: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+lane 63: distinct   1 range 00..00  00 00 00 00 00 00 00 00
+X correct=0 total=0 flag=0
+## four 16380-word shots, receive test on Wi-Fi channel 6, +0xD90 = 000c2040; decoded statistics (tools: numpy FFT, Hann window)
+s3_ch6.txt shot 0: n=16380 I mean 2.0 sd 92.7 range -405..361 | Q mean 15.3 sd 94.3 range -370..378 | step/sd I 0.31 Q 0.31 | gain idx values [73, 75] top4 [0, 1, 2, 4, 5, 7, 8, 9, 11]
+    99% power within -9.9..+8.5 MHz, peak at -6.25 MHz; mean power dB in bands: [-40,-30) 40 [-30,-20) 40 [-20,-10) 64 [-10,+0) 86 [+0,+10) 80 [+10,+20) 58 [+20,+30) 40 [+30,+40) 40
+s3_ch6.txt shot 1: n=16380 I mean -2.4 sd 21.0 range -109..91 | Q mean 16.8 sd 21.0 range -62..97 | step/sd I 0.38 Q 0.39 | gain idx values [76] top4 [2]
+    99% power within -11.3..+11.4 MHz, peak at -11.00 MHz; mean power dB in bands: [-40,-30) 40 [-30,-20) 40 [-20,-10) 66 [-10,+0) 73 [+0,+10) 73 [+10,+20) 60 [+20,+30) 41 [+30,+40) 40
+s3_ch6.txt shot 2: n=16380 I mean 3.6 sd 14.9 range -49..59 | Q mean 15.3 sd 14.5 range -46..76 | step/sd I 0.38 Q 0.39 | gain idx values [73] top4 [2]
+    99% power within -11.5..+11.4 MHz, peak at -11.00 MHz; mean power dB in bands: [-40,-30) 40 [-30,-20) 41 [-20,-10) 62 [-10,+0) 70 [+0,+10) 70 [+10,+20) 57 [+20,+30) 40 [+30,+40) 40
+s3_ch6.txt shot 3: n=16380 I mean -0.3 sd 21.0 range -77..77 | Q mean 16.4 sd 20.9 range -69..102 | step/sd I 0.38 Q 0.39 | gain idx values [76] top4 [2]
+    99% power within -11.4..+11.4 MHz, peak at -11.00 MHz; mean power dB in bands: [-40,-30) 40 [-30,-20) 41 [-20,-10) 65 [-10,+0) 73 [+0,+10) 73 [+10,+20) 60 [+20,+30) 41 [+30,+40) 40
+## first 64 words of shot 0
+b4b06be3 b4bfefa1 b4bfb367 b4bfbb4b b4b02764 b4b0cbaf b4b17c1e b4b2048b b4b254db b4b254f2 b4b1fccf b4b17488 b4b0b837 b4bfcffa b4bedfe0 b4bdf3dc b4bd2fe8 b4bcd7ec b4bcf7e3 b4bdb7c8 b4beef9f b4b06b76 b4b1e758 b4b31754 b4b3c76f b4b40bae b4b3b802 b4b2d460 b4b17cb3 b4bfe4e8 b4be5cf8 b4bd60e1 b4bd18ae b4bd8472 b4be5c32 b4bf4bfa b4bfebca b4b01ba2 b4bfcf81 b4bf576d b4bef36f b4bed790 b4bf1fc5 b4bfac07 b4b06c3b b4b11c51 b4b19849 b4b1c828 b4b197fa b4b10bcc b4b04fa7 b4bf9b99 b4bf4f9d b4bf9fb8 b4b093e8 b4b1d41e b4b2f451 b4b36c71 b4b2e079 b4b18067 b4bf983f b4bddc11 b4bcd7ea b4bcd7d6

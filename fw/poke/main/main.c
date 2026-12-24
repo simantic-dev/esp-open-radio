@@ -51,15 +51,33 @@
 #include "esp_cpu.h"
 #include "esp_rom_sys.h"
 
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "heap_memory_layout.h"
+SOC_RESERVE_MEMORY_REGION(0x3fcd0000, 0x3fce0000, capture);   /* E223: a RAM bank the capture engine may be given */
+#endif
+
+#if CONFIG_IDF_TARGET_ESP32S31
+#include "heap_memory_layout.h"
+SOC_RESERVE_MEMORY_REGION(0x2f040000, 0x2f060000, capture);   /* E227: the RAM the data dump block writes */
+#endif
+
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
 static uint32_t snap[1024];
 static uint32_t buf[1024];
 
+#if CONFIG_IDF_TARGET_ESP32S31
+#define X_CORE(k) ((k) == 'i' ? 0 : 1)   /* E231: the init stops the first core; the calls after it run under the console on the second */
+#else
+#define X_CORE(k) 0
+#endif
 static void xtask(void *arg)
 {
     char *l = arg, *end; uint32_t c = strtoul(l + 3, &end, 10), r = strtoul(end, &end, 16), n = strtoul(end, &end, 10), m = strtoul(end, &end, 10);
-    esp_phy_test_start_stop(3);
-    if (l[2] == 'r') esp_phy_wifi_rx(c, r); else esp_phy_wifi_tx(c, r, 0, n, 1000, m);
+    if (l[2] == 'i') { esp_wifi_power_domain_on(); esp_phy_rftest_config(1); esp_phy_rftest_init(); vTaskDelete(NULL); }   /* S31: on the first core */
+    if (l[2] >= 'a') esp_phy_test_start_stop(3); else l[2] |= 0x20;   /* a capital letter leaves the start call out (E231: it stops the S31) */
+    if (l[2] == 'b') esp_phy_bt_tx_tone(1, c, 0);     /* x b K: a tone at 2402 + 2K MHz by the Bluetooth test call */
+    else if (l[2] == 'o') esp_phy_wifi_tx_tone(1, c, 0);   /* x o CHAN: a single tone at the channel's centre (E229) */
+    else if (l[2] == 'r') esp_phy_wifi_rx(c, r); else esp_phy_wifi_tx(c, r, 0, n, 1000, m);
     vTaskDelete(NULL);
 }
 
@@ -219,6 +237,47 @@ static void connectable(uint32_t count, uint32_t ms, uint32_t events)
 }
 #endif
 
+#if CONFIG_IDF_TARGET_ESP32S31
+/* z MS: after MS ms (hex), on the second core, one capture of 16380 words with the sequence of E227, then one line "Z ..." through
+ * the ROM's polled print. For a capture while a vendor test call holds the console (x r). */
+static int z_dump;
+static void ztask(void *arg)
+{
+    static uint8_t seen[4][32];
+    for (uint32_t ms = (uint32_t)(uintptr_t)arg; ms; ms--) esp_rom_delay_us(1000);   /* busy: the vendor call may stop the tick */
+    RD(0x20109c04) |= 1u << 31; RD(0x20109c08) |= 1u << 31;
+    for (uint32_t k = 0; k < (z_dump ? 1u : 16u); k++) {   /* lanes 4k..4k+3 in bytes 0..3; with y only lanes 0..3, all words printed */
+        uint32_t n = z_dump ? 16380 : 4096, st;
+        RD(0x20109018) = 4 * k | (4 * k + 1) << 6 | (4 * k + 2) << 12 | (4 * k + 3) << 18;
+        RD(0x20586114) = 0xff0000; RD(0x20109004) = 0x03c00000; RD(0x20109008) = 1u << 17;
+        RD(0x20109004) = 0x83c00000 | n; RD(0x20109004) = 0x83c80000 | n; RD(0x20109004) = 0x83c00000 | n; RD(0x20109008) = 0;
+        for (uint32_t i = 0; i < 2000000 && !(RD(0x20109004) & 1u << 18); i++) { }
+        st = RD(0x20109004); RD(0x20109004) = 0x03c00000; RD(0x20586114) = 0;
+        memset(seen, 0, sizeof seen);
+        for (uint32_t i = 0; i < n; i++) { uint32_t w = RD(0x2f040000 + 4 * i); for (int b = 0; b < 4; b++) { uint8_t v = w >> (8 * b); seen[b][v >> 3] |= 1u << (v & 7); } }
+        esp_rom_printf("Z lanes %u..%u ctrl %08x distinct per byte", 4 * k, 4 * k + 3, st);
+        for (int b = 0; b < 4; b++) { unsigned d = 0; for (int q = 0; q < 32; q++) d += __builtin_popcount(seen[b][q]); esp_rom_printf(" %u", d); }
+        esp_rom_printf(" first:");
+        for (uint32_t i = 0; i < 6; i++) esp_rom_printf(" %08x", RD(0x2f040000 + 4 * i));
+        esp_rom_printf("\n");
+        for (uint32_t i = 0; z_dump && i < n; i++) esp_rom_printf("%08x%c", RD(0x2f040000 + 4 * i), i % 16 == 15 ? '\n' : ' ');
+    }
+    esp_rom_printf("\nZ done\n");
+    vTaskDelete(NULL);
+}
+#endif
+
+static void run(char *line);
+/* q MS LINE: run LINE after MS ms (hex), from its own task. For commands that have to follow a vendor call after which the
+ * console input is dead (the S31 after x i, E231). Up to four at a time. */
+static void qtask(void *arg)
+{
+    char *q = arg; uint32_t ms = strtoul(q, &q, 16);
+    for (; ms; ms--) esp_rom_delay_us(1000);
+    while (*q == ' ') q++;
+    run(q); vTaskDelete(NULL);
+}
+
 static void run(char *line)
 {
     char *end; uint32_t a = strtoul(line + 1, &end, 16), b = strtoul(end, &end, 16);
@@ -256,14 +315,23 @@ static void run(char *line)
                    * The receive and transmit calls do not return, so each runs in its own task. */
         static char xl[48]; char k = line[2];
         if (k == 'g') { esp_phy_rx_result_t x = {0}; esp_phy_get_rx_result(&x); printf("X correct=%" PRIu32 " total=%" PRIu32 " flag=%" PRIu32 "\n", x.phy_rx_correct_count, x.phy_rx_total_count, x.phy_rx_result_flag); break; }
+#if !CONFIG_IDF_TARGET_ESP32S31
         if (k == 'i') { esp_wifi_power_domain_on(); esp_phy_rftest_config(1); esp_phy_rftest_init(); }
+        else
+#endif
+        if (0) { }
         else if (k == 's') esp_phy_test_start_stop(0);
-        else { strlcpy(xl, line, sizeof xl); xTaskCreate(xtask, "x", 20480, xl, 0, NULL)   /* below the command loop: the call spins */; }
+        else { strlcpy(xl, line, sizeof xl); xTaskCreatePinnedToCore(xtask, "x", 20480, xl, 0, NULL, X_CORE(k))   /* below the command loop: the call spins */; }
         printf("X ok\n"); break; }
 #if CONFIG_IDF_TARGET_ESP32C5
     case 'a': advertise(a, b); break;
     case 'c': connectable(a, b, strtoul(end, NULL, 16)); break;
 #endif
+#if CONFIG_IDF_TARGET_ESP32S31
+    case 'y': case 'z': z_dump = line[0] == 'y'; xTaskCreatePinnedToCore(ztask, "z", 4096, (void *)(uintptr_t)a, 5, NULL, 1); printf("Z armed\n"); vTaskDelay(2); break;
+#endif
+    case 'q': { static char ql[4][64]; static unsigned qn; char *s = ql[qn++ % 4]; strlcpy(s, line + 1, 64);
+        xTaskCreatePinnedToCore(qtask, "q", 16384, s, 1, NULL, portNUM_PROCESSORS - 1); printf("Q ok\n"); break; }
     case 'u': {
         uint32_t addr = strtoul(end, &end, 16), mask = strtoul(end, NULL, 16), per = esp_rom_get_cpu_ticks_per_us(), v = 0;
         uint32_t t0 = esp_cpu_get_cycle_count(), t1 = t0; RD(a) = b;
@@ -279,17 +347,27 @@ static void run(char *line)
     fflush(stdout);
 }
 
-void app_main(void)
+static void console(void *arg)
 {
     static char line[96]; size_t n = 0;
-    printf("POKE ready %s\n", CONFIG_IDF_TARGET); fflush(stdout);
-#ifdef POKE_AUTO
-    CLOCKS(0); printf("M ok\n"); survey(WIFI_MAC_BASE); fflush(stdout);
-#endif
     for (;;) {   /* stdin, so the same source serves a UART console and a USB serial/JTAG console */
         int c = fgetc(stdin);
         if (c == EOF) { vTaskDelay(1); continue; }
         if (c == '\n' || c == '\r') { if (n) { line[n] = 0; run(line); n = 0; } }
         else if (n < sizeof line - 1) line[n++] = (char)c;
     }
+}
+
+void app_main(void)
+{
+    printf("POKE ready %s\n", CONFIG_IDF_TARGET); fflush(stdout);
+#ifdef POKE_AUTO
+    CLOCKS(0); printf("M ok\n"); survey(WIFI_MAC_BASE); fflush(stdout);
+#endif
+#if CONFIG_IDF_TARGET_ESP32S31
+    /* On the S31 nothing on the first core runs after esp_phy_rftest_init() (E231): the command loop goes to the second. */
+    xTaskCreatePinnedToCore(console, "console", 16384, NULL, 1, NULL, 1);
+#else
+    console(NULL);
+#endif
 }

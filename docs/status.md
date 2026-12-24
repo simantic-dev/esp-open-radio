@@ -88,6 +88,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | ESP32-S3, NimBLE (`tools/bench-central`) | ESP32-C3 SuperMini, v0.4 | works, see above |
 | iPhone 17, iOS 26.6 | ESP32-C3 SuperMini, v0.4 | connects, reads, reconnects; one unexplained failed attempt, see E160 |
 | iPhone 17, iOS 26.6 + Espressif `blehr` (Heart Rate) | ESP32-C3 SuperMini, v0.4 | shows the Heart Rate service and live values, see E161 |
+| ESP32-S31 on the vendor controller, NimBLE (`tools/bench-central`) | ESP32-S3, v0.2 | every stage passes once connected, encryption and private address included; 28% of connection attempts at 30 ms and 52% at 7.5 ms fail to establish (E226, #94) |
 | Android | any | not tested |
 | BlueZ (Linux) | any | not tested |
 | Windows / macOS native | any | macOS discovers and reads GATT (E135) |

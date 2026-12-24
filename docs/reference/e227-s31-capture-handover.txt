@@ -1,0 +1,63 @@
+# E227. ESP32-S31 rev v0.0 (Korvo-1), fw/poke (ESP-IDF v6.1, phy_version 100), tools/fw_poke.py, 2026-12-24. Vendor PHY on (p), CLK_DATA_DUMP_EN and _FO set.
+# Arming sequence of E224; hand-over word 0x20586114 written before it and cleared after. Markers a5a0055a at 0x2f040000 + 4*index.
+## which marker words a 1024-word capture overwrites, by hand-over value and by block word (first runs: one bit)
+all zero: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
++0x14 = ffff: ctrl 83c40400 +0x08 000103fe; marker indices overwritten: [0]
++0x10 = 0003ffff: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
++0x10 = 8003ffff: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
++0x0c = 0001ffff: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
++0x0c = 8ff80000: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
++0x00 = 1: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
++0x18 = 000c2040: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
+owner 00010000: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
+owner 00030000: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
+owner 000f0000: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0]
+owner 00ff0000: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17, 31, 32, 63, 64, 127, 128, 255, 256, 511, 512, 1023]
+owner 00020000, markers at 0x2f044000: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: []
+owner 00030000, markers at 0x2f044000: ctrl 83c40400 +0x08 000103ff; marker indices overwritten: []
+owner 00ff0000: : ALL 0..1023
+owner 007f0000: : [0]
+owner 00fe0000: : []
+owner 00f00000: : []
+owner 000f0000: : [0]
+owner 00550000: : [0]
+owner 00aa0000: : []
+owner 00c00000: : []
+owner 00800000: : []
+owner 00810000: : [0]
+owner 00110000: : [0]
+owner 00ff0000 n=32767: ctrl 83c47fff 00017ffe; written: [0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16383, 16384, 20000, 32766]
+owner 007f0000 n=32767: ctrl 83c47fff 00017ffe; written: [0]
+owner 00010000 n=32767: ctrl 83c47fff 00017ffe; written: [0]
+owner 00030000 n=32767: ctrl 83c47fff 00017ffe; written: [0]
+owner 00800000 n=32767: ctrl 83c47fff 00017ffe; written: []
+owner ff000000 n=32767: ctrl 83c07fff 00000000; written: []
+owner 01ff0000 n=32767: ctrl 83c07fff 00000000; written: []
+## whole 16 KB block compared before and after (hand-over 00010000)
+n=16 : ctrl 83c40010 +0x08 0001000f; 1 of 4096 words changed; index ranges [(0, 0)]; values ['00000000']
+n=16 again: ctrl 83c40010 +0x08 0001000f; 0 of 4096 words changed; index ranges []; values []
+n=1024 : ctrl 83c40400 +0x08 000103ff; 0 of 4096 words changed; index ranges []; values []
+n=4000 : ctrl 83c40fa0 +0x08 00010f9f; 0 of 4096 words changed; index ranges []; values []
+n=16 owner 0 (control): ctrl 83c40010 +0x08 0001000f; 0 of 4096 words changed; index ranges []; values []
+## timing and samples
+## S31: time from the gate release to the complete flag (CPU cycles / cycles per us)
+[16:15]=0: n=4000: 50.4 us = 79.34 words/us; n=16000: 200.4 us = 79.84 words/us
+[16:15]=1: n=4000: 459.9 us = 8.70 words/us; n=16000: 609.9 us = 26.23 words/us
+[16:15]=2: n=4000: 0.0 us (never); n=16000: 0.0 us (never)
+[16:15]=3: n=4000: 0.0 us (never); n=16000: 0.0 us (never)
+bit 17: n=4000: 0.3 us = 12427.18 words/us; n=16000: 0.3 us = 48301.89 words/us
+bit 20: n=4000: 0.3 us = 12673.27 words/us; n=16000: 0.3 us = 51717.17 words/us
+bit 21: n=4000: 0.0 us (never); n=16000: 0.0 us (never)
+## receiver: x i, x r 6 0, then captures of 64 words; first 8 words
+## receiver: x i, x r 6 0, then captures of 64 words; first 8 words
+X ok
+## receiver: x i, x r 6 0, then captures of 64 words; first 8 words
+(no receive call: esp_phy_enable only)
++0x18=00000000: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
++0x18=000c2040: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
++0x18=00041041: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
++0x18=00082082: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
++0x18=000c30c3: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
++0x18=00104104: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
++0x18=00145145: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
++0x18=005d75d7: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000

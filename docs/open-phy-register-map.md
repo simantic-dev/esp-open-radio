@@ -17,6 +17,8 @@ An esp-open-radio document, by Simantic. Preliminary. Not an Espressif publicati
 9. [Reproducing the measurements](#9-reproducing-the-measurements): the tools and their commands
 10. [Sources and revision history](#10-sources-and-revision-history)
 
+[Appendix A: Register lists](#appendix-a-register-lists)
+
 ## 1. About this document
 
 This reference describes the radio registers of five Espressif chips, the analog and RF blocks on all five and the
@@ -28,12 +30,14 @@ It is written for people who want to work on the radio directly: firmware engine
 controller, people modelling these chips in a simulator, and anyone who needs to know what the hardware does rather than
 what a library does with it.
 
+**Table 1-1: Chips, boards and coverage**
+
 | Chip | Board measured | Silicon revision | Coverage in this revision |
 |---|---|---|---|
 | ESP32-C3 | QFN32 devkit | v0.4 | analog bus, power controls, defaults, writable bits, memory-mapped radio pages, Bluetooth LE baseband core |
 | ESP32-S3 | QFN56 devkit | v0.2 | as the C3, including the Bluetooth LE baseband core |
 | ESP32-C6 | QFN40 devkit | v0.2 | analog bus (which blocks answer; no values yet), Bluetooth register block, Wi-Fi MAC block |
-| ESP32-C5 | devkit | v1.0 | analog bus and power controls; synthesiser blocks not reached |
+| ESP32-C5 | devkit | v1.0 | analog bus and power controls (synthesiser blocks not reached), Bluetooth register block, Wi-Fi MAC block. The Bluetooth blocks have their own reference, `docs/chips/esp32c5.md` |
 | ESP32-S31 | Korvo-1 V1.1 | v0.0 | analog bus, power controls, writable bits, modem window layout |
 
 Each chip is described from one board at one silicon revision. Behaviour can differ on other revisions.
@@ -55,6 +59,10 @@ On every chip here the radio has the same three parts:
   select bit is chosen.
 - **Memory-mapped radio blocks**: the RF front end and the baseband, ordinary 32-bit registers that need their clocks on.
 - **Power and clock controls** in the chip's low-power domain, which gate both of the above.
+
+![Figure 2-1: Where the radio registers sit on the two chip families](assets/radio-families.svg)
+
+**Figure 2-1: Where the radio registers sit on the two chip families**
 
 The five chips fall into two families. The ESP32-C3 and ESP32-S3 share one layout, down to identical reset values in most
 blocks. The ESP32-C6, ESP32-C5 and ESP32-S31 share another, with the analog master inside the modem window and the power
@@ -79,6 +87,8 @@ behaviour: reachability, reset state, writability. Each chapter ends with the op
 
 ## 3. Conventions
 
+**Table 3-1: Terms and confidence tags**
+
 | Term | Meaning |
 |---|---|
 | `0x62`, block 0x62 | an analog block, by its address on the internal analog bus |
@@ -90,7 +100,7 @@ behaviour: reachability, reset state, writability. Each chapter ends with the op
 | GUESS | an interpretation that has not been tested |
 | NOT MEASURED | open; nothing should be assumed |
 | HW QUIRK | a measured behaviour a reader would not expect |
-| E176, E178 ... E184 | entries in the project's measurement log (section 9) |
+| E176, E178 ... E210 | entries in the project's measurement log (Section 10) |
 
 Addresses and register values are hexadecimal with a `0x` prefix; byte dumps are plain hexadecimal bytes. Bits are written `[msb:lsb]` or `[n]`; bit 0 is the least significant. Every table is numbered by chapter.
 
@@ -111,11 +121,11 @@ Addresses and register values are hexadecimal with a `0x` prefix; byte dumps are
 
 | Field | Bits | Description | Confidence |
 |---|---|---|---|
-| Block |  | Analog block number | MEASURED |
-| Register |  | Register number << 8 | MEASURED |
+| Block | [7:0] | Analog block number | MEASURED |
+| Register | [15:8] | Register number << 8 | MEASURED |
 | Data | [23:16] | Data << 16. The byte read is returned in [23:16] | MEASURED |
-| Read |  | `0x04000000` | MEASURED |
-| Write |  | `0x01000000` | MEASURED |
+| Read | [26] | `0x04000000` | MEASURED |
+| Write | [24] | `0x01000000` | MEASURED |
 | Busy | [25] | Busy flag | MEASURED |
 
 To reset an analog block to defaults, clear its power bit and set it again (MEASURED).
@@ -131,19 +141,19 @@ To reset an analog block to defaults, clear its power bit and set it again (MEAS
 
 | Block | Select bit | Power | Register repeat period | Description |
 |---|---|---|---|---|
-| 0x61 | any |  |  |  |
+| 0x61 | any | NOT MEASURED |  | Not identified |
 | 0x62 | 11 | `PLL_I2C_PU` |  | Status registers change between reads |
-| 0x63 | 9 | `PLL_I2C_PU` | 32 |  |
-| 0x64 | 8 | `RFRX_PBUS_PU` | 32 |  |
-| 0x65 | 16 | `CKGEN_I2C_PU` | 32 |  |
-| 0x66 | 17 |  |  | BBPLL (published) |
-| 0x67 | 10 | none needed | 64 |  |
-| 0x69 | any |  |  |  |
-| 0x6a | 13 |  |  |  |
-| 0x6b | 12 | `TXRF_I2C_PU` | 32 |  |
-| 0x6d | 14 |  |  |  |
+| 0x63 | 9 | `PLL_I2C_PU` | 32 | Not identified |
+| 0x64 | 8 | `RFRX_PBUS_PU` | 32 | Not identified |
+| 0x65 | 16 | `CKGEN_I2C_PU` | 32 | Not identified |
+| 0x66 | 17 | NOT MEASURED |  | BBPLL (published) |
+| 0x67 | 10 | none needed | 64 | Not identified |
+| 0x69 | any | NOT MEASURED |  | Not identified |
+| 0x6A | 13 | NOT MEASURED |  | Not identified |
+| 0x6B | 12 | `TXRF_I2C_PU` | 32 | Not identified |
+| 0x6D | 14 | NOT MEASURED |  | Not identified |
 
-Ids 0x60, 0x68, 0x6c, 0x6e and 0x6f do not answer. Select bit 15 selects nothing found.
+Ids 0x60, 0x68, 0x6C, 0x6E and 0x6F do not answer. Select bit 15 selects nothing found.
 
 > [!NOTE]
 > What `RTC_CNTL_OPTIONS0` `BB_I2C_FORCE_PU` gates is not found: no block needs it to answer.
@@ -247,26 +257,26 @@ In Table 4-4 to Table 4-9, Reset is the value after a power-bit reset. Writable 
 | 29 | `0x1E` | `0001 1110` | NOT MEASURED |
 | 30 | `0x1E` | `0001 1110` | NOT MEASURED |
 | 31 | `0x1E` | `0001 1110` | NOT MEASURED |
-| 36 | `?` |  | NOT MEASURED |
-| 37 | `?` |  | NOT MEASURED |
-| 40 | `?` |  | NOT MEASURED |
-| 41 | `?` |  | NOT MEASURED |
-| 44 | `?` |  | NOT MEASURED |
-| 45 | `?` |  | NOT MEASURED |
-| 48 | `?` |  | NOT MEASURED |
-| 49 | `?` |  | NOT MEASURED |
-| 52 | `?` |  | NOT MEASURED |
-| 53 | `?` |  | NOT MEASURED |
-| 54 | `?` |  | NOT MEASURED |
-| 55 | `?` |  | NOT MEASURED |
-| 56 | `?` |  | NOT MEASURED |
+| 36 | NOT MEASURED |  | NOT MEASURED |
+| 37 | NOT MEASURED |  | NOT MEASURED |
+| 40 | NOT MEASURED |  | NOT MEASURED |
+| 41 | NOT MEASURED |  | NOT MEASURED |
+| 44 | NOT MEASURED |  | NOT MEASURED |
+| 45 | NOT MEASURED |  | NOT MEASURED |
+| 48 | NOT MEASURED |  | NOT MEASURED |
+| 49 | NOT MEASURED |  | NOT MEASURED |
+| 52 | NOT MEASURED |  | NOT MEASURED |
+| 53 | NOT MEASURED |  | NOT MEASURED |
+| 54 | NOT MEASURED |  | NOT MEASURED |
+| 55 | NOT MEASURED |  | NOT MEASURED |
+| 56 | NOT MEASURED |  | NOT MEASURED |
 
 > [!NOTE]
-> Block 0x67 has 64 registers; this table stops at 31.
+> Block 0x67 has 64 registers. Reset values were read for registers 0 to 31 only (E178); the rows after 31 are registers of interest with no value yet.
 
-#### 4.2.7 Block 0x6b
+#### 4.2.7 Block 0x6B
 
-**Table 4-9: Block 0x6b registers (select bit 12, power `TXRF_I2C_PU`, repeats every 32 registers)**
+**Table 4-9: Block 0x6B registers (select bit 12, power `TXRF_I2C_PU`, repeats every 32 registers)**
 
 | Register | Reset | Bits [7:0] | Writable mask |
 |---|---|---|---|
@@ -297,7 +307,7 @@ In Table 4-4 to Table 4-9, Reset is the value after a power-bit reset. Writable 
 | Analog-I2C master page `0x6000E000` | 256 words, repeated every `0x400` | 20 |
 | Front end 2 `0x60005000` (published base) | reads zero everywhere | 0 |
 
-The cold value of every word is in the raw sweep, `reference/e180-host-sweeps.txt`.
+The cold value of every word is in the raw sweep, `docs/reference/e180-host-sweeps.txt`.
 
 ### 4.4 Bluetooth LE baseband core
 
@@ -311,9 +321,9 @@ The register layout below `+0x0B0` follows the RivieraWaves RW-BLE core as docum
 
 | Offset | Register | Access | Description | Confidence |
 |---|---|---|---|---|
-| `+0x000` | `RWBLECNTL` | R/W | Core control (public layout) |  |
+| `+0x000` | `RWBLECNTL` | R/W | Core control (public layout) | INFERRED |
 | `+0x004` | `VERSION` | RO | Reads `0x09001B00` on the C3 and the S3. The documented parts report an older type | MEASURED |
-| `+0x008` | `RWBLECONF` | RO | Configuration (public layout) |  |
+| `+0x008` | `RWBLECONF` | RO | Configuration (public layout) | INFERRED |
 | `+0x060` | `ERRORTYPESTAT` | RO | Error status. Measured: bits [4] and [22] on an exchange-memory access error; bit [21] then bit [9] when an event reaches the air with an unmapped memory block | MEASURED (bit behaviour) |
 
 #### 4.4.2 Interrupts
@@ -426,7 +436,7 @@ Each link is described by a control structure of about 90 bytes (access address,
 
 ## 5. ESP32-S3
 
-Host measurements only (E181, E208 to E210; raw output `reference/e181-s3-host.txt`), except where a subsection states that
+Host measurements only (E181, E208 to E210; raw output `docs/reference/e181-s3-host.txt`), except where a subsection states that
 firmware was used. Every value in this section was read after a power-on reset (a reset through the board's UART bridge,
 which restores the analog blocks) or follows from writes made during the tests: none is state left by an application.
 
@@ -458,11 +468,11 @@ The reset values are the power-on defaults with the four power bits set (registe
 | 0x66 BBPLL | 17 | 17 | `18 25 50 08 6B 80 63 00 C1 92 03` | not compared |
 | 0x67 | 10 | 10 | Not reset by any power bit. Power-on: `00 00 2A F4`, sixteen `10`, sixteen `1E`, sixteen `90`, `00 00 55 55 AA 00 00 00 00 00 00 00` | yes, registers 0 to 35 |
 | 0x69 | 18 | any | `00 60 11 00 60 11 2F 00 05` | published (`I2C_SAR_M`); not compared |
-| 0x6a | 13 | 13 | `77 77 58 82 1C 11 10 73` | not compared |
-| 0x6b | 12 | 12 | `00 68 36 AB 08 78 A8 59 04 00 D8 07` | yes |
-| 0x6d | 14 | 14 | `F0 04 80 04 98 18 98 18 1F 0F 00 04 16 4E 80` | not compared |
+| 0x6A | 13 | 13 | `77 77 58 82 1C 11 10 73` | not compared |
+| 0x6B | 12 | 12 | `00 68 36 AB 08 78 A8 59 04 00 D8 07` | yes |
+| 0x6D | 14 | 14 | `F0 04 80 04 98 18 98 18 1F 0F 00 04 16 4E 80` | not compared |
 
-As on the C3, the registers of 0x63, 0x65 and 0x6b repeat every 32, and those of 0x67 every 64.
+As on the C3, the registers of 0x63, 0x65 and 0x6B repeat every 32, and those of 0x67 every 64.
 
 #### 5.2.2 Writable bits
 
@@ -475,9 +485,9 @@ Each register was written `0xFF`, then `0x00`, then restored. Confidence: MEASUR
 | 0x62 | 0 to 4, 8 to 11 | 5, 6, 7, 12 | Registers not writable are live status. They move while the other registers are written (0x62.5 follows 0x62.1) |
 | 0x63 | 0 to 5 | 6 | |
 | 0x64 | 0, 1, 3 | 2 | |
-| 0x6b | 1 to 11 | 0 | |
+| 0x6B | 1 to 11 | 0 | |
 
-Blocks 0x6b and 0x67 are plain storage at rest: no bit of 0x6b registers 1 to 11, or of 0x67 registers 0 to 3, 28 to 31
+Blocks 0x6B and 0x67 are plain storage at rest: no bit of 0x6B registers 1 to 11, or of 0x67 registers 0 to 3, 28 to 31
 and 52 to 56, changes a front-end word or an analog status register (E209).
 
 #### 5.2.3 Synthesiser tuning loop
@@ -506,11 +516,11 @@ The loop is started by host writes, after the cold start, with no firmware (MEAS
 |---|---|---|---|---|---|
 | `0x60006000` | Front end (repeats every `0x200`) | 41 | 41 | 41 | 41 |
 | `0x6001C000` | RF | 193 | 193 | 193 | 163 |
-| `0x6001D000` | | 35 | 34 | 34 | 29 |
+| `0x6001D000` | Not identified | 35 | 34 | 34 | 29 |
 | `0x60011000` | Bluetooth baseband | 552 | 552 | 552 | 536 |
-| `0x60033000` | | 76 | 78 | 76 | 75 |
-| `0x60035000` | | 52 | 56 | 52 | 44 |
-| `0x60005000` | | 0 | 0 | | |
+| `0x60033000` | Wi-Fi MAC (Section 5.5) | 76 | 78 | 76 | 75 |
+| `0x60035000` | Not identified | 52 | 56 | 52 | 44 |
+| `0x60005000` | Not identified | 0 | 0 | none | none |
 
 The words at the end of each quarter of the RF page (`+0x3FC`, `+0x7FC`, `+0xB84`, `+0xFFC`) and `0x6001D3FC` differ
 between the chips and look like revision stamps (GUESS).
@@ -560,7 +570,7 @@ Base `0x60033000`.
 
 #### 5.5.1 Access and state conditions
 
-MEASURED from the host (E204, raw output `reference/e204-s3-wifi-mac-*.txt`), with `SYSCON_WIFI_CLK_EN_REG`
+MEASURED from the host (E204, raw output `docs/reference/e204-s3-wifi-mac-*.txt`), with `SYSCON_WIFI_CLK_EN_REG`
 (`0x60026014`) written all ones. The headers publish none of the registers of this block.
 
 > [!WARNING]
@@ -593,7 +603,7 @@ all four chips measured.
 
 #### 5.5.3 Timer, receive list and follower words
 
-Measured from firmware (`fw/poke`, E206; raw output `reference/e206-s3-fw-*.txt`).
+Measured from firmware (`fw/poke`, E206; raw output `docs/reference/e206-s3-fw-*.txt`).
 
 **Table 5-7: Timer, receive and follower registers (firmware measurements)**
 
@@ -619,7 +629,1100 @@ MEASURED (E207). The bits below are those of the slot words at `+0xCCC` + 8 × n
 
 243 words are writable. Every other word of the 4 KB block accepts nothing. Confidence: MEASURED.
 
-**Table 5-8: Writable bits of the Wi-Fi MAC block (offsets from `0x60033000`)**
+The register list is Table A-1 in Appendix A.
+
+#### 5.5.6 Sample capture
+
+The Wi-Fi MAC block can write a run of words into a bank of internal RAM. It runs in download mode with no firmware (E223);
+with no radio path on, every word it writes is zero.
+
+**Table 5-8: Sample capture registers**
+
+| Register | Bits | Description | Confidence |
+|---|---|---|---|
+| Wi-Fi MAC `+0xD5C` | [14:0] | Number of words to write. 0: writes the whole bank and does not complete | MEASURED |
+| | [16:15] | Accepted; the word count does not change. Function | NOT MEASURED |
+| | [18] | Set by the hardware when the count is reached. Not writable | MEASURED |
+| | [19] | Trigger: written 1 then 0 | MEASURED |
+| | [31] | Written 1 in every capture made; not tried at 0 | NOT MEASURED |
+| `0x600C101C` `SENSITIVE_INTERNAL_SRAM_USAGE_3_REG` | [0] | `INTERNAL_SRAM_MAC_DUMP_USAGE`: hands `0x3FCB0000` to the capture | MEASURED |
+| | [1] | Hands `0x3FCC0000` to the capture | MEASURED |
+| | [3:2] | Each stops the ROM loader. Banks `0x3FCD0000`, `0x3FCE0000` | INFERRED |
+
+> [!WARNING]
+> **HW QUIRK.** While a bank is handed over, the CPU does not read that RAM. Clear the bit before reading the capture.
+
+### 5.6 Open items
+
+Everything in the open items of the C3, and also:
+
+- the C3 pages from power-on, for a clean word-by-word comparison;
+- whether the synthesiser code the loop holds (Section 5.2.3, E208) is right for a channel;
+- the registers of 0x6B, 0x67 and the front-end trigger words with a radio path running;
+- a capture with the receive path on: the sample format and rate (Section 5.5.6).
+
+## 6. ESP32-C6
+
+### 6.1 Access and power conditions
+
+#### 6.1.1 Measurement conditions
+
+The analog blocks were read with the board as its own application had left it. No analog register values are listed,
+because the content of a block after a vendor library has run is not a property of the chip. All accesses were reads,
+except writes to the clock and select words of the analog-I2C master, which were restored afterwards.
+
+> [!NOTE]
+> NOT MEASURED: analog block defaults. They are to be measured after a power-on reset (as done for the S3).
+
+#### 6.1.2 Analog-I2C master access
+
+**Table 6-1: Conditions for analog bus access**
+
+| Item | Register | Condition | Confidence |
+|---|---|---|---|
+| Analog-I2C master clock | `0x600AF800` (master), `0x600AF01C` (`MODEM_LPCON_CLK_CONF_FORCE_ON`) | `MODEM_LPCON_CLK_CONF` bit [2] (set already in download mode) is not sufficient. The master words read zero until `MODEM_LPCON_CLK_CONF_FORCE_ON` bit [2] (`0x600AF01C`) is set | MEASURED |
+| Analog block access | `I2C_ANA_MST_ANA_CONF1` (`0x600AF81C`), `I2C1_CTRL` (`0x600AF804`) | `I2C_ANA_MST_ANA_CONF1` is written as `0x00FFFFFF` with the bit of the target block clear. The command goes to **`I2C1_CTRL`**, with the same word layout as the published code and no read flag. Nothing answers on `I2C0_CTRL` | MEASURED |
+
+> [!WARNING]
+> **HW QUIRK.** The clock enable bit in `MODEM_LPCON_CLK_CONF` alone leaves the master words reading zero. The force-on
+> bit is also required.
+
+### 6.2 Analog bus blocks
+
+**Table 6-2: Analog blocks and select bits**
+
+| Block | Select bit | Published | Confidence |
+|---|---|---|---|
+| 0x61 | [8] | yes | MEASURED |
+| 0x62 | [5] | no | MEASURED |
+| 0x63 | [4] | no | MEASURED |
+| 0x66 | [7] | yes | MEASURED |
+| 0x67 | [2] | no | MEASURED |
+| 0x69 | [9] | yes | MEASURED |
+| 0x6A | [6] | yes | MEASURED |
+| 0x6B | [3] | no | MEASURED |
+| 0x6D | [10] | yes | MEASURED |
+
+All five published select bits match the measured ones, which validates the method. The four unpublished blocks carry
+the same ids as on the C3. Block 0x62 has more registers than on the C3 (at least 19).
+
+> [!NOTE]
+> Blocks 0x64 and 0x65 did not answer in this state.
+
+### 6.3 Memory-mapped timer at 0x600AD000
+
+A 1 MHz timer runs at `0x600AD000` once the clocks of the Bluetooth module are on. The measured rate is
+1.000071 MHz against the host clock over 5 s (MEASURED, E198). Nothing in the Bluetooth block itself counts.
+
+### 6.4 Bluetooth register block
+
+Evidence: E198. Silicon revision v0.2. Accessed from the host and from project firmware (`fw/poke`). All entries in
+this subsection are MEASURED unless tagged otherwise.
+
+#### 6.4.1 Location and access
+
+- The block is at `0x600A2000`..`0x600A2FFF`, the same place as on the C5 and the S31.
+- **The block cannot be reached from the host.** In download mode it reads all zero in each of these cases: with
+  `CLK_BT_APB_FO` and `CLK_BT_FO` (`0x600A9818` bits [17], [18]); with `CLK_BT_APB_EN` and `CLK_BT_EN` (`0x600A9814`
+  bits [17], [18]); with the clock power-state word `0x600A980C` set as the firmware has it; and with every bit of the
+  six modem clock words set. No block of the window stops the loader.
+- **The block appears under project firmware** after the ESP-IDF open-source call
+  `modem_clock_module_enable(PERIPH_BT_MODULE)`.
+
+**Table 6-3: Modem clock words after `modem_clock_module_enable(PERIPH_BT_MODULE)`**
+
+| Register | Value | Confidence | Evidence |
+|---|---|---|---|
+| `0x600A9804` | `0x7E600000` | MEASURED | E198 |
+| `0x600A980C` | `0x64646400` | MEASURED | E198 |
+| `0x600A9814` | `0x00060000` | MEASURED | E198 |
+
+> [!WARNING]
+> What the start-up of the firmware provides that download mode lacks has not been found.
+
+#### 6.4.2 Comparison with the C3 and C5
+
+The first words of the block are those of the C3: `321e0f00 f5787001 1e080000`. The C3 reads
+`321e0f00 f5787000 1e080000` at `0x60011000`. Against the block of the C5, 426 offsets are non-zero on both and 124
+hold the same value.
+
+#### 6.4.3 Parts
+
+The block has three parts, as on the C5.
+
+**Table 6-4: Bluetooth block parts**
+
+| Part | Range | Date word | Writable words | Confidence |
+|---|---|---|---|---|
+| A | `+0x000`..`+0x1FF`, mirrored up to `+0x7FF` | none found | 72 | MEASURED |
+| B | `+0x800`..`+0xBFF` | `0x02201240` at `+0xBFC` | 196 | MEASURED |
+| C | `+0xC00`..`+0xCFF`, mirrored up to `+0xFFF` | none found | 17 | MEASURED |
+
+Part B repeats every `0x100`: its 196 writable words are 4 × 49, and the date word reads at `+0x8FC`, `+0x9FC`, `+0xAFC`
+and `+0xBFC`. `docs/chips/esp32c5.md` Table 3-2 counts one period (49 words, date word `+0x8FC`).
+
+> [!NOTE]
+> Which part is the core of the link layer is not established. GUESS: part C or part B. Part A matches the radio-side
+> block of the C3.
+
+#### 6.4.4 Couplings between registers
+
+Each writable bit of the block was toggled alone and the whole block compared, with mirrors left out. Only six
+couplings exist.
+
+**Table 6-5: Register couplings**
+
+| Offset | Bits | Effect | Confidence | Evidence |
+|---|---|---|---|---|
+| `+0x058` | [0] | `+0x06C` bits [19:16] go to `0xF`; part C `+0xC38` bit [31] sets | MEASURED | E198 |
+| `+0x084` | [10], [12] | The same bit of `+0x08C` sets | MEASURED | E198 |
+| `+0x0FC` | [23], [24] | Bit [11], bit [12] of `+0x080` set | MEASURED | E198 |
+| `+0x840` (part B) | [23] | Part A `+0x070` bits [31:28] read `0xD` | MEASURED | E198 |
+
+#### 6.4.5 Register map
+
+The tables list the registers of each part that hold or accept a value. Each register was written with all ones and all
+zeros, then restored (E198).
+
+The register list is Table A-2 in Appendix A.
+
+The register list is Table A-3 in Appendix A.
+
+**Table 6-6: Bluetooth block, part C registers**
+
+| Offset | Default | Writable mask | Bits | Confidence |
+|---|---|---|---|---|
+| `+0xC00` | `0x0199A000` | `0xFFFFF000` | [31:12] | MEASURED |
+| `+0xC04` | `0x13884E94` | `0xFFFFFFFC` | [31:2] | MEASURED |
+| `+0xC08` | `0x1B581388` | `0xFFFFFFFF` | [31:0] | MEASURED |
+| `+0xC0C` | `0x5A1B4D03` | `0xFFFFFF1F` | [31:8], [4:0] | MEASURED |
+| `+0xC10` | `0xD6D4B143` | `0xFFFFFFFF` | [31:0] | MEASURED |
+| `+0xC14` | `0x767B0006` | `0xFFFFFFFE` | [31:1] | MEASURED |
+| `+0xC18` | `0xFC000313` | `0xFFFFFFFF` | [31:0] | MEASURED |
+| `+0xC1C` | `0x9A620000` | `0x9FFFFFFF` | [31], [28:0] | MEASURED |
+| `+0xC20` | `0x00753000` | `0xFFFFFF00` | [31:8] | MEASURED |
+| `+0xC24` | `0xFF8AD000` | `0xFFFFFF00` | [31:8] | MEASURED |
+| `+0xC28` | `0x9A620000` | `0xDFFFFFFF` | [31:30], [28:0] | MEASURED |
+| `+0xC2C` | `0x00753000` | `0xFFFFFFFF` | [31:0] | MEASURED |
+| `+0xC30` | `0xFF8AD000` | `0xFFFFFF00` | [31:8] | MEASURED |
+| `+0xC34` | `0xF9BFC300` | `0xFFFFFF00` | [31:8] | MEASURED |
+| `+0xC38` | `0x0001E001` | `0x00000000` | none | MEASURED |
+| `+0xC3C` | `0x00000003` | `0x00000000` | none | MEASURED |
+| `+0xC44` | `0x00000000` | `0xFFFF0000` | [31:16] | MEASURED |
+| `+0xC48` | `0xA7200000` | `0xFFE00000` | [31:21] | MEASURED |
+| `+0xCF8` | `0x02206170` | `0x3FFFFFFF` | [29:0] | MEASURED |
+
+### 6.5 Wi-Fi MAC block
+
+Base address `0x600A4000`. MEASURED from the host (E203, raw output `docs/reference/e203-c6-wifi-mac-*.txt`), with
+`MODEM_SYSCON_CLK_CONF1_FORCE_ON` (`0x600A9818`) bits [16:0] set. The headers publish none of its registers. Unlike
+the Bluetooth block (section 6.4), this block answers from the host.
+
+> [!WARNING]
+> **HW QUIRK.** A chip reset does not clear this block. The board had run vendor Wi-Fi firmware before the test, so no
+> value found in the block is given here. Only the effect of writes made in the test is reported.
+
+#### 6.5.1 Transmit, interrupt and counter registers
+
+**Table 6-7: Wi-Fi MAC registers measured from the host**
+
+| Function | Offset / Register | Description | Confidence | Evidence |
+|---|---|---|---|---|
+| Transmit slot n (0..7) | `+0xCF0`..`+0xCFC`, each + `0x10` x n | As the C5 (section 7.5.2) | MEASURED | E203 |
+| Slot trigger | Bit [21] of `+0xCFC` + `0x10` x n | Sets bit [23 - n] of `+0xCB0` | MEASURED | E203 |
+| Slot status and clear | `+0xCB0` bits [23:16], clear `+0xCAC` | As the C5 | MEASURED | E203 |
+| Interrupt group 1 | Raw `+0xC44`, enable `+0xC40`, masked `+0xC48`, clear `+0xC4C` | As the C5, bit for bit | MEASURED | E203 |
+| Interrupt group 2 | Raw `+0xC30`, enable `+0xC2C`, masked `+0xC34`, clear `+0xC38` | 15 bits (`0x00007FFF`) | MEASURED | E203 |
+| Other raw-interrupt sources | `+0xDE4` (bit [27]), `+0xDEC` (bit [28]) | Function unknown | MEASURED | E203 |
+| Counter | `+0xE28` | Reads zero and stands still in download mode | MEASURED | E203 |
+
+#### 6.5.2 Behaviour under project firmware
+
+MEASURED with project firmware (E206; `fw/poke`, raw output `docs/reference/e206-c6-fw-*.txt`).
+
+**Table 6-8: Wi-Fi MAC behaviour under project firmware**
+
+| Function | Offset / Register | Description | Confidence | Evidence |
+|---|---|---|---|---|
+| Running timer | `+0xE20` | About 1 MHz by command timing. `+0xE1C` zeroes it. From the host (E203) the block shows no running word | MEASURED | E206 |
+| Receive-list base | `+0x084`, 20 bits (plus bits [23:20] kept) | The first write after a reset is copied into `+0x088`; later writes are not | MEASURED | E206 |
+| Receive-list reset | `+0xC00` bit [4] | Zeroes `+0x088` | MEASURED | E206 |
+| Slot flags | `+0xE4C` bits [27:20] | A non-zero third word of slot n (`+0xCF8` + `0x10` x n) clears bit [27 - n]. Slots 5 to 7 show a 10-bit field in `+0xE44` | MEASURED | E206 |
+| Eight 20-bit pairs | `+0xD74` + 8 x n to `+0xD70` + 8 x n | When the first word is written all ones, the word below reads `0x000FFFFF` | MEASURED | E206 |
+| Other followers | `+0x558`/`+0x55C`, `+0xE80`/`+0xE84`, `+0xC5C` | Two pairs where bit [31] moves to the other word. `+0xC5C` changes ten words at once | MEASURED | E206 |
+
+#### 6.5.3 Behaviour with the PHY receiving
+
+MEASURED with the vendor PHY put in receive on channel 1 by the public RF test calls of ESP-IDF, with no stack (E207).
+
+**Table 6-9: Wi-Fi MAC behaviour with the PHY receiving**
+
+| Function | Offset / Register | Description | Confidence | Evidence |
+|---|---|---|---|---|
+| Traffic interrupts | `+0xC44` bits [2], [3], [4], [5], [9], [10], [14] | Set by themselves within milliseconds of a clear while the PHY receives; never with the PHY idle | MEASURED | E207 |
+| Receive control | `+0x080` | Bits [0] and [29] are strobes (read back zero). Bits [31], [30], [28], [27], [11:1] hold | MEASURED | E207 |
+| Loading the receive list | `+0x070`, `+0x07C`, `+0x080`, `+0x084` | With `+0x070`, `+0x07C` and `+0x080` written all ones and the base in `+0x084`, the base appears in `+0x088`. With any one of the three left out, it does not. No frame was stored: descriptors and buffers were unchanged after 3 s | MEASURED | E207 |
+| Slot configuration | `+0xCF8` + `0x10` x n, bits [11:0] | When non-zero, the trigger stays pending (no status, no interrupt 19), also with the PHY receiving | MEASURED | E207 |
+
+#### 6.5.4 Writable bits
+
+318 words are writable. Every other word of the 4 KB block accepts nothing.
+
+The register list is Table A-4 in Appendix A.
+
+### 6.6 Open items
+
+**Table 6-10: Open items**
+
+| Item | Status | Section |
+|---|---|---|
+| Analog block defaults after a power-on reset | NOT MEASURED | 6.1.1 |
+| Blocks 0x64 and 0x65: no answer in the measured state | NOT MEASURED | 6.2 |
+| What firmware start-up provides for Bluetooth access that download mode lacks | NOT MEASURED | 6.4.1 |
+| Which Bluetooth part is the core of the link layer (GUESS: part C or part B) | NOT MEASURED | 6.4.3 |
+| Function of the raw-interrupt sources at `+0xDE4` and `+0xDEC` | NOT MEASURED | 6.5.1 |
+
+## 7. ESP32-C5
+
+Measured from the host only (E182, raw output `docs/reference/e182-c5-host.txt`). The ESP32-C5 is a dual-band chip. The application on the board had not left the radio powered (`PMU_RF_PWC` read `0x0C000000`). Subsections that rest on later measurements state their own conditions.
+
+### 7.1 Access and power conditions
+
+#### 7.1.1 Analog bus masters
+
+The chip has two analog bus masters.
+
+**Table 7-1: Analog bus masters**
+
+| Master | Access condition | Blocks reached | Confidence |
+|---|---|---|---|
+| Published `LP_I2C_ANA_MST`, `0x600B2400` | `LPPERI_CLK_EN` bit [29] set (clear in download mode: without it the busy bit never clears). One `DEVICE_EN` bit set per block, `ANA_CONF1` bit [8] clear, byte read in `I2C0_DATA` | 0x67 (bit [0]), 0x66 ([5]), 0x61 ([6]), 0x69 ([7]), 0x6D ([8]). No RF block under any power bit | MEASURED |
+| Modem-side master `0x600AF800` (`DR_REG_I2C_ANA_MST_BASE` in the published modem `reg_base.h`; its registers are not described) | `MODEM_LPCON` clock enable and force-on bit [2]; `ANA_CONF1` `0x600AF81C` with one bit clear; command to `0x600AF804` | All of the above and the RF blocks | MEASURED |
+
+#### 7.1.2 Board state after the analog bus measurements
+
+The board was left with `LPPERI_CLK_EN` bit [29] set. `PMU_RF_PWC` was written back to `0x0C000000`.
+
+### 7.2 Analog bus blocks
+
+**Table 7-2: Analog blocks, select bits and power bits (E182)**
+
+| Block | Select bit (C5) | Select bit (C6) | Power bit of `PMU_RF_PWC` (`0x600B0158`) required to answer | Register bytes when first powered by the test |
+|---|---|---|---|---|
+| 0x61 | 8 | 8 | none needed | Not listed: read after an application had run |
+| 0x63 | 4 | 4 | `XPD_PLL_I2C` ([31]) | Not listed: it may have been left powered by the application |
+| 0x66 BBPLL | 7 | 7 | none needed | Not listed: read after an application had run |
+| 0x67 | 2 | 2 | none needed | Not listed: read after an application had run |
+| 0x69 | 9 | 9 | none needed | Not listed: read after an application had run |
+| 0x6A | 6 | 6 | none needed | Not listed: read after an application had run |
+| 0x6B | 3 | 3 | `XPD_TXRF_I2C` ([28]) | `00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 3d 82` |
+| 0x6D | 10 | 10 | none needed | Not listed: read after an application had run |
+| 0x6E | 11 | not seen | `XPD_TC5G_I2C` ([24]) | `03 35 77 57 45 03 00 51 77 07 01 00 44 25 22 04 51 07 04 51 07 04 51 07` |
+
+Every select bit that the C5 shares with the C6 is the same. Block 0x6E is new. By its power bit it belongs to the 5 GHz side.
+
+> [!WARNING]
+> No block id answers as 0x62 (the synthesiser on the other chips; select bit [5] on the C6). With all power bits on, select bits [5] and [12] read `0x00` for every block id where an empty select reads `0xFF`. Something is on those two selects and is not responding.
+> `GUESS`: the 2.4 GHz and 5 GHz synthesisers, waiting for a power or reset control not yet found.
+> `XPD_CKGEN_I2C`, `XPD_RFRX_PBUS`, `XPD_RX5G_I2C` and `XPD_CKGEN5G` made no new block answer.
+
+### 7.3 Memory-mapped blocks: free-running counters
+
+`MEASURED` (E200) with project firmware: `fw/poke` over the USB serial/JTAG port of the chip, after `modem_clock_module_enable(PERIPH_BT_MODULE)` (ESP-IDF open source). Each 1 KB block of the modem window was compared across 100 ms.
+
+**Table 7-3: Counters that run in the modem window**
+
+| Address | Block | Observed count rate |
+|---|---|---|
+| `0x600AD800` (again at `0x600ADC00`) | Unnamed; the C6 has its 1 MHz timer at `0x600AD000` | About 1.2 million counts in the 100 ms window plus command time |
+| `0x600A4E28` | Wi-Fi MAC block `+0xE28` (the S31's MAC timer is at `+0xE2C`) | About the same |
+| `0x600A30BC` | `IEEE802154_REG_BASE` `+0x0BC` | 160 counts |
+| `0x600AF480` (again every `0x100`) | `MODEM_LPCON` area | About 95 000 counts |
+
+> [!NOTE]
+> Exact rates have not been timed against the host on this chip. Nothing in the Bluetooth block counts.
+
+### 7.4 Bluetooth register block
+
+#### 7.4.1 Location and clock
+
+`MEASURED` from the host (E199), silicon revision v1.0, download mode.
+
+- The block is at `0x600A2000`..`0x600A2FFF`, the same place in the modem window as on the S31 (`0x20102000`).
+- It reads all zero until `MODEM_SYSCON_CLK_BT_APB_FO` (`0x600A9C08` bit [7]) is set. That bit alone is enough.
+- `CLK_BTBB_FO` and `CLK_BTMAC_FO` (bits [5] and [6]), alone or together, show nothing.
+- Unlike the S31, a read without the clock returns zero and does not stop the loader.
+- The first words are those of the S31: `0x321E0F01 0xF5787001`. Of the 154 offsets that are non-zero on both chips in the parts that the S31 capture covers, 74 hold the same value.
+
+#### 7.4.2 Parts
+
+The block has three parts, told apart by their date words and the period at which they repeat.
+
+**Table 7-4: Parts of the Bluetooth block (E199)**
+
+| Part | Range | Date word | Repeats every | Writable words |
+|---|---|---|---|---|
+| A | `+0x000`..`+0x1FF`, mirrored up to `+0x7FF` | `0x02412050` at `+0x1FC` | `0x200` | 84 |
+| B | `+0x800`..`+0x9FF`, mirrored up to `+0xBFF` | `0x02401220` at `+0x908` | `0x200` | 51 |
+| C | `+0xC00`..`+0xCFF`, mirrored up to `+0xFFF` | `0x02411070` at `+0xCF8` | `0x100` | 17 |
+
+Part A is the counterpart of the C3 block at `0x60011000` (same leading words). Parts B and C have no identified counterpart.
+
+> [!NOTE]
+> `GUESS`: one of parts B and C is the core of the link layer.
+
+#### 7.4.3 Behaviour
+
+**Counting (E199).** With every modem clock on, nothing counts: no word of the block, of `0x600A8400`, `0x600AC000` or `0x600AD000` differed between two reads.
+
+> [!WARNING]
+> Side effects of the write test: `+0x0B0` read `0xA30000A3` afterwards (zero before) and `+0xC3C` read `0x00000003`.
+
+**Couplings (E200).** Each of 3686 writable bits of parts A, B and C was toggled alone. Eight effects were found, six of them those of the C6. The C5 and the C6 therefore share the design of this block.
+
+**Table 7-5: Couplings listed for parts A, B and C**
+
+| Register and bits toggled | Effect | Evidence |
+|---|---|---|
+| `+0x058` bit [0] | `+0x06C` bits [19:16] and part C `+0xC38` bit [31] | E200 |
+| `+0x058` bit [1] | `+0x070` bit [3] clears | E200 |
+| `+0x084` bits [5], [10], [12] | The same bit of `+0x08C` | E200 |
+| `+0x0FC` bits [23], [24] | `+0x080` bits [11], [12] | E200 |
+
+**Vendor PHY bring-up (E200).** The vendor PHY bring-up for Bluetooth returns when called alone after the clock step. With the radio on, the same four counters run (Section 7.3) and no word of the Bluetooth block changes by itself.
+
+#### 7.4.4 Registers
+
+The following tables list the registers of each part that hold or accept a value (E199). Each was written all ones and all zeros, then restored.
+
+The register list is Table A-5 in Appendix A.
+
+The register list is Table A-6 in Appendix A.
+
+**Table 7-6: Bluetooth block, part C**
+
+| Offset | Default | Writable bits | Bit ranges |
+|---|---|---|---|
+| `+0xC00` | `0x0052E008` | `0xFFFFF03F` | [31:12], [5:0] |
+| `+0xC04` | `0x0BB84684` | `0xFFFFFFFC` | [31:2] |
+| `+0xC08` | `0x17700BB8` | `0xFFFFFFFF` | [31:0] |
+| `+0xC0C` | `0x5A1E7200` | `0xFFFFFF1F` | [31:8], [4:0] |
+| `+0xC10` | `0xF254D143` | `0xFFFFFFFF` | [31:0] |
+| `+0xC14` | `0x767B0000` | `0xFFFFFFFE` | [31:1] |
+| `+0xC18` | `0xFC0007A6` | `0xFFFFFFFF` | [31:0] |
+| `+0xC1C` | `0x9BEA0000` | `0x9FFFFFFF` | [31], [28:0] |
+| `+0xC20` | `0x07A12000` | `0xFFFFFF00` | [31:8] |
+| `+0xC24` | `0xF85EDF00` | `0xFFFFFF00` | [31:8] |
+| `+0xC28` | `0xDA620000` | `0xDFFFFFFF` | [31:30], [28:0] |
+| `+0xC2C` | `0x07A120F1` | `0xFFFFFFFF` | [31:0] |
+| `+0xC30` | `0xF85EDFA3` | `0xFFFFFFFF` | [31:0] |
+| `+0xC34` | `0x7E1FDA00` | `0xFFFFFF00` | [31:8] |
+| `+0xC38` | `0x0001E001` | `0x00000000` | none |
+| `+0xC3C` | `0x00000003` | `0x00000000` | none |
+| `+0xC44` | `0x00000000` | `0xFFFF0000` | [31:16] |
+| `+0xC48` | `0x28600000` | `0xFFE00000` | [31:21] |
+| `+0xCF8` | `0x02411070` | `0x1FFFFFFF` | [28:0] |
+
+### 7.5 Wi-Fi MAC block
+
+#### 7.5.1 Access and conditions
+
+`MEASURED` from the host (E202, raw output `docs/reference/e202-c5-wifi-mac-*.txt`), base `0x600A4000`, with `MODEM_SYSCON_CLK_CONF_FORCE_ON` (`0x600A9C08`) bits [2:0] set. The headers publish none of the registers of this block.
+
+> [!WARNING]
+> The board had run vendor Wi-Fi firmware before the test, and a chip reset does not clear this block. No value found in the block is given here: only the effect of the test writes.
+
+#### 7.5.2 Transmit slots, interrupts and counter
+
+**Table 7-7: Wi-Fi MAC functions measured from the host (E202)**
+
+| Function | Offset / Register | Description |
+|---|---|---|
+| Transmit slot n (0..7) | Four words `+0xCF0`, `+0xCF4`, `+0xCF8`, `+0xCFC`, each + `0x10` x n | Masks `0xFFFFFFFF`, `0x003FFFFE`, `0xFFFFFFFF`, `0xEFDFFFFF`: the S31's slot (Section 8.5.3) 4 bytes lower |
+| Slot trigger | Bit [21] of `+0xCFC` + `0x10` x n | Sets bit [23 - n] of `+0xCB0`; no other bit of the word does |
+| Slot status and clear | `+0xCB0` bits [23:16], clear `+0xCAC` | Writing the set bits to `+0xCAC` clears them; `+0xCB4` does not |
+| Interrupt group 1 | Raw `+0xC44`, enable `+0xC40`, masked `+0xC48`, clear `+0xC4C` | `0x1FB8FFFF` writable; masked = raw AND enable; bit [19] is raised by a slot trigger and cleared through `+0xC4C` only |
+| Interrupt group 2 | Raw `+0xC30`, enable `+0xC2C`, masked `+0xC34`, clear `+0xC38` | 16 bits |
+| Other raw-interrupt sources | `+0xC54` (bit [26]), `+0xC5C` (bit [3]), `+0xDEC` (bit [27]), `+0xDF4` (bit [28]) | Written all ones; function unknown |
+| Running counter | `+0xE28` | Changes between two reads in download mode (the S31's `+0xE2C`, 1 MHz there; rate not measured here) |
+
+Against the S31, 322 writable words sit at the same offset. From about `+0xC9C` up, the word of the C5 at X is the word of the S31 at X + 4.
+
+> [!NOTE]
+> What is known about the slot words of the S31 (section 8.5.3: the length-like field, the pending behaviour) has not been repeated on the C5.
+
+#### 7.5.3 Timer, receive list and followers
+
+`MEASURED` with project firmware (E206; `fw/poke`, raw output `docs/reference/e206-c5-fw-*.txt`).
+
+**Table 7-8: Wi-Fi MAC functions measured from firmware (E206)**
+
+| Function | Offset / Register | Description |
+|---|---|---|
+| Running timer | `+0xE28` | About 1 MHz by command timing; `+0xE24` zeroes it |
+| Receive-list base | `+0x084`, 20 bits | Every write is mirrored in `+0x090`; `+0x088` did not load (the C6's does) |
+| Receive-list reset | `+0xC00` bit [4] | Zeroes `+0x090`, and the whole word written all ones cleared the pointer words earlier firmware had left |
+| Slot flags | `+0xE54` bits [27:20] | As the C6's `+0xE4C`; the 10-bit fields are in `+0xE4C` |
+| Eight 20-bit pairs | `+0xD74` + 8 x n -> `+0xD70` + 8 x n | As the C6 |
+| Other followers | `+0x56C`/`+0x570`, `+0xE88`/`+0xE8C`, `+0xC5C`, `+0x35C` | As the C6, 4 to 8 bytes higher; `+0x35C` moves three counters at `+0xE40` |
+
+#### 7.5.4 Slot configuration
+
+`MEASURED` (E207). The table lists the bits of the slot words that change what a trigger does. No other bit of the words of a slot changes it.
+
+**Table 7-9: Slot configuration bits**
+
+| Offset / Register | Bits | Description | Confidence | Evidence |
+|---|---|---|---|---|
+| `+0xCF8` + `0x10` x n | [11:0] | Any one bit set makes the trigger stay pending (no status bit, no interrupt 19) for at least 1 s, with or without the vendor PHY enabled | MEASURED | E207 |
+| `+0xCF8` + `0x10` x n | [27:24] | Clear the flag of the slot | MEASURED | E207 |
+
+#### 7.5.5 Writable bits
+
+337 words are writable. Every other word of the 4 KB block accepts nothing.
+
+The register list is Table A-7 in Appendix A.
+
+### 7.6 Open items
+
+The following are listed as open:
+
+- The synthesiser blocks (Section 7.2).
+- Defaults versus first-powered values (the blocks were powered once, not cycled).
+- Writable bits.
+- Every memory-mapped radio block (addresses not published).
+
+The released simulator has no C5.
+
+## 8. ESP32-S31
+
+### 8.1 Access and power conditions
+
+#### 8.1.1 Test conditions
+
+The analog block data in this section were read from the host only (E183, raw output `docs/reference/e183-s31-host.txt`), over the Korvo-1's UART bridge. Silicon revision v0.0. The RF power word read zero as found. The default values of the analog blocks are therefore what the blocks hold when first powered. A power cycle of the blocks gave the same bytes.
+
+#### 8.1.2 Analog I2C masters
+
+The chip has two analog masters, as on the C5.
+
+**Table 8-1: Analog I2C masters**
+
+| Master | Address | Description | Evidence |
+|---|---|---|---|
+| `LP_I2C_ANA_MST` (published) | `0x20813000` | Completes transactions without any clock step. | E183 |
+| Modem-side master | `0x2010F800` (`MODEM_LPCON` + `0x800`, the same offset as on the C6 and C5) | The base is published as `DR_REG_I2C_ANA_MST_BASE`; its registers are not. Reads zero until `MODEM_LPCON_CLK_CONF_FORCE_ON` bit [2] is set. Blocks answer through its second command word (`0x2010F804`), with `ANA_CONF1` (`0x2010F81C`) written with one bit clear. | E183 |
+
+#### 8.1.3 Analog block power
+
+`PMU_RF_PWC` (`0x20704184`) is published as one 16-bit field (`XPD_RF_CIRCUIT`, bits [31:16]) with no bit names. The bits were set one at a time.
+
+**Table 8-2: Effect of the `PMU_RF_PWC` power bits**
+
+| Bits | Description | Evidence |
+|---|---|---|
+| [16] | 0x62 and 0x63 answer. | E183, E188 |
+| [18] | 0x6B answers. | E183, E188 |
+| The other fourteen | No block answers. | E188 |
+
+Every block id 0x60..0x6F was read under every select with all sixteen bits set, and with each bit alone (E188). Block 0x69 did not answer on any select.
+
+> [!NOTE]
+> An unpowered block reads `0x00`, not `0xFF`.
+
+#### 8.1.4 Modem window clocks
+
+The modem window is `0x20100000`..`0x2010FFFF`. It was read on one board in download mode (E184, `docs/reference/e184-s31-modem-window.txt`).
+
+> [!WARNING]
+> A read of a block whose clock is off stops the chip answering.
+
+For this reason the window was first probed one 1 KB block at a time. As found, 16 of the 64 blocks do not answer. With `MODEM_SYSCON_CLK_CONF`, `CLK_CONF_FORCE_ON`, `CLK_CONF1` and the `MODEM_LPCON` clock words all set, every block answers except `0x2010B000`.
+
+Clock gating was measured as follows (MEASURED, E188). From all clocks on, each set bit of the five clock words was cleared alone and one word of each block read. Then, from the state the chip is found in, each bit below was set alone.
+
+**Table 8-3: Clock bits that gate the modem blocks (MEASURED, E188)**
+
+| Clock bit (published name) | Blocks that need it | Enough on its own |
+|---|---|---|
+| `0x20109C08` bit [7], `MODEM_SYSCON_CLK_BT_APB_FO` | `0x20102000`..`0x20102FFF` | yes |
+| `0x20109C08` bit [2], `MODEM_SYSCON_CLK_WIFI_APB_FO` | `0x20105000`..`0x201063FF`, `0x20107000`..`0x201083FF` | yes |
+| `0x2010F01C` bit [2], `MODEM_LPCON_CLK_I2C_MST_FO` | `0x2010FC00` (the analog master's memory) | not tested alone |
+
+No other single bit stops a block answering. `0x2010A000` answers in every state tried, so no clock bit found gates it.
+
+### 8.2 Analog bus blocks
+
+#### 8.2.1 Block summary
+
+**Table 8-4: Analog blocks: selects, power bits and first-powered contents**
+
+| Block | Select bit | Select bit on C6 / C5 | Power bit of `PMU_RF_PWC` (`0x20704184`) | Registers when first powered (hex bytes) | Evidence |
+|---|---|---|---|---|---|
+| 0x61 | 8 | 8 | none needed | `1f 02 08 49 5c 00 80 2f 33 7f 20` | E183 |
+| 0x62 | 5 | 5 | bit [16] | `70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30 00 3f 40 1f 1f` | E183 |
+| 0x63 | 4 | 4 | bit [16] | `5b ab 00 3b f3 33 22` | E183 |
+| 0x66 BBPLL | 7 | 7 | none needed | `18 25 50 08 63 80 63 00 c2 96 03` | E183 |
+| 0x67 | 2 | 2 | none needed | `00 00 2a f4 10 10 ... 10 1e 1e ... 1e` (the C3's power-on bytes) | E183 |
+| 0x6A | 6 | 6 | none needed | `77 77 1a 07` | E183 |
+| 0x6B | 3 | 3 | bit [18] | `00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 1d 82` | E183 |
+| 0x6D | 15 | 10 | none needed | `f0 04 80 04 98 18 98 18 1f 0f 00 04 16 4e 80` | E183 |
+
+#### 8.2.2 Writable bits
+
+Each register was written `0xFF`, then `0x00`, and restored.
+
+**Table 8-5: Writable registers of blocks 0x62, 0x63 and 0x6B**
+
+| Block | Fully writable registers | Registers not writable |
+|---|---|---|
+| 0x62 | registers 0 to 4, 8 to 11, 13, 15 | 5, 6, 7, 12, 14: status; they move while other registers of the block are written |
+| 0x63 | 0 to 6 | 7 |
+| 0x6B | 1 to 15 | 0 |
+
+Blocks 0x62, 0x63 and 0x6B repeat every 32 registers. Registers 16 to 20 of 0x62 and 16 to 21 of 0x6B were not write-tested.
+
+#### 8.2.3 Single-bit test method
+
+MEASURED from the host (E186), with power bits [16] and [18] set and every modem clock on. Each register was inverted, then each bit was changed alone. An effect is listed only when the other register read the new value on three reads with the bit changed, and the old value on three reads before and three after. In the tables below, `a→b` is the other register's byte.
+
+The observed set was every register of 0x61, 0x62, 0x63, 0x66, 0x6A, 0x6B, 0x6D and the first 64 words of `0x2010A000` and `0x20102000`. No bit moved a register outside 0x62, 0x63 and 0x6B, and none moved a memory-mapped word.
+
+> [!NOTE]
+> This test does not show effects that need a second register set first, or effects that appear only on air.
+
+#### 8.2.4 Block 0x62 registers
+
+**Table 8-6: Block 0x62 registers (MEASURED, E186)**
+
+| Register | Default | Bits [7:0] | Writable bits | Effect of changing one bit |
+|---|---|---|---|---|
+| 0 | `0x70` | `0111 0000` | `0xFF` | [5] 1→0: `62.5` 0x3C→0x00, `62.6` 0x00→0x20, `62.7` 0x03→0x04, `62.12` 0x02→0x0A, `62.18` 0x40→0x00 |
+| 1 | `0x00` | `0000 0000` | `0xFF` | none seen |
+| 2 | `0x60` | `0110 0000` | `0xFF` | none seen |
+| 3 | `0x61` | `0110 0001` | `0xFF` | [6] 1→0: `62.12` 0x02→0x00, `62.14` 0x89→0x00, `63.0` 0x5B→0x00, `63.1` 0xAB→0x00, `63.3` 0x3B→0x00, `63.4` 0xF3→0x00, `63.5` 0x33→0x00, `63.6` 0x22→0x00 |
+| 4 | `0xAC` | `1010 1100` | `0xFF` | none seen |
+| 5 | `0x40` | `0100 0000` | `0x00` | none seen |
+| 6 | `0x00` | `0000 0000` | `0x00` | none seen |
+| 7 | `0x03` | `0000 0011` | `0x00` | none seen |
+| 8 | `0x00` | `0000 0000` | `0xFF` | none seen |
+| 9 | `0xF0` | `1111 0000` | `0xFF` | none seen |
+| 10 | `0xA0` | `1010 0000` | `0xFF` | none seen |
+| 11 | `0x24` | `0010 0100` | `0xFF` | [6] 0→1: `62.5` 0x40→0x00, `62.7` 0x03→0x07, `62.12` 0x02→0x0A |
+| 12 | `0x02` | `0000 0010` | `0x00` | none seen |
+| 13 | `0x10` | `0001 0000` | `0xFF` | none seen |
+| 14 | `0x89` | `1000 1001` | `0x00` | none seen |
+| 15 | `0x30` | `0011 0000` | `0xFF` | [5] 1→0: `62.14` 0x89→0x10<br>[6] 0→1: `62.14` 0x89→0x10 |
+| 16 | `0x00` | `0000 0000` | not tested | [5] 0→1: `62.18` 0x40→0x00 |
+| 17 | `0x3F` | `0011 1111` | not tested | none seen |
+| 18 | `0x40` | `0100 0000` | not tested | none seen |
+| 19 | `0x1F` | `0001 1111` | not tested | [6] 0→1: `62.17` 0x3F→0x1F, `62.18` 0x40→0x00 |
+| 20 | `0x1F` | `0001 1111` | not tested | [6] 0→1: `62.18` 0x40→0x00 |
+
+#### 8.2.5 Block 0x63 registers
+
+**Table 8-7: Block 0x63 registers (MEASURED, E186)**
+
+| Register | Default | Bits [7:0] | Writable bits | Effect of changing one bit |
+|---|---|---|---|---|
+| 0 | `0x5B` | `0101 1011` | `0xFF` | [1] 1→0: `62.12` 0x02→0x06<br>[2] 0→1: `62.12` 0x02→0x06<br>[3] 1→0: `62.12` 0x02→0x06 |
+| 1 | `0xAB` | `1010 1011` | `0xFF` | [0] 1→0: `62.12` 0x02→0x06<br>[1] 1→0: `62.12` 0x02→0x0A |
+| 2 | `0x00` | `0000 0000` | `0xFF` | [0] 0→1: `62.12` 0x02→0x0A |
+| 3 | `0x3B` | `0011 1011` | `0xFF` | [0] 1→0: `62.12` 0x02→0x06<br>[1] 1→0: `62.12` 0x02→0x06<br>[2] 0→1: `62.12` 0x02→0x0A<br>[3] 1→0: `62.12` 0x02→0x06<br>[4] 1→0: `62.12` 0x02→0x06<br>[5] 1→0: `62.12` 0x02→0x06<br>[6] 0→1: `62.12` 0x02→0x0A<br>[7] 0→1: `62.12` 0x02→0x0A |
+| 4 | `0xF3` | `1111 0011` | `0xFF` | [6] 1→0: `62.12` 0x02→0x06<br>[7] 1→0: `62.12` 0x02→0x06 |
+| 5 | `0x33` | `0011 0011` | `0xFF` | none seen |
+| 6 | `0x22` | `0010 0010` | `0xFF` | none seen |
+| 7 | `0x00` | `0000 0000` | `0x00` | none seen |
+
+#### 8.2.6 Block 0x6B registers
+
+**Table 8-8: Block 0x6B registers (MEASURED, E186)**
+
+| Register | Default | Bits [7:0] | Writable bits | Effect of changing one bit |
+|---|---|---|---|---|
+| 0 | `0x00` | `0000 0000` | `0x00` | none seen |
+| 1 | `0x02` | `0000 0010` | `0xFF` | none seen |
+| 2 | `0x36` | `0011 0110` | `0xFF` | none seen |
+| 3 | `0xBB` | `1011 1011` | `0xFF` | none seen |
+| 4 | `0xBB` | `1011 1011` | `0xFF` | none seen |
+| 5 | `0xAA` | `1010 1010` | `0xFF` | none seen |
+| 6 | `0xAA` | `1010 1010` | `0xFF` | none seen |
+| 7 | `0x00` | `0000 0000` | `0xFF` | none seen |
+| 8 | `0x00` | `0000 0000` | `0xFF` | none seen |
+| 9 | `0x07` | `0000 0111` | `0xFF` | none seen |
+| 10 | `0x18` | `0001 1000` | `0xFF` | none seen |
+| 11 | `0x3C` | `0011 1100` | `0xFF` | none seen |
+| 12 | `0x88` | `1000 1000` | `0xFF` | none seen |
+| 13 | `0x88` | `1000 1000` | `0xFF` | none seen |
+| 14 | `0x4C` | `0100 1100` | `0xFF` | none seen |
+| 15 | `0x80` | `1000 0000` | `0xFF` | none seen |
+| 16 | `0xA8` | `1010 1000` | not tested | none seen |
+| 17 | `0x29` | `0010 1001` | not tested | none seen |
+| 18 | `0x80` | `1000 0000` | not tested | [0] 0→1: `6b.20` 0x1F→0x60 |
+| 19 | `0x06` | `0000 0110` | not tested | none seen |
+| 20 | `0x1F` | `0001 1111` | not tested | none seen |
+| 21 | `0x82` | `1000 0010` | not tested | none seen |
+
+#### 8.2.7 Control and output relations
+
+**Table 8-9: Relations between analog registers**
+
+| Register | Description | Confidence | Evidence |
+|---|---|---|---|
+| `0x62` register 3 bit [6] | Switches block 0x63. When cleared, every register of 0x63 reads `0x00`, the value of an unpowered block, and `0x62` register 14 reads `0x00`. | MEASURED | E186 |
+| `0x62` registers 5, 6, 7, 12, 14, 17, 18 and `0x6B` register 20 | Outputs. They are the only registers any bit moved. | MEASURED | E186 |
+| `0x62` register 12 bits [3:2] | Follows block 0x63's settings. Sixteen bits across `0x63` registers 0 to 4 take it from `0x02` to `0x06` or `0x0A`. | MEASURED | E186 |
+| `0x62` register 12 bits [3:2] | A comparison result of the synthesiser that 0x63 configures. | GUESS | E186 |
+| `0x62` register 0 bit [5] and register 11 bit [6] | Both take register 5 to `0x00` and change registers 7 and 12. | MEASURED | E186 |
+| `0x62` register 0 bit [5] and register 11 bit [6] | They stop or restart the circuit whose result register 5 holds. | GUESS | E186 |
+
+> [!NOTE]
+> Register 5 of 0x62 read two values (`0x3C`, `0x40`) at rest during the test. It is a live result, not a latched one.
+
+#### 8.2.8 Forced codes and read-back
+
+MEASURED from the host (E187), same conditions as Section 8.2.3. Each writable register of 0x62 and 0x63 was stepped through 32 values (`0x00` to `0xF8` in steps of 8) while the output registers were read twice per step. The low three bits were not stepped.
+
+**Table 8-10: Forced codes in block 0x62 (MEASURED, E187)**
+
+| Control register | Select condition | Code field | Output register | Read-back |
+|---|---|---|---|---|
+| `0x62` reg 2 | bit [7] set | bits [5:0] | `0x62` reg 6 | reg 6 reads the code written, for every code `0x00`..`0x3F`; with bit [7] clear reg 6 keeps the last code forced (`0x00` if none since power-up) |
+| `0x62` reg 15 | bits [6:5] not `01b` | bits [4:0] | `0x62` reg 14 | reg 14 reads the code written, for every code `0x00`..`0x1F`; with bits [6:5] = `01b` (the default) it reads `0x89` whatever the code |
+| `0x62` reg 19 | bit [6] set | bits [5:0] | `0x62` reg 17 | reg 17 reads the code written, for every code `0x00`..`0x3F`; with bit [6] clear it reads `0x3F` whatever the code |
+
+Three of the output registers therefore show either the block's own result or a code forced from a control register, chosen by a select field. GUESS: these are the three calibration results of the synthesiser, each with a manual override.
+
+#### 8.2.9 Comparator and state behaviour
+
+`0x62` register 18 bit [6] reads 1 only while none of `0x62` register 16 bit [5], register 19 bit [6] and register 20 bit [6] is set.
+
+`0x62` register 12 bits [3:2] is a three-level result (`0`, `1`, `2`) that switches at thresholds. The thresholds depend on the other settings. The values were stepped one at a time (E188), with the last forced code of register 2 at `0x3E`.
+
+**Table 8-11: Thresholds of `0x62` register 12 bits [3:2] (E188)**
+
+| Stepped register | Condition | Result by value | Evidence |
+|---|---|---|---|
+| `0x63` register 3 | last forced code of `0x62` register 2 = `0x3E` | `0` at `0x00`, `1` from `0x01` to `0x39`, `0` at `0x3A`, `2` from `0x3B` up | E188 |
+| `0x63` register 4 | last forced code of `0x62` register 2 = `0x3E` | `0` up to `0x0C` and `2` from `0x0D` up | E188 |
+| `0x62` register 2 (forced code) | `0x63` register 3 at its default `0x3B` | `0` for codes `0x00` to `0x0D` and `2` from `0x0E` up | E188 |
+| `0x62` register 2 (forced code) | `0x63` register 3 at `0x08`..`0x38` | `1` for every code | E188 |
+| `0x62` register 2 (forced code) | `0x63` register 3 at `0x40` and above | `2` for every code | E188 |
+| `0x62` register 2 (forced code) | `0x63` register 3 at `0x00` | flickers between `0` and `2` from one code to the next | E188 |
+
+> [!NOTE]
+> The same code threshold read `0x18` in the coarser E187 run, so it is not fixed between runs. GUESS: a comparator output, the feedback for setting those codes; the flicker is the comparator at its threshold.
+
+**Table 8-12: Other sweep results (E187)**
+
+| Register | Value or condition | Result | Evidence |
+|---|---|---|---|
+| `0x62` register 0 bits [7:5] | `011b` | register 5 = `0x38`, register 12 = `0x06` | E187 |
+| `0x62` register 0 bits [7:5] | `101b` and `111b` | register 5 = `0x3C`, register 12 = `0x02` | E187 |
+| `0x62` register 0 bits [7:5] | every other value | register 5 = `0x00`, register 12 = `0x0A` | E187 |
+| `0x62` register 3 bits [7:6] | `00b` | register 6 = `0x38`, register 12 = `0x00`, register 14 = `0x00` | E187 |
+| `0x62` register 3 bits [7:6] | `01b` | register 5 = `0x38`, register 12 = `0x06`, register 14 = `0x89` | E187 |
+| `0x62` register 3 bits [7:6] | `10b` | register 12 = `0x00`, register 14 = `0x00` | E187 |
+| `0x62` register 3 bits [7:6] | `11b` (the default) | register 5 = `0x40`, register 12 = `0x02`, register 14 = `0x89` | E187 |
+| `0x6B` registers 1 to 21 | each stepped through 32 values | No other register of the block changed. The only coupling seen in 0x6B is register 18 bit [0] on register 20. | E187 |
+| `0x62` registers 1, 4, 8, 9, 10 and `0x63` registers 0, 1, 2, 5, 6 | stepped | No output changed. | E187 |
+
+> [!NOTE]
+> `0x62` register 7 read `0x02`, `0x03`, `0x01`, `0x00` on four successive steps of register 0 (`0xA0` to `0xB8`) and differed between the two reads on two steps. It is live while register 0 bit [5] is set and bit [6] clear.
+
+#### 8.2.10 Comparison with other chips
+
+- Block 0x62 has the C3's layout with more registers: the same writable set 0 to 4 and 8 to 11 and the same status registers 5, 6, 7, 12. Registers 9 to 11 hold the C3's defaults `F0 A0 24`.
+- Block 0x6B is the C5's byte for byte except register 20.
+- Block 0x67 holds the C3's power-on bytes.
+
+> [!NOTE]
+> Implication for the C5: on the S31 an unpowered block reads `0x00`. The C5's selects 5 and 12 read `0x00` with every named power bit on, so they are most likely blocks still unpowered (GUESS). The C5's power word has unnamed bits that were not tried.
+
+### 8.3 Memory-mapped blocks
+
+#### 8.3.1 Modem window map
+
+The access conditions of this window are in Section 8.1.4.
+
+**Table 8-13: Modem window `0x20100000`..`0x2010FFFF` (E184, one board, download mode)**
+
+| Range | Published base name | Answers as found | Non-zero words at rest (clocks on) | Last word of blocks (looks like a date stamp) |
+|---|---|---|---|---|
+| `0x20100000`..`0x20101FFF` | `FE` | yes | 420 | `0x02509230`, `0x02508110` |
+| `0x20102000`..`0x20102FFF` | none | no | 404 | `0x02508210`, `0x02506170` |
+| `0x20103000`..`0x20103FFF` | none here (IEEE 802.15.4 in the SoC headers) | yes | 38 |  |
+| `0x20104000`..`0x20104FFF` | `WIFI_MAC` | yes | 116 |  |
+| `0x20105000`..`0x201063FF` | none | no | every word non-zero: memory, not registers |  |
+| `0x20107000`..`0x20107FFF` | `WIFI_BB` | no | 291 | `0x02509040`, `0x02411260`, `0x02506240`, `0x02507010` |
+| `0x20108000`..`0x201083FF` | `WIFI_BB_BRX` | no | 32 |  |
+| `0x20108400`..`0x20109BFF` | `MODEM_TIMER`, `MODEM_ETM`, `DATADUMP`, `WIDGETS` | yes | 157 | `0x02509010`, `0x02202221` |
+| `0x20109C00` | `MODEM_SYSCON` | yes | (clock words) |  |
+| `0x2010A000`..`0x2010AFFF` | none | yes | 16 | `0x02507080`, `0x02505150` |
+| `0x2010B000`..`0x2010B3FF` | none | no, with or without clocks |  |  |
+| `0x2010D000`..`0x2010DFFF` | `MODEM_PWR` | yes | 140 | `0x02501210` |
+| `0x2010F000`, `0x2010F800`, `0x2010FC00` | `MODEM_LPCON`, `I2C_ANA_MST`, its memory | yes; `0x2010FC00` only with the master's clock forced on |  | `0x02411290` |
+
+The headers name no Bluetooth block. Two register ranges are unnamed: `0x20102000`..`0x20102FFF` (Section 8.4) and `0x2010A000`..`0x2010AFFF`.
+
+#### 8.3.2 Block 0x2010A000
+
+The range `0x2010A000`..`0x2010AFFF` is almost empty at rest (16 non-zero words). `+0x004` reads zero, so the block does not identify itself the way the C3's core does.
+
+The table below lists the registers that hold or accept a value in `+0x000`..`+0x0FC` and `+0x880`..`+0x8BC`, with every modem clock enabled and the RF power word as found (MEASURED from the host, log entry E185). Each word was written all ones, then all zeros, then restored.
+
+**Table 8-14: Block `0x2010A000` registers (MEASURED, E185)**
+
+| Offset | Default | Writable bits | Bit ranges |
+|---|---|---|---|
+| `+0x008` | `0x00000000` | `0x3FFFFFFF` | [29:0] |
+| `+0x00C` | `0x00000000` | `0x3FFFFFFF` | [29:0] |
+| `+0x010` | `0x00000000` | `0x3FFFFFFF` | [29:0] |
+| `+0x014` | `0x00000000` | `0x00000003` | [1:0] |
+| `+0x018` | `0x00000000` | `0x6FFFFFFF` | [30:29], [27:0] |
+| `+0x01C` | `0x00000000` | `0xFFFFF000` | [31:12] |
+| `+0x020` | `0x00000000` | `0x07FEFFFF` | [26:17], [15:0] |
+| `+0x028` | `0x007000C8` | `0x0FFFFFFF` | [27:0] |
+| `+0x02C` | `0x14140000` | `0xFFFFFFFF` | [31:0] |
+| `+0x030` | `0x001C0624` | `0x001FFFFF` | [20:0] |
+| `+0x034` | `0x00000000` | `0x000001FF` | [8:0] |
+| `+0x038` | `0x00000000` | `0x07FEFFFF` | [26:17], [15:0] |
+| `+0x048` | `0x00000000` | `0x0001FFFF` | [16:0] |
+| `+0x04C` | `0x00000000` | `0xE001FFFF` | [31:29], [16:0] |
+| `+0x054` | `0x00000000` | `0x000002FF` | [9], [7:0] |
+| `+0x058` | `0x0001FFFF` | `0x83FFFFFF` | [31], [25:0] |
+| `+0x060` | `0x00000000` | `0x80000000` | [31] |
+| `+0x064` | `0x07FF2710` | `0xFFFFFFFF` | [31:0] |
+| `+0x068` | `0x07FF2710` | `0xFFFFFFFF` | [31:0] |
+| `+0x06C` | `0x000F001E` | `0xFFFFFFFF` | [31:0] |
+| `+0x070` | `0x00004311` | `0x0000FFFF` | [15:0] |
+| `+0x078` | `0x0000FFFF` | `0x0001FFFF` | [16:0] |
+| `+0x07C` | `0xBFEFF000` | `0xFFFFF000` | [31:12] |
+| `+0x080` | `0x0028C822` | `0x03FFFFFF` | [25:0] |
+| `+0x084` | `0x00000000` | `0x00000003` | [1:0] |
+| `+0x0F4` | `0x00000000` | `0x00000001` | [0] |
+| `+0x880` | `0x0000FFFF` | `0x0000FFFF` | [15:0] |
+| `+0x884` | `0x0000002E` | `0x000000FF` | [7:0] |
+| `+0x8A8` | `0x00FF0000` | `0x00000000` | none |
+
+All other words read zero and accept nothing. No word in these ranges changes between two reads, so no counter runs at rest.
+
+**Table 8-15: Command and status registers of `0x2010A000` (E186, E188)**
+
+| Offset | Bits | Description | Evidence |
+|---|---|---|---|
+| `+0x074` | [0] | Command register. Reads zero and holds nothing. Writing it all ones sets bit [15] of `+0x03C`. Bit [0] written alone sets `+0x03C` bit [15]; no other bit of `+0x074` does. | E186, E188 |
+| `+0x03C` | [15] | Status register. Once set through `+0x074`, the bit stays set. | E186 |
+
+> [!NOTE]
+> After the E185 write test, `+0x03C` read `0x00008000` where it read zero before. The cause is the write to `+0x074`.
+
+### 8.4 Bluetooth block
+
+#### 8.4.1 Register block 0x20102000
+
+`0x20102000`..`0x20102FFF` is the counterpart of the block at `0x60011000` on the C3 and S3. It answers only with `MODEM_SYSCON_CLK_BT_APB_FO` set (Section 8.1.4), so it is the Bluetooth register block.
+
+**Table 8-16: First words of the Bluetooth register block**
+
+| Chip | Address | First words | Evidence |
+|---|---|---|---|
+| S31 | `0x20102000` | `0x321E0F01 0xF5787001 0x02680000 0x0199A1A8` | E184 |
+| C3 and S3 | `0x60011000` | `0x321E0F00 0xF5787000 0x1E080000 0x0199AEA8` | E184 |
+
+**Table 8-17: Parts of the Bluetooth register block**
+
+| Offset range | Date word | Description | Evidence |
+|---|---|---|---|
+| `+0x000`..`+0x1FF` | `0x02508210` at `+0x1FC` | Matches the C3's block. | E184 |
+| `+0x400`..`+0x4FF` | `0x02506170` at `+0x4FC` | What this part is has not been established. | E184 |
+| `+0x800`..`+0xBFF` | at `+0x908` | Part B of the C5's block (`docs/chips/esp32c5.md` Table 3-2). Words not listed here. | E212 |
+| `+0xC00`..`+0xCFF` | at `+0xCF8` | Part C of the C5's block. Words not listed here. | E212 |
+
+#### 8.4.2 Link layer core
+
+> [!NOTE]
+> The link layer's core on the S31 has not been identified. The candidates are now the second part of `0x20102000` and `0x2010A000`. The S31 uses a different controller generation from the C3 and S3, so a different core is expected. GUESS: `0x2010A000`. The test is to run a Bluetooth LE application and see which block of the window becomes live.
+
+### 8.5 Wi-Fi MAC block
+
+#### 8.5.1 Overview
+
+MEASURED from the host (E189, raw output `docs/reference/e189-s31-wifi-mac.txt`). The headers publish the block's base, `DR_REG_WIFI_MAC_BASE` = `0x20104000`, and none of its registers. It answers in the state the chip is found in. With every modem clock on and the RF power word at zero, each of its 1024 words was read twice, then written all ones, all zeros and restored.
+
+- 341 words accept writes, and 14 more hold a value and accept none. The rest read zero and accept nothing.
+- Nothing counts at rest: no word differed between the two reads, so no MAC timer runs in this state.
+- The block's date word is at `+0xFF8` (`0x02508270`) and is itself writable in bits [27:0].
+
+> [!WARNING]
+> Two words changed during the test and did not return: `+0xC44` read `0x00080000` and `+0xCB4` read `0x00FF0000` afterwards (both zero before). Which write caused each has not been traced.
+
+The function of the other registers is not known. Section 8.5.8 lists where each can be reached and what it will hold.
+
+#### 8.5.2 Interrupts
+
+The block has two interrupt groups, each with a raw word, an enable word and a masked word (MEASURED, E192). A word that no single write moved turned out to need two.
+
+**Table 8-18: Wi-Fi MAC interrupt groups (MEASURED, E192)**
+
+| Group | Raw status | Enable | Masked status (read only) | Clear | Bits |
+|---|---|---|---|---|---|
+| 1 | `+0xC44` | `+0xC40` | `+0xC48` | `+0xC4C` | `0x1FB8FFFF` |
+| 2 | `+0xC30` | `+0xC2C` | `+0xC34` | not found | `0x0000FFFF` |
+
+The masked word reads the bits set in both the raw word and the enable word, and zero if either is zero. The raw words take a direct write, which is how this was seen from the host. The second group's clear register has not been looked for.
+
+#### 8.5.3 Transmit slots
+
+The block has eight slot words at `+0xD00 + 0x10 × n` (MEASURED, E190).
+
+**Table 8-19: Slot trigger, status and clear behaviour (MEASURED, E190)**
+
+| Offset | Bits | Description | Evidence |
+|---|---|---|---|
+| `+0xD00 + 0x10 × n` | [21] | Writing bit [21] of slot word n sets one bit of `+0xCB4`: slot 0 sets bit [23], slot 7 bit [16]. The bit order is the reverse of the address order. | E190 |
+| `+0xCB4` | [23:16] | Slot status. | E190 |
+| `+0xCB0` | [23:16] | Slot status clear: writing the set bits to `+0xCB0` clears `+0xCB4`. `+0xCB8` and `+0xCBC` do not. | E190 |
+| `+0xC44` | [19] | Raised by the trigger of any of the eight slots. | E190 |
+| `+0xC4C` | [19] | Writing that bit to `+0xC4C` clears it. `+0xC4C` reads zero. Writing it to `+0xC44` or `+0xC48` does not clear it. | E190 |
+
+> [!NOTE]
+> The RF power word was zero during the E190 test, so nothing was transmitted. Which condition the slot status reports (done, error or timeout) is not established.
+
+A slot is four words ending in its trigger word; slot 0 is `+0xCF4`..`+0xD00`. The first structure was measured with the radio on and a Pico 2 W in monitor mode listening (MEASURED, E197).
+
+**Table 8-20: Transmit slot 0 words (MEASURED, E197)**
+
+| Offset (slot 0) | Writable bits | Description |
+|---|---|---|
+| `+0xCF4` | [31:0] | holds a 32-bit value; no effect on the trigger seen |
+| `+0xCF8` | [21:1] | holds 21 bits: a RAM address written to it keeps only its low bits |
+| `+0xCFC` | [31:0] | bits [11:0]: with any of them set, the trigger no longer reports at once (below). Bit [23]: the trigger also raises interrupt bit [26] and clears `+0xE44` and `+0xE48` |
+| `+0xD00` | [31:0] | bit [21] is the trigger |
+
+**Table 8-21: Trigger behaviour against `+0xCFC` bits [11:0] (E197)**
+
+| `+0xCFC` bits [11:0] | Behaviour on trigger | Evidence |
+|---|---|---|
+| zero | The trigger sets the slot's status bit in `+0xCB4` and interrupt bit [19] at once, radio on or off. | E197 |
+| non-zero | The trigger sets neither. After one second the slot has still not reported; interrupt bit [26] is raised instead. Slot 1 behaves the same with its own word (`+0xD0C`). | E197 |
+
+GUESS: bits [11:0] are the frame length and a zero-length frame is refused.
+
+> [!WARNING]
+> Nothing was transmitted. With a 41-byte beacon and a descriptor in RAM and the trigger fired 20 times per channel, the sniffer heard no frame carrying this board's address on channels 1 to 13. The slot is waiting for something not yet supplied.
+
+#### 8.5.4 Reception
+
+> [!WARNING]
+> Reception has not been made to work (E196).
+
+A descriptor was placed in RAM in the layout the open-source project gives for the original ESP32 (owner bit and size, data pointer, next pointer) and its address written to `+0x304`. Then each of 1388 writable bits of `+0x000`..`+0x0FC`, `+0x300`..`+0x33C` and `+0xC00`..`+0xC1C` was toggled for 150 ms. No byte of the buffer changed.
+
+The following are not known at this point: whether the PHY is tuned to a channel with traffic and has its receiver on, whether the S31's descriptor has that layout, and whether more than one bit is needed.
+
+#### 8.5.5 Timer and PHY bring-up
+
+These results were obtained with project firmware on the chip (MEASURED, E193 and E194): `fw/poke`, a register command server built on ESP-IDF's open start-up code with no Wi-Fi or Bluetooth stack.
+
+**Table 8-22: Results with `fw/poke` (MEASURED, E193, E194)**
+
+| Item | Description | Evidence |
+|---|---|---|
+| Microsecond timer at `+0xE2C` | Reads zero and stands still until the Wi-Fi module's modem clocks are enabled (`modem_clock_module_enable(PERIPH_WIFI_MODULE)`), then counts up at 999.986 kHz measured against the host's clock over 10 s, so 1 MHz. It does not need the PHY. | E193, E194 |
+| Vendor PHY bring-up | `esp_phy_enable(PHY_MODEM_WIFI)`, called alone after the clock step, returns (PHY library version 100). On the C3 the same call alone never returns. What the call leaves in the registers is not recorded here. | E193, E194 |
+| Start of reception | No single bit starts reception. With the radio on, every writable word outside the transmit slots was written all ones for 30 ms while the whole block was watched for anything changing. Nothing but the timer changed. Reception therefore needs more than one register set, which fits a receive list that must be given a buffer before it is enabled. | E193, E194 |
+
+#### 8.5.6 Registers that depend on other registers
+
+Every writable word was written all ones and all 1024 words of the block were read back (MEASURED, E191).
+
+**Table 8-23: Words changed by a write to another register (MEASURED, E191)**
+
+| Written register | Word that changed | Change |
+|---|---|---|
+| `+0x000` or `+0x004` | `+0x3B8` | bit [24] clears (`0x01C00128` to `0x00C00128`) |
+| `+0x568` | `+0xE5C` | bit [16] sets |
+| `+0xC78` | `+0x09C` | bit [1] sets |
+| `+0xD68` | `+0x534` | bits [22:16] set |
+| `+0xDB8` | `+0x530` | bit [13] sets |
+| slot words `+0xD00 + 0x10 × n` | `+0xCB4`, `+0xC44` | as in Section 8.5.3 |
+
+With the radio on, every one of 7067 writable bits outside the transmit slots was toggled alone and the whole block compared before and after (MEASURED, E195).
+
+**Table 8-24: Registers that copy the value of another register (MEASURED, E195)**
+
+| Written register | Follower (read only) | Behaviour |
+|---|---|---|
+| `+0x304`, 32 bits | `+0x300` | reads the value of `+0x304`, bit for bit; setting bit [4] of `+0xC00` makes it read zero |
+| `+0x2C8`, `+0x2D0`, `+0x2D8`, `+0x2E0`, `+0x2E8`, `+0x2F0`, 16 bits each | the word 4 below each | reads the value written |
+| `+0x2F8`, 12 bits | `+0x2F4` | reads the value written |
+
+`+0x304` / `+0x300` behaves as the base and current pointer of a descriptor list would, and it is the only 32-bit pair that does. GUESS: the receive list. The seven 16-bit pairs sit where the original ESP32's open-source description has its statistics counters. GUESS: counters with a preset.
+
+**Table 8-25: Other single-bit effects (E195)**
+
+| Offset | Bits | Description | Evidence |
+|---|---|---|---|
+| `+0xC00` | [6] (set by default) | Clearing it changes `+0xE38`, `+0xE58` and `+0xE60`. | E195 |
+| `+0x020` or `+0x02C` | [31] | Sets bit [26] of `+0x52C`. | E195 |
+| `+0xE60` | [3] | Moves by itself. | E195 |
+
+#### 8.5.7 Comparison with the original ESP32
+
+The esp32-open-mac project publishes register names for the Wi-Fi MAC of the original ESP32 and the ESP32-S2 (`esp-pacs`, `esp-wifi-hal`; MIT / Apache-2.0). It covers no other chip. Its descriptions are used here as claims to test, and a function is listed only when this board showed it (MEASURED, E190).
+
+**Table 8-26: Original ESP32 descriptions tested on the S31 (MEASURED, E190)**
+
+| Description for the original ESP32 | Location on the S31 | Measured behaviour |
+|---|---|---|
+| Interrupt status `+0xC48`, clear `+0xC4C` | status `+0xC44`, clear `+0xC4C` | Section 8.5.3 |
+| Five transmit slots, configured at descending addresses | eight slot words, `+0xD00 + 0x10 × n` | Section 8.5.3 |
+| Slot status with a separate clear register below it (`+0xCBC`/`+0xCC0`, `+0xCC4`/`+0xCC8`) | status `+0xCB4` bits [23:16], clear `+0xCB0` | Section 8.5.3 |
+| Receive control `+0x084`, receive list `+0x088`..`+0x090` | not at these offsets | `+0x088`..`+0x094` hold nothing and accept nothing on the S31 |
+
+The S31's MAC has the same kinds of register as the original ESP32's (an interrupt status with a clear, numbered transmit slots, a slot status with a clear) but not the same offsets or slot count. An offset from the open-source description cannot be carried over; each one has to be found on the chip.
+
+#### 8.5.8 Register map
+
+The register list is Table A-8 in Appendix A.
+
+### 8.6 Open items
+
+**Table 8-27: Open items**
+
+| Item | Description |
+|---|---|
+| Wi-Fi MAC registers | The function of every Wi-Fi MAC register. |
+| Wi-Fi baseband blocks (`0x20107000`, `0x20108000`) | Have only been read. |
+| The other fourteen power bits | What they do (they power no analog block). |
+| Link layer core | Which block of the modem window is the link layer's core. |
+| Forced codes | What they tune; this needs an on-air or frequency measurement. |
+| Bluetooth Classic | The Bluetooth Classic side. |
+| Blocks 0x64, 0x65, 0x69 and 0x6E | None answered. |
+| Simulator support | The released simulator has no S31 radio. |
+
+## 9. Reproducing the measurements
+
+Every number in this document can be taken again with two small programs from the esp-open-radio repository. Nothing else
+is needed: no debugger, no vendor tool beyond the serial loader that ships in every chip's ROM.
+
+### 9.1 From the host: `tools/phy_poke.py`
+
+The chip is held in download mode, where its ROM answers "read this word" and "write this word" over the serial port.
+The tool is about 200 lines of Python on top of `esptool`'s `read_reg` and `write_reg`; each line it prints is one
+question to the silicon and the answer.
+
+```
+python tools/phy_poke.py PORT COMMAND [ARGS] [-- COMMAND [ARGS] ...]
+```
+
+**Table 9-1: `phy_poke.py` commands**
+
+| Command | What it does |
+|---|---|
+| `r ADDR...` | read words |
+| `w ADDR VALUE [MASK]` | write a word (only the masked bits if a mask is given) and read it back |
+| `page BASE [N]` | read a run of words; print the non-zero ones and the period at which the page repeats |
+| `masks BASE [N]` | per word: read twice, write all ones, all zeros, restore; print default, writable bits, and anything that moved |
+| `sweep BLOCK REG LO-HI[/STEP] OR OBS...` | write a range of values to one analog register and print observer registers three times after each |
+| `follow BASE WLO-WHI OLO-OHI [VALUE]` | which words follow which: zero every word of the write range, then write each alone and print the words of the observe range that moved (offsets in hex) |
+| `bits ADDR MASK PROBE...` | set each bit of a word alone and read the probe addresses, to see what the bit switches on |
+| `scan` | every analog block id under every select bit; print the ones that answer |
+| `probe BLOCK...` | the first registers of a block under every select bit, raw |
+| `pu NAME...` | set RF power bits by name |
+| `dump BLOCK...` | registers 0 to 15 of an analog block |
+| `wr BLOCK REG VALUE` | write one analog register |
+| `rwmask BLOCK REG...` | writable bits of analog registers, with side effects inside the block |
+| `effects W ... O ... M ...` | cause and effect: change each register, then each bit, and report which observed registers follow |
+| `btclk` | set the chip's published Bluetooth clock force-on bits |
+| `window [btclk]` | the modem window one 1 KB block at a time, reconnecting after a block that stops the loader |
+| `reset` | leave download mode |
+
+The whole analog-bus transaction, as the tool does it (C3 form):
+
+```python
+def ana(block, reg, sel, data=None):
+    # clear the block's select bit
+    w(0x6000e044, r(0x6000e044) & ~(1 << sel))
+    op = 0x01000000 if data is not None else 0x04000000
+    w(0x6000e004, block | reg << 8 | (data or 0) << 16 | op)
+    while r(0x6000e004) & 1 << 25: pass   # busy
+    return r(0x6000e004) >> 16 & 0xff     # the byte read
+```
+
+Examples, each the command behind a table in this document:
+
+```
+# S31: which analog blocks exist, RF power word all on
+python tools/phy_poke.py /dev/cu.usbserial-310 w 20704184 ffff0000 -- scan
+# S31: defaults and writable bits of the Wi-Fi MAC block
+python tools/phy_poke.py /dev/cu.usbserial-310 w 20109c08 ffffffff -- masks 20104000 1024
+# S31: what each bit of blocks 0x62 and 0x63 moves
+python tools/phy_poke.py /dev/cu.usbserial-310 w 20704184 00050000 -- effects W 62:0-20 63:0-7 O 62:0-20 63:0-7 6b:0-21
+```
+
+### 9.2 On the chip: `fw/poke` and `tools/fw_poke.py`
+
+The host link manages about 190 register operations a second and cannot keep the radio on. `fw/poke` is a firmware
+image of about 80 lines, built for the S31, C6 and C5: it reads one command per line from the console UART and executes it on the chip.
+It is built on ESP-IDF's open start-up code, links the vendor PHY library and no Wi-Fi or Bluetooth stack.
+
+**Table 9-2: `fw/poke` commands**
+
+| Command | What it does |
+|---|---|
+| `r ADDR N` | read N words |
+| `w ADDR VALUE` | write a word, reply with what it reads back |
+| `d ADDR N MS` | read N words, wait, read again; reply with the words that changed by themselves |
+| `t ADDR VALUE BASE N MS` | snapshot N words at BASE, write VALUE to ADDR, wait, compare, restore; reply with the words that followed |
+| `b` | address of a 4 KB buffer in RAM, for experiments that need the hardware to be given memory |
+| `m [b]` | enable the modem clocks of the Wi-Fi module, or with `b` the Bluetooth module |
+| `p [b]` | call the PHY bring-up for Wi-Fi, or with `b` for Bluetooth |
+
+```
+idf.py --preview set-target esp32s31 && idf.py build flash        # in fw/poke
+# which Wi-Fi MAC words run by themselves
+python tools/fw_poke.py /dev/cu.usbserial-310 m 'd 20104000 400 500'
+# what follows +0x304
+python tools/fw_poke.py /dev/cu.usbserial-310 m 't 20104304 2f012d2c 20104000 400 0'
+```
+
+**The radio with no stack.** `fw/poke` also wraps ESP-IDF's public RF test calls (`esp_phy_cert_test.h`): `x i` initialises,
+`x r CHAN RATE` puts the PHY in receive, `x t CHAN RATE LEN NUM` sends NUM test packets, `x s` stops, `x g` prints the
+receive counters. This is the vendor PHY library, used to get a known radio state under our own register experiments; what
+it writes is not recorded. Example (E207): `fw_poke.py PORT_A m 'x i' 'x r 1 0'`, then `fw_poke.py PORT_B m 'x i' 'x t 1 0 100 200'`,
+then `x s` and `x g` on A.
+
+### 9.3 Reading a result
+
+Each log entry in `docs/measured-behaviour.md` names the board, its silicon revision, the conditions and the raw output
+file under `docs/reference/`. A table row in this document can be traced to a line of that output. If your board gives a
+different answer, that is a finding: please open an issue with the chip revision and the output.
+
+## 10. Sources and revision history
+
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223, with raw
+captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
+`docs/reference/e180-host-sweeps.txt`.
+
+Third-party source, used only for claims that were then tested on the chip: the esp32-open-mac project's `esp-pacs` and
+`esp-wifi-hal` repositories (register names for the original ESP32's Wi-Fi MAC).
+
+**Table 10-1: Revision history**
+
+| Date | Change |
+|---|---|
+| 2026-12-01 | First issue: ESP32-C3, ESP32-S3, ESP32-C6, ESP32-C5, ESP32-S31 |
+| 2026-12-23 | Reorganised by chip in datasheet form, with numbered tables and confidence tags |
+| 2026-12-23 | ESP32-S3 sample capture registers (Section 5.5.6) |
+| 2026-12-23 | Long register lists moved to Appendix A; cross-references, coverage table and blank cells corrected; a block diagram of the two families added |
+
+## Appendix A: Register lists
+
+The long register lists of Chapters 5 to 8, in chapter order.
+
+**Table A-1: Writable bits of the Wi-Fi MAC block (offsets from `0x60033000`)**
 
 | Offset | Writable bits | Offset | Writable bits | Offset | Writable bits | Offset | Writable bits |
 |---|---|---|---|---|---|---|---|
@@ -685,135 +1788,7 @@ MEASURED (E207). The bits below are those of the slot words at `+0xCCC` + 8 × n
 | `+0x12C` | `0x0003FFFF` | `+0x250` | `0xC000F01F` | `+0xC48` | `0x000000FF` | `+0xFF8` | `0x0FFFFFFF` |
 | `+0x130` | `0x0003FFFF` | `+0x254` | `0x0003FFFF` | `+0xC4C` | `0xFFFFFFFF` |  |  |
 
-### 5.6 Open items
-
-Everything in the open items of the C3, and also:
-
-- the C3 pages from power-on, for a clean word-by-word comparison;
-- whether the synthesiser code the loop holds (section 5, E208) is right for a channel;
-- the registers of 0x6b, 0x67 and the front-end trigger words with a radio path running.
-
-## 6. ESP32-C6
-
-### 6.1 Access and power conditions
-
-#### 6.1.1 Measurement conditions
-
-The analog blocks were read with the board as its own application had left it. No analog register values are listed,
-because the content of a block after a vendor library has run is not a property of the chip. All accesses were reads,
-except writes to the clock and select words of the analog-I2C master, which were restored afterwards.
-
-> [!NOTE]
-> NOT MEASURED: analog block defaults. They are to be measured after a power-on reset (as done for the S3).
-
-#### 6.1.2 Analog-I2C master access
-
-**Table 6-1: Conditions for analog bus access**
-
-| Item | Register | Condition | Confidence |
-|---|---|---|---|
-| Analog-I2C master clock | `0x600AF800` (master), `0x600AF01C` (`MODEM_LPCON_CLK_CONF_FORCE_ON`) | `MODEM_LPCON_CLK_CONF` bit [2] (set already in download mode) is not sufficient. The master words read zero until `MODEM_LPCON_CLK_CONF_FORCE_ON` bit [2] (`0x600AF01C`) is set | MEASURED |
-| Analog block access | `I2C_ANA_MST_ANA_CONF1` (`0x600AF81C`), `I2C1_CTRL` (`0x600AF804`) | `I2C_ANA_MST_ANA_CONF1` is written as `0x00FFFFFF` with the bit of the target block clear. The command goes to **`I2C1_CTRL`**, with the same word layout as the published code and no read flag. Nothing answers on `I2C0_CTRL` | MEASURED |
-
-> [!WARNING]
-> **HW QUIRK.** The clock enable bit in `MODEM_LPCON_CLK_CONF` alone leaves the master words reading zero. The force-on
-> bit is also required.
-
-### 6.2 Analog bus blocks
-
-**Table 6-2: Analog blocks and select bits**
-
-| Block | Select bit | Published | Confidence |
-|---|---|---|---|
-| 0x61 | [8] | yes | MEASURED |
-| 0x62 | [5] | no | MEASURED |
-| 0x63 | [4] | no | MEASURED |
-| 0x66 | [7] | yes | MEASURED |
-| 0x67 | [2] | no | MEASURED |
-| 0x69 | [9] | yes | MEASURED |
-| 0x6a | [6] | yes | MEASURED |
-| 0x6b | [3] | no | MEASURED |
-| 0x6d | [10] | yes | MEASURED |
-
-All five published select bits match the measured ones, which validates the method. The four unpublished blocks carry
-the same ids as on the C3. Block 0x62 has more registers than on the C3 (at least 19).
-
-> [!NOTE]
-> Blocks 0x64 and 0x65 did not answer in this state.
-
-### 6.3 Memory-mapped timer at 0x600AD000
-
-A 1 MHz timer runs at `0x600AD000` once the clocks of the Bluetooth module are on. The measured rate is
-1.000071 MHz against the host clock over 5 s (MEASURED, E198). Nothing in the Bluetooth block itself counts.
-
-### 6.4 Bluetooth register block
-
-Evidence: E198. Silicon revision v0.2. Accessed from the host and from project firmware (`fw/poke`). All entries in
-this subsection are MEASURED unless tagged otherwise.
-
-#### 6.4.1 Location and access
-
-- The block is at `0x600A2000`..`0x600A2FFF`, the same place as on the C5 and the S31.
-- **The block cannot be reached from the host.** In download mode it reads all zero in each of these cases: with
-  `CLK_BT_APB_FO` and `CLK_BT_FO` (`0x600A9818` bits [17], [18]); with `CLK_BT_APB_EN` and `CLK_BT_EN` (`0x600A9814`
-  bits [17], [18]); with the clock power-state word `0x600A980C` set as the firmware has it; and with every bit of the
-  six modem clock words set. No block of the window stops the loader.
-- **The block appears under project firmware** after the ESP-IDF open-source call
-  `modem_clock_module_enable(PERIPH_BT_MODULE)`.
-
-**Table 6-3: Modem clock words after `modem_clock_module_enable(PERIPH_BT_MODULE)`**
-
-| Register | Value | Confidence | Evidence |
-|---|---|---|---|
-| `0x600A9804` | `0x7E600000` | MEASURED | E198 |
-| `0x600A980C` | `0x64646400` | MEASURED | E198 |
-| `0x600A9814` | `0x00060000` | MEASURED | E198 |
-
-> [!WARNING]
-> What the start-up of the firmware provides that download mode lacks has not been found.
-
-#### 6.4.2 Comparison with the C3 and C5
-
-The first words of the block are those of the C3: `321e0f00 f5787001 1e080000`. The C3 reads
-`321e0f00 f5787000 1e080000` at `0x60011000`. Against the block of the C5, 426 offsets are non-zero on both and 124
-hold the same value.
-
-#### 6.4.3 Parts
-
-The block has three parts, as on the C5.
-
-**Table 6-4: Bluetooth block parts**
-
-| Part | Range | Date word | Writable words | Confidence |
-|---|---|---|---|---|
-| A | `+0x000`..`+0x1FF`, mirrored up to `+0x7FF` | none found | 72 | MEASURED |
-| B | `+0x800`..`+0xBFF` | `0x02201240` at `+0xBFC` | 196 | MEASURED |
-| C | `+0xC00`..`+0xCFF`, mirrored up to `+0xFFF` | none found | 17 | MEASURED |
-
-> [!NOTE]
-> Which part is the core of the link layer is not established. GUESS: part C or part B. Part A matches the radio-side
-> block of the C3.
-
-#### 6.4.4 Couplings between registers
-
-Each writable bit of the block was toggled alone and the whole block compared, with mirrors left out. Only six
-couplings exist.
-
-**Table 6-5: Register couplings**
-
-| Offset | Bits | Effect | Confidence | Evidence |
-|---|---|---|---|---|
-| `+0x058` | [0] | `+0x06C` bits [19:16] go to `0xF`; part C `+0xC38` bit [31] sets | MEASURED | E198 |
-| `+0x084` | [10], [12] | The same bit of `+0x08C` sets | MEASURED | E198 |
-| `+0x0FC` | [23], [24] | Bit [11], bit [12] of `+0x080` set | MEASURED | E198 |
-| `+0x840` (part B) | [23] | Part A `+0x070` bits [31:28] read `0xD` | MEASURED | E198 |
-
-#### 6.4.5 Register map
-
-The tables list the registers of each part that hold or accept a value. Each register was written with all ones and all
-zeros, then restored (E198).
-
-**Table 6-6: Bluetooth block, part A registers**
+**Table A-2: Bluetooth block, part A registers**
 
 | Offset | Default | Writable mask | Bits | Confidence |
 |---|---|---|---|---|
@@ -895,7 +1870,7 @@ zeros, then restored (E198).
 | `+0x154` | `0x20200000` | `0xFFFF0000` | [31:16] | MEASURED |
 | `+0x158` | `0x02206080` | `0x3FFFFFFF` | [29:0] | MEASURED |
 
-**Table 6-7: Bluetooth block, part B registers**
+**Table A-3: Bluetooth block, part B registers**
 
 | Offset | Default | Writable mask | Bits | Confidence |
 |---|---|---|---|---|
@@ -1096,87 +2071,7 @@ zeros, then restored (E198).
 | `+0xBF4` | `0x6A128000` | `0xFFFFF000` | [31:12] | MEASURED |
 | `+0xBFC` | `0x02201240` | `0x3FFFFFFF` | [29:0] | MEASURED |
 
-**Table 6-8: Bluetooth block, part C registers**
-
-| Offset | Default | Writable mask | Bits | Confidence |
-|---|---|---|---|---|
-| `+0xC00` | `0x0199A000` | `0xFFFFF000` | [31:12] | MEASURED |
-| `+0xC04` | `0x13884E94` | `0xFFFFFFFC` | [31:2] | MEASURED |
-| `+0xC08` | `0x1B581388` | `0xFFFFFFFF` | [31:0] | MEASURED |
-| `+0xC0C` | `0x5A1B4D03` | `0xFFFFFF1F` | [31:8], [4:0] | MEASURED |
-| `+0xC10` | `0xD6D4B143` | `0xFFFFFFFF` | [31:0] | MEASURED |
-| `+0xC14` | `0x767B0006` | `0xFFFFFFFE` | [31:1] | MEASURED |
-| `+0xC18` | `0xFC000313` | `0xFFFFFFFF` | [31:0] | MEASURED |
-| `+0xC1C` | `0x9A620000` | `0x9FFFFFFF` | [31], [28:0] | MEASURED |
-| `+0xC20` | `0x00753000` | `0xFFFFFF00` | [31:8] | MEASURED |
-| `+0xC24` | `0xFF8AD000` | `0xFFFFFF00` | [31:8] | MEASURED |
-| `+0xC28` | `0x9A620000` | `0xDFFFFFFF` | [31:30], [28:0] | MEASURED |
-| `+0xC2C` | `0x00753000` | `0xFFFFFFFF` | [31:0] | MEASURED |
-| `+0xC30` | `0xFF8AD000` | `0xFFFFFF00` | [31:8] | MEASURED |
-| `+0xC34` | `0xF9BFC300` | `0xFFFFFF00` | [31:8] | MEASURED |
-| `+0xC38` | `0x0001E001` | `0x00000000` | none | MEASURED |
-| `+0xC3C` | `0x00000003` | `0x00000000` | none | MEASURED |
-| `+0xC44` | `0x00000000` | `0xFFFF0000` | [31:16] | MEASURED |
-| `+0xC48` | `0xA7200000` | `0xFFE00000` | [31:21] | MEASURED |
-| `+0xCF8` | `0x02206170` | `0x3FFFFFFF` | [29:0] | MEASURED |
-
-### 6.5 Wi-Fi MAC block
-
-Base address `0x600A4000`. MEASURED from the host (E203, raw output `reference/e203-c6-wifi-mac-*.txt`), with
-`MODEM_SYSCON_CLK_CONF1_FORCE_ON` (`0x600A9818`) bits [16:0] set. The headers publish none of its registers. Unlike
-the Bluetooth block (section 6.4), this block answers from the host.
-
-> [!WARNING]
-> **HW QUIRK.** A chip reset does not clear this block. The board had run vendor Wi-Fi firmware before the test, so no
-> value found in the block is given here. Only the effect of writes made in the test is reported.
-
-#### 6.5.1 Transmit, interrupt and counter registers
-
-**Table 6-9: Wi-Fi MAC registers measured from the host**
-
-| Function | Offset / Register | Description | Confidence | Evidence |
-|---|---|---|---|---|
-| Transmit slot n (0..7) | `+0xCF0`..`+0xCFC`, each + `0x10` x n | As the C5 (section 7.5.2) | MEASURED | E203 |
-| Slot trigger | Bit [21] of `+0xCFC` + `0x10` x n | Sets bit [23 - n] of `+0xCB0` | MEASURED | E203 |
-| Slot status and clear | `+0xCB0` bits [23:16], clear `+0xCAC` | As the C5 | MEASURED | E203 |
-| Interrupt group 1 | Raw `+0xC44`, enable `+0xC40`, masked `+0xC48`, clear `+0xC4C` | As the C5, bit for bit | MEASURED | E203 |
-| Interrupt group 2 | Raw `+0xC30`, enable `+0xC2C`, masked `+0xC34`, clear `+0xC38` | 15 bits (`0x00007FFF`) | MEASURED | E203 |
-| Other raw-interrupt sources | `+0xDE4` (bit [27]), `+0xDEC` (bit [28]) | Function unknown | MEASURED | E203 |
-| Counter | `+0xE28` | Reads zero and stands still in download mode | MEASURED | E203 |
-
-#### 6.5.2 Behaviour under project firmware
-
-MEASURED with project firmware (E206; `fw/poke`, raw output `reference/e206-c6-fw-*.txt`).
-
-**Table 6-10: Wi-Fi MAC behaviour under project firmware**
-
-| Function | Offset / Register | Description | Confidence | Evidence |
-|---|---|---|---|---|
-| Running timer | `+0xE20` | About 1 MHz by command timing. `+0xE1C` zeroes it. From the host (E203) the block shows no running word | MEASURED | E206 |
-| Receive-list base | `+0x084`, 20 bits (plus bits [23:20] kept) | The first write after a reset is copied into `+0x088`; later writes are not | MEASURED | E206 |
-| Receive-list reset | `+0xC00` bit [4] | Zeroes `+0x088` | MEASURED | E206 |
-| Slot flags | `+0xE4C` bits [27:20] | A non-zero third word of slot n (`+0xCF8` + `0x10` x n) clears bit [27 - n]. Slots 5 to 7 show a 10-bit field in `+0xE44` | MEASURED | E206 |
-| Eight 20-bit pairs | `+0xD74` + 8 x n to `+0xD70` + 8 x n | When the first word is written all ones, the word below reads `0x000FFFFF` | MEASURED | E206 |
-| Other followers | `+0x558`/`+0x55C`, `+0xE80`/`+0xE84`, `+0xC5C` | Two pairs where bit [31] moves to the other word. `+0xC5C` changes ten words at once | MEASURED | E206 |
-
-#### 6.5.3 Behaviour with the PHY receiving
-
-MEASURED with the vendor PHY put in receive on channel 1 by the public RF test calls of ESP-IDF, with no stack (E207).
-
-**Table 6-11: Wi-Fi MAC behaviour with the PHY receiving**
-
-| Function | Offset / Register | Description | Confidence | Evidence |
-|---|---|---|---|---|
-| Traffic interrupts | `+0xC44` bits [2], [3], [4], [5], [9], [10], [14] | Set by themselves within milliseconds of a clear while the PHY receives; never with the PHY idle | MEASURED | E207 |
-| Receive control | `+0x080` | Bits [0] and [29] are strobes (read back zero). Bits [31], [30], [28], [27], [11:1] hold | MEASURED | E207 |
-| Loading the receive list | `+0x070`, `+0x07C`, `+0x080`, `+0x084` | With `+0x070`, `+0x07C` and `+0x080` written all ones and the base in `+0x084`, the base appears in `+0x088`. With any one of the three left out, it does not. No frame was stored: descriptors and buffers were unchanged after 3 s | MEASURED | E207 |
-| Slot configuration | `+0xCF8` + `0x10` x n, bits [11:0] | When non-zero, the trigger stays pending (no status, no interrupt 19), also with the PHY receiving | MEASURED | E207 |
-
-#### 6.5.4 Writable bits
-
-318 words are writable. Every other word of the 4 KB block accepts nothing.
-
-**Table 6-12: Wi-Fi MAC writable masks**
+**Table A-4: Wi-Fi MAC writable masks**
 
 | Offset | Writable mask | Offset | Writable mask | Offset | Writable mask | Offset | Writable mask |
 |---|---|---|---|---|---|---|---|
@@ -1261,132 +2156,7 @@ MEASURED with the vendor PHY put in receive on channel 1 by the public RF test c
 | `+0x180` | `0xFFFFFFFF` | `+0x40C` | `0x00FFFFFF` | `+0xC70` | `0xFFF0F00F` |  |  |
 | `+0x188` | `0x00000FFF` | `+0x410` | `0x00FFFFFF` | `+0xC78` | `0x00FFFFFF` |  |  |
 
-### 6.6 Open items
-
-**Table 6-13: Open items**
-
-| Item | Status | Section |
-|---|---|---|
-| Analog block defaults after a power-on reset | NOT MEASURED | 6.1.1 |
-| Blocks 0x64 and 0x65: no answer in the measured state | NOT MEASURED | 6.2 |
-| What firmware start-up provides for Bluetooth access that download mode lacks | NOT MEASURED | 6.4.1 |
-| Which Bluetooth part is the core of the link layer (GUESS: part C or part B) | NOT MEASURED | 6.4.3 |
-| Function of the raw-interrupt sources at `+0xDE4` and `+0xDEC` | NOT MEASURED | 6.5.1 |
-
-## 7. ESP32-C5
-
-Measured from the host only (E182, raw output `reference/e182-c5-host.txt`). The ESP32-C5 is a dual-band chip. The application on the board had not left the radio powered (`PMU_RF_PWC` read `0x0C000000`). Subsections that rest on later measurements state their own conditions.
-
-### 7.1 Access and power conditions
-
-#### 7.1.1 Analog bus masters
-
-The chip has two analog bus masters.
-
-**Table 7-1: Analog bus masters**
-
-| Master | Access condition | Blocks reached | Confidence |
-|---|---|---|---|
-| Published `LP_I2C_ANA_MST`, `0x600B2400` | `LPPERI_CLK_EN` bit [29] set (clear in download mode: without it the busy bit never clears). One `DEVICE_EN` bit set per block, `ANA_CONF1` bit [8] clear, byte read in `I2C0_DATA` | 0x67 (bit [0]), 0x66 ([5]), 0x61 ([6]), 0x69 ([7]), 0x6d ([8]). No RF block under any power bit | MEASURED |
-| Modem-side master `0x600AF800` (`DR_REG_I2C_ANA_MST_BASE` in the published modem `reg_base.h`; its registers are not described) | `MODEM_LPCON` clock enable and force-on bit [2]; `ANA_CONF1` `0x600AF81C` with one bit clear; command to `0x600AF804` | All of the above and the RF blocks | MEASURED |
-
-#### 7.1.2 Board state after the analog bus measurements
-
-The board was left with `LPPERI_CLK_EN` bit [29] set. `PMU_RF_PWC` was written back to `0x0C000000`.
-
-### 7.2 Analog bus blocks
-
-**Table 7-2: Analog blocks, select bits and power bits (E182)**
-
-| Block | Select bit (C5) | Select bit (C6) | Power bit of `PMU_RF_PWC` (`0x600B0158`) required to answer | Register bytes when first powered by the test |
-|---|---|---|---|---|
-| 0x61 | 8 | 8 | none needed | Not listed: read after an application had run |
-| 0x63 | 4 | 4 | `XPD_PLL_I2C` ([31]) | Not listed: it may have been left powered by the application |
-| 0x66 BBPLL | 7 | 7 | none needed | Not listed: read after an application had run |
-| 0x67 | 2 | 2 | none needed | Not listed: read after an application had run |
-| 0x69 | 9 | 9 | none needed | Not listed: read after an application had run |
-| 0x6a | 6 | 6 | none needed | Not listed: read after an application had run |
-| 0x6b | 3 | 3 | `XPD_TXRF_I2C` ([28]) | `00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 3d 82` |
-| 0x6d | 10 | 10 | none needed | Not listed: read after an application had run |
-| 0x6e | 11 | not seen | `XPD_TC5G_I2C` ([24]) | `03 35 77 57 45 03 00 51 77 07 01 00 44 25 22 04 51 07 04 51 07 04 51 07` |
-
-Every select bit that the C5 shares with the C6 is the same. Block 0x6e is new. By its power bit it belongs to the 5 GHz side.
-
-> [!WARNING]
-> No block id answers as 0x62 (the synthesiser on the other chips; select bit [5] on the C6). With all power bits on, select bits [5] and [12] read `0x00` for every block id where an empty select reads `0xFF`. Something is on those two selects and is not responding.
-> `GUESS`: the 2.4 GHz and 5 GHz synthesisers, waiting for a power or reset control not yet found.
-> `XPD_CKGEN_I2C`, `XPD_RFRX_PBUS`, `XPD_RX5G_I2C` and `XPD_CKGEN5G` made no new block answer.
-
-### 7.3 Memory-mapped blocks: free-running counters
-
-`MEASURED` (E200) with project firmware: `fw/poke` over the USB serial/JTAG port of the chip, after `modem_clock_module_enable(PERIPH_BT_MODULE)` (ESP-IDF open source). Each 1 KB block of the modem window was compared across 100 ms.
-
-**Table 7-3: Counters that run in the modem window**
-
-| Address | Block | Observed count rate |
-|---|---|---|
-| `0x600AD800` (again at `0x600ADC00`) | Unnamed; the C6 has its 1 MHz timer at `0x600AD000` | About 1.2 million counts in the 100 ms window plus command time |
-| `0x600A4E28` | Wi-Fi MAC block `+0xE28` (the S31's MAC timer is at `+0xE2C`) | About the same |
-| `0x600A30BC` | `IEEE802154_REG_BASE` `+0x0BC` | 160 counts |
-| `0x600AF480` (again every `0x100`) | `MODEM_LPCON` area | About 95 000 counts |
-
-> [!NOTE]
-> Exact rates have not been timed against the host on this chip. Nothing in the Bluetooth block counts.
-
-### 7.4 Bluetooth register block
-
-#### 7.4.1 Location and clock
-
-`MEASURED` from the host (E199), silicon revision v1.0, download mode.
-
-- The block is at `0x600A2000`..`0x600A2FFF`, the same place in the modem window as on the S31 (`0x20102000`).
-- It reads all zero until `MODEM_SYSCON_CLK_BT_APB_FO` (`0x600A9C08` bit [7]) is set. That bit alone is enough.
-- `CLK_BTBB_FO` and `CLK_BTMAC_FO` (bits [5] and [6]), alone or together, show nothing.
-- Unlike the S31, a read without the clock returns zero and does not stop the loader.
-- The first words are those of the S31: `0x321E0F01 0xF5787001`. Of the 154 offsets that are non-zero on both chips in the parts that the S31 capture covers, 74 hold the same value.
-
-#### 7.4.2 Parts
-
-The block has three parts, told apart by their date words and the period at which they repeat.
-
-**Table 7-4: Parts of the Bluetooth block (E199)**
-
-| Part | Range | Date word | Repeats every | Writable words |
-|---|---|---|---|---|
-| A | `+0x000`..`+0x1FF`, mirrored up to `+0x7FF` | `0x02412050` at `+0x1FC` | `0x200` | 84 |
-| B | `+0x800`..`+0x9FF`, mirrored up to `+0xBFF` | `0x02401220` at `+0x908` | `0x200` | 51 |
-| C | `+0xC00`..`+0xCFF`, mirrored up to `+0xFFF` | `0x02411070` at `+0xCF8` | `0x100` | 17 |
-
-Part A is the counterpart of the C3 block at `0x60011000` (same leading words). Parts B and C have no identified counterpart.
-
-> [!NOTE]
-> `GUESS`: one of parts B and C is the core of the link layer.
-
-#### 7.4.3 Behaviour
-
-**Counting (E199).** With every modem clock on, nothing counts: no word of the block, of `0x600A8400`, `0x600AC000` or `0x600AD000` differed between two reads.
-
-> [!WARNING]
-> Side effects of the write test: `+0x0B0` read `0xA30000A3` afterwards (zero before) and `+0xC3C` read `0x00000003`.
-
-**Couplings (E200).** Each of 3686 writable bits of parts A, B and C was toggled alone. Eight effects were found, six of them those of the C6. The C5 and the C6 therefore share the design of this block.
-
-**Table 7-5: Couplings listed for parts A, B and C**
-
-| Register and bits toggled | Effect | Evidence |
-|---|---|---|
-| `+0x058` bit [0] | `+0x06C` bits [19:16] and part C `+0xC38` bit [31] | E200 |
-| `+0x058` bit [1] | `+0x070` bit [3] clears | E200 |
-| `+0x084` bits [5], [10], [12] | The same bit of `+0x08C` | E200 |
-| `+0x0FC` bits [23], [24] | `+0x080` bits [11], [12] | E200 |
-
-**Vendor PHY bring-up (E200).** The vendor PHY bring-up for Bluetooth returns when called alone after the clock step. With the radio on, the same four counters run (Section 7.3) and no word of the Bluetooth block changes by itself.
-
-#### 7.4.4 Registers
-
-The following tables list the registers of each part that hold or accept a value (E199). Each was written all ones and all zeros, then restored.
-
-**Table 7-6: Bluetooth block, part A**
+**Table A-5: Bluetooth block, part A**
 
 | Offset | Default | Writable bits | Bit ranges |
 |---|---|---|---|
@@ -1483,7 +2253,7 @@ The following tables list the registers of each part that hold or accept a value
 | `+0x1C8` | `0x01884040` | `0x01FFFFFF` | [24:0] |
 | `+0x1FC` | `0x02412050` | `0x3FFFFFFF` | [29:0] |
 
-**Table 7-7: Bluetooth block, part B**
+**Table A-6: Bluetooth block, part B**
 
 | Offset | Default | Writable bits | Bit ranges |
 |---|---|---|---|
@@ -1539,89 +2309,7 @@ The following tables list the registers of each part that hold or accept a value
 | `+0x904` | `0x00000000` | `0xFFFFFFFC` | [31:2] |
 | `+0x908` | `0x02401220` | `0x1FFFFFFF` | [28:0] |
 
-**Table 7-8: Bluetooth block, part C**
-
-| Offset | Default | Writable bits | Bit ranges |
-|---|---|---|---|
-| `+0xC00` | `0x0052E008` | `0xFFFFF03F` | [31:12], [5:0] |
-| `+0xC04` | `0x0BB84684` | `0xFFFFFFFC` | [31:2] |
-| `+0xC08` | `0x17700BB8` | `0xFFFFFFFF` | [31:0] |
-| `+0xC0C` | `0x5A1E7200` | `0xFFFFFF1F` | [31:8], [4:0] |
-| `+0xC10` | `0xF254D143` | `0xFFFFFFFF` | [31:0] |
-| `+0xC14` | `0x767B0000` | `0xFFFFFFFE` | [31:1] |
-| `+0xC18` | `0xFC0007A6` | `0xFFFFFFFF` | [31:0] |
-| `+0xC1C` | `0x9BEA0000` | `0x9FFFFFFF` | [31], [28:0] |
-| `+0xC20` | `0x07A12000` | `0xFFFFFF00` | [31:8] |
-| `+0xC24` | `0xF85EDF00` | `0xFFFFFF00` | [31:8] |
-| `+0xC28` | `0xDA620000` | `0xDFFFFFFF` | [31:30], [28:0] |
-| `+0xC2C` | `0x07A120F1` | `0xFFFFFFFF` | [31:0] |
-| `+0xC30` | `0xF85EDFA3` | `0xFFFFFFFF` | [31:0] |
-| `+0xC34` | `0x7E1FDA00` | `0xFFFFFF00` | [31:8] |
-| `+0xC38` | `0x0001E001` | `0x00000000` | none |
-| `+0xC3C` | `0x00000003` | `0x00000000` | none |
-| `+0xC44` | `0x00000000` | `0xFFFF0000` | [31:16] |
-| `+0xC48` | `0x28600000` | `0xFFE00000` | [31:21] |
-| `+0xCF8` | `0x02411070` | `0x1FFFFFFF` | [28:0] |
-
-### 7.5 Wi-Fi MAC block
-
-#### 7.5.1 Access and conditions
-
-`MEASURED` from the host (E202, raw output `reference/e202-c5-wifi-mac-*.txt`), base `0x600A4000`, with `MODEM_SYSCON_CLK_CONF_FORCE_ON` (`0x600A9C08`) bits [2:0] set. The headers publish none of the registers of this block.
-
-> [!WARNING]
-> The board had run vendor Wi-Fi firmware before the test, and a chip reset does not clear this block. No value found in the block is given here: only the effect of the test writes.
-
-#### 7.5.2 Transmit slots, interrupts and counter
-
-**Table 7-9: Wi-Fi MAC functions measured from the host (E202)**
-
-| Function | Offset / Register | Description |
-|---|---|---|
-| Transmit slot n (0..7) | Four words `+0xCF0`, `+0xCF4`, `+0xCF8`, `+0xCFC`, each + `0x10` x n | Masks `0xFFFFFFFF`, `0x003FFFFE`, `0xFFFFFFFF`, `0xEFDFFFFF`: the S31's slot (section 8.2) 4 bytes lower |
-| Slot trigger | Bit [21] of `+0xCFC` + `0x10` x n | Sets bit [23 - n] of `+0xCB0`; no other bit of the word does |
-| Slot status and clear | `+0xCB0` bits [23:16], clear `+0xCAC` | Writing the set bits to `+0xCAC` clears them; `+0xCB4` does not |
-| Interrupt group 1 | Raw `+0xC44`, enable `+0xC40`, masked `+0xC48`, clear `+0xC4C` | `0x1FB8FFFF` writable; masked = raw AND enable; bit [19] is raised by a slot trigger and cleared through `+0xC4C` only |
-| Interrupt group 2 | Raw `+0xC30`, enable `+0xC2C`, masked `+0xC34`, clear `+0xC38` | 16 bits |
-| Other raw-interrupt sources | `+0xC54` (bit [26]), `+0xC5C` (bit [3]), `+0xDEC` (bit [27]), `+0xDF4` (bit [28]) | Written all ones; function unknown |
-| Running counter | `+0xE28` | Changes between two reads in download mode (the S31's `+0xE2C`, 1 MHz there; rate not measured here) |
-
-Against the S31, 322 writable words sit at the same offset. From about `+0xC9C` up, the word of the C5 at X is the word of the S31 at X + 4.
-
-> [!NOTE]
-> What is known about the slot words of the S31 (section 8.5.3: the length-like field, the pending behaviour) has not been repeated on the C5.
-
-#### 7.5.3 Timer, receive list and followers
-
-`MEASURED` with project firmware (E206; `fw/poke`, raw output `reference/e206-c5-fw-*.txt`).
-
-**Table 7-10: Wi-Fi MAC functions measured from firmware (E206)**
-
-| Function | Offset / Register | Description |
-|---|---|---|
-| Running timer | `+0xE28` | About 1 MHz by command timing; `+0xE24` zeroes it |
-| Receive-list base | `+0x084`, 20 bits | Every write is mirrored in `+0x090`; `+0x088` did not load (the C6's does) |
-| Receive-list reset | `+0xC00` bit [4] | Zeroes `+0x090`, and the whole word written all ones cleared the pointer words earlier firmware had left |
-| Slot flags | `+0xE54` bits [27:20] | As the C6's `+0xE4C`; the 10-bit fields are in `+0xE4C` |
-| Eight 20-bit pairs | `+0xD74` + 8 x n -> `+0xD70` + 8 x n | As the C6 |
-| Other followers | `+0x56C`/`+0x570`, `+0xE88`/`+0xE8C`, `+0xC5C`, `+0x35C` | As the C6, 4 to 8 bytes higher; `+0x35C` moves three counters at `+0xE40` |
-
-#### 7.5.4 Slot configuration
-
-`MEASURED` (E207). The table lists the bits of the slot words that change what a trigger does. No other bit of the words of a slot changes it.
-
-**Table 7-11: Slot configuration bits**
-
-| Offset / Register | Bits | Description | Confidence | Evidence |
-|---|---|---|---|---|
-| `+0xCF8` + `0x10` x n | [11:0] | Any one bit set makes the trigger stay pending (no status bit, no interrupt 19) for at least 1 s, with or without the vendor PHY enabled | MEASURED | E207 |
-| `+0xCF8` + `0x10` x n | [27:24] | Clear the flag of the slot | MEASURED | E207 |
-
-#### 7.5.5 Writable bits
-
-337 words are writable. Every other word of the 4 KB block accepts nothing.
-
-**Table 7-12: Writable bits of the Wi-Fi MAC block**
+**Table A-7: Writable bits of the Wi-Fi MAC block**
 
 | Offset | Writable bits | Offset | Writable bits | Offset | Writable bits | Offset | Writable bits |
 |---|---|---|---|---|---|---|---|
@@ -1711,507 +2399,7 @@ Against the S31, 322 writable words sit at the same offset. From about `+0xC9C` 
 | `+0x1A0` | `0x01FFFFFF` | `+0x438` | `0xFFFFFFFF` | `+0xCA0` | `0x3FFFFFFF` |  |  |
 | `+0x1A4` | `0xFFFFFFFF` | `+0x43C` | `0x3FFFFFFF` | `+0xCA4` | `0x000000FF` |  |  |
 
-### 7.6 Open items
-
-The following are listed as open:
-
-- The synthesiser blocks (Section 7.2).
-- Defaults versus first-powered values (the blocks were powered once, not cycled).
-- Writable bits.
-- Every memory-mapped radio block (addresses not published).
-
-The released simulator has no C5.
-
-## 8. ESP32-S31
-
-### 8.1 Access and power conditions
-
-#### 8.1.1 Test conditions
-
-The analog block data in this section were read from the host only (E183, raw output `reference/e183-s31-host.txt`), over the Korvo-1's UART bridge. Silicon revision v0.0. The RF power word read zero as found. The default values of the analog blocks are therefore what the blocks hold when first powered. A power cycle of the blocks gave the same bytes.
-
-#### 8.1.2 Analog I2C masters
-
-The chip has two analog masters, as on the C5.
-
-**Table 8-1: Analog I2C masters**
-
-| Master | Address | Description | Evidence |
-|---|---|---|---|
-| `LP_I2C_ANA_MST` (published) | `0x20813000` | Completes transactions without any clock step. | E183 |
-| Modem-side master | `0x2010F800` (`MODEM_LPCON` + `0x800`, the same offset as on the C6 and C5) | The base is published as `DR_REG_I2C_ANA_MST_BASE`; its registers are not. Reads zero until `MODEM_LPCON_CLK_CONF_FORCE_ON` bit [2] is set. Blocks answer through its second command word (`0x2010F804`), with `ANA_CONF1` (`0x2010F81C`) written with one bit clear. | E183 |
-
-#### 8.1.3 Analog block power
-
-`PMU_RF_PWC` (`0x20704184`) is published as one 16-bit field (`XPD_RF_CIRCUIT`, bits [31:16]) with no bit names. The bits were set one at a time.
-
-**Table 8-2: Effect of the `PMU_RF_PWC` power bits**
-
-| Bits | Description | Evidence |
-|---|---|---|
-| [16] | 0x62 and 0x63 answer. | E183, E188 |
-| [18] | 0x6b answers. | E183, E188 |
-| The other fourteen | No block answers. | E188 |
-
-Every block id 0x60..0x6f was read under every select with all sixteen bits set, and with each bit alone (E188). Block 0x69 did not answer on any select.
-
-> [!NOTE]
-> An unpowered block reads `0x00`, not `0xFF`.
-
-#### 8.1.4 Modem window clocks
-
-The modem window is `0x20100000`..`0x2010FFFF`. It was read on one board in download mode (E184, `reference/e184-s31-modem-window.txt`).
-
-> [!WARNING]
-> A read of a block whose clock is off stops the chip answering.
-
-For this reason the window was first probed one 1 KB block at a time. As found, 16 of the 64 blocks do not answer. With `MODEM_SYSCON_CLK_CONF`, `CLK_CONF_FORCE_ON`, `CLK_CONF1` and the `MODEM_LPCON` clock words all set, every block answers except `0x2010B000`.
-
-Clock gating was measured as follows (MEASURED, E188). From all clocks on, each set bit of the five clock words was cleared alone and one word of each block read. Then, from the state the chip is found in, each bit below was set alone.
-
-**Table 8-3: Clock bits that gate the modem blocks (MEASURED, E188)**
-
-| Clock bit (published name) | Blocks that need it | Enough on its own |
-|---|---|---|
-| `0x20109C08` bit [7], `MODEM_SYSCON_CLK_BT_APB_FO` | `0x20102000`..`0x20102FFF` | yes |
-| `0x20109C08` bit [2], `MODEM_SYSCON_CLK_WIFI_APB_FO` | `0x20105000`..`0x201063FF`, `0x20107000`..`0x201083FF` | yes |
-| `0x2010F01C` bit [2], `MODEM_LPCON_CLK_I2C_MST_FO` | `0x2010FC00` (the analog master's memory) | not tested alone |
-
-No other single bit stops a block answering. `0x2010A000` answers in every state tried, so no clock bit found gates it.
-
-### 8.2 Analog bus blocks
-
-#### 8.2.1 Block summary
-
-**Table 8-4: Analog blocks: selects, power bits and first-powered contents**
-
-| Block | Select bit | Select bit on C6 / C5 | Power bit of `PMU_RF_PWC` (`0x20704184`) | Registers when first powered (hex bytes) | Evidence |
-|---|---|---|---|---|---|
-| 0x61 | 8 | 8 | none needed | `1f 02 08 49 5c 00 80 2f 33 7f 20` | E183 |
-| 0x62 | 5 | 5 | bit [16] | `70 00 60 61 ac 40 00 03 00 f0 a0 24 02 10 89 30 00 3f 40 1f 1f` | E183 |
-| 0x63 | 4 | 4 | bit [16] | `5b ab 00 3b f3 33 22` | E183 |
-| 0x66 BBPLL | 7 | 7 | none needed | `18 25 50 08 63 80 63 00 c2 96 03` | E183 |
-| 0x67 | 2 | 2 | none needed | `00 00 2a f4 10 10 ... 10 1e 1e ... 1e` (the C3's power-on bytes) | E183 |
-| 0x6a | 6 | 6 | none needed | `77 77 1a 07` | E183 |
-| 0x6b | 3 | 3 | bit [18] | `00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 1d 82` | E183 |
-| 0x6d | 15 | 10 | none needed | `f0 04 80 04 98 18 98 18 1f 0f 00 04 16 4e 80` | E183 |
-
-#### 8.2.2 Writable bits
-
-Each register was written `0xFF`, then `0x00`, and restored.
-
-**Table 8-5: Writable registers of blocks 0x62, 0x63 and 0x6b**
-
-| Block | Fully writable registers | Registers not writable |
-|---|---|---|
-| 0x62 | registers 0 to 4, 8 to 11, 13, 15 | 5, 6, 7, 12, 14: status; they move while other registers of the block are written |
-| 0x63 | 0 to 6 | 7 |
-| 0x6b | 1 to 15 | 0 |
-
-Blocks 0x62, 0x63 and 0x6b repeat every 32 registers. Registers 16 to 20 of 0x62 and 16 to 21 of 0x6b were not write-tested.
-
-#### 8.2.3 Single-bit test method
-
-MEASURED from the host (E186), with power bits [16] and [18] set and every modem clock on. Each register was inverted, then each bit was changed alone. An effect is listed only when the other register read the new value on three reads with the bit changed, and the old value on three reads before and three after. In the tables below, `a→b` is the other register's byte.
-
-The observed set was every register of 0x61, 0x62, 0x63, 0x66, 0x6a, 0x6b, 0x6d and the first 64 words of `0x2010A000` and `0x20102000`. No bit moved a register outside 0x62, 0x63 and 0x6b, and none moved a memory-mapped word.
-
-> [!NOTE]
-> This test does not show effects that need a second register set first, or effects that appear only on air.
-
-#### 8.2.4 Block 0x62 registers
-
-**Table 8-6: Block 0x62 registers (MEASURED, E186)**
-
-| Register | Default | Bits [7:0] | Writable bits | Effect of changing one bit |
-|---|---|---|---|---|
-| 0 | `0x70` | `0111 0000` | `0xFF` | [5] 1→0: `62.5` 0x3C→0x00, `62.6` 0x00→0x20, `62.7` 0x03→0x04, `62.12` 0x02→0x0A, `62.18` 0x40→0x00 |
-| 1 | `0x00` | `0000 0000` | `0xFF` | none seen |
-| 2 | `0x60` | `0110 0000` | `0xFF` | none seen |
-| 3 | `0x61` | `0110 0001` | `0xFF` | [6] 1→0: `62.12` 0x02→0x00, `62.14` 0x89→0x00, `63.0` 0x5B→0x00, `63.1` 0xAB→0x00, `63.3` 0x3B→0x00, `63.4` 0xF3→0x00, `63.5` 0x33→0x00, `63.6` 0x22→0x00 |
-| 4 | `0xAC` | `1010 1100` | `0xFF` | none seen |
-| 5 | `0x40` | `0100 0000` | `0x00` | none seen |
-| 6 | `0x00` | `0000 0000` | `0x00` | none seen |
-| 7 | `0x03` | `0000 0011` | `0x00` | none seen |
-| 8 | `0x00` | `0000 0000` | `0xFF` | none seen |
-| 9 | `0xF0` | `1111 0000` | `0xFF` | none seen |
-| 10 | `0xA0` | `1010 0000` | `0xFF` | none seen |
-| 11 | `0x24` | `0010 0100` | `0xFF` | [6] 0→1: `62.5` 0x40→0x00, `62.7` 0x03→0x07, `62.12` 0x02→0x0A |
-| 12 | `0x02` | `0000 0010` | `0x00` | none seen |
-| 13 | `0x10` | `0001 0000` | `0xFF` | none seen |
-| 14 | `0x89` | `1000 1001` | `0x00` | none seen |
-| 15 | `0x30` | `0011 0000` | `0xFF` | [5] 1→0: `62.14` 0x89→0x10<br>[6] 0→1: `62.14` 0x89→0x10 |
-| 16 | `0x00` | `0000 0000` | not tested | [5] 0→1: `62.18` 0x40→0x00 |
-| 17 | `0x3F` | `0011 1111` | not tested | none seen |
-| 18 | `0x40` | `0100 0000` | not tested | none seen |
-| 19 | `0x1F` | `0001 1111` | not tested | [6] 0→1: `62.17` 0x3F→0x1F, `62.18` 0x40→0x00 |
-| 20 | `0x1F` | `0001 1111` | not tested | [6] 0→1: `62.18` 0x40→0x00 |
-
-#### 8.2.5 Block 0x63 registers
-
-**Table 8-7: Block 0x63 registers (MEASURED, E186)**
-
-| Register | Default | Bits [7:0] | Writable bits | Effect of changing one bit |
-|---|---|---|---|---|
-| 0 | `0x5B` | `0101 1011` | `0xFF` | [1] 1→0: `62.12` 0x02→0x06<br>[2] 0→1: `62.12` 0x02→0x06<br>[3] 1→0: `62.12` 0x02→0x06 |
-| 1 | `0xAB` | `1010 1011` | `0xFF` | [0] 1→0: `62.12` 0x02→0x06<br>[1] 1→0: `62.12` 0x02→0x0A |
-| 2 | `0x00` | `0000 0000` | `0xFF` | [0] 0→1: `62.12` 0x02→0x0A |
-| 3 | `0x3B` | `0011 1011` | `0xFF` | [0] 1→0: `62.12` 0x02→0x06<br>[1] 1→0: `62.12` 0x02→0x06<br>[2] 0→1: `62.12` 0x02→0x0A<br>[3] 1→0: `62.12` 0x02→0x06<br>[4] 1→0: `62.12` 0x02→0x06<br>[5] 1→0: `62.12` 0x02→0x06<br>[6] 0→1: `62.12` 0x02→0x0A<br>[7] 0→1: `62.12` 0x02→0x0A |
-| 4 | `0xF3` | `1111 0011` | `0xFF` | [6] 1→0: `62.12` 0x02→0x06<br>[7] 1→0: `62.12` 0x02→0x06 |
-| 5 | `0x33` | `0011 0011` | `0xFF` | none seen |
-| 6 | `0x22` | `0010 0010` | `0xFF` | none seen |
-| 7 | `0x00` | `0000 0000` | `0x00` | none seen |
-
-#### 8.2.6 Block 0x6b registers
-
-**Table 8-8: Block 0x6b registers (MEASURED, E186)**
-
-| Register | Default | Bits [7:0] | Writable bits | Effect of changing one bit |
-|---|---|---|---|---|
-| 0 | `0x00` | `0000 0000` | `0x00` | none seen |
-| 1 | `0x02` | `0000 0010` | `0xFF` | none seen |
-| 2 | `0x36` | `0011 0110` | `0xFF` | none seen |
-| 3 | `0xBB` | `1011 1011` | `0xFF` | none seen |
-| 4 | `0xBB` | `1011 1011` | `0xFF` | none seen |
-| 5 | `0xAA` | `1010 1010` | `0xFF` | none seen |
-| 6 | `0xAA` | `1010 1010` | `0xFF` | none seen |
-| 7 | `0x00` | `0000 0000` | `0xFF` | none seen |
-| 8 | `0x00` | `0000 0000` | `0xFF` | none seen |
-| 9 | `0x07` | `0000 0111` | `0xFF` | none seen |
-| 10 | `0x18` | `0001 1000` | `0xFF` | none seen |
-| 11 | `0x3C` | `0011 1100` | `0xFF` | none seen |
-| 12 | `0x88` | `1000 1000` | `0xFF` | none seen |
-| 13 | `0x88` | `1000 1000` | `0xFF` | none seen |
-| 14 | `0x4C` | `0100 1100` | `0xFF` | none seen |
-| 15 | `0x80` | `1000 0000` | `0xFF` | none seen |
-| 16 | `0xA8` | `1010 1000` | not tested | none seen |
-| 17 | `0x29` | `0010 1001` | not tested | none seen |
-| 18 | `0x80` | `1000 0000` | not tested | [0] 0→1: `6b.20` 0x1F→0x60 |
-| 19 | `0x06` | `0000 0110` | not tested | none seen |
-| 20 | `0x1F` | `0001 1111` | not tested | none seen |
-| 21 | `0x82` | `1000 0010` | not tested | none seen |
-
-#### 8.2.7 Control and output relations
-
-**Table 8-9: Relations between analog registers**
-
-| Register | Description | Confidence | Evidence |
-|---|---|---|---|
-| `0x62` register 3 bit [6] | Switches block 0x63. When cleared, every register of 0x63 reads `0x00`, the value of an unpowered block, and `0x62` register 14 reads `0x00`. | MEASURED | E186 |
-| `0x62` registers 5, 6, 7, 12, 14, 17, 18 and `0x6b` register 20 | Outputs. They are the only registers any bit moved. | MEASURED | E186 |
-| `0x62` register 12 bits [3:2] | Follows block 0x63's settings. Sixteen bits across `0x63` registers 0 to 4 take it from `0x02` to `0x06` or `0x0A`. | MEASURED | E186 |
-| `0x62` register 12 bits [3:2] | A comparison result of the synthesiser that 0x63 configures. | GUESS | E186 |
-| `0x62` register 0 bit [5] and register 11 bit [6] | Both take register 5 to `0x00` and change registers 7 and 12. | MEASURED | E186 |
-| `0x62` register 0 bit [5] and register 11 bit [6] | They stop or restart the circuit whose result register 5 holds. | GUESS | E186 |
-
-> [!NOTE]
-> Register 5 of 0x62 read two values (`0x3C`, `0x40`) at rest during the test. It is a live result, not a latched one.
-
-#### 8.2.8 Forced codes and read-back
-
-MEASURED from the host (E187), same conditions as Section 8.2.3. Each writable register of 0x62 and 0x63 was stepped through 32 values (`0x00` to `0xF8` in steps of 8) while the output registers were read twice per step. The low three bits were not stepped.
-
-**Table 8-10: Forced codes in block 0x62 (MEASURED, E187)**
-
-| Control register | Select condition | Code field | Output register | Read-back |
-|---|---|---|---|---|
-| `0x62` reg 2 | bit [7] set | bits [5:0] | `0x62` reg 6 | reg 6 reads the code written, for every code `0x00`..`0x3F`; with bit [7] clear reg 6 keeps the last code forced (`0x00` if none since power-up) |
-| `0x62` reg 15 | bits [6:5] not `01b` | bits [4:0] | `0x62` reg 14 | reg 14 reads the code written, for every code `0x00`..`0x1F`; with bits [6:5] = `01b` (the default) it reads `0x89` whatever the code |
-| `0x62` reg 19 | bit [6] set | bits [5:0] | `0x62` reg 17 | reg 17 reads the code written, for every code `0x00`..`0x3F`; with bit [6] clear it reads `0x3F` whatever the code |
-
-Three of the output registers therefore show either the block's own result or a code forced from a control register, chosen by a select field. GUESS: these are the three calibration results of the synthesiser, each with a manual override.
-
-#### 8.2.9 Comparator and state behaviour
-
-`0x62` register 18 bit [6] reads 1 only while none of `0x62` register 16 bit [5], register 19 bit [6] and register 20 bit [6] is set.
-
-`0x62` register 12 bits [3:2] is a three-level result (`0`, `1`, `2`) that switches at thresholds. The thresholds depend on the other settings. The values were stepped one at a time (E188), with the last forced code of register 2 at `0x3E`.
-
-**Table 8-11: Thresholds of `0x62` register 12 bits [3:2] (E188)**
-
-| Stepped register | Condition | Result by value | Evidence |
-|---|---|---|---|
-| `0x63` register 3 | last forced code of `0x62` register 2 = `0x3E` | `0` at `0x00`, `1` from `0x01` to `0x39`, `0` at `0x3A`, `2` from `0x3B` up | E188 |
-| `0x63` register 4 | last forced code of `0x62` register 2 = `0x3E` | `0` up to `0x0C` and `2` from `0x0D` up | E188 |
-| `0x62` register 2 (forced code) | `0x63` register 3 at its default `0x3B` | `0` for codes `0x00` to `0x0D` and `2` from `0x0E` up | E188 |
-| `0x62` register 2 (forced code) | `0x63` register 3 at `0x08`..`0x38` | `1` for every code | E188 |
-| `0x62` register 2 (forced code) | `0x63` register 3 at `0x40` and above | `2` for every code | E188 |
-| `0x62` register 2 (forced code) | `0x63` register 3 at `0x00` | flickers between `0` and `2` from one code to the next | E188 |
-
-> [!NOTE]
-> The same code threshold read `0x18` in the coarser E187 run, so it is not fixed between runs. GUESS: a comparator output, the feedback for setting those codes; the flicker is the comparator at its threshold.
-
-**Table 8-12: Other sweep results (E187)**
-
-| Register | Value or condition | Result | Evidence |
-|---|---|---|---|
-| `0x62` register 0 bits [7:5] | `011b` | register 5 = `0x38`, register 12 = `0x06` | E187 |
-| `0x62` register 0 bits [7:5] | `101b` and `111b` | register 5 = `0x3C`, register 12 = `0x02` | E187 |
-| `0x62` register 0 bits [7:5] | every other value | register 5 = `0x00`, register 12 = `0x0A` | E187 |
-| `0x62` register 3 bits [7:6] | `00b` | register 6 = `0x38`, register 12 = `0x00`, register 14 = `0x00` | E187 |
-| `0x62` register 3 bits [7:6] | `01b` | register 5 = `0x38`, register 12 = `0x06`, register 14 = `0x89` | E187 |
-| `0x62` register 3 bits [7:6] | `10b` | register 12 = `0x00`, register 14 = `0x00` | E187 |
-| `0x62` register 3 bits [7:6] | `11b` (the default) | register 5 = `0x40`, register 12 = `0x02`, register 14 = `0x89` | E187 |
-| `0x6b` registers 1 to 21 | each stepped through 32 values | No other register of the block changed. The only coupling seen in 0x6b is register 18 bit [0] on register 20. | E187 |
-| `0x62` registers 1, 4, 8, 9, 10 and `0x63` registers 0, 1, 2, 5, 6 | stepped | No output changed. | E187 |
-
-> [!NOTE]
-> `0x62` register 7 read `0x02`, `0x03`, `0x01`, `0x00` on four successive steps of register 0 (`0xA0` to `0xB8`) and differed between the two reads on two steps. It is live while register 0 bit [5] is set and bit [6] clear.
-
-#### 8.2.10 Comparison with other chips
-
-- Block 0x62 has the C3's layout with more registers: the same writable set 0 to 4 and 8 to 11 and the same status registers 5, 6, 7, 12. Registers 9 to 11 hold the C3's defaults `F0 A0 24`.
-- Block 0x6b is the C5's byte for byte except register 20.
-- Block 0x67 holds the C3's power-on bytes.
-
-> [!NOTE]
-> Implication for the C5: on the S31 an unpowered block reads `0x00`. The C5's selects 5 and 12 read `0x00` with every named power bit on, so they are most likely blocks still unpowered (GUESS). The C5's power word has unnamed bits that were not tried.
-
-### 8.3 Memory-mapped blocks
-
-#### 8.3.1 Modem window map
-
-The access conditions of this window are in Section 8.1.4.
-
-**Table 8-13: Modem window `0x20100000`..`0x2010FFFF` (E184, one board, download mode)**
-
-| Range | Published base name | Answers as found | Non-zero words at rest (clocks on) | Last word of blocks (looks like a date stamp) |
-|---|---|---|---|---|
-| `0x20100000`..`0x20101FFF` | `FE` | yes | 420 | `0x02509230`, `0x02508110` |
-| `0x20102000`..`0x20102FFF` | none | no | 404 | `0x02508210`, `0x02506170` |
-| `0x20103000`..`0x20103FFF` | none here (IEEE 802.15.4 in the SoC headers) | yes | 38 |  |
-| `0x20104000`..`0x20104FFF` | `WIFI_MAC` | yes | 116 |  |
-| `0x20105000`..`0x201063FF` | none | no | every word non-zero: memory, not registers |  |
-| `0x20107000`..`0x20107FFF` | `WIFI_BB` | no | 291 | `0x02509040`, `0x02411260`, `0x02506240`, `0x02507010` |
-| `0x20108000`..`0x201083FF` | `WIFI_BB_BRX` | no | 32 |  |
-| `0x20108400`..`0x20109BFF` | `MODEM_TIMER`, `MODEM_ETM`, `DATADUMP`, `WIDGETS` | yes | 157 | `0x02509010`, `0x02202221` |
-| `0x20109C00` | `MODEM_SYSCON` | yes | (clock words) |  |
-| `0x2010A000`..`0x2010AFFF` | none | yes | 16 | `0x02507080`, `0x02505150` |
-| `0x2010B000`..`0x2010B3FF` | none | no, with or without clocks |  |  |
-| `0x2010D000`..`0x2010DFFF` | `MODEM_PWR` | yes | 140 | `0x02501210` |
-| `0x2010F000`, `0x2010F800`, `0x2010FC00` | `MODEM_LPCON`, `I2C_ANA_MST`, its memory | yes; `0x2010FC00` only with the master's clock forced on |  | `0x02411290` |
-
-The headers name no Bluetooth block. Two register ranges are unnamed: `0x20102000`..`0x20102FFF` (Section 8.4) and `0x2010A000`..`0x2010AFFF`.
-
-#### 8.3.2 Block 0x2010A000
-
-The range `0x2010A000`..`0x2010AFFF` is almost empty at rest (16 non-zero words). `+0x004` reads zero, so the block does not identify itself the way the C3's core does.
-
-The table below lists the registers that hold or accept a value in `+0x000`..`+0x0FC` and `+0x880`..`+0x8BC`, with every modem clock enabled and the RF power word as found (MEASURED from the host, log entry E185). Each word was written all ones, then all zeros, then restored.
-
-**Table 8-14: Block `0x2010A000` registers (MEASURED, E185)**
-
-| Offset | Default | Writable bits | Bit ranges |
-|---|---|---|---|
-| `+0x008` | `0x00000000` | `0x3FFFFFFF` | [29:0] |
-| `+0x00C` | `0x00000000` | `0x3FFFFFFF` | [29:0] |
-| `+0x010` | `0x00000000` | `0x3FFFFFFF` | [29:0] |
-| `+0x014` | `0x00000000` | `0x00000003` | [1:0] |
-| `+0x018` | `0x00000000` | `0x6FFFFFFF` | [30:29], [27:0] |
-| `+0x01C` | `0x00000000` | `0xFFFFF000` | [31:12] |
-| `+0x020` | `0x00000000` | `0x07FEFFFF` | [26:17], [15:0] |
-| `+0x028` | `0x007000C8` | `0x0FFFFFFF` | [27:0] |
-| `+0x02C` | `0x14140000` | `0xFFFFFFFF` | [31:0] |
-| `+0x030` | `0x001C0624` | `0x001FFFFF` | [20:0] |
-| `+0x034` | `0x00000000` | `0x000001FF` | [8:0] |
-| `+0x038` | `0x00000000` | `0x07FEFFFF` | [26:17], [15:0] |
-| `+0x048` | `0x00000000` | `0x0001FFFF` | [16:0] |
-| `+0x04C` | `0x00000000` | `0xE001FFFF` | [31:29], [16:0] |
-| `+0x054` | `0x00000000` | `0x000002FF` | [9], [7:0] |
-| `+0x058` | `0x0001FFFF` | `0x83FFFFFF` | [31], [25:0] |
-| `+0x060` | `0x00000000` | `0x80000000` | [31] |
-| `+0x064` | `0x07FF2710` | `0xFFFFFFFF` | [31:0] |
-| `+0x068` | `0x07FF2710` | `0xFFFFFFFF` | [31:0] |
-| `+0x06C` | `0x000F001E` | `0xFFFFFFFF` | [31:0] |
-| `+0x070` | `0x00004311` | `0x0000FFFF` | [15:0] |
-| `+0x078` | `0x0000FFFF` | `0x0001FFFF` | [16:0] |
-| `+0x07C` | `0xBFEFF000` | `0xFFFFF000` | [31:12] |
-| `+0x080` | `0x0028C822` | `0x03FFFFFF` | [25:0] |
-| `+0x084` | `0x00000000` | `0x00000003` | [1:0] |
-| `+0x0F4` | `0x00000000` | `0x00000001` | [0] |
-| `+0x880` | `0x0000FFFF` | `0x0000FFFF` | [15:0] |
-| `+0x884` | `0x0000002E` | `0x000000FF` | [7:0] |
-| `+0x8A8` | `0x00FF0000` | `0x00000000` | none |
-
-All other words read zero and accept nothing. No word in these ranges changes between two reads, so no counter runs at rest.
-
-**Table 8-15: Command and status registers of `0x2010A000` (E186, E188)**
-
-| Offset | Bits | Description | Evidence |
-|---|---|---|---|
-| `+0x074` | [0] | Command register. Reads zero and holds nothing. Writing it all ones sets bit [15] of `+0x03C`. Bit [0] written alone sets `+0x03C` bit [15]; no other bit of `+0x074` does. | E186, E188 |
-| `+0x03C` | [15] | Status register. Once set through `+0x074`, the bit stays set. | E186 |
-
-> [!NOTE]
-> After the E185 write test, `+0x03C` read `0x00008000` where it read zero before. The cause is the write to `+0x074`.
-
-### 8.4 Bluetooth block
-
-#### 8.4.1 Register block 0x20102000
-
-`0x20102000`..`0x20102FFF` is the counterpart of the block at `0x60011000` on the C3 and S3. It answers only with `MODEM_SYSCON_CLK_BT_APB_FO` set (Section 8.1.4), so it is the Bluetooth register block.
-
-**Table 8-16: First words of the Bluetooth register block**
-
-| Chip | Address | First words | Evidence |
-|---|---|---|---|
-| S31 | `0x20102000` | `0x321E0F01 0xF5787001 0x02680000 0x0199A1A8` | E184 |
-| C3 and S3 | `0x60011000` | `0x321E0F00 0xF5787000 0x1E080000 0x0199AEA8` | E184 |
-
-**Table 8-17: Parts of the Bluetooth register block**
-
-| Offset range | Date word | Description | Evidence |
-|---|---|---|---|
-| `+0x000`..`+0x1FF` | `0x02508210` at `+0x1FC` | Matches the C3's block. | E184 |
-| `+0x400`..`+0x4FF` | `0x02506170` at `+0x4FC` | What this part is has not been established. | E184 |
-
-#### 8.4.2 Link layer core
-
-> [!NOTE]
-> The link layer's core on the S31 has not been identified. The candidates are now the second part of `0x20102000` and `0x2010A000`. The S31 uses a different controller generation from the C3 and S3, so a different core is expected. GUESS: `0x2010A000`. The test is to run a Bluetooth LE application and see which block of the window becomes live.
-
-### 8.5 Wi-Fi MAC block
-
-#### 8.5.1 Overview
-
-MEASURED from the host (E189, raw output `reference/e189-s31-wifi-mac.txt`). The headers publish the block's base, `DR_REG_WIFI_MAC_BASE` = `0x20104000`, and none of its registers. It answers in the state the chip is found in. With every modem clock on and the RF power word at zero, each of its 1024 words was read twice, then written all ones, all zeros and restored.
-
-- 341 words accept writes, and 14 more hold a value and accept none. The rest read zero and accept nothing.
-- Nothing counts at rest: no word differed between the two reads, so no MAC timer runs in this state.
-- The block's date word is at `+0xFF8` (`0x02508270`) and is itself writable in bits [27:0].
-
-> [!WARNING]
-> Two words changed during the test and did not return: `+0xC44` read `0x00080000` and `+0xCB4` read `0x00FF0000` afterwards (both zero before). Which write caused each has not been traced.
-
-The function of the other registers is not known. Section 8.5.8 lists where each can be reached and what it will hold.
-
-#### 8.5.2 Interrupts
-
-The block has two interrupt groups, each with a raw word, an enable word and a masked word (MEASURED, E192). A word that no single write moved turned out to need two.
-
-**Table 8-18: Wi-Fi MAC interrupt groups (MEASURED, E192)**
-
-| Group | Raw status | Enable | Masked status (read only) | Clear | Bits |
-|---|---|---|---|---|---|
-| 1 | `+0xC44` | `+0xC40` | `+0xC48` | `+0xC4C` | `0x1FB8FFFF` |
-| 2 | `+0xC30` | `+0xC2C` | `+0xC34` | not found | `0x0000FFFF` |
-
-The masked word reads the bits set in both the raw word and the enable word, and zero if either is zero. The raw words take a direct write, which is how this was seen from the host. The second group's clear register has not been looked for.
-
-#### 8.5.3 Transmit slots
-
-The block has eight slot words at `+0xD00 + 0x10 × n` (MEASURED, E190).
-
-**Table 8-19: Slot trigger, status and clear behaviour (MEASURED, E190)**
-
-| Offset | Bits | Description | Evidence |
-|---|---|---|---|
-| `+0xD00 + 0x10 × n` | [21] | Writing bit [21] of slot word n sets one bit of `+0xCB4`: slot 0 sets bit [23], slot 7 bit [16]. The bit order is the reverse of the address order. | E190 |
-| `+0xCB4` | [23:16] | Slot status. | E190 |
-| `+0xCB0` | [23:16] | Slot status clear: writing the set bits to `+0xCB0` clears `+0xCB4`. `+0xCB8` and `+0xCBC` do not. | E190 |
-| `+0xC44` | [19] | Raised by the trigger of any of the eight slots. | E190 |
-| `+0xC4C` | [19] | Writing that bit to `+0xC4C` clears it. `+0xC4C` reads zero. Writing it to `+0xC44` or `+0xC48` does not clear it. | E190 |
-
-> [!NOTE]
-> The RF power word was zero during the E190 test, so nothing was transmitted. Which condition the slot status reports (done, error or timeout) is not established.
-
-A slot is four words ending in its trigger word; slot 0 is `+0xCF4`..`+0xD00`. The first structure was measured with the radio on and a Pico 2 W in monitor mode listening (MEASURED, E197).
-
-**Table 8-20: Transmit slot 0 words (MEASURED, E197)**
-
-| Offset (slot 0) | Writable bits | Description |
-|---|---|---|
-| `+0xCF4` | [31:0] | holds a 32-bit value; no effect on the trigger seen |
-| `+0xCF8` | [21:1] | holds 21 bits: a RAM address written to it keeps only its low bits |
-| `+0xCFC` | [31:0] | bits [11:0]: with any of them set, the trigger no longer reports at once (below). Bit [23]: the trigger also raises interrupt bit [26] and clears `+0xE44` and `+0xE48` |
-| `+0xD00` | [31:0] | bit [21] is the trigger |
-
-**Table 8-21: Trigger behaviour against `+0xCFC` bits [11:0] (E197)**
-
-| `+0xCFC` bits [11:0] | Behaviour on trigger | Evidence |
-|---|---|---|
-| zero | The trigger sets the slot's status bit in `+0xCB4` and interrupt bit [19] at once, radio on or off. | E197 |
-| non-zero | The trigger sets neither. After one second the slot has still not reported; interrupt bit [26] is raised instead. Slot 1 behaves the same with its own word (`+0xD0C`). | E197 |
-
-GUESS: bits [11:0] are the frame length and a zero-length frame is refused.
-
-> [!WARNING]
-> Nothing was transmitted. With a 41-byte beacon and a descriptor in RAM and the trigger fired 20 times per channel, the sniffer heard no frame carrying this board's address on channels 1 to 13. The slot is waiting for something not yet supplied.
-
-#### 8.5.4 Reception
-
-> [!WARNING]
-> Reception has not been made to work (E196).
-
-A descriptor was placed in RAM in the layout the open-source project gives for the original ESP32 (owner bit and size, data pointer, next pointer) and its address written to `+0x304`. Then each of 1388 writable bits of `+0x000`..`+0x0FC`, `+0x300`..`+0x33C` and `+0xC00`..`+0xC1C` was toggled for 150 ms. No byte of the buffer changed.
-
-The following are not known at this point: whether the PHY is tuned to a channel with traffic and has its receiver on, whether the S31's descriptor has that layout, and whether more than one bit is needed.
-
-#### 8.5.5 Timer and PHY bring-up
-
-These results were obtained with project firmware on the chip (MEASURED, E193 and E194): `fw/poke`, a register command server built on ESP-IDF's open start-up code with no Wi-Fi or Bluetooth stack.
-
-**Table 8-22: Results with `fw/poke` (MEASURED, E193, E194)**
-
-| Item | Description | Evidence |
-|---|---|---|
-| Microsecond timer at `+0xE2C` | Reads zero and stands still until the Wi-Fi module's modem clocks are enabled (`modem_clock_module_enable(PERIPH_WIFI_MODULE)`), then counts up at 999.986 kHz measured against the host's clock over 10 s, so 1 MHz. It does not need the PHY. | E193, E194 |
-| Vendor PHY bring-up | `esp_phy_enable(PHY_MODEM_WIFI)`, called alone after the clock step, returns (PHY library version 100). On the C3 the same call alone never returns. What the call leaves in the registers is not recorded here. | E193, E194 |
-| Start of reception | No single bit starts reception. With the radio on, every writable word outside the transmit slots was written all ones for 30 ms while the whole block was watched for anything changing. Nothing but the timer changed. Reception therefore needs more than one register set, which fits a receive list that must be given a buffer before it is enabled. | E193, E194 |
-
-#### 8.5.6 Registers that depend on other registers
-
-Every writable word was written all ones and all 1024 words of the block were read back (MEASURED, E191).
-
-**Table 8-23: Words changed by a write to another register (MEASURED, E191)**
-
-| Written register | Word that changed | Change |
-|---|---|---|
-| `+0x000` or `+0x004` | `+0x3B8` | bit [24] clears (`0x01C00128` to `0x00C00128`) |
-| `+0x568` | `+0xE5C` | bit [16] sets |
-| `+0xC78` | `+0x09C` | bit [1] sets |
-| `+0xD68` | `+0x534` | bits [22:16] set |
-| `+0xDB8` | `+0x530` | bit [13] sets |
-| slot words `+0xD00 + 0x10 × n` | `+0xCB4`, `+0xC44` | as in Section 8.5.3 |
-
-With the radio on, every one of 7067 writable bits outside the transmit slots was toggled alone and the whole block compared before and after (MEASURED, E195).
-
-**Table 8-24: Registers that copy the value of another register (MEASURED, E195)**
-
-| Written register | Follower (read only) | Behaviour |
-|---|---|---|
-| `+0x304`, 32 bits | `+0x300` | reads the value of `+0x304`, bit for bit; setting bit [4] of `+0xC00` makes it read zero |
-| `+0x2C8`, `+0x2D0`, `+0x2D8`, `+0x2E0`, `+0x2E8`, `+0x2F0`, 16 bits each | the word 4 below each | reads the value written |
-| `+0x2F8`, 12 bits | `+0x2F4` | reads the value written |
-
-`+0x304` / `+0x300` behaves as the base and current pointer of a descriptor list would, and it is the only 32-bit pair that does. GUESS: the receive list. The seven 16-bit pairs sit where the original ESP32's open-source description has its statistics counters. GUESS: counters with a preset.
-
-**Table 8-25: Other single-bit effects (E195)**
-
-| Offset | Bits | Description | Evidence |
-|---|---|---|---|
-| `+0xC00` | [6] (set by default) | Clearing it changes `+0xE38`, `+0xE58` and `+0xE60`. | E195 |
-| `+0x020` or `+0x02C` | [31] | Sets bit [26] of `+0x52C`. | E195 |
-| `+0xE60` | [3] | Moves by itself. | E195 |
-
-#### 8.5.7 Comparison with the original ESP32
-
-The esp32-open-mac project publishes register names for the Wi-Fi MAC of the original ESP32 and the ESP32-S2 (`esp-pacs`, `esp-wifi-hal`; MIT / Apache-2.0). It covers no other chip. Its descriptions are used here as claims to test, and a function is listed only when this board showed it (MEASURED, E190).
-
-**Table 8-26: Original ESP32 descriptions tested on the S31 (MEASURED, E190)**
-
-| Description for the original ESP32 | Location on the S31 | Measured behaviour |
-|---|---|---|
-| Interrupt status `+0xC48`, clear `+0xC4C` | status `+0xC44`, clear `+0xC4C` | Section 8.5.3 |
-| Five transmit slots, configured at descending addresses | eight slot words, `+0xD00 + 0x10 × n` | Section 8.5.3 |
-| Slot status with a separate clear register below it (`+0xCBC`/`+0xCC0`, `+0xCC4`/`+0xCC8`) | status `+0xCB4` bits [23:16], clear `+0xCB0` | Section 8.5.3 |
-| Receive control `+0x084`, receive list `+0x088`..`+0x090` | not at these offsets | `+0x088`..`+0x094` hold nothing and accept nothing on the S31 |
-
-The S31's MAC has the same kinds of register as the original ESP32's (an interrupt status with a clear, numbered transmit slots, a slot status with a clear) but not the same offsets or slot count. An offset from the open-source description cannot be carried over; each one has to be found on the chip.
-
-#### 8.5.8 Register map
-
-**Table 8-27: Wi-Fi MAC registers, base `0x20104000` (MEASURED, E189)**
+**Table A-8: Wi-Fi MAC registers, base `0x20104000` (MEASURED, E189)**
 
 | Offset | Default | Writable bits | Bit ranges |
 |---|---|---|---|
@@ -2570,122 +2758,3 @@ The S31's MAC has the same kinds of register as the original ESP32's (an interru
 | `+0xEC0` | `0x00000000` | `0x3FFFFFFF` | [29:0] |
 | `+0xEC4` | `0x00000000` | `0xFFFFFFFF` | [31:0] |
 | `+0xFF8` | `0x02508270` | `0x0FFFFFFF` | [27:0] |
-
-### 8.6 Open items
-
-**Table 8-28: Open items**
-
-| Item | Description |
-|---|---|
-| Wi-Fi MAC registers | The function of every Wi-Fi MAC register. |
-| Wi-Fi baseband blocks (`0x20107000`, `0x20108000`) | Have only been read. |
-| The other fourteen power bits | What they do (they power no analog block). |
-| Link layer core | Which block of the modem window is the link layer's core. |
-| Forced codes | What they tune; this needs an on-air or frequency measurement. |
-| Bluetooth Classic | The Bluetooth Classic side. |
-| Blocks 0x64, 0x65, 0x69 and 0x6e | None answered. |
-| Simulator support | The released simulator has no S31 radio. |
-
-## 9. Reproducing the measurements
-
-Every number in this document can be taken again with two small programs from the esp-open-radio repository. Nothing else
-is needed: no debugger, no vendor tool beyond the serial loader that ships in every chip's ROM.
-
-### 9.1 From the host: `tools/phy_poke.py`
-
-The chip is held in download mode, where its ROM answers "read this word" and "write this word" over the serial port.
-The tool is about 200 lines of Python on top of `esptool`'s `read_reg` and `write_reg`; each line it prints is one
-question to the silicon and the answer.
-
-```
-python tools/phy_poke.py PORT COMMAND [ARGS] [-- COMMAND [ARGS] ...]
-```
-
-| Command | What it does |
-|---|---|
-| `r ADDR...` | read words |
-| `w ADDR VALUE [MASK]` | write a word (only the masked bits if a mask is given) and read it back |
-| `page BASE [N]` | read a run of words; print the non-zero ones and the period at which the page repeats |
-| `masks BASE [N]` | per word: read twice, write all ones, all zeros, restore; print default, writable bits, and anything that moved |
-| `sweep BLOCK REG LO-HI[/STEP] OR OBS...` | write a range of values to one analog register and print observer registers three times after each |
-| `follow BASE WLO-WHI OLO-OHI [VALUE]` | which words follow which: zero every word of the write range, then write each alone and print the words of the observe range that moved (offsets in hex) |
-| `bits ADDR MASK PROBE...` | set each bit of a word alone and read the probe addresses, to see what the bit switches on |
-| `scan` | every analog block id under every select bit; print the ones that answer |
-| `probe BLOCK...` | the first registers of a block under every select bit, raw |
-| `pu NAME...` | set RF power bits by name |
-| `dump BLOCK...` | registers 0 to 15 of an analog block |
-| `wr BLOCK REG VALUE` | write one analog register |
-| `rwmask BLOCK REG...` | writable bits of analog registers, with side effects inside the block |
-| `effects W ... O ... M ...` | cause and effect: change each register, then each bit, and report which observed registers follow |
-| `btclk` | set the chip's published Bluetooth clock force-on bits |
-| `window [btclk]` | the modem window one 1 KB block at a time, reconnecting after a block that stops the loader |
-| `reset` | leave download mode |
-
-The whole analog-bus transaction, as the tool does it (C3 form):
-
-```python
-def ana(block, reg, sel, data=None):
-    w(0x6000e044, r(0x6000e044) & ~(1 << sel))            # clear the block's select bit
-    w(0x6000e004, block | reg << 8 | (data or 0) << 16
-                  | (0x01000000 if data is not None else 0x04000000))
-    while r(0x6000e004) & 1 << 25: pass                   # busy
-    return r(0x6000e004) >> 16 & 0xff                     # the byte read
-```
-
-Examples, each the command behind a table in this document:
-
-```
-# S31: which analog blocks exist, RF power word all on
-python tools/phy_poke.py /dev/cu.usbserial-310 w 20704184 ffff0000 -- scan
-# S31: defaults and writable bits of the Wi-Fi MAC block
-python tools/phy_poke.py /dev/cu.usbserial-310 w 20109c08 ffffffff -- masks 20104000 1024
-# S31: what each bit of blocks 0x62 and 0x63 moves
-python tools/phy_poke.py /dev/cu.usbserial-310 w 20704184 00050000 -- effects W 62:0-20 63:0-7 O 62:0-20 63:0-7 6b:0-21
-```
-
-### 9.2 On the chip: `fw/poke` and `tools/fw_poke.py`
-
-The host link manages about 190 register operations a second and cannot keep the radio on. `fw/poke` is a firmware
-image of about 80 lines, built for the S31, C6 and C5: it reads one command per line from the console UART and executes it on the chip.
-It is built on ESP-IDF's open start-up code, links the vendor PHY library and no Wi-Fi or Bluetooth stack.
-
-| Command | What it does |
-|---|---|
-| `r ADDR N` | read N words |
-| `w ADDR VALUE` | write a word, reply with what it reads back |
-| `d ADDR N MS` | read N words, wait, read again; reply with the words that changed by themselves |
-| `t ADDR VALUE BASE N MS` | snapshot N words at BASE, write VALUE to ADDR, wait, compare, restore; reply with the words that followed |
-| `b` | address of a 4 KB buffer in RAM, for experiments that need the hardware to be given memory |
-| `m [b]` | enable the modem clocks of the Wi-Fi module, or with `b` the Bluetooth module |
-| `p [b]` | call the PHY bring-up for Wi-Fi, or with `b` for Bluetooth |
-
-```
-idf.py --preview set-target esp32s31 && idf.py build flash        # in fw/poke
-python tools/fw_poke.py /dev/cu.usbserial-310 m 'd 20104000 400 500'   # which Wi-Fi MAC words run by themselves
-python tools/fw_poke.py /dev/cu.usbserial-310 m 't 20104304 2f012d2c 20104000 400 0'   # what follows +0x304
-```
-
-**The radio with no stack.** `fw/poke` also wraps ESP-IDF's public RF test calls (`esp_phy_cert_test.h`): `x i` initialises,
-`x r CHAN RATE` puts the PHY in receive, `x t CHAN RATE LEN NUM` sends NUM test packets, `x s` stops, `x g` prints the
-receive counters. This is the vendor PHY library, used to get a known radio state under our own register experiments; what
-it writes is not recorded. Example (E207): `fw_poke.py PORT_A m 'x i' 'x r 1 0'`, then `fw_poke.py PORT_B m 'x i' 'x t 1 0 100 200'`,
-then `x s` and `x g` on A.
-
-### 9.3 Reading a result
-
-Each log entry in `docs/measured-behaviour.md` names the board, its silicon revision, the conditions and the raw output
-file under `docs/reference/`. A table row in this document can be traced to a line of that output. If your board gives a
-different answer, that is a finding: please open an issue with the chip revision and the output.
-
-## 10. Sources and revision history
-
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176 and E178 to E210, with raw
-captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
-`docs/reference/e180-host-sweeps.txt`.
-
-Third-party source, used only for claims that were then tested on the chip: the esp32-open-mac project's `esp-pacs` and
-`esp-wifi-hal` repositories (register names for the original ESP32's Wi-Fi MAC).
-
-| Date | Change |
-|---|---|
-| 2026-12-01 | First issue: ESP32-C3, ESP32-S3, ESP32-C6, ESP32-C5, ESP32-S31 |

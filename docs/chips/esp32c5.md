@@ -309,10 +309,10 @@ removed.
 | `+0x010` | WO | n/a | [0] disable | 4.1 | MEASURED |
 | `+0x100`..`+0x110` | W0C | | Events: Ready, Address, Payload, End, Disabled | 4.1 | MEASURED |
 | `+0x130` | W0C | | Event: CRC good | 4.1 | MEASURED |
-| `+0x134` | | | Reads `0x10` after a start refused by `+0x650`. Meaning | 4.5 | NOT MEASURED |
+| `+0x134` | RO | | Reads `0x10` after a start refused by `+0x650` | 4.5 | MEASURED; meaning NOT MEASURED |
 | `+0x13C` | W0C | | Event: illegal command | 4.1 | MEASURED |
 | `+0x200` | R/W | | Chain | 4.2 | MEASURED, [3:2] INFERRED |
-| `+0x304`, `+0x308`, `+0x30C` | | | Interrupt enable set, enable clear, pending | 4.1 | MEASURED |
+| `+0x304`, `+0x308`, `+0x30C` | R/W, WO, RO | | Interrupt enable set, enable clear, pending | 4.1 | MEASURED |
 | `+0x400` | RO | | 1 when the received CRC was good | 4.5 | MEASURED |
 | `+0x40C` | RO | | CRC as received, first bit on air in bit [23] | 4.5 | MEASURED |
 | `+0x508` | R/W | | [6:0] frequency | 4.5 | MEASURED |

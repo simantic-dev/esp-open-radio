@@ -51,6 +51,11 @@
 #include "esp_cpu.h"
 #include "esp_rom_sys.h"
 
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "heap_memory_layout.h"
+SOC_RESERVE_MEMORY_REGION(0x3fcd0000, 0x3fce0000, capture);   /* E223: a RAM bank the capture engine may be given */
+#endif
+
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
 static uint32_t snap[1024];
 static uint32_t buf[1024];

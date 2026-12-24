@@ -9104,3 +9104,61 @@ loader keeps its own data.
 **Not measured:** any sample from the radio (needs the receive path on, so firmware), the sample rate, what bits [16:15] and
 [31:20] select, `+0xD90`'s fields, and the S31.
 
+### E224 -- S31: the data dump block arms and completes; where it writes is not found (2026-12-24)
+
+Setup: ESP32-S31 rev v0.0 (Korvo-1, MAC 1c:29:04:xx:xx:xx). Host runs with `tools/phy_poke.py` in download mode, then the
+`fw/poke` build already on the board (ESP-IDF v6.1, vendor PHY `phy_version 100`). The block's base is the published
+`DR_REG_MODEM_DATADUMP_BASE` (`0x20109000`); its registers are not published. The control word's address was taken as a
+claim from the ESP-SDR project. Raw output: `docs/reference/e224-s31-capture-words.txt`.
+
+**MEASURED.**
+
+- **Layout.** Eight words that repeat every `0x20`. Writable masks: `+0x00` `0x00000001`, `+0x04` `0xBFFBFFFF` (reset value
+  `0x03C00000`; bits [18] and [30] cannot be written), `+0x08` `0x01FE0000`, `+0x0C` `0x8FF9FFFF`, `+0x10` `0x8003FFFF`,
+  `+0x14` `0x0000FFFF`, `+0x18` `0x01FFFFFF`, `+0x1C` reads `0x02202221` (a date word).
+- **A trigger pulse alone does nothing**, in download mode or under firmware, with the modem clocks on, with the vendor PHY
+  on, and with the published `MODEM_SYSCON_CLK_DATA_DUMP_EN`, `_FO` and `_MUX` bits in either state. 110 single-bit
+  settings of the block were tried on top.
+- **The sequence that completes**, each time from a fresh reset with the vendor PHY on: `+0x08` bit [17] set; `+0x04`
+  written `0x83C00000 | n`, then with bit [19] set, then without; `+0x08` bit [17] cleared. After the last step `+0x04`
+  reads with bit [18] set and `+0x08` reads `0x00010000 | (n - 1)` (n = 16: `0x0001000F`; n = 1024: `0x000103FF`).
+  Bit [17] set and cleared without the pulse in between does nothing; the pulse with bit [17] left set does nothing.
+- **No RAM word changed.** A 1024-word capture was run once per 4 KB block of `0x2F000000`..`0x2F080000` with the block
+  compared before and after: no block had 64 or more changed words. Markers at `0x2F040000` stayed.
+
+**INFERRED.** `+0x04` bits [14:0], [18], [19] are count, complete and arm as on the S3. `+0x08` [15:0] is the index of the
+last word, [16] a second complete flag, [17] a gate: the armed capture starts when it falls. `+0x18` has the 25 bits of the
+S3's lane select word.
+
+**Not measured:** where the words go (a hand-over control like the S3's has not been found; none is published for this
+chip), whether the PHY is needed for the working sequence (it failed without the PHY only before the sequence was known),
+bits [24:18] of `+0x08`, and any sample.
+
+### E225 -- S3: samples from the receiver, 10-bit I and Q at 80, 40 and 16 MS/s (2026-12-24)
+
+Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx), `fw/poke` built with ESP-IDF v5.4.4 (vendor PHY `phy_version 711`), with
+`0x3FCD0000`..`0x3FCDFFFF` reserved from the heap. Commands from `tools/fw_poke.py`. Raw output and the decoded statistics:
+`docs/reference/e225-s3-capture-fw.txt`.
+
+**MEASURED.**
+
+- **Bank.** Owner bit [2] of `0x600C101C` is `0x3FCD0000`: 17 words written, word 17 kept its marker.
+- **Rate.** Time from the trigger to the complete flag, 16000 words: 200.2 us with bits [16:15] = 0, 400.3 us with 1,
+  1000.3 us with 2 and with 3. That is 80, 40 and 16 words per microsecond. The flag sets while the trigger bit is still high.
+- **With `esp_phy_enable()` only** the words are constant (`0x07070707` with `+0xD90` = 0); of the 64 lane values one
+  changes (lane 23, two values).
+- **With the vendor receive test running** (`esp_phy_rftest_init()`, `esp_phy_wifi_rx(6, 0)`; the main task needs more
+  than the default stack for the first call) lanes 0, 1, 2 and 4 change.
+- **`+0xD90`** has four 6-bit fields, [5:0], [11:6], [17:12], [23:18]. Field k selects which of 64 byte lanes is written
+  to byte k of each word.
+- **Format with `+0xD90` = `0x000C2040`** (lanes 0, 1, 2, 3 in order): bits [9:0] and [19:10] are two signed 10-bit values
+  that move smoothly (mean step 0.31 to 0.39 of the standard deviation at 80 MS/s). Four shots of 16380 words on Wi-Fi
+  channel 6: 99% of the power within -11.5..+11.4 MHz, 30 dB down beyond 20 MHz. Bits [27:20] read 73 to 78 and step
+  together with the level (standard deviation 15 to 21 at 73 and 76; 93 and 128 in the two shots that caught a burst).
+  Bits [31:28] change during a burst.
+
+**INFERRED.** [9:0] is I and [19:10] is Q after the 20 MHz channel filter; [27:20] is the receiver's gain index.
+
+**Not measured:** a signal of known frequency (so the sign of the frequency axis and the tuning are open), the receiver
+without the vendor receive test, the other 59 lanes, bits [31:20] of the control word, dB per gain step.
+

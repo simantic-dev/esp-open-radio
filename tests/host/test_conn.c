@@ -206,5 +206,8 @@ int main(void)
     blecore_em_w16(TXD(0), 0x8000u | TXD(1)); blecore_conn_end(&c, true, 100, 0); assert(c.sent_n == 1 && c.q_n == 1 && c.q_com == 0);
     blecore_conn_fire(&c); assert(c.q_act == 1 && !(blecore_em_r16(TXD(1)) & 0x8000u)); }
     }
+    /* #94: the receive window stays wide until the first anchor, whatever the event number, and is narrow after it */
+    fresh(&c); c.cs = 0x200; c.synced = false; c.counter = 3; blecore_conn_fire(&c);   /* a control structure clear of the entry table */ assert(blecore_em_r16(c.cs + 0x1au) == 0x0787u);
+    c.synced = true; blecore_conn_fire(&c); assert(blecore_em_r16(c.cs + 0x1au) == 0x0045u || blecore_em_r16(c.cs + 0x1au) == 0x0046u);
     puts("conn host tests passed"); return 0;
 }

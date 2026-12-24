@@ -1,0 +1,89 @@
+# ESP32-S31 rev v0.0 (Korvo-1), MAC 1c:29:04:xx:xx:xx, download mode, tools/phy_poke.py, 2026-12-24; 0x20109c08 written all ones; markers M = a5a0055a at 0x2f040000 + 4*index
+## S31 ctrl 0x20109004 <- 83c00010, trigger=no: reads 03c00000 03c00000; +0,+8,+c,+10,+14,+18: 00000000 00000000 00000000 00000000 00000000 00000000
+   0=M 1=M 15=M 16=M 17=M 1023=M 1024=M 4095=M 4096=M 16379=M 16380=M 16383=M 16384=M
+## S31 ctrl 0x20109004 <- 83c00010, trigger=yes: reads 83c00010 83c00010; +0,+8,+c,+10,+14,+18: 00000000 00000000 00000000 00000000 00000000 00000000
+   0=M 1=M 15=M 16=M 17=M 1023=M 1024=M 4095=M 4096=M 16379=M 16380=M 16383=M 16384=M
+## S31 ctrl 0x20109004 <- 80000010, trigger=yes: reads 80000010 80000010; +0,+8,+c,+10,+14,+18: 00000000 00000000 00000000 00000000 00000000 00000000
+   0=M 1=M 15=M 16=M 17=M 1023=M 1024=M 4095=M 4096=M 16379=M 16380=M 16383=M 16384=M
+## S31 ctrl 0x20109004 <- 83c00400, trigger=yes: reads 83c00400 83c00400; +0,+8,+c,+10,+14,+18: 00000000 00000000 00000000 00000000 00000000 00000000
+   0=M 1=M 15=M 16=M 17=M 1023=M 1024=M 4095=M 4096=M 16379=M 16380=M 16383=M 16384=M
+## S31 ctrl 0x20109004 <- 03c00010, trigger=yes: reads 03c00010 03c00010; +0,+8,+c,+10,+14,+18: 00000000 00000000 00000000 00000000 00000000 00000000
+   0=M 1=M 15=M 16=M 17=M 1023=M 1024=M 4095=M 4096=M 16379=M 16380=M 16383=M 16384=M
+## S31 ctrl 0x20109004 <- 83c00000, trigger=yes: reads 83c00000 83c00000; +0,+8,+c,+10,+14,+18: 00000000 00000000 00000000 00000000 00000000 00000000
+   0=M 1=M 15=M 16=M 17=M 1023=M 1024=M 4095=M 4096=M 16379=M 16380=M 16383=M 16384=M
+## +0x00=0 base 83c00010: pulsing each bit 15..31: no change in ctrl or memory word 0
+## +0x00=0 base 80000010: pulsing each bit 15..31: no change in ctrl or memory word 0
+## +0x00=0 base 03c00010: pulsing each bit 15..31: no change in ctrl or memory word 0
+## +0x00=0 base 00000010: pulsing each bit 15..31: no change in ctrl or memory word 0
+## +0x00=1 base 83c00010: pulsing each bit 15..31: no change in ctrl or memory word 0
+## +0x00=1 base 80000010: pulsing each bit 15..31: no change in ctrl or memory word 0
+## +0x00=1 base 03c00010: pulsing each bit 15..31: no change in ctrl or memory word 0
+## +0x00=1 base 00000010: pulsing each bit 15..31: no change in ctrl or memory word 0
+B 2f012d2c
+R 20109000 00000000 03c00000 00000000 00000000 00000000 00000000 00000000 02202221
+M ok
+R 20109000 00000000 03c00000 00000000 00000000 00000000 00000000 00000000 02202221
+W 2f040000 a5a0055a
+W 2f040040 a5a0055a
+W 20109004 83c00010
+W 20109004 83c80010
+W 20109004 83c00010
+R 20109000 00000000 83c00010 00000000 00000000 00000000 00000000 00000000 02202221
+R 2f040000 a5a0055a 8cc1036f
+P returned
+   | P calling nvs=0
+   | I (6125) phy_init: phy_version 100,dd4c590,Jul 14 2026,10:33:03
+R 20109000 00000000 83c00010 00000000 00000000 00000000 00000000 00000000 02202221
+W 20109004 83c00010
+W 20109004 83c80010
+W 20109004 83c00010
+R 20109000 00000000 83c00010 00000000 00000000 00000000 00000000 00000000 02202221
+R 2f040000 a5a0055a 8cc1036f 22b19964 60812502 30487302 00e74402 61441a42 c9905464 80722e8c bc4c22e8 646dec4a 9c16aab8 adb824ab 3d7380a1 250725f7 9bb97e17 a5a0055a 25a50e3f
+u 20109004 83c80010 20109004 40000: no 'U' line; last lines: ['? u 20109004 83c80010 20109004 40000']
+   | ? u 20109004 83c80010 20109004 40000
+M ok
+P returned
+PHY on, clocks as the PHY left them: ctrl with trigger 83c80010, after 83c00010; words 0,15,16: a5a0055a a5a0055a a5a0055a; syscon +4,+8,+10: 00201002 00000000 00000000
+CLK_DATA_DUMP_EN set: ctrl with trigger 83c80010, after 83c00010; words 0,15,16: a5a0055a a5a0055a a5a0055a; syscon +4,+8,+10: 80201002 00000000 00000000
+EN and CLK_DATA_DUMP_FO set: ctrl with trigger 83c80010, after 83c00010; words 0,15,16: a5a0055a a5a0055a a5a0055a; syscon +4,+8,+10: 80201002 80000000 00000000
+EN, FO, CLK_DATA_DUMP_MUX = 0: ctrl with trigger 83c80010, after 83c00010; words 0,15,16: a5a0055a a5a0055a a5a0055a; syscon +4,+8,+10: 80001002 80000000 00000000
+EN, FO, MUX = 1, datadump +0x00 = 1: ctrl with trigger 83c80010, after 83c00010; words 0,15,16: a5a0055a a5a0055a a5a0055a; syscon +4,+8,+10: 80201002 80000000 00000000
+M ok
+P returned
+## S31, PHY on, CLK_DATA_DUMP_EN and _FO set. Reference pulse of bit 19 with ctrl 83c00010:
+   during 00000000 83c80010 00000000 00000000 00000000 00000000 00000000 02202221 | after 00000000 83c00010 00000000 00000000 00000000 00000000 00000000 02202221 | mem a5a0055a
+## one extra bit set at a time; a line is printed only when a read-only bit, another word or memory word 0 reacts
+   +0x08 bit 18: during 00000000 83cc0010 0005000f 00000000 00000000 00000000 00000000 02202221 | ctrl after 83c40010 | mem a5a0055a
+   ctrl base 83c08010: during 83cc8010 after 83c48010 mem a5a0055a
+   ctrl base 83c10010: during 83cd0010 after 83c50010 mem a5a0055a
+   ctrl base 83c20010: during 83ce0010 after 83c60010 mem a5a0055a
+   ctrl base 83d00010: during 83dc0010 after 83d40010 mem a5a0055a
+## 110 settings tried
+(per-bit lines for +0x0c to +0x18 and +0x08 bits 19 to 24 removed: each repeated the completed state left by the bit 17 step)
+## each line a fresh reset: one bit of +0x08 alone
++0x08 bit 17, dump clock bits set, PHY on, n=16: during 83c80010 00020000; after 83c00010 00020000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 18, dump clock bits set, PHY on, n=16: during 83c80010 00040000; after 83c00010 00040000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 19, dump clock bits set, PHY on, n=16: during 83c80010 00080000; after 83c00010 00080000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 20, dump clock bits set, PHY on, n=16: during 83c80010 00100000; after 83c00010 00100000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 21, dump clock bits set, PHY on, n=16: during 83c80010 00200000; after 83c00010 00200000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 22, dump clock bits set, PHY on, n=16: during 83c80010 00400000; after 83c00010 00400000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 23, dump clock bits set, PHY on, n=16: during 83c80010 00800000; after 83c00010 00800000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 24, dump clock bits set, PHY on, n=16: during 83c80010 01000000; after 83c00010 01000000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 18, dump clock bits as found, PHY on, n=16: during 83c80010 00040000; after 83c00010 00040000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 18, dump clock bits set, PHY off, n=16: during 83c80010 00040000; after 83c00010 00040000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
++0x08 bit 18, dump clock bits set, PHY on, n=1024: during 83c80400 00040000; after 83c00400 00040000; words 0,n-1,n: a5a0055a a5a0055a a5a0055a
+## each line a fresh reset: write sequences (P = trigger pulse of ctrl bit 19)
+A  +0x00 1,0 then pulse: ctrl 83c00010 +0x08 00000000
+B  +0x00=1, pulse, +0x00=0, pulse: ctrl 83c00010 +0x08 00000000
+C  +0x08 bit17 set, pulse, cleared, pulse: ctrl 83c40010 +0x08 0001000f
+D  +0x08 bit17 set, cleared, bit18 set, pulse: ctrl 83c00010 +0x08 00040000
+E  three pulses, nothing else: ctrl 83c00010 +0x08 00000000
+F  B then C: ctrl 83c40010 +0x08 0001000f
+G  F then bit18, pulse (the sweep's order): ctrl 83c40010 +0x08 0005000f
+H  bit17 set, pulse, cleared, no second pulse: ctrl 83c40010 +0x08 0001000f; 0x2f040000 words 0,n-1,n: a5a0055a a5a0055a a5a0055a
+I  bit17 set, cleared, pulse: ctrl 83c00010 +0x08 00000000; 0x2f040000 words 0,n-1,n: a5a0055a a5a0055a a5a0055a
+C  bit17 set, pulse, cleared, pulse: ctrl 83c40010 +0x08 0001000f; 0x2f040000 words 0,n-1,n: a5a0055a a5a0055a a5a0055a
+C  same, n=1024: ctrl 83c40400 +0x08 000103ff; 0x2f040000 words 0,n-1,n: a5a0055a a5a0055a a5a0055a
+J  bit17 set, pulse, pulse (bit17 left set): ctrl 83c00010 +0x08 00020000; 0x2f040000 words 0,n-1,n: a5a0055a a5a0055a a5a0055a
+## RAM scan with the working sequence, 1024-word capture
+## scanned 2f000000..2f080000, 0 blocks with 64 or more changed words; ctrl 83c40400 +0x08 000303ff

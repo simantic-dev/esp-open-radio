@@ -631,13 +631,35 @@ MEASURED (E207). The bits below are those of the slot words at `+0xCCC` + 8 × n
 
 The register list is Table A-1 in Appendix A.
 
+#### 5.5.6 Sample capture
+
+The Wi-Fi MAC block can write a run of words into a bank of internal RAM. It runs in download mode with no firmware (E223);
+with no radio path on, every word it writes is zero.
+
+**Table 5-8: Sample capture registers**
+
+| Register | Bits | Description | Confidence |
+|---|---|---|---|
+| Wi-Fi MAC `+0xD5C` | [14:0] | Number of words to write. 0: writes the whole bank and does not complete | MEASURED |
+| | [16:15] | Accepted; the word count does not change. Function | NOT MEASURED |
+| | [18] | Set by the hardware when the count is reached. Not writable | MEASURED |
+| | [19] | Trigger: written 1 then 0 | MEASURED |
+| | [31] | Written 1 in every capture made; not tried at 0 | NOT MEASURED |
+| `0x600C101C` `SENSITIVE_INTERNAL_SRAM_USAGE_3_REG` | [0] | `INTERNAL_SRAM_MAC_DUMP_USAGE`: hands `0x3FCB0000` to the capture | MEASURED |
+| | [1] | Hands `0x3FCC0000` to the capture | MEASURED |
+| | [3:2] | Each stops the ROM loader. Banks `0x3FCD0000`, `0x3FCE0000` | INFERRED |
+
+> [!WARNING]
+> **HW QUIRK.** While a bank is handed over, the CPU does not read that RAM. Clear the bit before reading the capture.
+
 ### 5.6 Open items
 
 Everything in the open items of the C3, and also:
 
 - the C3 pages from power-on, for a clean word-by-word comparison;
 - whether the synthesiser code the loop holds (Section 5.2.3, E208) is right for a channel;
-- the registers of 0x6B, 0x67 and the front-end trigger words with a radio path running.
+- the registers of 0x6B, 0x67 and the front-end trigger words with a radio path running;
+- a capture with the receive path on: the sample format and rate (Section 5.5.6).
 
 ## 6. ESP32-C6
 
@@ -1680,7 +1702,7 @@ different answer, that is a finding: please open an issue with the chip revision
 
 ## 10. Sources and revision history
 
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176 and E178 to E212, with raw
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223, with raw
 captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
 `docs/reference/e180-host-sweeps.txt`.
 
@@ -1693,6 +1715,7 @@ Third-party source, used only for claims that were then tested on the chip: the 
 |---|---|
 | 2026-12-01 | First issue: ESP32-C3, ESP32-S3, ESP32-C6, ESP32-C5, ESP32-S31 |
 | 2026-12-23 | Reorganised by chip in datasheet form, with numbered tables and confidence tags |
+| 2026-12-23 | ESP32-S3 sample capture registers (Section 5.5.6) |
 | 2026-12-23 | Long register lists moved to Appendix A; cross-references, coverage table and blank cells corrected; a block diagram of the two families added |
 
 ## Appendix A: Register lists

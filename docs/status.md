@@ -105,7 +105,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | More than one connection | not implemented | #41 |
 | Isochronous channels (LE Audio), direction finding, channel sounding | not implemented, not planned yet | |
 | Central: connection updates, channel map updates, accept list | not implemented | #19 |
-| HCI: LE Read Channel Map, LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #22 to #25 |
+| HCI: LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #23 to #25 |
 | Bluedroid (VHCI) host glue | not written | |
 | Sleep between events, RF off when idle | not implemented | #15 to #17 |
 | TX power control | fixed at what `libphy` sets | #14 |

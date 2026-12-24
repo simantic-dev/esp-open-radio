@@ -120,28 +120,10 @@ lane 61: distinct   1 range 00..00  00 00 00 00 00 00 00 00
 lane 62: distinct   1 range 00..00  00 00 00 00 00 00 00 00
 lane 63: distinct   1 range 00..00  00 00 00 00 00 00 00 00
 X ok
-Traceback (most recent call last):
-  File "/Users/anoof/.claude/jobs/0883963e/tmp/s3lanes.py", line 14, in <module>
-    print(f.cmd("x i",20)); print(f.cmd("x r 6 0",20))
-                                  ~~~~~^^^^^^^^^^^^^^
-  File "/Users/anoof/dev/simantic/.worktrees/esp-open-radio-c5-datasheet-d7a3/tools/fw_poke.py", line 32, in cmd
-    self.s.write(line.encode() + b"\n"); return self.wait({"p": "P returned"}.get(line[0], line[0].upper()), secs)
-                                                ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/anoof/dev/simantic/.worktrees/esp-open-radio-c5-datasheet-d7a3/tools/fw_poke.py", line 30, in wait
-    raise TimeoutError(f"no '{token}' line; last lines: {self.log[-5:]}")
-TimeoutError: no 'X' line; last lines: ['I (270) sleep_gpio: Configure to isolate all GPIO pins in sleep state', 'I (276) sleep_gpio: Enable automatic switching of GPIO sleep configuration', 'I (283) main_task: Started on CPU0', 'I (301) main_task: Calling app_main()', 'POKE ready esp32s3']
+(host script stopped here: the board rebooted in the receive-test init, main task stack overflow)
 M ok
 X ok
-Traceback (most recent call last):
-  File "/Users/anoof/.claude/jobs/0883963e/tmp/s3lanes.py", line 13, in <module>
-    print(f.cmd("m")); print(f.cmd("x i",20)); print(f.cmd("x r 6 0",20))
-                                                     ~~~~~^^^^^^^^^^^^^^
-  File "/Users/anoof/dev/simantic/.worktrees/esp-open-radio-c5-datasheet-d7a3/tools/fw_poke.py", line 32, in cmd
-    self.s.write(line.encode() + b"\n"); return self.wait({"p": "P returned"}.get(line[0], line[0].upper()), secs)
-                                                ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/anoof/dev/simantic/.worktrees/esp-open-radio-c5-datasheet-d7a3/tools/fw_poke.py", line 30, in wait
-    raise TimeoutError(f"no '{token}' line; last lines: {self.log[-5:]}")
-TimeoutError: no 'X' line; last lines: ['I (270) sleep_gpio: Configure to isolate all GPIO pins in sleep state', 'I (276) sleep_gpio: Enable automatic switching of GPIO sleep configuration', 'I (283) main_task: Started on CPU0', 'I (301) main_task: Calling app_main()', 'POKE ready esp32s3']
+(host script stopped here: the board rebooted in the receive-test init, main task stack overflow)
 M ok
 X ok
 X ok

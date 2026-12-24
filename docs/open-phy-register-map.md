@@ -1626,7 +1626,9 @@ vendor PHY on and the published `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` bits.
 
 > [!NOTE]
 > With the vendor receive test running the words are receiver samples at 80 MS/s (E228). The word is the S3's rotated by
-> 16 bits: one signed 10-bit sample in [25:16], the other with its low six bits in [31:26] and its top four in [3:0]. With the PHY on and no receive call the words are zero.
+> 16 bits: one signed 10-bit sample in [25:16], the other with its low six bits in [31:26] and its top four in [3:0].
+> Against tones of known frequency (E229) the first is I and the second -Q, and the capture was centred on 2462 MHz
+> whatever channel the vendor receive test was called with. With the PHY on and no receive call the words are zero.
 
 ### 8.6 Open items
 
@@ -1743,7 +1745,7 @@ different answer, that is a finding: please open an issue with the chip revision
 
 ## 10. Sources and revision history
 
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223 to E228, with raw
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212 and E223 to E229, with raw
 captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
 `docs/reference/e180-host-sweeps.txt`.
 

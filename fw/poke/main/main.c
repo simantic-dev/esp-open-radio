@@ -69,7 +69,9 @@ static void xtask(void *arg)
 {
     char *l = arg, *end; uint32_t c = strtoul(l + 3, &end, 10), r = strtoul(end, &end, 16), n = strtoul(end, &end, 10), m = strtoul(end, &end, 10);
     esp_phy_test_start_stop(3);
-    if (l[2] == 'r') esp_phy_wifi_rx(c, r); else esp_phy_wifi_tx(c, r, 0, n, 1000, m);
+    if (l[2] == 'b') esp_phy_bt_tx_tone(1, c, 0);     /* x b K: a tone at 2402 + 2K MHz by the Bluetooth test call */
+    else if (l[2] == 'o') esp_phy_wifi_tx_tone(1, c, 0);   /* x o CHAN: a single tone at the channel's centre (E229) */
+    else if (l[2] == 'r') esp_phy_wifi_rx(c, r); else esp_phy_wifi_tx(c, r, 0, n, 1000, m);
     vTaskDelete(NULL);
 }
 

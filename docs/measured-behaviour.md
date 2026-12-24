@@ -9271,3 +9271,44 @@ trigger bit.
 
 **Not measured:** the S31's lanes one at a time, a signal of known frequency on either chip, and the ESP32-C5 and ESP32-C6.
 
+### E229 -- A tone of known frequency in the S31's capture: centre 2462 MHz, 5 kHz agreement, second sample is -Q (2026-12-24)
+
+Setup: the ESP32-S3 (rev v0.2, `fw/poke`) transmits a single tone with one of two vendor test calls, `esp_phy_wifi_tx_tone(1, N, 0)`
+(Wi-Fi channel N) or `esp_phy_bt_tx_tone(1, K, 0)` (2402 + 2K MHz by its header). The ESP32-S31 (rev v0.0) captures 16380
+words at 80 MS/s with the vendor receive test running (`esp_phy_wifi_rx(CH, 0)`), decoded as in E228 with
+z = [25:16] + j x (the other sample). Boards a few centimetres apart. Raw output:
+`docs/reference/e229-s3-tone-s31-capture.txt`.
+
+**MEASURED.** Spectral peak of z, receive test called with channel 6 unless stated:
+
+| Tone from the S3 | Nominal frequency | Peak in the S31's capture |
+|---|---|---|
+| Wi-Fi tone, channel 11 | 2462 MHz | +0.005 MHz (twice) |
+| Bluetooth tone, K = 30 | 2462 MHz | +0.005 MHz |
+| Bluetooth tone, K = 28 | 2458 MHz | +4.010 MHz |
+| Wi-Fi tone, channel 8 | 2447 MHz | +15.009 MHz |
+| Wi-Fi tone, channel 7 | 2442 MHz | +20.010 MHz |
+| Wi-Fi tone, channel 6 | 2437 MHz | +25.006 MHz |
+| Wi-Fi tone, channel 5 | 2432 MHz | +30.007 MHz |
+| Wi-Fi tone, channel 6, receive test called with channel 1 | 2437 MHz | +25.006 MHz |
+| Bluetooth tone, K = 18, receive test called with channel 1 | 2438 MHz | +24.005 MHz |
+| Wi-Fi tone, channel 13, receive test called with channel 8 | 2472 MHz | -9.993 MHz |
+
+- The peak is 32 to 61 dB above the in-band median with a tone and moves 5.00 MHz per Wi-Fi channel and 2.00 MHz per step of K.
+- The level follows the channel filter: the standard deviation of the samples is 262 with the tone at the centre, 187 at
+  15 MHz, 159 at 20 MHz, 87 at 25 MHz and 55 at 30 MHz.
+- Not explained: with no tone, and with tones more than 20 MHz away, the strongest line is often at +5.040 MHz. Tones at
+  2412 and 2427 MHz gave peaks at +10.007 and -4.991 MHz, which do not fit the table.
+
+**INFERRED.**
+
+- The capture is centred on **2462 MHz** whatever channel the receive test is called with (1, 6 and 8 tried): on this
+  preview PHY the call does not tune the receiver, or this firmware's use of it is wrong. The two S3 tone calls agree with
+  each other, so the offset is on the S31's side.
+- The frequency axis of z is inverted: a tone below the centre appears above it. The second sample is therefore -Q and the
+  baseband signal is [25:16] - j x (the other sample).
+- The two boards' crystals agree to about 5 kHz at 2462 MHz (2 ppm), one FFT bin.
+
+**Not measured:** the S31 tuned to anything else, the same check on the S3's capture (the S31 as the transmitter), the
+5.040 MHz line, and the level in dB against a calibrated source.
+

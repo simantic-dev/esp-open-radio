@@ -1,0 +1,23 @@
+# E229. 2026-12-24. Transmitter: ESP32-S3 rev v0.2, fw/poke (ESP-IDF v5.4.4): m, x i, then x o N (esp_phy_wifi_tx_tone(1, N, 0)), x b K (esp_phy_bt_tx_tone(1, K, 0)) or x t N 0 1000 0.
+# Receiver: ESP32-S31 rev v0.0, fw/poke: m, p, y, x i, x r CH 0; one 16380-word capture per line, 80 MS/s, 4.9 kHz per FFT bin, Hann window. Boards a few centimetres apart.
+tone channel off: sd A 22.4 B 22.3; peak at +0.552 MHz, 24 dB above the in-band median
+tone channel 6 (expected +0 MHz): sd A 86.6 B 84.0; peak at +25.006 MHz, 36 dB above the in-band median
+tone channel 5 (expected -5 MHz): sd A 55.2 B 54.4; peak at +30.007 MHz, 34 dB above the in-band median
+tone channel 7 (expected +5 MHz): sd A 158.9 B 154.9; peak at +20.010 MHz, 52 dB above the in-band median
+tone channel 4 (expected -10 MHz): sd A 34.2 B 33.6; peak at -4.991 MHz, 32 dB above the in-band median
+tone channel 8 (expected +10 MHz): sd A 187.3 B 184.1; peak at +15.009 MHz, 61 dB above the in-band median
+S3 off (o = tone, t = 1 Mbit/s packets, then the channel): in-band/out-of-band 46 dB, centroid +4.2 MHz; sd A 91.1 B 90.3; peak at +5.040 MHz, 43 dB above the in-band median
+S3 t6 (o = tone, t = 1 Mbit/s packets, then the channel): in-band/out-of-band 27 dB, centroid +8.2 MHz; sd A 140.8 B 132.4; peak at +2.999 MHz, 24 dB above the in-band median
+S3 t6 (o = tone, t = 1 Mbit/s packets, then the channel): in-band/out-of-band 22 dB, centroid -11.8 MHz; sd A 167.8 B 163.3; peak at -11.770 MHz, 51 dB above the in-band median
+S3 t1 (o = tone, t = 1 Mbit/s packets, then the channel): in-band/out-of-band 32 dB, centroid +1.8 MHz; sd A 52.8 B 48.6; peak at +2.999 MHz, 20 dB above the in-band median
+S3 t11 (o = tone, t = 1 Mbit/s packets, then the channel): in-band/out-of-band 29 dB, centroid -0.2 MHz; sd A 11.4 B 12.4; peak at -0.493 MHz, 19 dB above the in-band median
+S3 o11 (o = tone, t = 1 Mbit/s packets, then the channel): in-band/out-of-band 42 dB, centroid -0.0 MHz; sd A 261.5 B 262.9; peak at +0.005 MHz, 48 dB above the in-band median
+S3 b17 (o = Wi-Fi tone on channel N, b = Bluetooth tone at 2402 + 2N MHz): in-band/out-of-band 42 dB, centroid +3.0 MHz; sd A 62.8 B 63.6; peak at +5.040 MHz, 37 dB above the in-band median
+S3 b20 (o = Wi-Fi tone on channel N, b = Bluetooth tone at 2402 + 2N MHz): in-band/out-of-band 46 dB, centroid +9.6 MHz; sd A 125.0 B 122.2; peak at +5.040 MHz, 43 dB above the in-band median
+S3 b30 (o = Wi-Fi tone on channel N, b = Bluetooth tone at 2402 + 2N MHz): in-band/out-of-band 43 dB, centroid -0.0 MHz; sd A 281.6 B 258.9; peak at +0.005 MHz, 49 dB above the in-band median
+S3 b28 (o = Wi-Fi tone on channel N, b = Bluetooth tone at 2402 + 2N MHz): in-band/out-of-band 24 dB, centroid +3.5 MHz; sd A 169.4 B 167.1; peak at +4.010 MHz, 50 dB above the in-band median
+S3 o11 (o = Wi-Fi tone on channel N, b = Bluetooth tone at 2402 + 2N MHz): in-band/out-of-band 42 dB, centroid +0.0 MHz; sd A 266.1 B 233.5; peak at +0.005 MHz, 48 dB above the in-band median
+S3 o6, S31 receive test channel 1: in-band/out-of-band 47 dB, centroid +3.4 MHz; sd A 107.5 B 106.8; peak at +25.006 MHz, 24 dB above the in-band median
+S3 b18, S31 receive test channel 1: in-band/out-of-band 34 dB, centroid +12.5 MHz; sd A 41.5 B 40.8; peak at +24.005 MHz, 36 dB above the in-band median
+S3 o13, S31 receive test channel 8: in-band/out-of-band 20 dB, centroid -6.5 MHz; sd A 167.7 B 163.3; peak at -9.993 MHz, 39 dB above the in-band median
+S3 o1, S31 receive test channel 1: in-band/out-of-band 31 dB, centroid -0.9 MHz; sd A 96.7 B 95.4; peak at +10.007 MHz, 27 dB above the in-band median

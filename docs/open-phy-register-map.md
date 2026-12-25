@@ -70,15 +70,18 @@ controls in the PMU. The analog block numbers are the same in both families.
 
 ### 2.3 How it was measured
 
-Everything in this document comes from two sources only:
+Everything in this document comes from three sources:
 
 1. **Published names.** Register and field names in capitals are from ESP-IDF's public headers.
 2. **Our own reads and writes on our own boards.** Most of it from a host computer over USB with the chip in download
    mode and no firmware running (`tools/phy_poke.py`); the rest from firmware written for this project. Section 9 shows
    the tools and the exact commands.
 
-No vendor binary was disassembled, and nothing in this document describes what the vendor's library does: not the
-registers it uses, not the values it writes, not the state it leaves behind.
+3. **Addresses claimed by the ESP-SDR project** (ESPARGOS/esp-sdr) for the sample capture engine of the S3 and S31, each
+   tested by our own writes (E223, E224).
+
+No register here was found by disassembling a vendor binary. The samples of the capture engine were taken with the vendor's
+receive test running, and the sections say so.
 
 ### 2.4 What this document is not
 

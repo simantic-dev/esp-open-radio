@@ -39,15 +39,17 @@ the same central (E134), so the cause is in how we drive the core.
   runs, was 6 of 20), which relies on the hardware rewriting a word the simulator's
   model does not rewrite. One board run in E143 still ended in a MIC failure with the
   cause not established, so a lossy-link run on a board is still wanted.
-- **Connections that never start (0x3e), an open controller bug (#94).** On an ESP32-S3
-  board against an S31 central, 28% of attempts failed at 30 ms and 52% at 7.5 ms, where
-  Espressif's controller connected 12 of 12 (E226). The C3 board showed none in 26
-  reconnections. The simulator shows it under 30% packet loss (#29); whether that is the
-  same fault is not established.
-- **No longer seen in the simulator fault cases, never exercised on a board:** link
-  loss at a connection update with a non-zero WinOffset (#28).
-- **Simulator only, cause unknown:** connects time out with the two clocks 500 ppm
-  apart (#40); link-loss rows of the conformance table (#62 to #67, #94 to #96).
+- **Connections that never start (0x3e): fixed at 7.5 ms, 30 ms not rerun (#94).** On an
+  ESP32-S3 against an S31 central, 77 of 148 attempts failed before the fix and 0 of 16
+  after it (E226, E233); at 30 ms 28% failed before. Whether the simulator's failures
+  under 30% packet loss (#29) are the same fault is not established.
+- **Seen on boards and open:** new data sent once under an unacknowledged sequence number
+  (C3, #95), and the link lost on a connection update from 500 ms to 10 ms (C3 and S3, #96).
+- **The C3 sometimes hangs at boot** inside `esp_phy_enable()` after a warm reset (#99).
+- **Fixed in the simulator, never exercised on a board:** a connection update with a
+  non-zero WinOffset (#28).
+- **Seen once in the simulator, cause unknown:** connects timing out with the two clocks
+  500 ppm apart (#40). The case passes today.
 - **Our controller on both ends:** about 3 in 15 links fail, not diagnosed (#19).
 - **TX power is not controlled or measured.** The radio runs at whatever
   Espressif's `libphy` sets, and the HCI command that reports it answers
@@ -88,7 +90,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | ESP32-S3, NimBLE (`tools/bench-central`) | ESP32-C3 SuperMini, v0.4 | works, see above |
 | iPhone 17, iOS 26.6 | ESP32-C3 SuperMini, v0.4 | connects, reads, reconnects; one unexplained failed attempt, see E160 |
 | iPhone 17, iOS 26.6 + Espressif `blehr` (Heart Rate) | ESP32-C3 SuperMini, v0.4 | shows the Heart Rate service and live values, see E161 |
-| ESP32-S31 on the vendor controller, NimBLE (`tools/bench-central`) | ESP32-S3, v0.2 | every stage passes once connected, encryption and private address included; 28% of connection attempts at 30 ms and 52% at 7.5 ms fail to establish (E226, #94) |
+| ESP32-S31 on the vendor controller, NimBLE (`tools/bench-central`) | ESP32-S3, v0.2 | every stage passes once connected, encryption and private address included; before the #125 fix, 28% of connection attempts at 30 ms and 52% at 7.5 ms fail to establish (E226, #94) |
 | Android | any | not tested |
 | BlueZ (Linux) | any | not tested |
 | Windows / macOS native | any | macOS discovers and reads GATT (E135) |
@@ -127,7 +129,7 @@ what this project is short of.
 4. **A lossy-link run on a board (#30).** Encrypted, with an attenuator or distance,
    to confirm that boards show no MIC failure where the simulator does.
 5. **Confirm the simulator findings on boards (#39):** the connection update with a
-   non-zero WinOffset (#28), the 500 ppm connect (#40), the conformance rows (#62 to #67).
+   non-zero WinOffset (#28) and the 500 ppm connect (#40).
 6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set and
    len > 0 (`OPENBLE_DROP_BADRX_LEN`, now the default, E159) took 7.5 ms encrypted
    link ends from 28/85 to 0/85. We do not know *why* those receptions are bad

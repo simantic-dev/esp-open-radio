@@ -604,6 +604,9 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
      * hardware's channel sequence advances, and resume the central's schedule from the real first anchor. */
     c->resume = 0;
     if (lead > (1u << 20) || (lead == 0u && now.fine <= c->fine)) {
+        /* More than an interval late: the event after the catch-up listen would already be in the past. Leave the CONNECT_IND
+         * unanswered and keep advertising; the central reports a failed establishment and tries again (#94). */
+        if (lead > (1u << 20) && (BLECORE_BASETIME_MASK + 1u - lead) + 11u >= 4u * (uint32_t)c->interval) { return false; }
         c->resume = c->entry;
         set_entry_time(c, (uint64_t)(now.halfslot + 8u) * 625u);
         c->dur_us = US_DUR_STEADY;
@@ -737,7 +740,9 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     bool ctrl_this_event = c->q_act != 0u;
     blecore_em_w16(c->cs + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
     blecore_em_w16(c->cs + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
-    blecore_em_w16(c->cs + 0x1au, c->counter == 0u ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);   /* E91 values, meaning unknown */
+    /* The receive window size (RXWINCNTL in the public RW-BLE layout; E91 values). Wide until the first anchor: the central may
+     * transmit anywhere in its transmit window, and the event that finds it need not be event 0 (#94, E233). */
+    blecore_em_w16(c->cs + 0x1au, !c->synced ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);
 #ifdef CONN_RXWIN_PROBE
     if (c->counter != 0u && c->rxwin_probe != 0u) { blecore_em_w16(c->cs + 0x1au, c->rxwin_probe); }   /* E105 probe */
 #endif

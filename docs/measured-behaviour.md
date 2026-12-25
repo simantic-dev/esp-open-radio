@@ -9397,3 +9397,39 @@ something the vendor init sets up, most likely the results of its calibration.
 live state, the values that do not hold from the host (`0x62` registers, the upper bits of `0x600060C0`), and anything on
 the transmit side.
 
+### E233 -- Connection start against an S31 central: the 70 us receive window after event 0 (2026-12-24)
+
+Setup: as E226 (ESP32-S3 rev v0.2 peripheral on our controller; ESP32-S31 rev v0.0 central on the vendor controller,
+`tools/bench-central`, 7.5 ms interval, encryption stages on). A probe printed at link end, off the connect path: the
+CONNECT_IND's WinOffset and WinSize, whether `blecore_conn_start` took its "window already opened" path, the events run and
+the event of the first anchor.
+
+**MEASURED, before the change.**
+
+- The S31 always sends WinOffset 0 and WinSize 2.
+- Every attempt that connected was handled in time (the first entry armed 0 or 1 half-slot ahead) and found its anchor.
+- Every attempt that took the "window already opened" path failed: 19 of 19 probed. Handled 1 to 3 half-slots late, the
+  link ran its whole supervision timeout without an anchor (533 events at 7.5 ms). Handled 91 to 116 half-slots late (28 to
+  36 ms), one event ran and the next never completed.
+- With `OPENBLE_TRACE=1` the failure did not occur (6 of 6): the trace build moves the timing.
+- Tried and reverted: moving the catch-up event off the half-slot boundary. 4 of 28 attempts still failed.
+
+**The cause.** CS `+0x1A` is the receive window size (`RXWINCNTL` in the public RW-BLE layout). The controller wrote the
+wide value `0x0787` for event 0 only and `0x0045` / `0x0046` (70 us) after it. On the late path event 0 is the catch-up
+listen, so the first event at the central's schedule looked for it with a 70 us window inside a 2.5 ms transmit window.
+
+**The change.** The wide value is written until the first anchor. A CONNECT_IND handled more than one interval late is
+left unanswered and advertising continues.
+
+**MEASURED, after the change.** 24 runs of 22 s: in 16 the central's only peer was our S3, and all 16 connected at the first
+attempt (0 of 16 ended `0x3e`; before, 77 of 148 at this interval, E226). No CONNECT_IND was left unanswered. The host test
+added with the change fails on the old code and passes on the new.
+
+**Not measured.** A full-length soak. Of 9 runs of 150 s started, 6 involved another device and the S3 left the USB bus
+during the ninth: two other devices near the bench advertise the same name (`OPENBLE-NIMBLE`), one from an Espressif address
+`ac:eb:e6:..` and one from private addresses, and `tools/bench-central` connects by name. In 8 of the 24 short runs the
+central reached the first of them instead; those are left out above. One full run with only our S3 passed; one failed at
+the reconnect from a private address with 10 connection time-outs, and whether those went to our S3 is not established.
+Also not measured: 30 ms, the late-rejection path (it did not occur), and why a CONNECT_IND is handled 28 to 36 ms late
+after a failed link.
+

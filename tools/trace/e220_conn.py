@@ -32,7 +32,9 @@ async def main():
     except Exception: pass
     print("   the Mac:", "; ".join(ev))
 asyncio.run(main())'''
-M, RST = 0x600a1000, 0x600a9c10
+S31 = sys.argv[5:] == ["s31"]   # the S31's block: other places for the address words, the packet address in 4-byte words (E234)
+M, RST, TOPW = (0x20101000, 0x20109c10, 0x074) if S31 else (0x600a1000, 0x600a9c10, 0x844)
+top, low = (lambda a: a & 0xffc00000, lambda a: (a & 0x3fffff) >> 2) if S31 else (lambda a: a & 0xfff00000, lambda a: a & 0xfffff)
 ADVA = bytes.fromhex("20e2c5eeffc0")
 EVENTS = int(sys.argv[3]) if len(sys.argv) > 3 else 200; RUNS = int(sys.argv[4]) if len(sys.argv) > 4 else 3
 f = Fw(sys.argv[1]); f.cmd("m b"); rst = f.r(RST)[0]; f.w(RST, rst | 3 << 17); f.w(RST, rst)   # baseband block back to its default (E217)
@@ -41,7 +43,7 @@ pdu = bytes([0x40, 15]) + ADVA + bytes.fromhex("020106" "0509") + b"E220"
 for i in range(0, len(pdu), 4): f.w(buf + i, int.from_bytes(pdu[i:i + 4].ljust(4, b"\0"), "little"))
 for run in range(RUNS):
     f.w(RST, rst | 3 << 15); f.w(RST, rst)
-    for o, v in ((0x844, buf & 0xfff00000), (0x834, (buf + 0x400) & 0xfffff), (0x51c, 0x89bed600), (0x524, 0x8e), (0x518, 0x020300ff),
+    for o, v in ((TOPW, top(buf)), (0x834, low(buf + 0x400)), (0x51c, 0x89bed600), (0x524, 0x8e), (0x518, 0x020300ff),
                  (0x50c, 0xf), (0x530, 1)): f.w(M + o, v)
     p = subprocess.Popen([sys.argv[2], "-c", CENTRAL, "15", "12"]); time.sleep(1.0)
     last = f.cmd(f"c c8 32 {EVENTS:x}", 60)

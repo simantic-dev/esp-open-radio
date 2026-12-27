@@ -22,7 +22,7 @@
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #if CONFIG_IDF_TARGET_ESP32S31
 /* the block is at the C5's place in the modem window; its command, event and chain words are elsewhere in it, the format words are not (E234) */
-#define S31_OFF(o) ((o) < 0x040 ? (o) + 0x400 : (o) == 0x110 ? 0x450 : (o) == 0x13c ? 0x444 : (o) >= 0x100 && (o) <= 0x10c ? (o) + 0x330 : \
+#define S31_OFF(o) ((o) < 0x040 ? (o) + 0x400 : (o) == 0x110 ? 0x450 : (o) == 0x13c ? 0x444 : (o) == 0x130 ? 0x470 : (o) >= 0x100 && (o) <= 0x10c ? (o) + 0x330 : \
                     (o) == 0x200 ? 0x4b0 : (o) == 0x844 ? 0x074 : (o))
 #define BM(o) RD(0x20101000u + S31_OFF(o))
 #define LOW(a) (((a) & 0x3fffff) >> 2)   /* the packet address: ten top bits, the rest in words */
@@ -129,7 +129,7 @@ void app_main(void)
     }
 #endif
 #ifdef SCAN   /* E219's shape: our packet then a receive (+0x200 = 0xb); 7 arms the response, taken back unless a SCAN_REQ to us arrived */
-    static const uint8_t sr[] = { 0x44, 14, 0x01, 0xad, CHIP, 0xee, 0xff, 0xc0, 7, 0x09, 'C', '6', 'S', 'C', 'A', 'N' };
+    static const uint8_t sr[] = { 0x44, 14, 0x01, 0xad, CHIP, 0xee, 0xff, 0xc0, 7, 0x09, NAME, 'R', 'S', 'P' };
     for (unsigned i = 0; i < sizeof sr; i++) rsp[i] = sr[i];
     BM(0x530) = 1; BM(0x834) = LOW((uint32_t)(uintptr_t)rx);
     for (uint32_t ev = 1, sent = 0, req = 0, rs = 0, other = 0;; ev++) {
@@ -144,10 +144,11 @@ void app_main(void)
                 int end = until(0x10c, 600), match = end && BM(0x130) && (rx[0] & 0xf) == 3;
                 for (int k = 0; match && k < 6; k++) match = rx[8 + k] == pdu[2 + k];
                 if (match) { BM(0x200) = 3; BM(0x10c) = 0; req++; rs += until(0x10c, 1000); }
-                else { BM(0x200) = 1; BM(0x010) = 1; other += end; }
+                else other += end;   /* the stop below takes the armed response back; one stop only: a second one while the first runs loses the next start (E234) */
             }
             BM(0x200) = 1; BM(0x010) = 1;
             portENABLE_INTERRUPTS();
+            esp_rom_delay_us(20);   /* the stop takes up to 10 us (E234) */
         }
         if (ev % 10 == 0) printf("C6SCAN events %" PRIu32 " sent %" PRIu32 " requests %" PRIu32 " responses %" PRIu32 " other %" PRIu32 "\n", ev, sent, req, rs, other);
         vTaskDelay(pdMS_TO_TICKS(100));

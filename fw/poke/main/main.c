@@ -20,11 +20,11 @@
  *                     -> "U cycles value-read cycles-per-us"; cycles 0 means it never was (E215: how long after a command an event comes)
  *   s COUNT ADDR VALUE US [ADDR VALUE US ...]   COUNT times: each write (up to 4), then a wait of US microseconds (hex) after it
  *                     -> "S count writes" (E215: packets back to back, at a rate the console cannot reach)
- *   a COUNT MS        ESP32-C5 only (E219). COUNT scannable advertising events MS apart (plus 0 to 9 ms), each on channels 37, 38
+ *   a COUNT MS        ESP32-C5 (E219) and ESP32-S31. COUNT scannable advertising events MS apart (plus 0 to 9 ms), each on channels 37, 38
  *                     and 39, all on the chip: the PDU at the buffer of b, a receive after it, and the PDU at buffer + 0x100 as
  *                     the response if and only if what arrived is a SCAN_REQ with a good CRC whose AdvA is ours. The host sets
  *                     up the MAC block first.     -> "A sent S requests Q responses R other O none N late L"
- *   c COUNT MS EVENTS ESP32-C5 only (E220). Up to COUNT connectable advertising events as for a, without the response; after a
+ *   c COUNT MS EVENTS ESP32-C5 (E220) and ESP32-S31 (E234). Up to COUNT connectable advertising events as for a, without the response; after a
  *                     CONNECT_IND to us up to EVENTS connection events, an empty PDU of ours after each packet of the central.
  *                     -> lines "c ..." (the CONNECT_IND's parameters, new packets by LLID, per channel), then "C advertisements N events E seen S good G replies R"
  * Built with -DPOKE_AUTO=1 it runs m and k on the chip's Wi-Fi MAC block at boot, for a run with no console input (a simulator).
@@ -113,9 +113,18 @@ static void survey(uint32_t base)
     printf("K done\n");
 }
 
-#if CONFIG_IDF_TARGET_ESP32C5
+#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32S31
 #include "esp_random.h"
+#if CONFIG_IDF_TARGET_ESP32S31
+/* the block is at the C5's place in the modem window; its command, event and chain words are elsewhere in it, the format words are not (E234) */
+#define S31_OFF(o) ((o) < 0x040 ? (o) + 0x400 : (o) == 0x110 ? 0x450 : (o) == 0x13c ? 0x444 : (o) == 0x130 ? 0x470 : (o) >= 0x100 && (o) <= 0x10c ? (o) + 0x330 : \
+                    (o) == 0x200 ? 0x4b0 : (o) == 0x844 ? 0x074 : (o))
+#define BM(o) RD(0x20101000u + S31_OFF(o))
+#define LOW(a) (((a) & 0x3fffff) >> 2)   /* the packet address: ten top bits, the rest in words */
+#else
 #define BM(o) RD(0x600a1000u + (o))   /* the Bluetooth MAC block; every offset and value below is from E214 to E218 */
+#define LOW(a) ((a) & 0xfffff)
+#endif
 static int until(uint32_t off, uint32_t us)
 {
     uint32_t t0 = esp_cpu_get_cycle_count(), lim = us * esp_rom_get_cpu_ticks_per_us();
@@ -127,7 +136,8 @@ static int until(uint32_t off, uint32_t us)
 static int adv_then_receive(int ch)
 {
     static const uint8_t freq[3] = { 0, 24, 78 };
-    BM(0x508) = freq[ch]; BM(0x554) = 0x40 | (37 + ch); BM(0x830) = (uint32_t)(uintptr_t)buf & 0xfffff;
+    esp_rom_delay_us(20);   /* the caller's stop takes up to 10 us (E234) */
+    BM(0x508) = freq[ch]; BM(0x554) = 0x40 | (37 + ch); BM(0x830) = LOW((uint32_t)(uintptr_t)buf);
     BM(0x104) = 0; BM(0x10c) = 0; BM(0x110) = 0; BM(0x130) = 0; buf[0x100] = 0;
     BM(0x200) = 0xb; BM(0x000) = 1;
     if (!until(0x10c, 2000) || !until(0x110, 200)) return 0;
@@ -146,7 +156,7 @@ static void advertise(uint32_t count, uint32_t ms)
             portDISABLE_INTERRUPTS();
             if (adv_then_receive(ch)) {
                 sent++;
-                BM(0x830) = ((uint32_t)(uintptr_t)buf + 0x100) & 0xfffff; BM(0x200) = 7;
+                BM(0x830) = LOW((uint32_t)(uintptr_t)buf + 0x100); BM(0x200) = 7;
                 int end = until(0x10c, 600), match = end && BM(0x130) && (rx[0] & 0xf) == 3;
                 for (int k = 0; match && k < 6; k++) match = rx[8 + k] == tx[2 + k];
                 if (match) {
@@ -195,14 +205,14 @@ static void connectable(uint32_t count, uint32_t ms, uint32_t events)
     uint32_t seen = 0, good = 0, replies = 0, llid[4] = { 0 }, ev;
     static uint8_t evk[37], seenk[37]; memset(evk, 0, sizeof evk); memset(seenk, 0, sizeof seenk);
     for (int k = 0; k < 37; k++) if (ll[16 + k / 8] >> (k % 8) & 1) used[nused++] = k;
-    BM(0x51c) = aa << 8; BM(0x524) = aa >> 24; BM(0x53c) = ll[4] | ll[5] << 8 | ll[6] << 16; BM(0x834) = ((uint32_t)(uintptr_t)buf + 0x400) & 0xfffff;
+    BM(0x51c) = aa << 8; BM(0x524) = aa >> 24; BM(0x53c) = ll[4] | ll[5] << 8 | ll[6] << 16; BM(0x834) = LOW((uint32_t)(uintptr_t)buf + 0x400);
     uint32_t next = t0 + (1250 + winoff * 1250 - 400) * per, open = winsize * 1250 + 800;
     for (ev = 0; ev < events && nused && missed < (synced ? 50 : 8); ev++) {
         unmapped = (unmapped + hop) % 37;
         uint32_t k = (ll[16 + unmapped / 8] >> (unmapped % 8) & 1) ? unmapped : used[unmapped % nused];
         while ((int32_t)(next - esp_cpu_get_cycle_count()) > (int32_t)(3000 * per)) vTaskDelay(1);
         portDISABLE_INTERRUPTS();
-        BM(0x508) = k < 11 ? 2 + 2 * k : 4 + 2 * k; BM(0x554) = 0x40 | k; BM(0x830) = ((uint32_t)(uintptr_t)buf + 0x200) & 0xfffff;
+        BM(0x508) = k < 11 ? 2 + 2 * k : 4 + 2 * k; BM(0x554) = 0x40 | k; BM(0x830) = LOW((uint32_t)(uintptr_t)buf + 0x200);
         d[0] = 1 | nesn << 2 | sn << 3; d[1] = 0;
         BM(0x104) = 0; BM(0x10c) = 0; BM(0x130) = 0; buf[0x100] = 0; BM(0x200) = 7;
         while ((int32_t)(esp_cpu_get_cycle_count() - next) < 0) ;
@@ -323,7 +333,7 @@ static void run(char *line)
         else if (k == 's') esp_phy_test_start_stop(0);
         else { strlcpy(xl, line, sizeof xl); xTaskCreatePinnedToCore(xtask, "x", 20480, xl, 0, NULL, X_CORE(k))   /* below the command loop: the call spins */; }
         printf("X ok\n"); break; }
-#if CONFIG_IDF_TARGET_ESP32C5
+#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32S31
     case 'a': advertise(a, b); break;
     case 'c': connectable(a, b, strtoul(end, NULL, 16)); break;
 #endif

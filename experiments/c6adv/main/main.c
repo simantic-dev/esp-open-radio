@@ -20,8 +20,17 @@
 #include "esp_coexist.h"
 
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
+#if CONFIG_IDF_TARGET_ESP32S31
+#define BM(o) RD(0x20101000u + (o))   /* GUESS until measured: the C5's and C6's place in the modem window */
+#define RST   0x20109c10u
+#define CHIP  0x31
+#define NAME  'S', '3', '1'
+#else
 #define BM(o) RD(0x600a1000u + (o))
 #define RST   0x600a9810u   /* MODEM_SYSCON_MODEM_RST_CONF: bits 15 and 16 the MAC, 17 and 18 the baseband */
+#define CHIP  0xc6
+#define NAME  'C', '6', 'A'
+#endif
 
 extern const int8_t *bt_bb_get_tx_pwr_table(uint8_t *length);   /* declared as ESP-IDF's ieee802154 driver does */
 extern uint32_t bt_bb_get_le_tx_on_delay(void);
@@ -41,8 +50,8 @@ static void reset(uint32_t bits) { uint32_t v = RD(RST); RD(RST) = v | bits; RD(
 
 void app_main(void)
 {
-    static const uint8_t adv[] = { 0x40, 20, 0x01, 0xad, 0xc6, 0xee, 0xff, 0xc0,   /* ADV_IND, TxAdd random, AdvA c0:ff:ee:c6:ad:01 */
-                                   2, 0x01, 0x06, 6, 0x09, 'C', '6', 'A', 'D', 'V', 3, 0xff, 0xff, 0 };   /* last byte: +0x508 used */
+    static const uint8_t adv[] = { 0x40, 20, 0x01, 0xad, CHIP, 0xee, 0xff, 0xc0,   /* ADV_IND, TxAdd random, AdvA c0:ff:ee:c6:ad:01 (31 for c6 on the S31) */
+                                   2, 0x01, 0x06, 6, 0x09, NAME, 'D', 'V', 3, 0xff, 0xff, 0 };   /* last byte: +0x508 used */
     static const uint8_t freq[3] = { 0, 24, 78 };
     for (unsigned i = 0; i < sizeof adv; i++) pdu[i] = adv[i];
     esp_err_t e = nvs_flash_init();
@@ -113,7 +122,7 @@ void app_main(void)
     }
 #endif
 #ifdef SCAN   /* E219's shape: our packet then a receive (+0x200 = 0xb); 7 arms the response, taken back unless a SCAN_REQ to us arrived */
-    static const uint8_t sr[] = { 0x44, 14, 0x01, 0xad, 0xc6, 0xee, 0xff, 0xc0, 7, 0x09, 'C', '6', 'S', 'C', 'A', 'N' };
+    static const uint8_t sr[] = { 0x44, 14, 0x01, 0xad, CHIP, 0xee, 0xff, 0xc0, 7, 0x09, 'C', '6', 'S', 'C', 'A', 'N' };
     for (unsigned i = 0; i < sizeof sr; i++) rsp[i] = sr[i];
     BM(0x530) = 1; BM(0x834) = (uint32_t)(uintptr_t)rx & 0xfffff;
     for (uint32_t ev = 1, sent = 0, req = 0, rs = 0, other = 0;; ev++) {

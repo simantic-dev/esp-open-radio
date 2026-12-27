@@ -9511,3 +9511,30 @@ advertising event is read one interval late, so each CONNECT_IND is a whole inte
 E233, and the state E103 to E105 describe.
 
 **Not measured:** a fix (clearing the flag before an advertising event is fired), run 0's cause, a longer run at 7.5 ms, the C3.
+
+### E237 -- One missed event end puts every later event an interval late; fixed by clearing the flag at each start (2026-12-27)
+
+Setup: ESP32-S3 rev v0.2, `examples/nimble-peripheral` under a unique name, a Mac as the central that connects, reads one
+characteristic and disconnects, over and over. Temporary code (not committed) made the controller skip its wait for one event
+end, so that the end arrived with nobody waiting, and recorded the raw interrupt word before each start and the length of each
+wait. Output `docs/reference/e237-s3-leftover-event-end.txt`.
+
+**MEASURED.**
+
+- **The explanation first tried was wrong.** The timer firing while the controller leaves a link (E104's race) was forced on
+  29 of 29 links: no refusal. Waiting 0, 1.2 or 6 ms longer after that fire (12 links) left no event-end flag either.
+- **One skipped wait in an advertising event is permanent.** The next events find the event-end flag (0x20) already set, and the wait
+  takes 2 to 3 us in place of 2.8 to 3.5 ms. It is run 50 of E236. The S3 took one more CONNECT_IND, the link failed, and the Mac
+  did not find it again.
+- **One skipped wait in a connection event does the same and passes into advertising.** The link goes on and ends normally
+  (`0x213`), then the S3 prints `adv-late: wait_end 2 us evtend_seen 1 raw=00600017`, the line of run 50.
+- **With the flag cleared where an event is started** (`fire_entry()` in `adv.c`, `blecore_conn_fire()` in `conn.c`) the same
+  skipped waits, one per link, alternately in a connection and an advertising event: 32 of 32 cycles right. One CONNECT_IND
+  was refused, on the event right after the skipped wait, and the next was taken.
+- The committed code without the test code: 31 of 31 cycles, no refusal.
+
+**INFERRED.** Run 50 of E236 missed one event end somewhere in its link or in the first advertising events after it.
+
+**Not measured:** what made run 50 miss it; whether run 0 of E236 (a link that never heard the central) is the same fault; the
+S31 central of E236 (off the bus on this day); the C3, which runs the same code; the scanner and `master.c`, which start events the
+same way and were not changed.

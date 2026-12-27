@@ -108,7 +108,7 @@ static unsigned fire_entry(uint32_t fire_hs, uint16_t cs_word)
     /* the vendor's timer-fire handler, in its order (E54 stores, E68 loads) */
     (void)blecore_rd(BLECORE_O_INTSTAT);
     blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);
-    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT);
+    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT | BLECORE_INT_EVTEND);   /* a leftover event end would be read as this event's, and every later one would be an interval late (E237) */
     uint32_t cntl = blecore_rd(BLECORE_O_INTCNTL) & ~BLECORE_INT_EVT;
     blecore_wr(BLECORE_O_INTCNTL, cntl);
     blecore_wr(BLECORE_O_INTACK2, 0x800u);

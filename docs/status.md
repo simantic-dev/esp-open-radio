@@ -39,9 +39,11 @@ the same central (E134), so the cause is in how we drive the core.
   runs, was 6 of 20), which relies on the hardware rewriting a word the simulator's
   model does not rewrite. One board run in E143 still ended in a MIC failure with the
   cause not established, so a lossy-link run on a board is still wanted.
-- **Connections that never start (0x3e): fixed at 7.5 ms, 30 ms not rerun (#94).** On an
+- **Connections that never start (0x3e): fixed at 7.5 ms, one dead link left at 30 ms (#94).** On an
   ESP32-S3 against an S31 central, 77 of 148 attempts failed before the fix and 0 of 16
-  after it (E226, E233); at 30 ms 28% failed before. Whether the simulator's failures
+  after it (E226, E233); at 30 ms 28% failed before. After it, 45 of 47 short runs connect at the
+  first attempt (E236). The S3 refusing every connection after a link is fixed (E237), tested with a
+  Mac central; the S31 rerun is still wanted. Whether the simulator's failures
   under 30% packet loss (#29) are the same fault is not established.
 - **Seen on boards and open:** new data sent once under an unacknowledged sequence number
   (C3, #95), and the link lost on a connection update from 500 ms to 10 ms (C3 and S3, #96).

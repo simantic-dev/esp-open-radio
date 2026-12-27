@@ -107,6 +107,7 @@ ESP32-S31 rows. Board: Korvo-1, ESP32-S31 rev v0.0, 40 MHz crystal.
 | Packet address in 4-byte words, upper part in `+0x074` | E234 | our own buffer's length byte against the time to the end event, address written in bytes and in words | as above | `e234_s31_start.py` | probes file | the commit that adds E234 |
 | CRC good, CRC bad, CRC received | E234 | the CRC of the bytes in RAM computed as the Core specification says, against every word that changed on a receive | as above, `esp_btbb_enable()` called | `e234_s31_rx.py` | probes file | the commit that adds E234 |
 | Advertising, scan response, connection events, a held connection | E234, E235 | our own firmware; the reports and the GATT reads of a Mac, with the board in reset as the control | as above | `experiments/c6adv`, `fw/poke` command `c`, `experiments/s31conn` | probes file, `docs/reference/e235-s31-connection.txt` | the commit that adds E234 |
+| ESP32-S3: a leftover event end puts every later event an interval late | E237 | our own controller, one wait skipped on purpose, raw interrupt word and wait times recorded | our controller running | temporary code, described in the entry | `docs/reference/e237-s3-leftover-event-end.txt` | the commit that adds E237 |
 
 Labels in the entries carry their own weight: `MEASURED` is a row above, `INFERRED` (the address list at `+0x600`, the
 timed entries at `+0x9a0`, "baseband" and "MAC" as names) is a reading of a measured table and is not used as a fact

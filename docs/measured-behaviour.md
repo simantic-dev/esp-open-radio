@@ -9489,3 +9489,25 @@ way per event), a Mac as the central through `tools/trace/e235_s31_conn.py`. Raw
 Not measured: a connection update (coded, the Mac did not ask), other intervals, peripheral latency, more than one packet per event,
 longer PDUs, encryption, a central other than the Mac. This is an experiment and not the controller: nothing of `components/blecore`
 runs on the S31.
+
+### E236 -- S3 peripheral against an S31 central at 30 ms after #125: two failures left, one of them permanent (2026-12-26)
+
+Setup: as E226 and E233 at 30 ms, on commit 916a717 (with the change of E233), both images under a unique device name so no other
+device can answer. 47 short runs, 4 runs of 150 s. Raw output `docs/reference/e236-s3-periph-s31-central-30ms.txt`.
+
+**MEASURED.**
+
+- 45 of 47 short runs connected at the first attempt; 3 of 4 full runs passed all 20 results. Before the change 28% of attempts
+  failed at this interval (E226).
+- Run 7: one attempt ended `0x3e` and the S3 had not seen the CONNECT_IND. The next attempt connected.
+- Run 0: the S3 took the CONNECT_IND in time (`late 0`) and never heard the central until the supervision timeout. The central's
+  three further attempts ended `0x3e`: the first link was still up on the S3.
+- **Run 50: after a link that ended normally, the S3 refused every further CONNECT_IND as too late**, 138 times in 50 s, until the
+  run ended. This is the late-rejection path E233 had not seen. Run 0 shows it 4 times after its dead link. At each, the
+  event-end flag was already set 2 to 3 us after the wait for it began.
+
+**INFERRED.** An event-end flag left over from the link is taken for the end of the first advertising event. From then on each
+advertising event is read one interval late, so each CONNECT_IND is a whole interval old. It is the "28 to 36 ms late" shape of
+E233, and the state E103 to E105 describe.
+
+**Not measured:** a fix (clearing the flag before an advertising event is fired), run 0's cause, a longer run at 7.5 ms, the C3.

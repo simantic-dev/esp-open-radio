@@ -1,0 +1,25 @@
+# E236, ESP32-S3 rev v0.2 peripheral (examples/nimble-peripheral at 916a717) against an ESP32-S31 rev v0.0 central on the vendor controller (tools/bench-central, BENCH_ITVL=24 BENCH_ENC=1 BENCH_ADV=0), 2026-12-26. Both images renamed to a unique device name.
+== 47 short runs (run 0: 22 s, 1 to 16: 14 s, 17 to 46: 11 s)
+run0: attempts 4 0x3e 4 | S3 links 1 timed out 1 | reads 0
+run7: attempts 2 0x3e 1 | S3 links 1 timed out 0 | reads 20
+total attempts 51, 0x3e 5 | S3 links 47, timed out 1 | runs with any 0x3e 2
+== 4 runs of 150 s
+run47 i24-e1 PASS results=20
+run48 i24-e1 PASS results=20
+run49 i24-e1 PASS results=20
+run50 i24-e1 FAIL [no privacy] results=18
+run50: attempts 148 0x3e 146 | S3 links 1 timed out 0 | reads 62
+total attempts 154, 0x3e 146 | S3 links 7, timed out 0 | runs with any 0x3e 1
+== S3 console, run 50, after the first link ended (138 adv-late lines, no second link)
+connind: link ended (seen 1 started 1 rejected 0 late 0, rf on 104903 ms)
+gap: disconnect reason 0x213
+adv-late: wait_end 3 us evtend_seen 1 raw=00600017
+adv-late: wait_end 3 us evtend_seen 1 raw=00600017
+adv-late: wait_end 2 us evtend_seen 1 raw=00600017
+== S3 console, run 0
+connind: link ended (seen 1 started 1 rejected 0 late 0, rf on 4454 ms)
+gap: disconnect reason 0x208
+adv-late: wait_end 3 us evtend_seen 1 raw=00600017
+adv-late: wait_end 3 us evtend_seen 1 raw=00600017
+adv-late: wait_end 2 us evtend_seen 1 raw=00600017
+adv-late: wait_end 3 us evtend_seen 1 raw=00600017

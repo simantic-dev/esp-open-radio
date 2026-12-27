@@ -98,6 +98,16 @@ Board for every row: ESP32-C5 rev v1.0, MAC 10:bd:a3:c8:74:34, 48 MHz crystal, c
 | An armed response can be kept or taken back by firmware at the end event of the request; advertising events on channels 37, 38, 39 | E219 | our own firmware command `a` (own writes of `+0x200`, `+0x830`, `+0x010`, `+0x508`, `+0x554`); its counts, and the reports of a Mac scanning actively, with a control run that cannot receive | vendor PHY and baseband libraries through ESP-IDF's public calls; what they write is not recorded | `fw/poke/main/main.c` (`advertise`), `tools/trace/e219_adv.py` | `docs/reference/e219-c5-probes.txt` | the commit that adds E219 |
 | `+0x53c` is the CRC start value of a connection; the access address and channel words serve data channels; connection events received and replied to | E220 | our own firmware command `c`, written from the Core specification (Vol 6 Part B 4.5); the fields of a CONNECT_IND a Mac sent to our own advertiser; counts of events with a good CRC and of the central's sequence number advancing | vendor PHY and baseband libraries through ESP-IDF's public calls; what they write is not recorded | `fw/poke/main/main.c` (`connectable`), `tools/trace/e220_conn.py` | `docs/reference/e220-c5-probes.txt` | the commit that adds E220 |
 
+ESP32-S31 rows. Board: Korvo-1, ESP32-S31 rev v0.0, 40 MHz crystal.
+
+| fact | entry | how it was learned | state the block was in | tool or script | raw output | commit |
+|---|---|---|---|---|---|---|
+| MAC block at `0x20101000`; default values and writable bits | E234 | the C5's place in the window tried first; the two Core specification constants of E213 at the same offsets; each word written all ones and zero | after both MAC reset bits | `tools/trace/e234_s31_mac_table.py` | `docs/reference/e234-s31-bt-mac-table.txt` | the commit that adds E234 |
+| Command, event and chain words | E234 | bit 0 and all ones written to every word that holds nothing, the block compared; each writable word inverted before our own start | vendor PHY enabled; MAC block at reset default | `e234_s31_mac_table.py`, `e234_s31_start.py`, `e234_s31_restart.py` | table file, `docs/reference/e234-s31-bt-mac-probes.txt` | the commit that adds E234 |
+| Packet address in 4-byte words, upper part in `+0x074` | E234 | our own buffer's length byte against the time to the end event, address written in bytes and in words | as above | `e234_s31_start.py` | probes file | the commit that adds E234 |
+| CRC good, CRC bad, CRC received | E234 | the CRC of the bytes in RAM computed as the Core specification says, against every word that changed on a receive | as above, `esp_btbb_enable()` called | `e234_s31_rx.py` | probes file | the commit that adds E234 |
+| Advertising, scan response, connection events, a held connection | E234, E235 | our own firmware; the reports and the GATT reads of a Mac, with the board in reset as the control | as above | `experiments/c6adv`, `fw/poke` command `c`, `experiments/s31conn` | probes file, `docs/reference/e235-s31-connection.txt` | the commit that adds E234 |
+
 Labels in the entries carry their own weight: `MEASURED` is a row above, `INFERRED` (the address list at `+0x600`, the
 timed entries at `+0x9a0`, "baseband" and "MAC" as names) is a reading of a measured table and is not used as a fact
 until an experiment tests it.

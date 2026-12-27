@@ -1,0 +1,135 @@
+# E234, ESP32-S31 rev v0.0 (Korvo-1), 2026-12-26, own firmware, own writes only. Output of the scripts named.
+== tools/trace/e234_s31_start.py
+buffer 2f01218c
+1 start +400 then +408: 430 434 438 43c
+1 start +400 then +40c: 430
+1 start +400 then +410: 430 450
+1 start +400 then +414: 430
+1 start +400 then +418: 430
+1 start +400 then +41c: 430
+1 start +400 then +420: 430
+1 start +400 then +424: 430 444
+1 start +400 then +428: 430
+1 start +400 then +42c: 430
+1 start +404 then +408: 430
+1 start +404 then +40c: 430
+1 start +404 then +410: 430 450
+1 start +404 then +414: 430
+1 start +404 then +418: 430
+1 start +404 then +41c: 430
+1 start +404 then +420: 430
+1 start +404 then +424: 430 444
+1 start +404 then +428: 430
+1 start +404 then +42c: 430
+2 base: 430
+2 +4b0 inverted (000003ff): 430 434 438 43c 450
+2 +800 inverted (83fffbff): -
+3 +4b0 bit 0: 430 434 438 43c
+4 address in bytes, length byte 00: +43c after  2204.6 us, +434     0.3 us
+4 address in bytes, length byte 01: +43c after  2204.6 us, +434     0.3 us
+4 address in bytes, length byte 10: +43c after  2204.6 us, +434     0.3 us
+4 address in bytes, length byte 25: +43c after  2204.6 us, +434     0.3 us
+4 address in bytes, length byte ff: +43c after  2204.6 us, +434     0.3 us
+4 address in words, length byte 00: +43c after   180.6 us, +434     0.3 us
+4 address in words, length byte 01: +43c after   188.6 us, +434     0.3 us
+4 address in words, length byte 10: +43c after   308.7 us, +434     0.3 us
+4 address in words, length byte 25: +43c after   476.7 us, +434     0.3 us
+4 address in words, length byte ff: +43c after  2220.6 us, +434     0.3 us
+== tools/trace/e234_s31_restart.py
+packet 1: 430 434 438 43c
+packet changes: +430 00000000->00000001; +434 00000000->00000001; +438 00000000->00000001; +43c 00000000->00000001; +72c 00000000->00000001; +b84 00000000->0000001f
+stop changes: +444 00000000->00000001
+nothing                      [430 434 438 43c] => 430 434 438 43c   [430 434 438 43c] => 430 434 438 43c
+clear                        [-] => -   [-] => -
+stop                         [430 434 438 43c 444] => 430 434 438 43c 444   [430 434 438 43c 444] => 430 434 438 43c 444
+stop, clear                  [-] => -   [-] => -
+clear, stop                  [444] => 444   [444] => 444
+clear, stop, clear           [-] => -   [-] => -
+stop, clear, stop            [444] => 444   [444] => 444
+stop, clear, stop, clear     [-] => -   [-] => -
+stop, clear, +408            [434 438 43c] => 434 438 43c   [434 438 43c] => 434 438 43c
+stop, clear, +40c            [-] => -   [-] => -
+stop, clear, +410            [450] => 430 434 438 43c 450   [450] => 430 434 438 43c 450
+stop, clear, +414            [-] => -   [-] => -
+stop, clear, +418            [-] => -   [-] => -
+stop, clear, +41c            [-] => -   [-] => -
+stop, clear, +420            [-] => -   [-] => -
+stop, clear, +428            [-] => -   [-] => -
+stop, clear, +42c            [-] => -   [-] => -
+== tools/trace/e234_s31_rx.py, 40 starts
+no baseband call yet:
+  channel 37: 10 of 10 starts ended with a packet
+words changed by one receive: +4d4 +4dc +b84
+channel 37: 40 of 40 starts ended with a packet
+  +4dc equals the specification's CRC of the bytes in RAM in 37 of 40
+  +4d4: CRC good 37x ['0x1']  bad 3x ['0x0']
+  +b84: CRC good 37x ['0x1f']  bad 3x ['0x1f']
+  +430: CRC good 37x ['0x1']  bad 3x ['0x1']
+  +434: CRC good 37x ['0x1']  bad 3x ['0x1']
+  +438: CRC good 37x ['0x1']  bad 3x ['0x1']
+  +43c: CRC good 37x ['0x1']  bad 3x ['0x1']
+  +440: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +444: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +448: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +44c: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +450: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +454: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +458: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +45c: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +460: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +464: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +468: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +46c: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +470: CRC good 37x ['0x1']  bad 3x ['0x0']
+  +474: CRC good 37x ['0x0']  bad 3x ['0x1']
+  +478: CRC good 37x ['0x0']  bad 3x ['0x0']
+  +47c: CRC good 37x ['0x0']  bad 3x ['0x0']
+  PDU types, CRC good: {'ADV_IND': 33, 'SCAN_REQ': 2, 'EXT': 1, 'NONCONN': 1}
+channel 38: 30 of 30 starts ended with a packet
+   CRC good: 26
+channel 39: 30 of 30 starts ended with a packet
+   CRC good: 29
++0x508 = 12 (no advertising channel): 0 of 10 starts ended with a packet
++0x530 = 0: 0 of 10 starts ended with a packet
+address inverted: 0 of 10 starts ended with a packet
+== tools/trace/e220_conn.py PORT PYTHON 200 3 s31
+P returned E returned
+run 1:
+   c interval 24 latency 0 timeout 72 winoffset 2 winsize 3 hop 15 channels 10 chsel 0
+   c new packets: llid1 199 llid2 0 llid3 1 opcodes 0c
+   c seen/events per channel 10:16/16 13:21/21 22:16/16 30:18/18 31:22/22 32:23/23 33:21/21 34:21/21
+   c seen/events per channel 35:21/21 36:21/21
+   C advertisements 16 events 200 seen 200 good 200 replies 200
+   the Mac: TimeoutError after 12.0 s
+run 2:
+   c interval 24 latency 0 timeout 72 winoffset 18 winsize 3 hop 10 channels 28 chsel 0
+   c new packets: llid1 192 llid2 0 llid3 1 opcodes 0c
+   c seen/events per channel 6:10/11 7:10/10 8:11/11 9:12/12 11:10/10 12:10/10 13:6/6 14:5/5
+   c seen/events per channel 17:5/5 18:5/5 19:12/12 20:6/6 21:5/5 22:5/5 23:6/6 24:10/10
+   c seen/events per channel 25:11/11 26:6/6 27:5/5 28:5/5 29:6/6 30:6/6 31:5/5 32:5/5
+   c seen/events per channel 33:6/6 34:5/5 35:5/5 36:6/6
+   C advertisements 7 events 200 seen 199 good 199 replies 199
+   the Mac: TimeoutError after 12.0 s
+run 3:
+   c interval 24 latency 0 timeout 72 winoffset 22 winsize 3 hop 7 channels 19 chsel 0
+   c new packets: llid1 198 llid2 0 llid3 1 opcodes 0c
+   c seen/events per channel 6:16/16 7:16/16 8:10/10 21:12/12 22:10/10 23:11/11 24:6/6 25:5/5
+   c seen/events per channel 26:6/6 27:10/10 28:12/12 29:10/10 30:11/11 31:11/11 32:11/11 33:11/11
+   c seen/events per channel 34:10/10 35:12/12 36:10/10
+   C advertisements 7 events 200 seen 200 good 199 replies 200
+   the Mac: TimeoutError after 12.0 s
+DONE
+== stop sequences (fw/poke command a with its stop writes varied and its starts counted in a temporary build, not in the repository; 60 to 63 events of three channels)
+stop, 600 us, stop       receive on: started and ended 180 of 180   receive off: 180 of 180
+stop, stop               receive on: 140 of 183                     receive off: 110 of 183   (each lost start: +0x430, +0x438 and +0x450 set, no +0x434, no +0x43c)
+one stop                 receive on: 186 of 186                     receive off: 186 of 186
+one stop, wait +0x450    receive on: 189 of 189                     receive off: 189 of 189   (time to +0x450: under 5 us in 333, 5 to 10 us in 45, never longer)
+== experiments/c6adv, built for esp32s31, default mode; a Mac scanning; the S31 held in reset (RTS) or running, 12 s each
+in reset: 0 reports of ours; running: 12; in reset: 0; running: 9 (S31DV, -40 to -29 dBm)
+== experiments/c6adv, -DSCAN=1, same arms; S31RSP is a name only the scan response carries
+S31 in reset 12s all=207 ours=0 names={} by freq byte={} rssi=None
+S31 running  12s all=256 ours=29 names={'S31DV': 1, 'S31RSP': 28} by freq byte={0: 9, 24: 12, 78: 8} rssi=(-40, -34, -29)
+S31 in reset 12s all=310 ours=0 names={} by freq byte={} rssi=None
+S31 running  12s all=312 ours=22 names={'S31DV': 1, 'S31RSP': 21} by freq byte={24: 8, 78: 6, 0: 8} rssi=(-40, -34, -29)
+the firmware's own count:
+C6SCAN events 150 sent 450 requests 156 responses 156 other 44

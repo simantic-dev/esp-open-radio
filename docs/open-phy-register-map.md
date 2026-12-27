@@ -1452,8 +1452,7 @@ All other words read zero and accept nothing. No word in these ranges changes be
 
 #### 8.4.2 Link layer core
 
-> [!NOTE]
-> The link layer's core on the S31 has not been identified. The candidates are now the second part of `0x20102000` and `0x2010A000`. The S31 uses a different controller generation from the C3 and S3, so a different core is expected. GUESS: `0x2010A000`. The test is to run a Bluetooth LE application and see which block of the window becomes live.
+The link layer's core is the block at `0x20101000`..`0x20101FFF`, the place of the C5's Bluetooth MAC in the modem window (MEASURED, E234). The packet format words are at the C5's offsets. The command, event and chain words and the upper part of the packet address are not; E234 lists both sets. Packet addresses are given in 4-byte words. Advertising, scan response, receive and connection events run from our own writes to it (E234, E235).
 
 ### 8.5 Wi-Fi MAC block
 
@@ -1762,6 +1761,7 @@ Third-party source, used only for claims that were then tested on the chip: the 
 |---|---|
 | 2026-12-01 | First issue: ESP32-C3, ESP32-S3, ESP32-C6, ESP32-C5, ESP32-S31 |
 | 2026-12-23 | Reorganised by chip in datasheet form, with numbered tables and confidence tags |
+| 2026-12-26 | ESP32-S31 link layer core identified (Section 8.4.2) |
 | 2026-12-24 | ESP32-S3 sample capture registers and sample format (Section 5.5.6); ESP32-S31 data dump block (Section 8.5.9) |
 | 2026-12-23 | Long register lists moved to Appendix A; cross-references, coverage table and blank cells corrected; a block diagram of the two families added |
 

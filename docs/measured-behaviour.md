@@ -9433,3 +9433,59 @@ the reconnect from a private address with 10 connection time-outs, and whether t
 Also not measured: 30 ms, the late-rejection path (it did not occur), and why a CONNECT_IND is handled 28 to 36 ms late
 after a failed link.
 
+### E234 -- S31: the Bluetooth MAC at 0x20101000, its words against the C5's, and advertising, scan response, receive and connection events from our own writes (2026-12-26)
+
+`MEASURED`, ESP32-S31 rev v0.0 (Korvo-1), own firmware `fw/poke` and `experiments/c6adv` after
+`modem_clock_module_enable(PERIPH_BT_MODULE)`, `esp_phy_enable(PHY_MODEM_BT)` and `esp_btbb_enable()`, ESP-IDF v6.1. Own writes
+only. Scripts `tools/trace/e234_s31_*.py` and `e220_conn.py ... s31`. Raw output `docs/reference/e234-s31-bt-mac-table.txt` and
+`e234-s31-bt-mac-probes.txt`. The receiver and central is the Mac the bench hangs on. No sniffer. Not inputs: the recorded
+captures of the stock controller on the S31.
+
+- **Where.** `0x20101000`..`0x20101FFF`, the C5's place in the modem window. The CRC polynomial and start value are the reset
+  values of `+0x538` and `+0x53c`, as in E213. 280 writable words, 5724 bits (C5: 148, 2868). Both runs of the table are identical.
+- **What moved.** The packet format words (`+0x508`..`+0x560`) and the packet pointers `+0x830`, `+0x834` are at the C5's
+  offsets. These are not:
+
+  | what | C5 | S31 | found by |
+  |---|---|---|---|
+  | send start, receive start, packet strobe | `+0x000`, `+0x004`, `+0x008` | `+0x400`, `+0x404`, `+0x408` | bit 0 written to every word that holds nothing |
+  | stop | `+0x010` | `+0x410` | only this one lets a further start run |
+  | events: start, address, payload, end | `+0x100`, `+0x104`, `+0x108`, `+0x10c` | `+0x430`, `+0x434`, `+0x438`, `+0x43c` | as above |
+  | event: stopped | `+0x110` | `+0x450` | as above |
+  | event: CRC good; bad | `+0x130`; not looked for | `+0x470`; `+0x474` | the CRC computed from the bytes in RAM |
+  | CRC status; CRC received | `+0x400`; `+0x40c` | `+0x4d4`; `+0x4dc` | as above |
+  | chain word | `+0x200` | `+0x4b0`, 10 bits | each writable word inverted before a start; bit 0 alone |
+  | packet address, upper part | `+0x844[31:20]` | `+0x074[31:22]` | reset value `3fc00000`, writable bits |
+
+- **The packet address is in 4-byte words**: `+0x830` and `+0x834` hold bits 21 to 2. Given so, the end event follows the length
+  byte (180.6 us at 0, 8 us per octet: the C5's figures, E215). Given in bytes as on the C5, the time does not depend on our buffer.
+- **`+0x424` is not the stop.** It sets `+0x444` and a start after it does not run.
+- **Advertising.** ADV_IND on channels 37, 38 and 39 is reported by the Mac at -40 to -29 dBm: 12 and 9 reports in 12 s with the S31
+  running, 0 and 0 with it held in reset. With the C5's word map nothing was heard and no start ended.
+- **Receive.** Channel 37: 40 of 40 starts ended with a packet, 37 with a good CRC; channel 38: 30 and 26; channel 39: 30 and 29.
+  None of 10 at `+0x508` = 12, with `+0x530` = 0, or with the address inverted.
+- **Scan response.** The Mac reports a name only our SCAN_RSP carries (28 and 21 reports; 0 and 0 in reset). The firmware
+  answered 156 of 156 requests to us and sent 450 of 450 advertisements.
+- **Connection events** as in E220: three connections of 200 events at 30 ms, 599 of 600 heard, 598 with a good CRC, 599 replies.
+- **A second stop while the first runs loses the next start.** Two stops back to back: 43 of 183 and 73 of 183 starts gave no packet.
+  One stop, or two 600 us apart: none lost. A stop takes under 10 us. `INFERRED`: the 17 and 4 lost starts of E219 on the C5 may
+  have this cause; not tested there.
+
+Not measured: whether the S31 needs `esp_btbb_enable()` (10 of 10 starts received before the call, but whether the baseband was at
+its default then is not established); `+0x410`..`+0x42c` beyond the above; bits 4 to 9 of `+0x4b0`; the words the C5 does not have;
+interrupts; 2M and coded PHY; encryption; the level against a calibrated receiver.
+
+### E235 -- S31: a connection held five minutes with a stock central, link-layer control and GATT on our own radio writes (2026-12-26)
+
+`MEASURED`, same board, `experiments/s31conn` (own firmware, no Bluetooth controller library; polled, 30 ms interval, one packet each
+way per event), a Mac as the central through `tools/trace/e235_s31_conn.py`. Raw output `docs/reference/e235-s31-connection.txt`.
+
+- **Held.** One link of 300 s: 2484 write-then-read pairs with the value checked, 0 wrong, ended by the central. 9968 of 10011 events
+  heard, 3 bad CRCs, never two events missed in a row.
+- **Control procedures** the Mac started and we answered: version exchange, feature exchange, 53 channel map updates taken at their
+  instant, terminate.
+- **Short links.** Two of 10 s: 84 and 83 pairs, 0 wrong. In the second a missed event was made good by a resend.
+
+Not measured: a connection update (coded, the Mac did not ask), other intervals, peripheral latency, more than one packet per event,
+longer PDUs, encryption, a central other than the Mac. This is an experiment and not the controller: nothing of `components/blecore`
+runs on the S31.

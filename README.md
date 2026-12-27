@@ -31,7 +31,7 @@ Family 2, chip by chip:
 |---|---|---|
 | ESP32-C5 | Advertising, receiving, scannable advertising and the radio side of a connection (200 of 200 events against a Mac), all from our own register writes (E216 to E220) | [`docs/chips/esp32c5.md`](docs/chips/esp32c5.md) |
 | ESP32-C6 | Bluetooth register block mapped and compared with the C5; advertising firmware in [`experiments/c6adv`](experiments/c6adv) | [section 6](docs/open-phy-register-map.md#6-esp32-c6) |
-| ESP32-S31 | Radio and Bluetooth register blocks mapped; the link-layer core is not yet identified | [section 8](docs/open-phy-register-map.md#8-esp32-s31) |
+| ESP32-S31 | Radio and Bluetooth register blocks mapped; advertising and a held connection from our own register writes in [`experiments/s31conn`](experiments/s31conn) | [section 8](docs/open-phy-register-map.md#8-esp32-s31) |
 
 All five chips are in one register reference, [`docs/open-phy-register-map.md`](docs/open-phy-register-map.md); `tools/datasheet.sh` builds it and the C5 reference as PDFs.
 The next step for family 2 is a radio driver for its core under the existing upper layers, C5 first. Bluetooth Classic (ESP32 and S31 only) is a separate link layer and not started.

@@ -1,0 +1,13 @@
+# E235, ESP32-S31 rev v0.0 (Korvo-1), 2026-12-26, experiments/s31conn, a Mac as the central; tools/trace/e235_s31_conn.py
+== 10 s, 2 runs
+run 1: connected and discovered in 0.5 s: fff1
+run 1: 84 write-and-read pairs right, 0 wrong, in 10.1 s; link lost by itself: no
+   S31: LINK end reason 13: events 351 heard 351 good 351 badcrc 0 missed 0 (longest run 0) resent 0; new 351 control 3 att 173; interval 24->24 timeout 72 updates 0 maps 0 channels 11; opcodes 0c 08 02
+run 2: connected and discovered in 0.2 s: fff1
+run 2: 83 write-and-read pairs right, 0 wrong, in 10.1 s; link lost by itself: no
+   S31: LINK end reason 13: events 345 heard 344 good 344 badcrc 0 missed 1 (longest run 1) resent 2; new 342 control 6 att 167; interval 24->24 timeout 72 updates 0 maps 2 channels 10; opcodes 0c 08 01 01 01 02
+== 300 s
+   S31: S31CONN advertising, cpu 320 MHz
+run 1: connected and discovered in 0.2 s: fff1
+run 1: 2484 write-and-read pairs right, 0 wrong, in 300.1 s; link lost by itself: no
+   S31: LINK end reason 13: events 10011 heard 9968 good 9965 badcrc 3 missed 43 (longest run 1) resent 0; new 9965 control 56 att 4969; interval 24->24 timeout 72 updates 0 maps 53 channels 10; opcodes 0c 08 01 01 01 01 01 01 01 01 01 01 01 01 01 01

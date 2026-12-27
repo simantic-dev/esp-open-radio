@@ -21,12 +21,19 @@
 
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #if CONFIG_IDF_TARGET_ESP32S31
-#define BM(o) RD(0x20101000u + (o))   /* GUESS until measured: the C5's and C6's place in the modem window */
+/* the block is at the C5's place in the modem window; its command, event and chain words are elsewhere in it, the format words are not (E234) */
+#define S31_OFF(o) ((o) < 0x040 ? (o) + 0x400 : (o) == 0x110 ? 0x450 : (o) == 0x13c ? 0x444 : (o) >= 0x100 && (o) <= 0x10c ? (o) + 0x330 : \
+                    (o) == 0x200 ? 0x4b0 : (o) == 0x844 ? 0x074 : (o))
+#define BM(o) RD(0x20101000u + S31_OFF(o))
+#define LOW(a) (((a) & 0x3fffff) >> 2)   /* the packet address: ten top bits, the rest in words */
+#define TOP(a) ((a) & 0xffc00000)
 #define RST   0x20109c10u
 #define CHIP  0x31
 #define NAME  'S', '3', '1'
 #else
 #define BM(o) RD(0x600a1000u + (o))
+#define LOW(a) ((a) & 0xfffff)
+#define TOP(a) ((a) & 0xfff00000)
 #define RST   0x600a9810u   /* MODEM_SYSCON_MODEM_RST_CONF: bits 15 and 16 the MAC, 17 and 18 the baseband */
 #define CHIP  0xc6
 #define NAME  'C', '6', 'A'
@@ -76,7 +83,7 @@ void app_main(void)
     coex_init(); coex_enable();
 #endif
     uint32_t a = (uint32_t)(uintptr_t)pdu;
-    BM(0x844) = a & 0xfff00000; BM(0x830) = a & 0xfffff;
+    BM(0x844) = TOP(a); BM(0x830) = LOW(a);
     BM(0x51c) = 0x89bed600; BM(0x524) = 0x8e;   /* access address 8e89bed6 */
     BM(0x518) = 0x020300ff;                     /* whitening on */
     BM(0x50c) = 0xf; BM(0x200) = 1;
@@ -124,16 +131,16 @@ void app_main(void)
 #ifdef SCAN   /* E219's shape: our packet then a receive (+0x200 = 0xb); 7 arms the response, taken back unless a SCAN_REQ to us arrived */
     static const uint8_t sr[] = { 0x44, 14, 0x01, 0xad, CHIP, 0xee, 0xff, 0xc0, 7, 0x09, 'C', '6', 'S', 'C', 'A', 'N' };
     for (unsigned i = 0; i < sizeof sr; i++) rsp[i] = sr[i];
-    BM(0x530) = 1; BM(0x834) = (uint32_t)(uintptr_t)rx & 0xfffff;
+    BM(0x530) = 1; BM(0x834) = LOW((uint32_t)(uintptr_t)rx);
     for (uint32_t ev = 1, sent = 0, req = 0, rs = 0, other = 0;; ev++) {
         for (int ch = 0; ch < 3; ch++) {
             portDISABLE_INTERRUPTS();
-            BM(0x508) = freq[ch]; pdu[21] = freq[ch]; BM(0x554) = 0x40 | (37 + ch); BM(0x830) = a & 0xfffff;
+            BM(0x508) = freq[ch]; pdu[21] = freq[ch]; BM(0x554) = 0x40 | (37 + ch); BM(0x830) = LOW(a);
             BM(0x104) = 0; BM(0x10c) = 0; BM(0x110) = 0; BM(0x130) = 0; rx[0] = 0;
             BM(0x200) = 0xb; BM(0x000) = 1;
             if (until(0x10c, 2000) && until(0x110, 200)) {
                 sent++; BM(0x104) = 0; BM(0x10c) = 0;
-                BM(0x830) = (uint32_t)(uintptr_t)rsp & 0xfffff; BM(0x200) = 7;
+                BM(0x830) = LOW((uint32_t)(uintptr_t)rsp); BM(0x200) = 7;
                 int end = until(0x10c, 600), match = end && BM(0x130) && (rx[0] & 0xf) == 3;
                 for (int k = 0; match && k < 6; k++) match = rx[8 + k] == pdu[2 + k];
                 if (match) { BM(0x200) = 3; BM(0x10c) = 0; req++; rs += until(0x10c, 1000); }

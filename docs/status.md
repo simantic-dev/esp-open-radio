@@ -104,20 +104,20 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 
 | Feature | State | Issue |
 |---|---|---|
-| 2M and Coded PHY | not implemented | #41 |
-| Extended and periodic advertising | not implemented | #41 |
-| More than one connection | not implemented | #41 |
+| 2M and Coded PHY | not implemented | #129, #130 |
+| Extended and periodic advertising | not implemented | #131 |
+| More than one connection | not implemented | #132 |
 | Isochronous channels (LE Audio), direction finding, channel sounding | not planned | |
 | Central: connection updates, channel map updates, accept list | not implemented | #19 |
 | HCI: LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #23 to #25 |
-| Bluedroid (VHCI) host glue | not written | |
+| Bluedroid (VHCI) host glue | not written | #136 |
 | Sleep between events, RF off when idle | not implemented | #15 to #17 |
 | TX power control | fixed at what `libphy` sets | #14 |
-| Wi-Fi coexistence | not implemented, not tried | |
+| Wi-Fi coexistence | not implemented, not tried | #137 |
 | Open PHY (replacing `libphy`) | not planned | #44 |
 | Bluetooth Classic | not planned | #47 |
 | Other chips: original ESP32, C2, H2, H4, C61, H21 | not planned | #46 |
-| A controller for the ESP32-C5, C6 and S31 | register references only | #42, #74 to #84 |
+| A controller for the ESP32-C5, C6 and S31 | register references and radio experiments only | #133, #42, #43 |
 
 ## Help wanted
 

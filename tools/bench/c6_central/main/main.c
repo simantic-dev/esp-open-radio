@@ -23,7 +23,8 @@
 #define SAY(step, st, ...) do { printf("@@ %s %s ", step, st); printf(__VA_ARGS__); printf("\n"); } while (0)
 #define MS(x) pdMS_TO_TICKS(x)
 #ifndef BENCH_MODE
-#define BENCH_MODE 0    /* 0 = the scripted conformance sequence; 1 = connect stress (#153); 2 = traffic (#154); 3 = probes (CSA#1, PHY, interval, encryption) */
+#define BENCH_MODE 0    /* 0 = the scripted conformance sequence; 1 = connect stress (#153); 2 = traffic (#154); 3 = probes (CSA#1, PHY, interval, encryption);
+                           4 = short links at low TX power; 6 = notification flood, terminate, reconnect at once (E238) */
 #endif
 #ifndef BENCH_ITVL
 #define BENCH_ITVL 24   /* 30 ms, 1.25 ms units */
@@ -163,7 +164,8 @@ static int rd_cb(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_att
 static volatile int rd_done, write_done;
 static int rd2_cb(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_attr *a, void *arg)
 {
-    uint16_t n = 0; if (e->status == 0 && a) { ble_hs_mbuf_to_flat(a->om, rd_buf, sizeof rd_buf, &n); rd_len = n; } else rd_done = 1;
+    uint16_t n = 0; if (e->status == 0 && a) { ble_hs_mbuf_to_flat(a->om, rd_buf, sizeof rd_buf, &n); rd_len = n; }
+    rd_done = 1;   /* ble_gattc_read calls back once */
     return 0;
 }
 static int wr_cb(uint16_t c, const struct ble_gatt_error *e, struct ble_gatt_attr *a, void *arg) { write_done = 1; return 0; }
@@ -356,6 +358,47 @@ static void traffic_flow(void)
     }
     SAY("done", "info", "mode=traffic");
 }
+#elif BENCH_MODE == 4
+/* short links at low TX power, every fifth attempt at full power; ends when the DUT cannot be reached at full power three times in a row */
+static void txp(int lv)
+{
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, (esp_power_level_t)lv); esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, (esp_power_level_t)lv); esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_SCAN, (esp_power_level_t)lv);
+}
+static void weak_flow(void)
+{
+    static const int lvl[] = { 4, 3, 2, 3 };
+    cur_itvl = 12; cur_sup = 100; int miss = 0;
+    for (int k = 0; miss < 3; k++) {
+        bool full = k % 5 == 4 || miss; int lv = full ? 8 : lvl[k % 5];
+        txp(lv);
+        int cs = do_connect(full ? 4000 : 1200);
+        SAY(full ? "check" : "weak", cs == 0 ? "ok" : "fail", "k=%d level=%d status=%d", k, lv, cs);
+        if (cs == 0) { vTaskDelay(MS(250)); if (conn != BLE_HS_CONN_HANDLE_NONE) { ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM); wait_for(&disc_reason, -1, 1500); } }
+        if (full) miss = cs == 0 ? 0 : miss + 1;
+        vTaskDelay(MS(150));
+    }
+    SAY("done", "info", "mode=weak: DUT not reachable in 3 tries at full power");
+}
+#elif BENCH_MODE == 6
+/* many notification requests, terminate while they run, reconnect at once */
+static void flood_flow(void)
+{
+    cur_itvl = 12; int miss = 0;
+    for (int k = 0; miss < 4 && k < 60; k++) {
+        int64_t t0 = esp_timer_get_time(); int cs = do_connect(4000); miss = cs ? miss + 1 : 0;
+        SAY("flood_connect", cs == 0 ? "ok" : "fail", "k=%d status=%d ms=%d", k, cs, (int)((esp_timer_get_time() - t0) / 1000));
+        if (cs) continue;
+        vh = 0; read_done = 0; ble_gattc_disc_chrs_by_uuid(conn, 1, 0xffff, &BENCH_CHR.u, bench_chr_cb, NULL); wait_for(&read_done, 0, 3000);
+        if (!vh) { SAY("flood", "fail", "k=%d no_chr reason=0x%x", k, disc_reason); if (conn != BLE_HS_CONN_HANDLE_NONE) { ble_gap_terminate(conn, 0x13); wait_for(&disc_reason, -1, 3000); } continue; }
+        uint8_t cccd[2] = { 1, 0 }; write_done = 0; ble_gattc_write_flat(conn, vh + 1, cccd, 2, wr_cb, NULL); wait_for(&write_done, 0, 1000);
+        uint8_t cmd[5] = { 'N', 200, 0, 20, 0 }; int w = 0;
+        for (int i = 0; i < 4 + k % 12; i++) { write_done = 0; if (!ble_gattc_write_flat(conn, vh, cmd, 5, wr_cb, NULL)) { w += wait_for(&write_done, 0, 1000); } }
+        vTaskDelay(MS(100 + 37 * (k % 7)));
+        int nn = notif_n; ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM); bool d = wait_for(&disc_reason, -1, 4000);
+        SAY("flood", "info", "k=%d writes=%d notif=%d ended=%d reason=0x%x", k, w, nn, d, disc_reason);
+    }
+    SAY("done", "info", "mode=flood miss=%d", miss);
+}
 #elif BENCH_MODE == 3
 /* rows the scripted sequence cannot reach: CSA#1 (CON-18), other intervals and PHY procedure (CON-10/12/15), encrypted traffic (ENC) */
 static void probe_flow(void)
@@ -384,6 +427,7 @@ static void probe_flow(void)
         wait_for(&enc_status, -1, 15000); SAY("b_enc", enc_status == 0 ? "ok" : "fail", "rc=%d status=%d", rc, enc_status);
         if (enc_status == 0) {   /* encrypted traffic: reads for 20 s */
             vh = 0; read_done = 0; ble_gattc_disc_chrs_by_uuid(conn, 1, 0xffff, &BENCH_CHR.u, bench_chr_cb, NULL); wait_for(&read_done, 0, 5000);
+            if (vh) { ble_gattc_write_flat(conn, vh, "probe", 5, NULL, NULL); vTaskDelay(MS(500)); }   /* an empty value would count as a failed read */
             int ok = 0, bad = 0;
             for (int64_t e = esp_timer_get_time() + 20000000; esp_timer_get_time() < e && conn != BLE_HS_CONN_HANDLE_NONE;) {
                 rd_len = 0; rd_done = 0;
@@ -421,6 +465,10 @@ static void test_task(void *p)
     SAY("boot", "info", "mode=stress peer=%s", PEER_ADDR); stress_flow();
 #elif BENCH_MODE == 2
     SAY("boot", "info", "mode=traffic itvl=%d txp=%d secs=%d peer=%s", BENCH_ITVL, BENCH_TXP, BENCH_SECS, PEER_ADDR); traffic_flow(); vTaskDelay(portMAX_DELAY);
+#elif BENCH_MODE == 4
+    SAY("boot", "info", "mode=weak"); weak_flow(); vTaskDelay(portMAX_DELAY);
+#elif BENCH_MODE == 6
+    SAY("boot", "info", "mode=flood"); flood_flow(); vTaskDelay(portMAX_DELAY);
 #elif BENCH_MODE == 3
     SAY("boot", "info", "mode=probe peer=%s", PEER_ADDR); probe_flow(); vTaskDelay(portMAX_DELAY);
 #endif

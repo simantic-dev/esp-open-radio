@@ -1,0 +1,339 @@
+# E238, ESP32-S3 rev v0.2 peripheral, ESP32-C6 rev v0.2 central (tools/bench/c6_central), 2026-12-28. Times in s, host clock. C6 = central, S3 = peripheral.
+== flood6-release-1: mode 6 flood, v0.1.0 release image
+   0.921 C6 @@ boot info mode=flood
+   1.121 C6 @@ flood_connect ok k=0 status=0 ms=97
+   1.531 C6 @@ flood info k=0 writes=4 notif=26 ended=1 reason=0x216
+   1.735 C6 @@ flood_connect ok k=1 status=0 ms=140
+   3.138 C6 @@ boot info mode=flood
+   6.395 C6 @@ flood_connect ok k=0 status=0 ms=3097
+   6.803 C6 @@ flood info k=0 writes=4 notif=26 ended=1 reason=0x216
+   7.004 C6 @@ flood_connect ok k=1 status=0 ms=141
+   7.409 C6 @@ flood info k=1 writes=5 notif=61 ended=1 reason=0x216
+   7.614 C6 @@ flood_connect ok k=2 status=0 ms=140
+   8.226 C6 @@ flood info k=2 writes=6 notif=105 ended=1 reason=0x216
+   8.429 C6 @@ flood_connect ok k=3 status=0 ms=181
+   9.002 C6 @@ flood info k=3 writes=7 notif=156 ended=1 reason=0x216
+   9.207 C6 @@ flood_connect ok k=4 status=0 ms=141
+  10.016 C6 @@ flood info k=4 writes=8 notif=220 ended=1 reason=0x216
+  14.075 C6 @@ flood_connect fail k=5 status=13 ms=4232
+  18.146 C6 @@ flood_connect fail k=6 status=13 ms=4020
+  22.216 C6 @@ flood_connect fail k=7 status=13 ms=4040
+  26.295 C6 @@ flood_connect fail k=8 status=13 ms=4040
+  26.295 C6 @@ done info mode=flood miss=4
+== flood6-release-2: mode 6 flood, v0.1.0 release image
+   0.924 C6 @@ boot info mode=flood
+   1.129 C6 @@ flood_connect ok k=0 status=0 ms=137
+   1.530 C6 @@ flood info k=0 writes=4 notif=28 ended=1 reason=0x216
+   1.687 C6 @@ flood_connect ok k=1 status=0 ms=141
+   3.134 C6 @@ boot info mode=flood
+   6.399 C6 @@ flood_connect ok k=0 status=0 ms=3097
+   6.805 C6 @@ flood info k=0 writes=4 notif=24 ended=1 reason=0x216
+   7.007 C6 @@ flood_connect ok k=1 status=0 ms=140
+   7.415 C6 @@ flood info k=1 writes=5 notif=63 ended=1 reason=0x216
+   7.620 C6 @@ flood_connect ok k=2 status=0 ms=141
+   8.233 C6 @@ flood info k=2 writes=6 notif=107 ended=1 reason=0x216
+   8.434 C6 @@ flood_connect ok k=3 status=0 ms=140
+   9.022 C6 @@ flood info k=3 writes=7 notif=158 ended=1 reason=0x216
+   9.227 C6 @@ flood_connect ok k=4 status=0 ms=161
+   9.805 C6 @@ flood info k=4 writes=8 notif=220 ended=1 reason=0x216
+  10.010 C6 @@ flood_connect ok k=5 status=0 ms=140
+  10.816 C6 @@ flood info k=5 writes=9 notif=294 ended=1 reason=0x216
+  15.086 C6 @@ flood_connect fail k=6 status=13 ms=4220
+  19.166 C6 @@ flood_connect fail k=7 status=13 ms=4020
+  23.244 C6 @@ flood_connect fail k=8 status=13 ms=4040
+  27.309 C6 @@ flood_connect fail k=9 status=13 ms=4040
+  27.309 C6 @@ done info mode=flood miss=4
+== flood6-dbg: mode 6 flood, v0.1.0 source plus debug prints
+   0.918 C6 @@ boot info mode=flood
+   1.121 C6 @@ flood_connect ok k=0 status=0 ms=137
+   1.731 C6 @@ flood info k=0 writes=4 notif=34 ended=1 reason=0x216
+   1.932 C6 @@ flood_connect ok k=1 status=0 ms=140
+   3.132 C6 @@ boot info mode=flood
+   6.189 C6 @@ flood_connect ok k=0 status=0 ms=3057
+   6.761 C6 @@ flood info k=0 writes=4 notif=25 ended=1 reason=0x216
+   6.761 C6 @@ flood_connect ok k=1 status=0 ms=141
+   7.370 C6 @@ flood info k=1 writes=5 notif=60 ended=1 reason=0x216
+   7.574 C6 @@ flood_connect ok k=2 status=0 ms=140
+   8.159 C6 @@ flood info k=2 writes=6 notif=104 ended=1 reason=0x216
+   8.159 C6 @@ flood_connect ok k=3 status=0 ms=141
+   8.941 C6 @@ flood info k=3 writes=7 notif=155 ended=1 reason=0x216
+   9.143 C6 @@ flood_connect ok k=4 status=0 ms=160
+   9.718 C6 @@ flood info k=4 writes=8 notif=216 ended=1 reason=0x216
+   9.923 C6 @@ flood_connect ok k=5 status=0 ms=161
+  10.705 C6 @@ flood info k=5 writes=9 notif=283 ended=1 reason=0x216
+  10.835 S3 DBG conn timer never fired cev 1 T-now -176 hs ahead 0 raw 00600017 since_ci 71046 us
+  14.976 C6 @@ flood_connect fail k=6 status=13 ms=4222
+  19.043 C6 @@ flood_connect fail k=7 status=13 ms=4020
+  23.119 C6 @@ flood_connect fail k=8 status=13 ms=4040
+  26.985 C6 @@ flood_connect fail k=9 status=13 ms=4039
+  27.187 C6 @@ done info mode=flood miss=4
+== flood6-regs2: mode 6 flood, v0.1.0 source plus debug prints
+   0.826 S3 DBG adv timer never fired ev 4 fire-now -373 hs raw 00600011 worst_loop 0 us
+   0.919 C6 @@ boot info mode=flood
+   1.121 C6 @@ flood_connect ok k=0 status=0 ms=97
+   1.514 C6 @@ flood info k=0 writes=4 notif=28 ended=1 reason=0x216
+   1.719 C6 @@ flood_connect ok k=1 status=0 ms=140
+   3.140 C6 @@ boot info mode=flood
+   6.404 C6 @@ flood_connect ok k=0 status=0 ms=3097
+   6.804 C6 @@ flood info k=0 writes=4 notif=26 ended=1 reason=0x216
+   6.804 C6 @@ flood_connect ok k=1 status=0 ms=140
+   7.415 C6 @@ flood info k=1 writes=5 notif=61 ended=1 reason=0x216
+   7.617 C6 @@ flood_connect ok k=2 status=0 ms=140
+   8.230 C6 @@ flood info k=2 writes=6 notif=107 ended=1 reason=0x216
+   8.435 C6 @@ flood_connect ok k=3 status=0 ms=180
+   9.022 C6 @@ flood info k=3 writes=7 notif=159 ended=1 reason=0x216
+   9.223 C6 @@ flood_connect ok k=4 status=0 ms=140
+   9.832 C6 @@ flood info k=4 writes=8 notif=221 ended=1 reason=0x216
+  10.036 C6 @@ flood_connect ok k=5 status=0 ms=140
+  10.807 C6 @@ flood info k=5 writes=9 notif=284 ended=1 reason=0x216
+  10.947 S3 DBG conn timer never fired cev 1 T-now -173 hs ahead 0 raw 00600017 since_ci 69948 us
+  11.393 S3 DBG adv timer never fired ev 4 fire-now -482 hs raw 00600017 worst_loop 0 us
+  14.851 S3 DBG adv alive 100 end_seen 0 wait 20003 us status 02 rxn 0 raw 00600917
+  15.089 C6 @@ flood_connect fail k=6 status=13 ms=4233
+  18.297 S3 DBG adv alive 200 end_seen 0 wait 20003 us status 02 rxn 0 raw 00600917
+  19.138 C6 @@ flood_connect fail k=7 status=13 ms=4020
+  21.757 S3 DBG adv alive 300 end_seen 0 wait 20003 us status 02 rxn 0 raw 00600917
+  23.219 C6 @@ flood_connect fail k=8 status=13 ms=4040
+  25.215 S3 DBG adv alive 400 end_seen 0 wait 20003 us status 02 rxn 0 raw 00600917
+  27.282 C6 @@ flood_connect fail k=9 status=13 ms=4039
+  27.282 C6 @@ done info mode=flood miss=4
+== flood6-fix: mode 6 flood, fixed
+   0.919 C6 @@ boot info mode=flood
+   1.124 C6 @@ flood_connect ok k=0 status=0 ms=77
+   1.531 C6 @@ flood info k=0 writes=4 notif=26 ended=1 reason=0x216
+   1.736 C6 @@ flood_connect ok k=1 status=0 ms=140
+   3.129 C6 @@ boot info mode=flood
+   6.386 C6 @@ flood_connect ok k=0 status=0 ms=3137
+   6.993 C6 @@ flood info k=0 writes=4 notif=34 ended=1 reason=0x216
+   7.197 C6 @@ flood_connect ok k=1 status=0 ms=181
+   9.022 C6 @@ flood info k=1 writes=4 notif=182 ended=1 reason=0x216
+   9.226 C6 @@ flood_connect ok k=2 status=0 ms=160
+   9.839 C6 @@ flood info k=2 writes=6 notif=222 ended=1 reason=0x216
+  10.040 C6 @@ flood_connect ok k=3 status=0 ms=161
+  10.614 C6 @@ flood info k=3 writes=7 notif=273 ended=1 reason=0x216
+  10.819 C6 @@ flood_connect ok k=4 status=0 ms=140
+  11.429 C6 @@ flood info k=4 writes=8 notif=333 ended=1 reason=0x216
+  11.838 C6 @@ flood_connect ok k=5 status=0 ms=220
+  16.687 C6 @@ flood info k=5 writes=4 notif=715 ended=1 reason=0x216
+  16.687 C6 @@ flood_connect ok k=6 status=0 ms=141
+  17.701 C6 @@ flood info k=6 writes=10 notif=798 ended=1 reason=0x216
+  17.903 C6 @@ flood_connect ok k=7 status=0 ms=181
+  22.545 C6 @@ flood info k=7 writes=5 notif=1170 ended=1 reason=0x216
+  22.749 C6 @@ flood_connect ok k=8 status=0 ms=142
+  23.548 C6 @@ flood info k=8 writes=12 notif=1217 ended=1 reason=0x216
+  23.752 C6 @@ flood_connect ok k=9 status=0 ms=181
+  28.606 C6 @@ flood info k=9 writes=5 notif=1593 ended=1 reason=0x216
+  28.606 C6 @@ flood_connect ok k=10 status=0 ms=141
+  31.568 C6 @@ flood info k=10 writes=12 notif=1633 ended=1 reason=0x216
+  31.773 C6 @@ flood_connect ok k=11 status=0 ms=181
+  36.606 C6 @@ flood info k=11 writes=5 notif=2013 ended=1 reason=0x216
+  36.810 C6 @@ flood_connect ok k=12 status=0 ms=181
+  38.640 C6 @@ flood info k=12 writes=3 notif=2159 ended=1 reason=0x216
+  38.840 C6 @@ flood_connect ok k=13 status=0 ms=141
+  39.448 C6 @@ flood info k=13 writes=5 notif=2218 ended=1 reason=0x216
+  39.654 C6 @@ flood_connect ok k=14 status=0 ms=141
+  40.035 C6 @@ flood info k=14 writes=6 notif=2252 ended=1 reason=0x216
+  40.236 C6 @@ flood_connect ok k=15 status=0 ms=141
+  40.851 C6 @@ flood info k=15 writes=7 notif=2292 ended=1 reason=0x216
+  41.056 C6 @@ flood_connect ok k=16 status=0 ms=142
+  41.651 C6 @@ flood info k=16 writes=8 notif=2342 ended=1 reason=0x216
+  41.856 C6 @@ flood_connect ok k=17 status=0 ms=161
+  42.632 C6 @@ flood info k=17 writes=9 notif=2403 ended=1 reason=0x216
+  42.632 C6 @@ flood_connect ok k=18 status=0 ms=141
+  43.635 C6 @@ flood info k=18 writes=10 notif=2476 ended=1 reason=0x216
+  43.840 C6 @@ flood_connect ok k=19 status=0 ms=181
+  48.717 C6 @@ flood info k=19 writes=5 notif=2863 ended=1 reason=0x216
+  48.917 C6 @@ flood_connect ok k=20 status=0 ms=161
+  49.674 C6 @@ flood info k=20 writes=12 notif=2902 ended=1 reason=0x216
+  49.875 C6 @@ flood_connect ok k=21 status=0 ms=181
+  54.741 C6 @@ flood info k=21 writes=4 notif=3271 ended=1 reason=0x216
+  54.741 C6 @@ flood_connect ok k=22 status=0 ms=161
+  57.578 C6 @@ flood info k=22 writes=12 notif=3324 ended=1 reason=0x216
+  57.782 C6 @@ flood_connect ok k=23 status=0 ms=181
+  62.595 C6 @@ flood info k=23 writes=4 notif=3705 ended=1 reason=0x216
+  62.770 C6 @@ flood_connect ok k=24 status=0 ms=162
+  63.379 C6 @@ flood info k=24 writes=4 notif=3744 ended=1 reason=0x216
+  63.580 C6 @@ flood_connect ok k=25 status=0 ms=141
+  64.189 C6 @@ flood info k=25 writes=5 notif=3793 ended=1 reason=0x216
+  64.391 C6 @@ flood_connect ok k=26 status=0 ms=141
+  65.157 C6 @@ flood info k=26 writes=6 notif=3851 ended=1 reason=0x216
+  65.157 C6 @@ flood_connect ok k=27 status=0 ms=141
+  66.125 C6 @@ flood info k=27 writes=7 notif=3918 ended=1 reason=0x216
+  66.125 C6 @@ flood_connect ok k=28 status=0 ms=141
+  66.855 C6 @@ flood info k=28 writes=8 notif=3959 ended=1 reason=0x216
+  66.855 C6 @@ flood_connect ok k=29 status=0 ms=141
+  67.667 C6 @@ flood info k=29 writes=9 notif=4014 ended=1 reason=0x216
+  67.871 C6 @@ flood_connect ok k=30 status=0 ms=181
+  72.545 C6 @@ flood info k=30 writes=4 notif=4387 ended=1 reason=0x216
+  72.748 C6 @@ flood_connect ok k=31 status=0 ms=161
+  73.553 C6 @@ flood info k=31 writes=11 notif=4455 ended=1 reason=0x216
+  73.756 C6 @@ flood_connect ok k=32 status=0 ms=181
+  78.634 C6 @@ flood info k=32 writes=4 notif=4832 ended=1 reason=0x216
+  78.835 C6 @@ flood_connect ok k=33 status=0 ms=161
+  80.613 C6 @@ flood info k=33 writes=12 notif=4878 ended=1 reason=0x216
+  80.818 C6 @@ flood_connect ok k=34 status=0 ms=181
+  85.801 C6 @@ flood info k=34 writes=4 notif=5260 ended=1 reason=0x216
+  86.002 C6 @@ flood_connect ok k=35 status=0 ms=141
+  89.616 C6 @@ flood info k=35 writes=12 notif=5299 ended=1 reason=0x216
+  89.821 C6 @@ flood_connect ok k=36 status=0 ms=182
+  90.609 C6 @@ flood info k=36 writes=4 notif=5332 ended=1 reason=0x216
+  90.609 C6 @@ flood_connect ok k=37 status=0 ms=165
+  91.216 C6 @@ flood info k=37 writes=5 notif=5373 ended=1 reason=0x216
+  91.420 C6 @@ flood_connect ok k=38 status=0 ms=141
+  92.028 C6 @@ flood info k=38 writes=6 notif=5419 ended=1 reason=0x216
+  92.231 C6 @@ flood_connect ok k=39 status=0 ms=142
+  92.832 C6 @@ flood info k=39 writes=7 notif=5475 ended=1 reason=0x216
+  93.037 C6 @@ flood_connect ok k=40 status=0 ms=161
+  93.847 C6 @@ flood info k=40 writes=8 notif=5543 ended=1 reason=0x216
+  94.047 C6 @@ flood_connect ok k=41 status=0 ms=141
+  94.837 C6 @@ flood info k=41 writes=9 notif=5613 ended=1 reason=0x216
+  95.041 C6 @@ flood_connect ok k=42 status=0 ms=181
+  99.724 C6 @@ flood info k=42 writes=4 notif=5985 ended=1 reason=0x216
+  99.927 C6 @@ flood_connect ok k=43 status=0 ms=161
+ 100.645 C6 @@ flood info k=43 writes=11 notif=6037 ended=1 reason=0x216
+ 100.645 C6 @@ flood_connect ok k=44 status=0 ms=181
+ 105.719 C6 @@ flood info k=44 writes=5 notif=6420 ended=1 reason=0x216
+ 105.924 C6 @@ flood_connect ok k=45 status=0 ms=162
+ 107.697 C6 @@ flood info k=45 writes=12 notif=6458 ended=1 reason=0x216
+ 107.900 C6 @@ flood_connect ok k=46 status=0 ms=182
+ 112.785 C6 @@ flood info k=46 writes=4 notif=6838 ended=1 reason=0x216
+ 112.986 C6 @@ flood_connect ok k=47 status=0 ms=161
+== traffic-fix2-1: mode 2 traffic, fixed
+   0.922 C6 @@ boot info mode=traffic itvl=12 txp=99 secs=100 peer=e8:3d:c1:xx:xx:xx
+   0.922 C6 @@ traffic_txp info n=0 level=8
+   1.127 C6 @@ traffic_connect ok n=0 itvl=12 status=0 ms=105
+   3.133 C6 @@ boot info mode=traffic itvl=12 txp=99 secs=100 peer=e8:3d:c1:xx:xx:xx
+   3.133 C6 @@ traffic_txp info n=0 level=8
+   8.218 C6 @@ traffic_connect ok n=0 itvl=12 status=0 ms=5084
+  37.645 C6 @@ traffic_stat info n=0 reads=500 bad=0 notif=186
+  51.158 C6 @@ traffic ok n=0 reads=741 bad=0 notif=280 reason=0xffffffff
+  51.158 C6 @@ traffic_txp info n=1 level=6
+  51.363 C6 @@ traffic_connect ok n=1 itvl=12 status=0 ms=119
+  68.236 C6 @@ traffic_stat info n=1 reads=500 bad=0 notif=466
+  83.628 C6 @@ traffic_stat info n=1 reads=1000 bad=0 notif=666
+  99.066 C6 @@ traffic_stat info n=1 reads=1500 bad=0 notif=866
+  99.188 C6 @@ traffic ok n=1 reads=1507 bad=0 notif=880 reason=0xffffffff
+  99.188 C6 @@ traffic_txp info n=2 level=4
+  99.393 C6 @@ traffic_connect ok n=2 itvl=12 status=0 ms=99
+ 103.336 C6 @@ traffic ok n=2 reads=79 bad=0 notif=900 reason=0xffffffff
+ 103.336 C6 @@ done info mode=traffic
+== traffic-fix2-2: mode 2 traffic, fixed
+   0.924 C6 @@ boot info mode=traffic itvl=12 txp=99 secs=100 peer=e8:3d:c1:xx:xx:xx
+   0.924 C6 @@ traffic_txp info n=0 level=8
+   1.125 C6 @@ traffic_connect ok n=0 itvl=12 status=0 ms=104
+   3.132 C6 @@ boot info mode=traffic itvl=12 txp=99 secs=100 peer=e8:3d:c1:xx:xx:xx
+   3.132 C6 @@ traffic_txp info n=0 level=8
+   8.224 C6 @@ traffic_connect ok n=0 itvl=12 status=0 ms=5064
+  25.032 C6 @@ traffic_stat info n=0 reads=500 bad=0 notif=186
+  40.388 C6 @@ traffic_stat info n=0 reads=1000 bad=0 notif=386
+  51.137 C6 @@ traffic ok n=0 reads=1354 bad=0 notif=540 reason=0xffffffff
+  51.137 C6 @@ traffic_txp info n=1 level=6
+  51.342 C6 @@ traffic_connect ok n=1 itvl=12 status=0 ms=140
+  80.726 C6 @@ traffic_stat info n=1 reads=500 bad=0 notif=726
+  99.177 C6 @@ traffic ok n=1 reads=821 bad=0 notif=860 reason=0xffffffff
+  99.382 C6 @@ traffic_txp info n=2 level=4
+  99.382 C6 @@ traffic_connect ok n=2 itvl=12 status=0 ms=120
+ 103.283 C6 @@ traffic ok n=2 reads=77 bad=0 notif=880 reason=0xffffffff
+ 103.283 C6 @@ done info mode=traffic
+== probe-fix2: mode 3 probes, fixed
+   0.923 C6 @@ boot info mode=probe peer=e8:3d:c1:xx:xx:xx
+   0.923 C6 @@ csa1_set ok rc=0
+   1.128 C6 @@ csa1_connect ok n=0 status=0 itvl=24
+   3.137 C6 @@ boot info mode=probe peer=e8:3d:c1:xx:xx:xx
+   3.137 C6 @@ csa1_set ok rc=0
+   6.190 C6 @@ csa1_connect ok n=0 status=0 itvl=24
+  14.326 C6 @@ csa1_hold ok held_s=8
+  15.953 C6 @@ csa1_connect ok n=1 status=0 itvl=24
+  23.894 C6 @@ csa1_hold ok held_s=8
+  25.729 C6 @@ csa1_connect ok n=2 status=0 itvl=24
+  33.670 C6 @@ csa1_hold ok held_s=8
+  35.296 C6 @@ csa1_connect ok n=3 status=0 itvl=24
+  43.238 C6 @@ csa1_hold ok held_s=8
+  45.061 C6 @@ csa1_connect ok n=4 status=0 itvl=24
+  52.999 C6 @@ csa1_hold ok held_s=8
+  54.631 C6 @@ csa2_set ok rc=0
+  56.670 C6 @@ b_connect ok status=0 itvl=6
+  60.539 C6 @@ b_hold ok held_s=4
+  60.539 C6 @@ b_phy_req info rc=0
+  65.628 C6 @@ b_phy_hold ok held_s=5
+  65.628 C6 @@ b_chanmap_all info rc=0
+  70.708 C6 @@ b_chanmap_hold ok held_s=5
+  71.116 C6 @@ b_enc ok rc=0 status=0
+  91.805 C6 @@ b_enc_traffic ok reads=664 bad=0 conn=1 reason=0xffffffff
+  91.805 C6 @@ b_update ok rc=0 status=0 want=400
+  95.877 C6 @@ b_update_hold ok held_s=4
+ 100.761 C6 @@ b_update ok rc=0 status=0 want=8
+ 104.828 C6 @@ b_update_hold ok held_s=4
+ 105.033 C6 @@ b_update ok rc=0 status=0 want=160
+ 108.912 C6 @@ b_update_hold ok held_s=4
+ 109.115 C6 @@ done info mode=probe
+== c6-probe-1: mode 3 probes, v0.1.0 release image (its b_enc_traffic line is a fault of the C6 program, since corrected)
+   0.924 C6 @@ boot info mode=probe peer=e8:3d:c1:xx:xx:xx
+   0.924 C6 @@ csa1_set ok rc=0
+   1.129 C6 @@ csa1_connect ok n=0 status=0 itvl=24
+   3.135 C6 @@ boot info mode=probe peer=e8:3d:c1:xx:xx:xx
+   3.135 C6 @@ csa1_set ok rc=0
+   6.405 C6 @@ csa1_connect ok n=0 status=0 itvl=24
+  14.340 C6 @@ csa1_hold ok held_s=8
+  15.976 C6 @@ csa1_connect ok n=1 status=0 itvl=24
+  23.939 C6 @@ csa1_hold ok held_s=8
+  25.774 C6 @@ csa1_connect ok n=2 status=0 itvl=24
+  33.727 C6 @@ csa1_hold ok held_s=8
+  35.352 C6 @@ csa1_connect ok n=3 status=0 itvl=24
+  43.313 C6 @@ csa1_hold ok held_s=8
+  45.144 C6 @@ csa1_connect ok n=4 status=0 itvl=24
+  53.092 C6 @@ csa1_hold ok held_s=8
+  54.721 C6 @@ csa2_set ok rc=0
+  56.754 C6 @@ b_connect ok status=0 itvl=6
+  60.630 C6 @@ b_hold ok held_s=4
+  60.630 C6 @@ b_phy_req info rc=0
+  65.729 C6 @@ b_phy_hold ok held_s=5
+  65.729 C6 @@ b_chanmap_all info rc=0
+  70.607 C6 @@ b_chanmap_hold ok held_s=5
+  71.217 C6 @@ b_enc ok rc=0 status=0
+  91.424 C6 @@ b_enc_traffic fail reads=0 bad=1001 conn=1 reason=0xffffffff
+  91.424 C6 @@ b_update ok rc=0 status=0 want=400
+  95.495 C6 @@ b_update_hold ok held_s=4
+ 100.386 C6 @@ b_update ok rc=0 status=0 want=8
+ 104.467 C6 @@ b_update_hold ok held_s=4
+ 104.467 C6 @@ b_update ok rc=0 status=0 want=160
+ 108.546 C6 @@ b_update_hold ok held_s=4
+ 108.750 C6 @@ done info mode=probe
+== weak-release: mode 4, v0.1.0 release image, counts
+   2 boot info  
+  60 check ok level=8 status=0
+  61 weak ok level=2 status=0
+ 121 weak ok level=3 status=0
+  61 weak ok level=4 status=0
+== probe-fix: mode 3 probes, fixed (its b_enc_traffic line is a fault of the C6 program, since corrected)
+   0.922 C6 @@ boot info mode=probe peer=e8:3d:c1:xx:xx:xx
+   0.922 C6 @@ csa1_set ok rc=0
+   1.127 C6 @@ csa1_connect ok n=0 status=0 itvl=24
+   3.136 C6 @@ boot info mode=probe peer=e8:3d:c1:xx:xx:xx
+   3.136 C6 @@ csa1_set ok rc=0
+   6.379 C6 @@ csa1_connect ok n=0 status=0 itvl=24
+  14.298 C6 @@ csa1_hold ok held_s=8
+  15.935 C6 @@ csa1_connect ok n=1 status=0 itvl=24
+  24.079 C6 @@ csa1_hold ok held_s=8
+  25.704 C6 @@ csa1_connect ok n=2 status=0 itvl=24
+  33.640 C6 @@ csa1_hold ok held_s=8
+  35.261 C6 @@ csa1_connect ok n=3 status=0 itvl=24
+  43.389 C6 @@ csa1_hold ok held_s=8
+  45.015 C6 @@ csa1_connect ok n=4 status=0 itvl=24
+  53.152 C6 @@ csa1_hold ok held_s=8
+  54.577 C6 @@ csa2_set ok rc=0
+  56.611 C6 @@ b_connect ok status=0 itvl=6
+  60.682 C6 @@ b_hold ok held_s=4
+  60.682 C6 @@ b_phy_req info rc=0
+  65.556 C6 @@ b_phy_hold ok held_s=5
+  65.556 C6 @@ b_chanmap_all info rc=0
+  70.635 C6 @@ b_chanmap_hold ok held_s=5
+  71.242 C6 @@ b_enc ok rc=0 status=0
+  91.549 C6 @@ b_enc_traffic fail reads=0 bad=10 conn=1 reason=0xffffffff
+  91.549 C6 @@ b_update ok rc=0 status=0 want=400
+  95.627 C6 @@ b_update_hold ok held_s=4
+ 100.502 C6 @@ b_update ok rc=0 status=0 want=8
+ 104.568 C6 @@ b_update_hold ok held_s=4
+ 104.568 C6 @@ b_update ok rc=0 status=0 want=160
+ 108.640 C6 @@ b_update_hold ok held_s=4
+ 108.843 C6 @@ done info mode=probe

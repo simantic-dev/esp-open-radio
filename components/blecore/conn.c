@@ -661,6 +661,19 @@ bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_
     return true;
 }
 
+bool blecore_conn_late(blecore_conn_t *c)
+{
+    blecore_time_t now;
+    if (c->central || !blecore_time_now(&now)) { return false; }
+    uint32_t lead = (c->T - now.halfslot) & BLECORE_BASETIME_MASK;
+    if (lead >= 2u && lead <= BLECORE_BASETIME_MASK / 2u) { return false; }
+    if (!c->resume) { c->resume = c->entry; }
+    set_entry_time(c, (uint64_t)(now.halfslot + 8u) * 625u);
+    c->dur_us = US_DUR_STEADY;
+    arm(c);
+    return true;
+}
+
 unsigned blecore_conn_fire(blecore_conn_t *c)
 {
     MARK_HI(MARK_EV);

@@ -9541,3 +9541,39 @@ cause is not known. That clear is therefore not in the code; the one in `adv.c` 
 **Not measured:** the clear in `adv.c` alone on a board (both boards were off the bus by then); what made run 50 miss an event
 end; whether run 0 of E236 (a link that never heard the central) is the same fault; the S31 central of E236; the C3, which runs
 the same code; the scanner and `master.c`, which start events the same way and were not changed.
+
+### E238 -- An entry programmed in the past stops the core for good: the S3 cannot be reached again until reset (2026-12-28)
+
+Setup: ESP32-S3 rev v0.2, `examples/nimble-peripheral`; ESP32-C6 rev v0.2 as central, `tools/bench/c6_central` with `BENCH_MODE=6`
+(connect at 15 ms, ask for many notifications, terminate while they run, reconnect at once). No sniffer. Output
+`docs/reference/e238-s3-past-due-lockout.txt`.
+
+**MEASURED.**
+
+- **The v0.1.0 release image is lost every time.** 2 of 2 runs, after 6 and 7 links, about 10 s in. The C6 then failed four
+  connects in a row. After an earlier run that ended the same way, a Mac did not find the board either.
+- **The link dies because its timer is in the past.** The console is busy, so the controller task prints for about 8 ms between
+  arming event 0 and running it. At event 1 the start is 173 to 176 half-slots (55 ms) ago and the timer never fires. The link
+  ends after about 70 ms with reason 0x08.
+- **The core then runs nothing.** Advertising starts again and its timer fires, but every entry stays at status 0x02, no event end
+  comes within 20 ms, and nothing is received (480 events).
+- **A held-up advertising loop stopped for good as well.** A 120 ms console print inside it put the timer in the past; the loop gave
+  up, and the host was not told.
+- **With the fix, 48 of 48 links and no loss.** A late connection event is replaced by a dummy listen just ahead of now, as event 0
+  already did, and the central's schedule resumes. A late advertising event is skipped to the next interval.
+
+Other results of the session, S3 as peripheral:
+
+| Test | Image | Result |
+|---|---|---|
+| CSA#1 links (`BENCH_MODE=3`), held 8 s | v0.1.0; fixed (2 runs) | 5 of 5; 10 of 10 |
+| Updates to 500, 10 and 200 ms in turn | v0.1.0; fixed (2 runs) | 3 of 3; 6 of 6 |
+| Encrypted reads at 7.5 ms | fixed | 664 of 664 |
+| Reads at 15 ms with notifications, C6 at 0 and -6 dBm | fixed | 4579 of 4579 |
+| Short links, C6 at 0 to -18 dBm (`BENCH_MODE=4`) | v0.1.0 | 301 of 301 connected |
+
+**INFERRED.** The entry of event 0 was the one programmed in the past, and the core waits for its start time to come round again
+(the 27-bit half-slot counter wraps after 11.6 hours).
+
+**Not measured:** the C3, which runs the same code; our central role and the scanner, which were not changed; how many PDUs went
+unacknowledged in the read test, so it says nothing about the rule of CON-3 (#95).

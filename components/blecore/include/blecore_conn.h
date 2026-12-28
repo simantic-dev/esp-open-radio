@@ -146,6 +146,10 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr_lo, u
  * adv_fine) with `adv_len` payload octets. Programs CS0 and the TX ring, arms the first event. False if its anchor is already too close. */
 bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint8_t adv_len);
 
+/* Peripheral: true if this event's start is already past. An entry programmed then never runs and blocks every later one, so a dummy
+ * listen just ahead of now is armed instead (it advances the channel sequence) and the central's schedule resumes after it. */
+bool blecore_conn_late(blecore_conn_t *c);
+
 /* The timer-fire handler: per-event CS1 fields, the entry for this event, START. */
 unsigned blecore_conn_fire(blecore_conn_t *c);
 

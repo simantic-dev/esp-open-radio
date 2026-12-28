@@ -433,11 +433,13 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
     blecore_conn_acl_rx = acl_to_host;
     for (;;) {
         conn_pump(wake_time(esp_timer_get_time()));    /* host traffic goes out on the next event; queued (and encrypted: ~0.5-1 ms at 251 octets, E110) before waiting for it, never between the timer firing and the entry */
+        blecore_conn_late(&s_conn);                    /* a timer set in the past never fires */
         /* #35: the wait runs to the armed entry; the event at an update instant is old interval + WinOffset away, while s_conn.interval already holds the new one */
         blecore_time_t tn0; uint32_t ahead_hs = blecore_time_now(&tn0) ? (s_conn.T - tn0.halfslot) & BLECORE_BASETIME_MASK : 0u;
         if (ahead_hs > 2u * 1600u * 4u) { ahead_hs = 0u; }   /* past or nonsense: the interval bound alone */
         int w = wait_fire((2u * 1250u * s_conn.interval > ahead_hs * 313u ? 2u * 1250u * s_conn.interval : ahead_hs * 313u) + 20000u);
         if (w <= 0) { quiesce(s_conn.dur_us, s_conn.slot); reason = w ? -1 : 0x08; break; }
+        if (blecore_conn_late(&s_conn)) { continue; }   /* queueing above ran past the start */
 #ifdef BLECORE_TRACE
         blecore_time_t tn; blecore_time_now(&tn);
         int16_t late = (int16_t)(((int32_t)((tn.halfslot - (s_conn.T - 3u)) << 5)) >> 5);   /* half-slots after T-3 */
@@ -563,7 +565,13 @@ static void run_adv(void)
         if ((uint32_t)(esp_timer_get_time() / 1000000) >= hci_rpa_expires()) { break; }   /* RPA timeout: leave, ctrl_task re-enters with a fresh address */
         int w = wait_fire(cfg.interval_hs * 313u * 2u + 20000u);
         if (w < 0) { break; }
-        if (w == 0) { s_want_adv = false; break; }     /* the timer never fired: give up, as the example does */
+        blecore_time_t now; blecore_time_now(&now);
+        if (w == 0 || ((fire + 1u - now.halfslot) & BLECORE_BASETIME_MASK) > BLECORE_BASETIME_MASK / 2u) {
+            /* late (this task was held up): the entry would start at fire + 3. One programmed in the past never runs and blocks every
+             * later one, and a timer set in the past never fires. Skip to the next interval. */
+            fire = blecore_adv_end(now.halfslot, cfg.interval_hs + adv_delay(high_duty));
+            continue;
+        }
         slot = blecore_adv_fire(fire);
         int64_t te0 = esp_timer_get_time();
         uint32_t es = wait_end(20000);

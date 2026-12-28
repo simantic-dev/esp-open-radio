@@ -98,7 +98,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Windows / macOS native | any | macOS discovers and reads GATT (E135) |
 | MacBook Pro (M5), macOS 26.6.2 | ESP32-S3, v0.2 | 23 of 23 connect-and-read cycles, one link held 30 minutes (E222) |
 | Other C3 boards or silicon revisions | any | not tested |
-| ESP32-C2, C6, H2 | any | not tested; not expected to work unchanged |
+| ESP32-C5, C6, S31 | any | no controller yet; the C3 build does not run on them |
 
 ## Not implemented
 
@@ -107,15 +107,16 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | 2M and Coded PHY | not implemented | #41 |
 | Extended and periodic advertising | not implemented | #41 |
 | More than one connection | not implemented | #41 |
-| Isochronous channels (LE Audio), direction finding, channel sounding | not implemented, not planned yet | |
+| Isochronous channels (LE Audio), direction finding, channel sounding | not planned | |
 | Central: connection updates, channel map updates, accept list | not implemented | #19 |
 | HCI: LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #23 to #25 |
 | Bluedroid (VHCI) host glue | not written | |
 | Sleep between events, RF off when idle | not implemented | #15 to #17 |
 | TX power control | fixed at what `libphy` sets | #14 |
 | Wi-Fi coexistence | not implemented, not tried | |
-| Open PHY (replacing `libphy`) | parked | #44 |
-| Bluetooth Classic | not started | #47 |
+| Open PHY (replacing `libphy`) | not planned | #44 |
+| Bluetooth Classic | not planned | #47 |
+| Other chips: original ESP32, C2, H2, H4, C61, H21 | not planned | #46 |
 | A controller for the ESP32-C5, C6 and S31 | register references only | #42, #74 to #84 |
 
 ## Help wanted

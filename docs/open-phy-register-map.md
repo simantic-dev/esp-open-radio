@@ -13,7 +13,7 @@ An esp-open-radio document, by Simantic. Preliminary. Not an Espressif publicati
 5. [ESP32-S3](#5-esp32-s3): analog and RF blocks, Bluetooth LE baseband core, Wi-Fi MAC block
 6. [ESP32-C6](#6-esp32-c6): analog bus, Bluetooth register block, Wi-Fi MAC block
 7. [ESP32-C5](#7-esp32-c5): analog bus, Bluetooth register block, Wi-Fi MAC block
-8. [ESP32-S31](#8-esp32-s31): analog bus, modem window, Wi-Fi MAC block, open items
+8. [ESP32-S31](#8-esp32-s31): analog bus, modem window, Bluetooth MAC, Wi-Fi MAC block, open items
 9. [Reproducing the measurements](#9-reproducing-the-measurements): the tools and their commands
 10. [Sources and revision history](#10-sources-and-revision-history)
 
@@ -22,7 +22,7 @@ An esp-open-radio document, by Simantic. Preliminary. Not an Espressif publicati
 ## 1. About this document
 
 This reference describes the radio registers of five Espressif chips, the analog and RF blocks on all five and the
-Bluetooth LE baseband core on the ESP32-C3: how each block is reached,
+Bluetooth blocks as far as each has been measured: how each block is reached,
 which control powers it, what it holds at reset and which bits can be written. These registers are not covered by the
 vendor's datasheets or technical reference manuals; the radio is normally driven by a closed library.
 
@@ -38,7 +38,7 @@ what a library does with it.
 | ESP32-S3 | QFN56 devkit | v0.2 | as the C3, including the Bluetooth LE baseband core |
 | ESP32-C6 | QFN40 devkit | v0.2 | analog bus (which blocks answer; no values yet), Bluetooth register block, Wi-Fi MAC block |
 | ESP32-C5 | devkit | v1.0 | analog bus and power controls (synthesiser blocks not reached), Bluetooth register block, Wi-Fi MAC block. The Bluetooth blocks have their own reference, `docs/chips/esp32c5.md` |
-| ESP32-S31 | Korvo-1 V1.1 | v0.0 | analog bus, power controls, writable bits, modem window layout |
+| ESP32-S31 | Korvo-1 V1.1 | v0.0 | analog bus, power controls, writable bits, modem window layout, Bluetooth MAC (link layer core), Wi-Fi MAC block |
 
 Each chip is described from one board at one silicon revision. Behaviour can differ on other revisions.
 

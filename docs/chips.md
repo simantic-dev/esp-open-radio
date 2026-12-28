@@ -1,6 +1,6 @@
 # Chips and how much work transfers
 
-Status as of 2026-12-23. **The controller has run on the ESP32-C3 and the ESP32-S3 (rev v0.2, E169). The ESP32-C5, C6 and S31 are measured at register level and have no controller yet.** Every other row is a hypothesis, built from two public sources, neither of which looks at the Bluetooth
+Status as of 2026-12-28. **The controller has run on the ESP32-C3 and the ESP32-S3 (rev v0.2, E169). The ESP32-C5, C6 and S31 are measured at register level and have no controller yet.** The original ESP32, C2, H2, H4, C61 and H21 are **not planned**; their rows are kept as notes for anyone who takes one on. Every other row is a hypothesis, built from two public sources, neither of which looks at the Bluetooth
 core itself:
 
 - **Capabilities** are what ESP-IDF v6.1 declares in each chip's `soc_caps.h`.

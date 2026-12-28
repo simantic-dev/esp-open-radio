@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "esp-open-radio: an open Bluetooth LE controller and radio register reference for ESP chips"
+type: software
+authors:
+  - given-names: Ahnaf
+    family-names: Shahriar
+    affiliation: Simantic
+    alias: ShahriarAhnaf
+version: 0.1.0
+date-released: 2026-12-28
+license: MIT
+repository-code: "https://github.com/simantic-dev/esp-open-radio"

@@ -5,13 +5,37 @@
 Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
 directly, under any standard Bluetooth host stack (NimBLE today).
 
-> **Early and rough. Help wanted.** It works as a BLE peripheral and, for one link, as a central on the ESP32-C3, and runs on the ESP32-S3. It is not a
-> drop-in replacement yet. If you have a board, a sniffer or an hour, see [Contribute](#contribute).
+Written by [Ahnaf Shahriar](https://github.com/ShahriarAhnaf) at [Simantic](https://simantic.com).
 
-| Works | Peripheral on the ESP32-C3: advertising, connections, pairing and encryption, with an S3, a Mac and an iPhone. Central on the ESP32-C3 from a NimBLE host: connect, read, pair and encrypt, against one stock S3 peripheral |
-|---|---|
-| Known bugs | Links are lost on some connection interval updates (500 ms to 10 ms, #96); the C3 sometimes hangs at boot (#99); the ESP32-S3 failed-connection bug is fixed at 7.5 ms (0 of 16, was 77 of 148) and mostly at 30 ms (45 of 47 short runs connect first time, one dead link unexplained, #94); about 3 in 15 links fail with our controller on both ends; one unexplained MIC failure in 20 board runs (E143). The simulator's MIC failures under packet loss are a simulator gap |
-| Not yet | 2M/Coded PHY, extended advertising, multiple links, sleep and power figures, Android and long-run testing, open PHY. Full list: [`docs/status.md`](docs/status.md#not-implemented) |
+## What works, chip by chip
+
+Every cell is a result on a real board. Nothing here comes from a simulator.
+
+| | ESP32-C3 | ESP32-S3 | ESP32-C5 | ESP32-C6 | ESP32-S31 |
+|---|---|---|---|---|---|
+| Radio registers mapped | yes | yes | yes | yes | yes |
+| Advertising from our own code | **yes** | **yes** | experiment | experiment | experiment |
+| Answers scan requests | **yes** | **yes** | experiment | not run | experiment |
+| Holds a connection | **yes** | **yes**, 30 minutes | experiment, 200 events | no | experiment, 5 minutes |
+| NimBLE host, GATT reads | **yes** | **yes** | no | no | no |
+| Pairing and encryption | **yes** | **yes** | no | no | no |
+| Works with an iPhone | **yes**, 6 of 6 | connects and reads | no | no | no |
+| Works with a Mac | **yes**, 10 of 10 | **yes**, 23 of 23 | radio only | no | radio and GATT |
+| Central role, one link | **yes**, 56 of 56 | link layer only | no | no | no |
+
+**Yes** means the controller in `components/blecore`. **Experiment** means our own register writes put it on air, without the full controller.
+Evidence for each: [`docs/status.md`](docs/status.md), [`docs/test-matrix.md`](docs/test-matrix.md) and [`docs/chips.md`](docs/chips.md).
+
+**Known bugs on boards**
+
+- Centrals that use the older channel hopping (CSA#1, before Bluetooth 5) mostly get no answer (#142).
+- The S3 fails to start some links: 2 of 47 at 30 ms, was 28% (#94).
+- The link is lost on an interval update from 500 ms to 10 ms (#96).
+- The C3 sometimes hangs at boot after a warm reset: 3 of 28 (#99).
+- With our controller on both ends, about 3 links in 15 fail (#21).
+- Seen once each on the C3: new data sent under an old sequence number (#95), and an encryption failure in 20 runs whose cause is unknown (E143).
+
+**Not yet:** 2M and Coded PHY, extended advertising, several links, sleep, Android testing. Full list: [`docs/status.md`](docs/status.md#not-implemented).
 
 Full status and measurements: [`docs/status.md`](docs/status.md).
 
@@ -102,6 +126,11 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first: do not copy Espressif's code or
 ## Disclosure
 
 No vendor code is copied into this project. The hardware set-up writes were found by tracing Espressif's controller on the chip; [`CONTRIBUTING.md`](CONTRIBUTING.md) says exactly what was done. The goal is PHY and link-layer compliance. Anyone with an ESP32 and a debugger can repeat the measurements and help. If you have a spectrum analyser or other RF test equipment, please contribute: we do not have that in our lab yet.
+
+## Author
+
+Designed, measured and written by **Ahnaf Shahriar** ([@ShahriarAhnaf](https://github.com/ShahriarAhnaf)), engineer at [Simantic](https://simantic.com).
+To cite this work, use [`CITATION.cff`](CITATION.cff) or GitHub's "Cite this repository" button.
 
 MIT licensed, see [`LICENSE`](LICENSE). `examples/blehr` is Espressif's example and stays Apache-2.0.
 

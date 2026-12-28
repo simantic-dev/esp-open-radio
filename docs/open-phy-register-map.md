@@ -2,7 +2,7 @@
 
 **Analog and RF register map for ESP32-C3, ESP32-S3, ESP32-C6, ESP32-C5 and ESP32-S31**
 
-An esp-open-radio document, by Simantic. Preliminary. Not an Espressif publication.
+By Ahnaf Shahriar, Simantic. An esp-open-radio document. Not an Espressif publication.
 
 ## Contents
 

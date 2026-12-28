@@ -36,7 +36,7 @@ line names the simulator version that produced them.
 | CSA#2 channel sequence | CON-14 | pass | pass | pass |
 | Non-zero WinOffset in CONNECT_IND | CON-15 | pass | n/o | n/o |
 | Channel map update, silent central | CON-16, 17 | pass | pass | pass |
-| CSA#1 channel sequence (central forced to ChSel=0) | CON-18 | pass | **fail** (no issue yet) | **fail** |
+| CSA#1 channel sequence (central forced to ChSel=0) | CON-18 | pass | **fail** (#142) | **fail** |
 | Encryption start, encrypted link held | ENC-1, 2 | pass | pass | pass |
 | Encrypted link under 5% loss | ENC-3 | pass (fails at 30% loss, known bug) | n/o | n/o |
 | Clock drift, 50 and 500 ppm | CLK-1, 2 | pass / no test peer | n/o | n/o |
@@ -147,7 +147,8 @@ P9 and P13 were not run.
 A release is a tagged commit plus a table of what was run on boards **at that commit**. Nothing carries over from an
 earlier commit: a row is run again or written `not run`.
 
-**Blocking: every row must meet its count, or there is no release.**
+**From 1.0, blocking: every row must meet its count, or there is no release.** A 0.x release needs G1 and publishes the rest of the
+table as it stands, with `not run` where a row was not run on the tagged commit.
 
 | # | Test | Board | Peer | Must be |
 |---|---|---|---|---|

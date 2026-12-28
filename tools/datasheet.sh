@@ -9,19 +9,18 @@ md=${1:-docs/open-phy-register-map.md}; out=${2:-build/$(basename "${md%.md}").p
 case $out in /*) ;; *) out=$PWD/$out ;; esac
 chrome=${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}
 mkdir -p "$(dirname "$out")"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-title=$(sed -n 's/^# //p;q' "$md"); rev="draft $(date +%F), $(git rev-parse --short HEAD)"
+title=$(sed -n 's/^# //p;q' "$md"); rev="${VERSION:+$VERSION, }$(date +%F), $(git rev-parse --short HEAD)"   # VERSION=v0.1.0 for a release
 logo="$PWD/docs/assets/simantic-logo.svg"
 cat > "$tmp/head.html" <<CSS
-<style>
+<meta name="author" content="Ahnaf Shahriar"><style>
 /* Layout after the vendor's own reference manuals: A4 portrait, wide side margins, light sans text, a ruled running header
    and a three-part footer. Needs Chrome 131 or later for the page margin boxes. */
 @page { size: A4; margin: 24mm 27mm 26mm;
   @top-left { content: "$title"; font: 300 9pt "Helvetica Neue", Arial, sans-serif; color: #333; border-bottom: .6pt solid #333; padding-bottom: 2mm; margin-bottom: 4mm; vertical-align: bottom; }
   @top-right { content: "esp-open-radio"; font: 300 9pt "Helvetica Neue", Arial, sans-serif; color: #1f4e79; border-bottom: .6pt solid #333; padding-bottom: 2mm; margin-bottom: 4mm; vertical-align: bottom; }
   @bottom-left { content: "esp-open-radio  |  $rev"; font: 300 8.5pt "Helvetica Neue", Arial, sans-serif; color: #555; }
-  @bottom-center { content: "PRELIMINARY"; font: 500 8pt "Helvetica Neue", Arial, sans-serif; color: #8a5a00; letter-spacing: .08em; }
   @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 300 8.5pt "Helvetica Neue", Arial, sans-serif; color: #555; } }
-@page :first { @top-left { content: none; border: 0 } @top-right { content: none; border: 0 } @bottom-left { content: none } @bottom-center { content: none } @bottom-right { content: none } }
+@page :first { @top-left { content: none; border: 0 } @top-right { content: none; border: 0 } @bottom-left { content: none } @bottom-right { content: none } }
 html { font-size: 10pt; }
 body { font: 300 10pt/1.55 "Helvetica Neue", Arial, sans-serif; color: #111; max-width: none; margin: 0; padding: 0; }
 strong, b, th { font-weight: 500; }
@@ -57,7 +56,7 @@ div.note .title, div.warning .title, div.important .title, div.caution .title, d
 blockquote p:last-child, div.note p:last-child, div.warning p:last-child { margin-bottom: 0; }
 </style>
 CSS
-printf '<div class="stamp"><img src="file://%s" alt="Simantic"><table><tr><th>Document</th><td>%s</td></tr><tr><th>Revision</th><td>%s</td></tr><tr><th>Status</th><td>Preliminary</td></tr><tr><th>Source</th><td>github.com/simantic-dev/esp-open-radio, %s</td></tr><tr><th>Licence</th><td>MIT</td></tr><tr><th>Origin</th><td>Openly reverse engineered from our own boards, using published headers and register reads and writes. No vendor code.</td></tr></table></div>\n' "$logo" "$title" "$rev" "$md" > "$tmp/stamp.html"
+printf '<div class="stamp"><img src="file://%s" alt="Simantic"><table><tr><th>Document</th><td>%s</td></tr><tr><th>Revision</th><td>%s</td></tr><tr><th>Author</th><td>Ahnaf Shahriar, Simantic (github.com/ShahriarAhnaf)</td></tr><tr><th>Basis</th><td>Measured on one board per chip. Results carry a confidence tag.</td></tr><tr><th>Source</th><td>github.com/simantic-dev/esp-open-radio, %s</td></tr><tr><th>Licence</th><td>MIT</td></tr><tr><th>Origin</th><td>Openly reverse engineered from our own boards, using published headers and register reads and writes. No vendor code.</td></tr></table></div>\n' "$logo" "$title" "$rev" "$md" > "$tmp/stamp.html"
 pandoc "$md" -f gfm -t html5 -s --embed-resources --resource-path="$(dirname "$md")" --metadata title="$title" -H "$tmp/head.html" -B "$tmp/stamp.html" -o "$tmp/doc.html"
 "$chrome" --headless --disable-gpu --no-pdf-header-footer --generate-pdf-document-outline --print-to-pdf="$out" "file://$tmp/doc.html" 2>/dev/null
 echo "$out"

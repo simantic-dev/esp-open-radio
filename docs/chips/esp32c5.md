@@ -2,7 +2,7 @@
 
 **Bluetooth baseband, MAC and timer blocks, with programming sequences**
 
-An esp-open-radio document, by Simantic. Preliminary: measured on one board. Not an Espressif publication.
+By Ahnaf Shahriar, Simantic. An esp-open-radio document, measured on one board. Not an Espressif publication.
 
 ## Contents
 

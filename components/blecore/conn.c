@@ -668,7 +668,7 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     /* the timer-fire handshake, as advertising (E54/E68) */
     (void)blecore_rd(BLECORE_O_INTSTAT);
     blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);
-    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT | BLECORE_INT_EVTEND);   /* the event end too, as in adv.c (E237) */
+    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT);
     uint32_t cntl = blecore_rd(BLECORE_O_INTCNTL) & ~BLECORE_INT_EVT;
     blecore_wr(BLECORE_O_INTCNTL, cntl);
     blecore_wr(BLECORE_O_INTACK2, 0x800u);

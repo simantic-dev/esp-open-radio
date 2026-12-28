@@ -99,7 +99,7 @@ TMP n3 q mode 0 raw0 00600017 st0 0a fired 0 raw1 00600017 st1 1a | 00600837/1/9
 adv-late: wait_end 2 us evtend_seen 1 raw=00600017
 TMP n4 q mode 0 raw0 00600017 st0 0a fired 0 raw1 00600017 st1 1a | 00600837/1/9 00600837/1/3gap: connect status 1 handle 1
 TMC 17/669 17/2609 17/2260 17/1 37/3 37/3 37/3 37/2 of 57
-== D-both-slips-fixed: skipped waits in connection and advertising events alternately, fixed: 32 cycles right, 0 failed; 1 adv-late
+== D-both-slips-fixed: skipped waits in connection and advertising events alternately, flag cleared in adv.c and conn.c: 32 cycles right, 0 failed; 1 adv-late
 gap: connect status 0 handle 1
 TMP n1 q mode 0 raw0 00000000 st0 00 fired 0 raw1 00000000 st1 00 | 00600801/1/3238 00600811/0/1 00600831/1/2854 00600811/1/2853 00600811/1/2854 00600811/1/3252 of 67
 TMCgap: disconnect reason 0x213
@@ -140,7 +140,7 @@ gap: connect status 0 handle 1
 TMP n12 q mode 0 raw0 00600017 st0 1a fired 0 raw1 00600017 st1 1a | 00600817/1/2838 00600817/1/2859 00600817/1/2852 00600817/1/2853 00600817/1/3138 00600817/1/2852 of 11
 TMC 17/1967 17/2156 17/2356 17/2423 17/2187 17/2329 17/1508 17/2262 of 44
 gap: disconnect reason 0x213
-== E-clean-fixed: the committed code: 31 cycles right, 0 failed; 0 adv-late
+== E-clean-fixed: flag cleared in adv.c and conn.c, no test code: 31 cycles right, 0 failed; 0 adv-late
 gap: connect status 0 handle 1
 gap: disconnect reason 0x213
 gap: connect status 0 handle 1

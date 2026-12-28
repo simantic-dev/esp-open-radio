@@ -9512,7 +9512,7 @@ E233, and the state E103 to E105 describe.
 
 **Not measured:** a fix (clearing the flag before an advertising event is fired), run 0's cause, a longer run at 7.5 ms, the C3.
 
-### E237 -- One missed event end puts every later event an interval late; fixed by clearing the flag at each start (2026-12-27)
+### E237 -- One missed event end puts every later event an interval late; cleared where advertising starts an event (2026-12-27)
 
 Setup: ESP32-S3 rev v0.2, `examples/nimble-peripheral` under a unique name, a Mac as the central that connects, reads one
 characteristic and disconnects, over and over. Temporary code (not committed) made the controller skip its wait for one event
@@ -9528,13 +9528,16 @@ wait. Output `docs/reference/e237-s3-leftover-event-end.txt`.
   did not find it again.
 - **One skipped wait in a connection event does the same and passes into advertising.** The link goes on and ends normally
   (`0x213`), then the S3 prints `adv-late: wait_end 2 us evtend_seen 1 raw=00600017`, the line of run 50.
-- **With the flag cleared where an event is started** (`fire_entry()` in `adv.c`, `blecore_conn_fire()` in `conn.c`) the same
-  skipped waits, one per link, alternately in a connection and an advertising event: 32 of 32 cycles right. One CONNECT_IND
-  was refused, on the event right after the skipped wait, and the next was taken.
-- The committed code without the test code: 31 of 31 cycles, no refusal.
+- **With the flag cleared where an event is started, in both `fire_entry()` (`adv.c`) and `blecore_conn_fire()` (`conn.c`),** the
+  same skipped waits, one per link, alternately in a connection and an advertising event: 32 of 32 cycles right. One
+  CONNECT_IND was refused, on the event right after the skipped wait, and the next was taken. Without the test code: 31 of 31.
+
+**Simulator (a model run, not evidence about a board).** The clear in `conn.c` made encryption under 30% corruption in both
+directions worse: `LOSS/enc-start/corrupt30/both` passed 32 of 60 seeds without it and 14 of 60 with it (sim 0.11.12). The
+cause is not known. That clear is therefore not in the code; the one in `adv.c` is.
 
 **INFERRED.** Run 50 of E236 missed one event end somewhere in its link or in the first advertising events after it.
 
-**Not measured:** what made run 50 miss it; whether run 0 of E236 (a link that never heard the central) is the same fault; the
-S31 central of E236 (off the bus on this day); the C3, which runs the same code; the scanner and `master.c`, which start events the
-same way and were not changed.
+**Not measured:** the clear in `adv.c` alone on a board (both boards were off the bus by then); what made run 50 miss an event
+end; whether run 0 of E236 (a link that never heard the central) is the same fault; the S31 central of E236; the C3, which runs
+the same code; the scanner and `master.c`, which start events the same way and were not changed.

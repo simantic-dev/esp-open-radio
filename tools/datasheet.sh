@@ -28,7 +28,7 @@ header#title-block-header { display: none; }
 h1 { font: 400 30pt/1.15 "Helvetica Neue", Arial, sans-serif; margin: 38mm 0 4mm; padding-left: 7mm; border-left: 5mm solid #1f4e79; }
 h1 + p { font-size: 15pt; line-height: 1.3; color: #666; padding-left: 12mm; margin: 0 0 6mm; } h1 + p strong { font-weight: 300; }
 h1 + p + p { padding-left: 12mm; color: #444; }
-.stamp { position: absolute; top: 175mm; left: 12mm; right: 0; font-size: 9pt; color: #444; border-top: .6pt solid #999; padding-top: 3mm; }
+.stamp { position: absolute; top: 150mm; left: 12mm; right: 0; font-size: 9pt; color: #444; border-top: .6pt solid #999; padding-top: 3mm; }
 .stamp table { border: 0; font-size: 9pt; } .stamp th { background: none; border: 0; width: 26mm; color: #444; padding-left: 0; } .stamp td { border: 0; } .stamp tr { background: none !important; }
 .stamp img { height: 9mm; display: block; margin: 2mm 0 4mm; }
 /* Only the contents page and the appendices start a page; chapters flow, so short ones do not strand white space. */
@@ -36,6 +36,7 @@ h2 { font: 400 17pt/1.2 "Helvetica Neue", Arial, sans-serif; color: #1f4e79; mar
 h2:first-of-type, h2[id^="appendix-a"] { break-before: page; margin-top: 0; }
 h3 { font: 400 13pt/1.25 "Helvetica Neue", Arial, sans-serif; color: #1f4e79; margin: 8mm 0 2.5mm; break-after: avoid; }
 h4 { font: 500 10.5pt/1.3 "Helvetica Neue", Arial, sans-serif; margin: 6mm 0 2mm; break-after: avoid; }
+h5 { font: 500 9.5pt/1.3 "Helvetica Neue", Arial, sans-serif; color: #444; margin: 5mm 0 2mm; break-after: avoid; }
 p { margin: 0 0 3mm; orphans: 3; widows: 3; } li { margin-bottom: 1mm; } a { color: #1f4e79; text-decoration: none; }
 /* A table caption is a bold paragraph directly above its table (and a figure caption one below its image): keep them together. */
 p:has(> strong:only-child) { break-after: avoid; margin: 5mm 0 1.5mm; font-size: 9pt; } p:has(> img) { break-after: avoid; break-inside: avoid; text-align: center; margin: 4mm 0 1mm; }

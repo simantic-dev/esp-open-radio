@@ -1,0 +1,93 @@
+# E243. 2026-12-28. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, PMU_RF_PWC bits 31:27 cleared then set. tools/phy_poke.py: blocks 0x6b and 0x67 at rest
+chip ESP32-C6
+power word 600b0154 = 00000000
+power word 600b0154 = f8000000
+ANAFULL 6b repeats every 32: 00 02 36 ab 0c 07 98 48 80 00 a8 29 80 06 3f 82 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ANAFULL 67 repeats every 32: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6b: 00 02 36 ab 0c 07 98 48 80 00 a8 29 80 06 3f 82
+block 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10
+block 6b: 00 02 36 ab 0c 07 98 48 80 00 a8 29 80 06 3f 82
+block 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10
+6b.0  was 00  ff->00  00->00  writable mask 00  restored 00  side effects: none
+6b.1  was 02  ff->ff  00->00  writable mask ff  restored 02  side effects: none
+6b.2  was 36  ff->ff  00->00  writable mask ff  restored 36  side effects: none
+6b.3  was ab  ff->ff  00->00  writable mask ff  restored ab  side effects: none
+6b.4  was 0c  ff->ff  00->00  writable mask ff  restored 0c  side effects: none
+6b.5  was 07  ff->ff  00->00  writable mask ff  restored 07  side effects: none
+6b.6  was 98  ff->ff  00->00  writable mask ff  restored 98  side effects: none
+6b.7  was 48  ff->ff  00->00  writable mask ff  restored 48  side effects: none
+6b.8  was 80  ff->ff  00->00  writable mask ff  restored 80  side effects: none
+6b.9  was 00  ff->00  00->00  writable mask 00  restored 00  side effects: none
+6b.10 was a8  ff->ff  00->00  writable mask ff  restored a8  side effects: none
+6b.11 was 29  ff->ff  00->00  writable mask ff  restored 29  side effects: none
+6b.12 was 80  ff->ff  00->00  writable mask ff  restored 80  side effects: 14:3f>7f>3f>3f
+6b.13 was 06  ff->ff  00->00  writable mask ff  restored 06  side effects: none
+6b.14 was 3f  ff->3f  00->3f  writable mask 00  restored 3f  side effects: none
+6b.15 was 82  ff->ff  00->00  writable mask ff  restored 82  side effects: none
+67.0  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+67.1  was 00  ff->ff  00->00  writable mask ff  restored 00  side effects: none
+67.2  was 2a  ff->ff  00->00  writable mask ff  restored 2a  side effects: none
+67.3  was f4  ff->ff  00->00  writable mask ff  restored f4  side effects: none
+67.4  was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.5  was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.6  was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.7  was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.8  was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.9  was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.10 was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.11 was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.12 was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.13 was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.14 was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+67.15 was 10  ff->ff  00->00  writable mask ff  restored 10  side effects: none
+REG 6b.0 was 00 inverted: none
+REG 6b.1 was 02 inverted: none
+REG 6b.2 was 36 inverted: none
+REG 6b.3 was ab inverted: none
+REG 6b.4 was 0c inverted: none
+REG 6b.5 was 07 inverted: none
+REG 6b.6 was 98 inverted: none
+REG 6b.7 was 48 inverted: none
+REG 6b.8 was 80 inverted: none
+REG 6b.9 was 00 inverted: none
+REG 6b.10 was a8 inverted: none
+REG 6b.11 was 29 inverted: none
+REG 6b.12 was 80 inverted: 6b.14:3f>5f
+BIT 6b.12[0] 0->1: 6b.14:3f>60
+REG 6b.13 was 06 inverted: none
+REG 6b.14 was 3f inverted: none
+REG 6b.15 was 82 inverted: none
+REG 67.0 was 00 inverted: none
+REG 67.1 was 00 inverted: none
+REG 67.2 was 2a inverted: none
+REG 67.3 was f4 inverted: none
+REG 67.4 was 10 inverted: none
+REG 67.5 was 10 inverted: none
+REG 67.6 was 10 inverted: none
+REG 67.7 was 10 inverted: none
+REG 67.8 was 10 inverted: none
+REG 67.9 was 10 inverted: none
+REG 67.10 was 10 inverted: none
+REG 67.11 was 10 inverted: none
+REG 67.12 was 10 inverted: none
+REG 67.13 was 10 inverted: none
+REG 67.14 was 10 inverted: none
+REG 67.15 was 10 inverted: none
+REG 67.16 was 10 inverted: none
+REG 67.17 was 10 inverted: none
+REG 67.18 was 10 inverted: none
+REG 67.19 was 10 inverted: none
+REG 67.20 was 1e inverted: none
+REG 67.21 was 1e inverted: none
+REG 67.22 was 1e inverted: none
+REG 67.23 was 1e inverted: none
+REG 67.24 was 1e inverted: none
+REG 67.25 was 1e inverted: none
+REG 67.26 was 1e inverted: none
+REG 67.27 was 1e inverted: none
+REG 67.28 was 1e inverted: none
+REG 67.29 was 1e inverted: none
+REG 67.30 was 1e inverted: none
+REG 67.31 was 1e inverted: none
+block 6b: 00 02 36 ab 0c 07 98 48 80 00 a8 29 80 06 3f 82
+block 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10

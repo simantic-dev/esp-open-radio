@@ -1,0 +1,59 @@
+# E243. 2026-12-28. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware. tools/phy_poke.py: which power bit of PMU_RF_PWC (0x600b0154) brings up which analog block (scan = block ids 0x60..0x6f under select bits 0..23 of the second master)
+chip ESP32-C6
+600b0154=08000000
+power word 600b0154 = 00000000
+block 61 sel  8: 1f 02 08 49 4f 00 80 2f 33 55 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: (values removed, see e243-c6-reset.txt)
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: (values removed, see e243-c6-reset.txt)
+power word 600b0154 = 80000000
+block 61 sel  8: 1f 02 08 49 4f 00 80 2f 33 55 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 62 sel  5: 70 00 18 61 2c a4 0c 03 80 f0 a0 24 00 00 85 30 07 ff 60 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63 sel  4: 5b ab 00 08 dd dd 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: (values removed, see e243-c6-reset.txt)
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: (values removed, see e243-c6-reset.txt)
+power word 600b0154 = 40000000
+block 61 sel  8: 1f 02 08 49 4f 00 80 2f 33 55 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: (values removed, see e243-c6-reset.txt)
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: (values removed, see e243-c6-reset.txt)
+power word 600b0154 = 20000000
+block 61 sel  8: 1f 02 08 49 4f 00 80 2f 33 55 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: (values removed, see e243-c6-reset.txt)
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: (values removed, see e243-c6-reset.txt)
+power word 600b0154 = 10000000
+block 61 sel  8: 1f 02 08 49 4f 00 80 2f 33 55 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: (values removed, see e243-c6-reset.txt)
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b sel  3: 00 02 36 ab 0c 07 98 48 80 00 a8 29 80 06 3f 82 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: (values removed, see e243-c6-reset.txt)
+power word 600b0154 = 08000000
+block 61 sel  8: 1f 02 08 49 4f 00 80 2f 33 55 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: (values removed, see e243-c6-reset.txt)
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: (values removed, see e243-c6-reset.txt)
+power word 600b0154 = f8000000
+block 61 sel  8: 1f 02 08 49 4f 00 80 2f 33 55 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 62 sel  5: 70 00 18 61 2c a4 0c 03 80 f0 a0 24 00 00 85 30 07 ff 60 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 63 sel  4: 5b ab 00 08 dd dd 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 66 sel  7: (values removed, see e243-c6-reset.txt)
+block 67 sel  2: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e 1e
+block 6a sel  6: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6b sel  3: 00 02 36 ab 0c 07 98 48 80 00 a8 29 80 06 3f 82 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d sel 10: (values removed, see e243-c6-reset.txt)
+## blocks 0x64 and 0x65 under every select bit, power word 0 and then f8000000 (-- = the transaction did not end)
+chip ESP32-C6
+power word 600b0154 = 00000000
+PROBE 64: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:0000000000000000  4:0000000000000000  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:0000000000000000  10:ffffffffffffffff  11:ffffffffffffffff  12:ffffffffffffffff  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 65: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:0000000000000000  4:0000000000000000  5:0000000000000000  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:0000000000000000  10:ffffffffffffffff  11:ffffffffffffffff  12:ffffffffffffffff  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+power word 600b0154 = f8000000
+PROBE 64: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:ffffffffffffffff  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:ffffffffffffffff  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff
+PROBE 65: 0:ffffffffffffffff  1:ffffffffffffffff  2:ffffffffffffffff  3:ffffffffffffffff  4:ffffffffffffffff  5:ffffffffffffffff  6:ffffffffffffffff  7:ffffffffffffffff  8:ffffffffffffffff  9:ffffffffffffffff  10:ffffffffffffffff  11:ffffffffffffffff  12:ffffffffffffffff  13:ffffffffffffffff  14:ffffffffffffffff  15:ffffffffffffffff  16:ffffffffffffffff  17:ffffffffffffffff  18:ffffffffffffffff  19:ffffffffffffffff  20:ffffffffffffffff  21:ffffffffffffffff  22:ffffffffffffffff  23:ffffffffffffffff

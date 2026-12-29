@@ -1,0 +1,50 @@
+# E244. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4) with the vendor receive test live on Wi-Fi channel 14 (m, x i, x r 14 0). tools/trace/e244_cal.py: fe. Front-end words at 0x60006000: all zeros, all ones, each writable bit inverted alone; 3 shots of 16380 words each. A trial is listed only if the same statistic left the baseline range in the first shot set and in three repeats of 5 shots (a first pass without repeats listed 70 trials at scattered bits, with the signatures of bursts on the channel; none of them is in this pass unless it repeated).
+## baseline range of the medians: mI -17.4..-3.92  mQ -1.81..11.2  sI 3.56..52.6  sQ 3.68..51.5  corr -0.0515..0.0212  gain 59..76  rho1 0.841..0.953  ph1 -0.669..12.2  rho4 -0.0205..0.209  rail 0..0
+## front end +0x014 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -11.0 sd   16.5  Q    +5.8 sd   16.3  corr -0.008  gain  76.0 (76..76)  rho1 0.890 at   -0.3 deg  rho4 -0.013  railed 0
+## front end +0x018 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -12.6 sd   17.3  Q   +10.0 sd   17.2  corr +0.002  gain  76.0 (76..76)  rho1 0.811 at   +7.4 deg  rho4 +0.060  railed 0
+## front end +0x01c (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -11.9 sd   16.5  Q    +4.7 sd   16.4  corr +0.006  gain  76.0 (50..185)  rho1 0.892 at   -0.3 deg  rho4 -0.001  railed 0
+## front end +0x020 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I    -7.2 sd   16.6  Q    +5.7 sd   16.3  corr -0.004  gain  76.0 (73..206)  rho1 0.891 at   -0.3 deg  rho4 +0.001  railed 0
+## front end +0x024 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -19.0 sd   16.1  Q   +10.6 sd   16.3  corr +0.004  gain  76.0 (73..210)  rho1 0.889 at   -0.1 deg  rho4 -0.010  railed 0
+## front end +0x028 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I    -6.9 sd   16.3  Q    +1.2 sd   16.5  corr +0.019  gain  76.0 (73..210)  rho1 0.890 at   -0.4 deg  rho4 +0.005  railed 0
+## front end +0x02c (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 1 of them after a first shot outside it that did not repeat; restored: I   -10.8 sd   16.5  Q    +7.5 sd   16.2  corr -0.005  gain  76.0 (59..82)  rho1 0.888 at   -0.3 deg  rho4 -0.022  railed 0
+## front end +0x030 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I    -8.9 sd   18.0  Q    +1.8 sd   18.1  corr -0.000  gain  76.0 (76..82)  rho1 0.891 at   -0.2 deg  rho4 -0.018  railed 0
+## front end +0x180 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -10.5 sd   16.5  Q    +7.9 sd   16.4  corr +0.003  gain  76.0 (76..76)  rho1 0.891 at   +0.1 deg  rho4 +0.002  railed 0
+## front end +0x184 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -13.1 sd   16.0  Q    +3.9 sd   16.4  corr +0.012  gain  76.0 (59..76)  rho1 0.891 at   -0.5 deg  rho4 -0.001  railed 0
+## front end +0x188 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -18.4 sd   16.3  Q    +9.5 sd   16.4  corr +0.011  gain  76.0 (76..76)  rho1 0.892 at   -0.1 deg  rho4 +0.005  railed 0
+## front end +0x18c (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 1 of them after a first shot outside it that did not repeat; restored: I   -16.2 sd   16.2  Q    +6.8 sd   16.5  corr +0.006  gain  76.0 (73..206)  rho1 0.891 at   -0.3 deg  rho4 -0.002  railed 0
+## front end +0x190 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 1 of them after a first shot outside it that did not repeat; restored: I   -14.6 sd   16.7  Q   +11.2 sd   16.5  corr -0.010  gain  76.0 (73..210)  rho1 0.891 at   +0.0 deg  rho4 -0.010  railed 0
+## front end +0x194 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 1 of them after a first shot outside it that did not repeat; restored: I   -16.9 sd   16.6  Q    +8.9 sd   16.5  corr +0.002  gain  76.0 (76..76)  rho1 0.888 at   +0.2 deg  rho4 -0.006  railed 0
+## front end +0x198 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -10.4 sd   16.4  Q   +11.7 sd   16.2  corr +0.010  gain  76.0 (76..76)  rho1 0.891 at   -0.2 deg  rho4 -0.010  railed 0
+## front end +0x19c (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I    -6.6 sd   16.5  Q   +12.1 sd   16.4  corr -0.008  gain  76.0 (54..193)  rho1 0.890 at   -0.2 deg  rho4 +0.003  railed 0
+## front end +0x1a0 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 1 of them after a first shot outside it that did not repeat; restored: I   -11.6 sd   16.5  Q   +12.5 sd   16.3  corr +0.007  gain  76.0 (73..76)  rho1 0.892 at   -0.4 deg  rho4 -0.001  railed 0
+## front end +0x1a4 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 1 of them after a first shot outside it that did not repeat; restored: I    -8.5 sd   16.6  Q   +12.1 sd   16.5  corr +0.004  gain  76.0 (65..193)  rho1 0.891 at   -0.3 deg  rho4 -0.007  railed 0
+## front end +0x1a8 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 1 of them after a first shot outside it that did not repeat; restored: I    -9.0 sd   20.1  Q   +10.5 sd   19.9  corr +0.009  gain  76.0 (64..210)  rho1 0.912 at   +4.6 deg  rho4 +0.090  railed 0
+## front end +0x1ac (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -10.7 sd   18.8  Q    +1.3 sd   19.2  corr -0.014  gain  76.0 (59..82)  rho1 0.890 at   -0.1 deg  rho4 +0.044  railed 0
+## front end +0x1b0 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -14.5 sd   16.4  Q    +8.3 sd   16.4  corr +0.005  gain  76.0 (50..185)  rho1 0.891 at   -0.6 deg  rho4 -0.003  railed 0
+## front end +0x1b4 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 2 of them after a first shot outside it that did not repeat; restored: I   -15.5 sd   16.4  Q   +10.3 sd   16.3  corr -0.014  gain  76.0 (76..76)  rho1 0.889 at   -0.4 deg  rho4 -0.016  railed 0
+## front end +0x1b8 (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 2 of them after a first shot outside it that did not repeat; restored: I   -16.4 sd   16.3  Q    +9.2 sd   16.2  corr -0.001  gain  76.0 (76..76)  rho1 0.891 at   -0.3 deg  rho4 -0.007  railed 0
+## front end +0x1bc (was: not recorded), writable bits ffffffff
+  34 trials inside the baseline range, 0 of them after a first shot outside it that did not repeat; restored: I   -14.0 sd   16.3  Q   +10.2 sd   16.3  corr +0.000  gain  76.0 (41..170)  rho1 0.888 at   -0.3 deg  rho4 -0.016  railed 0

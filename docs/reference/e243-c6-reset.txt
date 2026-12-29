@@ -1,0 +1,24 @@
+# E243. 2026-12-28. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, PMU_RF_PWC as the reset leaves it (08000000). tools/phy_poke.py
+## connection 1: the five blocks that answer with no power bit; one register of each that read 00 written a5
+chip ESP32-C6
+block 61: 1f 02 08 49 52 00 80 2f 33 54 20 00 00 00 00 00
+block 66: (values removed: not shown to be restored by this reset, and an application had run before it)
+block 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10
+block 6a: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d: (values removed: not shown to be restored by this reset, and an application had run before it)
+wrote 61.5 = a5; block 61: 1f 02 08 49 52 a5 80 2f 33 54 20 00 00 00 00 00
+wrote 66.11 = a5; block 66: (values removed: not shown to be restored by this reset, and an application had run before it)
+wrote 67.4 = a5; block 67: 00 00 2a f4 a5 10 10 10 10 10 10 10 10 10 10 10
+wrote 6a.4 = a5; block 6a: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00
+wrote 6d.15 = a5; block 6d: (values removed: not shown to be restored by this reset, and an application had run before it)
+## connection 2 (the tool resets the chip through the bridge when it connects): read again
+chip ESP32-C6
+block 61: 1f 02 08 49 53 00 80 2f 33 54 20 00 00 00 00 00
+block 66: (values removed: not shown to be restored by this reset, and an application had run before it)
+block 67: 00 00 2a f4 10 10 10 10 10 10 10 10 10 10 10 10
+block 6a: 77 77 1a 07 00 00 00 00 00 00 00 00 00 00 00 00
+block 6d: (values removed: not shown to be restored by this reset, and an application had run before it)
+## earlier the same day, c6 connection A: 67.4 and 6a.2 written 5a (6a.2 read 1a before)
+wrote 67.4 = 5a; block 67: 00 00 2a f4 5a 10 10 10 10 10 10 10 10 10 10 10
+wrote 6a.2 = 5a; block 6a: 77 77 5a 07 00 00 00 00 00 00 00 00 00 00 00 00
+## every later connection reads 67.4 = 10 and 6a.2 = 1a (above). 66.11, 6a.4 and 6d.15 do not hold a write, so 0x66 and 0x6d are not checked by a write: their used registers set the PLL and the regulators.

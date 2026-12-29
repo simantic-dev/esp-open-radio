@@ -1,0 +1,25 @@
+# E244. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4) with the vendor receive test live on Wi-Fi channel 14 (m, x i, x r 14 0). tools/trace/e244_table.py. Medians of 7 or 9 shots of 16380 words.
+## nothing written:           I    -2.2 sd   16.2  Q   +10.4 sd   16.2  corr +0.001  gain  76.0 (73..210)  rho1 0.892 at   -0.1 deg  rho4 +0.004  railed 0
+## +0x104 bit 28 inverted:    I  -179.0 sd   19.7  Q   -57.3 sd   19.6  corr +0.031  gain  76.0 (67..210)  rho1 0.887 at   +6.9 deg  rho4 +0.134  railed 0
+## bit 28 back:               I    -5.2 sd   16.4  Q    +4.5 sd   16.4  corr +0.011  gain  76.0 (73..210)  rho1 0.892 at   -0.1 deg  rho4 +0.007  railed 0
+## +0x014..+0x020 = 00000000:   I    -7.3 sd   19.3  Q    +4.1 sd   18.9  corr +0.015  gain  76.0 (73..210)  rho1 0.901 at   +1.7 deg  rho4 +0.021  railed 0
+   with bit 28 inverted:      I  -178.2 sd   16.1  Q   -60.2 sd   16.1  corr -0.000  gain  76.0 (65..193)  rho1 0.888 at   -0.2 deg  rho4 -0.001  railed 0
+   bit 28 back:               I    -6.3 sd   16.8  Q    +4.5 sd   16.7  corr -0.002  gain  76.0 (73..210)  rho1 0.892 at   +0.9 deg  rho4 +0.025  railed 0
+## +0x014..+0x020 = ffffffff:   I    -4.0 sd   16.3  Q    +2.3 sd   16.5  corr +0.019  gain  76.0 (76..82)  rho1 0.891 at   +0.2 deg  rho4 -0.000  railed 0
+   with bit 28 inverted:      I  -175.8 sd   16.1  Q   -60.4 sd   15.9  corr +0.009  gain  76.0 (76..76)  rho1 0.887 at   -0.5 deg  rho4 -0.009  railed 0
+   bit 28 back:               I    -3.9 sd   16.6  Q    +1.6 sd   16.5  corr +0.017  gain  76.0 (76..76)  rho1 0.893 at   +0.2 deg  rho4 +0.012  railed 0
+   +0x014..+0x020 restored, bit 28 cycled: I    -7.3 sd   16.3  Q    +0.4 sd   16.5  corr +0.003  gain  76.0 (59..210)  rho1 0.891 at   +0.3 deg  rho4 -0.003  railed 0
+## +0x024..+0x030 = 00000000:   I    -3.3 sd   16.2  Q    -1.9 sd   16.6  corr +0.011  gain  76.0 (76..76)  rho1 0.893 at   +0.0 deg  rho4 +0.011  railed 0
+   with bit 28 inverted:      I  -180.5 sd   16.0  Q   -64.7 sd   16.0  corr +0.001  gain  76.0 (76..76)  rho1 0.888 at   -0.4 deg  rho4 -0.009  railed 0
+   bit 28 back:               I    -5.2 sd   16.4  Q    -2.6 sd   16.4  corr +0.010  gain  76.0 (76..76)  rho1 0.888 at   +0.1 deg  rho4 -0.002  railed 0
+## +0x024..+0x030 = ffffffff:   I    -3.6 sd   16.3  Q    -1.4 sd   16.3  corr +0.020  gain  76.0 (73..210)  rho1 0.890 at   +0.2 deg  rho4 -0.012  railed 0
+   with bit 28 inverted:      I  -186.4 sd   16.5  Q   -64.7 sd   16.2  corr +0.013  gain  76.0 (73..210)  rho1 0.887 at   +1.2 deg  rho4 -0.016  railed 0
+   bit 28 back:               I    -5.7 sd   16.5  Q    -3.2 sd   16.6  corr +0.004  gain  76.0 (73..210)  rho1 0.891 at   +0.4 deg  rho4 -0.004  railed 0
+   +0x024..+0x030 restored, bit 28 cycled: I    -6.2 sd   16.2  Q    +2.2 sd   16.2  corr +0.006  gain  76.0 (73..210)  rho1 0.891 at   -0.0 deg  rho4 -0.003  railed 0
+## +0x180..+0x1bc = 00000000:   I    -2.5 sd   16.3  Q    -0.7 sd   16.4  corr +0.006  gain  76.0 (73..210)  rho1 0.892 at   -0.0 deg  rho4 +0.005  railed 0
+   with bit 28 inverted:      I  -177.1 sd   16.1  Q   -59.9 sd   15.8  corr +0.011  gain  76.0 (51..196)  rho1 0.886 at   +0.4 deg  rho4 -0.015  railed 0
+   bit 28 back:               I    -3.6 sd   16.4  Q    -2.4 sd   16.4  corr +0.015  gain  76.0 (70..210)  rho1 0.892 at   -0.3 deg  rho4 +0.003  railed 0
+## +0x180..+0x1bc = ffffffff:   I    -7.0 sd   16.2  Q    -1.8 sd   16.3  corr +0.011  gain  76.0 (73..210)  rho1 0.891 at   +0.1 deg  rho4 +0.001  railed 0
+   with bit 28 inverted:      I  -177.8 sd   15.9  Q   -63.4 sd   15.9  corr +0.018  gain  76.0 (61..209)  rho1 0.886 at   -0.1 deg  rho4 -0.021  railed 0
+   bit 28 back:               I    +1.0 sd   16.5  Q    +1.8 sd   16.4  corr +0.016  gain  76.0 (73..209)  rho1 0.891 at   +0.2 deg  rho4 -0.004  railed 0
+   +0x180..+0x1bc restored, bit 28 cycled: I    +0.8 sd   16.5  Q    +1.7 sd   16.4  corr +0.016  gain  76.0 (73..82)  rho1 0.888 at   +0.7 deg  rho4 +0.010  railed 0

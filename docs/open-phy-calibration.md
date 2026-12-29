@@ -54,6 +54,12 @@ The one calibration that is the analog block talking to itself: no memory-mapped
 download mode. Open: whether the code it settles on is right for a channel (needs a receiver on air), which register selects
 the channel, and what the bring-up's two passes differ in.
 
+**C6 (E243, from download mode).** The same block with a different start: the code in use is `0x62` register 5, eight bits,
+and reads a preset at rest. A search runs when `0x62` register 0 goes from a disabled value to `e0`; the result stays
+latched with no separate hold bit, and it ends on one of three codes one bit apart. `0x63` register 3 bit 1, the S3's loop
+bit, only changes what the search settles on. Forced codes: `0x62.2` shows in `0x62.6`, `0x62.15` in `0x62.14`, `0x62.18` in
+`0x62.17`. The same opens as on the S3: no frequency was measured.
+
 ## Calibration 2: the 0x6b pair
 
 | Role (GROUPING) | Where | OURS (S3, E209) |
@@ -64,6 +70,10 @@ the channel, and what the bring-up's two passes differ in.
 
 Purpose unknown; a filter or bias trim is the usual thing with this shape. Opens only with the radio running: set the two
 codes by hand and see what changes on air and in reception.
+
+**With the receiver running (S3, E244):** 17 values in each of registers 1 and 2, and register 9 bit 7 both ways, change
+nothing in the received samples in noise. Not a receive-path trim at that gain; a transmit-side trim fits what is left
+(on the C6 the block is powered by the transmit power bit, E243).
 
 ## Calibration 3: the 0x67 quartet
 
@@ -77,6 +87,12 @@ codes by hand and see what changes on air and in reception.
 Two pairs suggest an I and a Q correction for two things; a DC offset correction is the usual thing with this shape. Whether it
 belongs to transmit or receive is unknown. Opens only with the radio running, quiet antenna against a strong signal.
 
+**With the receiver running (S3, E244):** the quartet (17 values each), the mode bit and the stored words `+0x014..+0x020`
+and `+0x180..+0x1bc` change nothing in the received samples in noise, so this is not the receive DC offset. The receive
+corrections are switched in the front-end port instead: `+0x104` bit 28 and `+0x110` bits 22 and 23 switch a DC offset loop
+that tracks by itself (I and Q halves), and `+0x07c` bit 27 switches an I/Q imbalance correction whose coefficients were
+not found. Transmit side not measured.
+
 ## Calibration 4: the measurement loop
 
 | Role (GROUPING) | Where | OURS (S3, E209) |
@@ -89,6 +105,9 @@ belongs to transmit or receive is unknown. Opens only with the radio running, qu
 | stored afterwards | front end `+0x024..+0x030` | among the words that differ from boot to boot (E174) |
 
 Three numbers per measurement fits an I sum, a Q sum and a power. Opens only with the radio running.
+
+**With the receiver running (S3, E244):** no single bit of `+0x140`, `+0x144`, `+0x0c8` or `+0x0cc` changes the received
+samples, and the stored words `+0x024..+0x030` do nothing at the one gain index the receiver sat at.
 
 ## What a baseline of our own has to do, in order
 

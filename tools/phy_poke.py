@@ -16,11 +16,12 @@ SEL = {0x61: 8, 0x62: 11, 0x63: 9, 0x64: 8, 0x65: 16, 0x66: 17, 0x67: 10, 0x69: 
 
 MODEM_SEL = {0x61: 8, 0x62: 5, 0x63: 4, 0x66: 7, 0x67: 2, 0x69: 9, 0x6a: 6, 0x6b: 3, 0x6d: 10, 0x6e: 11}   # C6, C5, S31 (E180, E182, E183)
 # Per chip: the analog-I2C master. C3: E75 and E178. C6: the published esp_rom_hp_regi2c_esp32c6.c (ANA_CONF1 written whole with one
-# bit clear, I2C0_CTRL / I2C1_CTRL, master clock enable in MODEM_LPCON_CLK_CONF bit 2).
+# bit clear, I2C0_CTRL / I2C1_CTRL, master clock enable in MODEM_LPCON_CLK_CONF bit 2; MODEM_LPCON_I2C_MST_CLK_CONF bit 0, as the published
+# bootloader sets it: without it the first transaction never ends on about half of the connections, E243).
 PROFILE = {
     "ESP32-C3": dict(conf=0x6000e044, keep=True, ones=0x3ff << 8, cmd=0x6000e004, sels=range(8, 18), rd=0x04000000, clk=()),
     "ESP32-S3": dict(conf=0x6000e044, keep=True, ones=0x7ff << 8, cmd=0x6000e004, sels=range(8, 19), rd=0x04000000, clk=(), sel={0x69: 18}),   # published words are the C3's, plus select bit 18
-    "ESP32-C6": dict(conf=0x600af81c, keep=False, ones=0x00ffffff, cmd=0x600af800, sels=range(0, 24), rd=0, master=1, clk=((0x600af018, 1 << 2), (0x600af01c, 1 << 2)),   # clock enable and force-on (the master reads zero without the second)
+    "ESP32-C6": dict(conf=0x600af81c, keep=False, ones=0x00ffffff, cmd=0x600af800, sels=range(0, 24), rd=0, master=1, clk=((0x600af018, 1 << 2), (0x600af01c, 1 << 2), (0x600af010, 1)),   # clock enable and force-on (the master reads zero without the second)
                      pwc=0x600b0154, pu={"pll": 1 << 31, "ckgen": 1 << 30, "rfrx": 1 << 29, "txrf": 1 << 28, "perif": 1 << 27}, sel=MODEM_SEL,
                      btclk=((0x600a9818, 3 << 17),), window=(0x600a0000, 0x600b0000)),   # MODEM_SYSCON_CLK_CONF1_FORCE_ON: CLK_BT_APB_FO, CLK_BT_FO
     # C5: the same modem-side master as the C6 (DR_REG_I2C_ANA_MST_BASE; the published LP_I2C_ANA_MST at 0x600b2400 reaches only the

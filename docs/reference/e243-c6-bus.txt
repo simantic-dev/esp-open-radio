@@ -1,0 +1,53 @@
+# E243. 2026-12-28. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware. tools/trace/e243_bus.py PORT 12
+clock select not written, connection 0: first read 1f  I2C1_CTRL=001f0061
+clock select not written, connection 1: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select not written, connection 2: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select not written, connection 3: first read 1f  I2C1_CTRL=001f0061
+clock select not written, connection 4: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select not written, connection 5: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select not written, connection 6: first read 1f  I2C1_CTRL=001f0061
+clock select not written, connection 7: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select not written, connection 8: first read 1f  I2C1_CTRL=001f0061
+clock select not written, connection 9: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select not written, connection 10: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select not written, connection 11: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+SUMMARY clock select not written: first read answered on 4 of 12 connections; recovered 8 of 8
+clock select written 0, connection 0: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 1: first read 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 2: first read 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 3: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 4: first read 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 5: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 6: first read 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 7: first read 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 8: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 9: first read 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 10: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+clock select written 0, connection 11: first read no answer; after select = 1 and a master reset: 1f  I2C1_CTRL=001f0061
+SUMMARY clock select written 0: first read answered on 6 of 12 connections; recovered 6 of 6
+clock select written 1 then 0, connection 0: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 1: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 2: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 3: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 4: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 5: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 6: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 7: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 8: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 9: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 10: first read 1f  I2C1_CTRL=001f0061
+clock select written 1 then 0, connection 11: first read 1f  I2C1_CTRL=001f0061
+SUMMARY clock select written 1 then 0: first read answered on 12 of 12 connections; recovered 0 of 0
+clock select written 1, connection 0: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 1: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 2: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 3: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 4: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 5: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 6: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 7: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 8: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 9: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 10: first read 1f  I2C1_CTRL=001f0061
+clock select written 1, connection 11: first read 1f  I2C1_CTRL=001f0061
+SUMMARY clock select written 1: first read answered on 12 of 12 connections; recovered 0 of 0

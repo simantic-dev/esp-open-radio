@@ -30,6 +30,10 @@
  *   c COUNT MS EVENTS ESP32-C5 (E220), C6 and ESP32-S31 (E234). Up to COUNT connectable advertising events as for a, without the response; after a
  *                     CONNECT_IND to us up to EVENTS connection events, an empty PDU of ours after each packet of the central.
  *                     -> lines "c ..." (the CONNECT_IND's parameters, new packets by LLID, per channel), then "C advertisements N events E seen S good G replies R"
+ *   g N [DIV]         ESP32-S3 (E244). One capture of N words (at most 16380) by the capture engine of E223 and E225 into the reserved
+ *                     bank, divider DIV, and its statistics computed on the chip, with a word read as E225 found it ([9:0] I, [19:10] Q,
+ *                     [27:20] gain index, [31:28] flags). r1, r2, r4, r8 are the sums of z[n] * conj(z[n-k]), real then imaginary.
+ *                     -> "G done n sumI sumQ sumII sumQQ sumIQ gmin gmax gsum flagged railed r1 r1 r2 r2 r4 r4 r8 r8"; the words stay in the bank
  * Built with -DPOKE_AUTO=2 (C5, C6) it runs the set-up of tools/trace/e220_conn.py and command c three times at boot.
  * Built with -DPOKE_AUTO=1 it runs m and k on the chip's Wi-Fi MAC block at boot, for a run with no console input (a simulator).
  * A read of a clock-gated block faults; the chip reboots and prints the banner "POKE ready <target>" again. */
@@ -354,6 +358,26 @@ static void run(char *line)
 #endif
 #if CONFIG_IDF_TARGET_ESP32S31
     case 'y': case 'z': z_dump = line[0] == 'y'; xTaskCreatePinnedToCore(ztask, "z", 4096, (void *)(uintptr_t)a, 5, NULL, 1); printf("Z armed\n"); vTaskDelay(2); break;
+#endif
+#if CONFIG_IDF_TARGET_ESP32S3
+    case 'g': {
+        uint32_t n = a > 16380 ? 16380 : a, ctl = 0x80000000u | (b & 3) << 15 | n, t0, done, gmin = 255, gmax = 0, gsum = 0, top = 0, rail = 0;
+        volatile uint32_t *bank = (volatile uint32_t *)0x3fcd0000; int64_t s[5] = { 0 }, r[8] = { 0 };
+        RD(0x600c101c) = 4; RD(0x60033d5c) = ctl; RD(0x60033d5c) = ctl | 1 << 19; t0 = esp_cpu_get_cycle_count();
+        while (!(RD(0x60033d5c) & 1 << 18) && esp_cpu_get_cycle_count() - t0 < 20000 * esp_rom_get_cpu_ticks_per_us()) ;
+        done = RD(0x60033d5c) >> 18 & 1; RD(0x60033d5c) = ctl; RD(0x60033d5c) = 0; RD(0x600c101c) = 0;
+#define SX10(v) ((int32_t)((v) << 22) >> 22)
+        for (uint32_t i = 0; i < n; i++) {
+            uint32_t w = bank[i], g = w >> 20 & 0xff; int32_t x = SX10(w), y = SX10(w >> 10);
+            s[0] += x; s[1] += y; s[2] += x * x; s[3] += y * y; s[4] += x * y;
+            gsum += g; if (g < gmin) gmin = g; if (g > gmax) gmax = g; top += w >> 28 != 0; rail += x == 511 || x == -512 || y == 511 || y == -512;
+            for (int k = 0; k < 4; k++) if (i >= 1u << k) {
+                uint32_t v = bank[i - (1u << k)]; int32_t px = SX10(v), py = SX10(v >> 10);
+                r[2 * k] += x * px + y * py; r[2 * k + 1] += y * px - x * py; }
+        }
+        printf("G %" PRIu32 " %" PRIu32 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32, done, n, s[0], s[1], s[2], s[3], s[4], gmin, gmax, gsum, top, rail);
+        for (int k = 0; k < 8; k++) printf(" %" PRId64, r[k]);
+        printf("\n"); break; }
 #endif
     case 'q': { static char ql[4][64]; static unsigned qn; char *s = ql[qn++ % 4]; strlcpy(s, line + 1, 64);
         xTaskCreatePinnedToCore(qtask, "q", 16384, s, 1, NULL, portNUM_PROCESSORS - 1); printf("Q ok\n"); break; }

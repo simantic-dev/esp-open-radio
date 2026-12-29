@@ -1,0 +1,20 @@
+# E246. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4) at rest: m, the four analog power bits set by us, no vendor radio call. tools/trace/e246_s3.py fecouple
+## fw/poke at rest: each front-end word inverted whole, then each holding bit of a word that had an effect. Observers as for couple
+## observers that move alone: 62.7
+  +0x050 inverted whole: 62.5 bits 0,1,2,3,4,5,6
+    +0x050[17] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+    +0x050[21] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+    +0x050[25] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+    +0x050[30] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+  +0x094 inverted whole: 62.5 bits 0,1,2,3,4,5,6
+    +0x094[16] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+    +0x094[23] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+    +0x094[25] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+  +0x0b4 inverted whole: 62.5 bits 0,1,2,3,4,5,6
+    +0x0b4[31] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+  +0x1f4 inverted whole: 62.5 bits 0,1,2,3,4,5,6
+    +0x1f4[26] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+    +0x1f4[29] inverted: 62.5 bits 0,1,2,3,4,5,6  (3 of 3)
+## check of the hits above, 12 rounds per bit: reads of 62.5 that were not 7f, before / with the bit inverted
+##   +0x050[17] 3/1  [21] 2/3  [25] 2/3  [30] 2/3   +0x094[16] 5/1  [23] 4/1  [25] 3/3   +0x0b4[31] 4/1   +0x1f4[26] 4/5  [29] 1/6   control +0x040[3] 6/3
+## 62.5 reads 00 instead of 7f on about one read in four by itself, with or without the bit: none of the hits above is an effect.

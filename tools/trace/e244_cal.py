@@ -9,6 +9,7 @@ Every value written is ours. What a register held before (left by the vendor ini
 printed; a bit test prints "inverted", not the direction."""
 import sys, os, time, statistics, cmath, math
 sys.path.insert(0, __file__.rsplit("/", 2)[0])
+import fw_poke; fw_poke.CHIP = "esp32s3"   # fw_poke has no S3 table; only its banner check needs the name
 from fw_poke import Fw
 
 FE, CONF, CMD, SEL = 0x60006000, 0x6000e044, 0x6000e004, {0x6b: 12, 0x67: 10}   # analog bus as tools/phy_poke.py (E178)

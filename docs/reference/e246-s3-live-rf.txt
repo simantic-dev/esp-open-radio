@@ -1,0 +1,35 @@
+# E246. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4), vendor receive test live (m, x i, x r CHAN 0). tools/trace/e246_s3.py live rf
+## vendor receive test live on Wi-Fi channel 14; one bit inverted alone, restored after; 16380 samples at 80 MS/s per shot
+  HIT rf +0x028[25] inverted: mean I +8 Q -5  noise power -4.6 dB  I/Q sd ratio 1.10 (before 0.99)  I-Q correlation -0.203  gain index -19  lag-1 correlation +0.010  railed +0  [rho4; 4 of 4]
+  HIT rf +0x02c[23] inverted: mean I +6 Q -4  noise power -5.7 dB  I/Q sd ratio 1.03 (before 1.01)  I-Q correlation -0.013  gain index -6  lag-1 correlation -0.047  railed +0  [gain rho1; 4 of 4]
+  HIT rf +0x038[11] inverted: mean I +7 Q -7  noise power -12.7 dB  I/Q sd ratio 1.17 (before 1.00)  I-Q correlation -0.013  gain index -30  lag-1 correlation -0.234  railed +0  [gain rho1 sI sQ; 4 of 4]
+  HIT rf +0x038[15] inverted: mean I +7 Q -8  noise power -11.9 dB  I/Q sd ratio 1.06 (before 1.02)  I-Q correlation +0.020  gain index -30  lag-1 correlation -0.227  railed +0  [gain mI mQ rho1 sI sQ; 4 of 4]
+  HIT rf +0x038[16] inverted: mean I +7 Q -7  noise power -12.0 dB  I/Q sd ratio 1.02 (before 0.98)  I-Q correlation -0.010  gain index -30  lag-1 correlation -0.226  railed +0  [gain mI mQ sI sQ; 4 of 4]
+## rf +0x000..+0x03c: 5 bits change the received samples (4 of 4), 76 left the range once and did not repeat, 393 no change, 0 stop the firmware, 38 do not hold
+  HIT rf +0x05c[21] inverted: mean I +12 Q -8  noise power -17.1 dB  I/Q sd ratio 3.14 (before 1.00)  I-Q correlation -0.042  gain index -76  lag-1 correlation -0.631  railed +0  [gain rho1 sI sQ; 4 of 4]
+  HIT rf +0x05c[22] inverted: mean I +12 Q -7  noise power -16.9 dB  I/Q sd ratio 2.01 (before 1.00)  I-Q correlation +0.019  gain index -76  lag-1 correlation -0.639  railed +0  [gain rho1 sI sQ; 4 of 4]
+## rf +0x040..+0x07c: 2 bits change the received samples (4 of 4), 20 left the range once and did not repeat, 351 no change, 0 stop the firmware, 139 do not hold
+  HIT rf +0x0b4[25] inverted: mean I +12 Q -8  noise power -16.4 dB  I/Q sd ratio 2.59 (before 0.98)  I-Q correlation +0.017  gain index -76  lag-1 correlation -0.662  railed +0  [gain mI mQ rho1 sI sQ; 4 of 4]
+  HIT rf +0x0b8[0] inverted: mean I +0 Q -1  noise power +0.1 dB  I/Q sd ratio 0.96 (before 0.99)  I-Q correlation +0.003  gain index -76  lag-1 correlation +0.001  railed +0  [gain; 4 of 4]
+  HIT rf +0x0b8[2] inverted: mean I +301 Q -6  noise power -inf dB  I/Q sd ratio 0.00 (before 0.96)  I-Q correlation +0.030  gain index -76  lag-1 correlation -0.872  railed +0  [gain mI mQ rho1 sI sQ; 4 of 4]
+## rf +0x080..+0x0bc: 3 bits change the received samples (4 of 4), 26 left the range once and did not repeat, 322 no change, 0 stop the firmware, 161 do not hold
+  HIT rf +0x0f8[25] inverted: mean I +4 Q -2  noise power -1.9 dB  I/Q sd ratio 0.98 (before 0.99)  I-Q correlation +0.010  gain index -3  lag-1 correlation -0.018  railed +0  [gain; 4 of 4]
+## rf +0x0c0..+0x0fc: 1 bits change the received samples (4 of 4), 50 left the range once and did not repeat, 399 no change, 0 stop the firmware, 62 do not hold
+  HIT rf +0x13c[19] inverted: mean I -5 Q +4  noise power +1.5 dB  I/Q sd ratio 0.97 (before 0.99)  I-Q correlation -0.018  gain index +2  lag-1 correlation +0.006  railed +0  [mI; 4 of 4]
+  HIT rf +0x13c[20] inverted: mean I +5 Q -1  noise power -3.7 dB  I/Q sd ratio 1.04 (before 0.95)  I-Q correlation -0.009  gain index -4  lag-1 correlation -0.025  railed +0  [gain mI; 4 of 4]
+  HIT rf +0x13c[21] inverted: mean I +9 Q -4  noise power -5.9 dB  I/Q sd ratio 1.08 (before 0.99)  I-Q correlation -0.047  gain index -8  lag-1 correlation -0.046  railed +0  [gain mI rho1; 4 of 4]
+  HIT rf +0x13c[22] inverted: mean I +11 Q -24  noise power -19.1 dB  I/Q sd ratio 1.36 (before 1.00)  I-Q correlation +0.031  gain index +16  lag-1 correlation -0.723  railed +0  [gain mI mQ rho1 rho4 sI sQ; 4 of 4]
+  HIT rf +0x13c[24] inverted: mean I +10 Q -5  noise power -18.7 dB  I/Q sd ratio 0.94 (before 0.98)  I-Q correlation -0.070  gain index -64  lag-1 correlation -0.569  railed +0  [gain mI mQ rho1 sI sQ; 4 of 4]
+## rf +0x100..+0x13c: 5 bits change the received samples (4 of 4), 43 left the range once and did not repeat, 354 no change, 0 stop the firmware, 110 do not hold
+## rf +0x140..+0x17c: 0 bits change the received samples (4 of 4), 20 left the range once and did not repeat, 185 no change, 0 stop the firmware, 307 do not hold
+  HIT rf +0x1b0[26] inverted: mean I +8 Q -4  noise power -13.3 dB  I/Q sd ratio 1.14 (before 1.01)  I-Q correlation +0.015  gain index -17  lag-1 correlation -0.209  railed +0  [gain mI rho1 sI sQ; 4 of 4]
+## rf +0x180..+0x1bc: 1 bits change the received samples (4 of 4), 39 left the range once and did not repeat, 201 no change, 0 stop the firmware, 271 do not hold
+## rf +0x1c0..+0x1fc: 0 bits change the received samples (4 of 4), 5 left the range once and did not repeat, 48 no change, 0 stop the firmware, 459 do not hold
+## rf +0x200..+0x23c: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 512 do not hold
+## rf +0x240..+0x27c: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 512 do not hold
+## rf +0x280..+0x2bc: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 512 do not hold
+## rf +0x2c0..+0x2fc: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 512 do not hold
+## rf +0x300..+0x33c: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 512 do not hold
+## rf +0x340..+0x37c: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 512 do not hold
+## rf +0x380..+0x3bc: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 512 do not hold
+## rf +0x3c0..+0x3fc: 0 bits change the received samples (4 of 4), 7 left the range once and did not repeat, 21 no change, 0 stop the firmware, 484 do not hold

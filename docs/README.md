@@ -27,6 +27,7 @@ Start with the first five. Everything else is reference or record.
 | [`open-phy-calibration.md`](open-phy-calibration.md) | Where the radio's calibration lives, by register |
 | [`chips/esp32c5.md`](chips/esp32c5.md), [`chips/esp32c6.md`](chips/esp32c6.md) | Full Bluetooth register manuals of the ESP32-C5 and the ESP32-C6 |
 | [`chips/esp32c6-analog.md`](chips/esp32c6-analog.md) | Analog-side manual of the ESP32-C6: every analog bus register, power bits, the synthesiser search |
+| [`chips/esp32s3-analog.md`](chips/esp32s3-analog.md) | Analog-side manual of the ESP32-S3: every analog bus register, the front-end and RF pages, each bit against a live receiver |
 | [`chips/`](chips/) | Per-chip requirements and success criteria |
 | [`test-coverage.md`](test-coverage.md) and its `-s3`, `-c5`, `-wifi` siblings | Which specification requirements the tests cover |
 | [`ble-learned.md`](ble-learned.md), [`wifi-learned.md`](wifi-learned.md) | Facts the boards taught us, and the simulator test that pins each |

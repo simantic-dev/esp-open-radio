@@ -1,0 +1,82 @@
+# E246. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4), vendor receive test live (m, x i, x r CHAN 0). tools/trace/e246_s3.py live ana
+## vendor receive test live on Wi-Fi channel 14; one bit inverted alone, restored after; 16380 samples at 80 MS/s per shot
+  ana 61.0: NO ANSWER (TimeoutError); chip reset, receive test restarted
+  ana 61.5: NO ANSWER (TimeoutError); chip reset, receive test restarted
+  after ana 61.6: the receiver stays changed with every bit restored; chip reset, receive test restarted
+  ana 61.8: NO ANSWER (TimeoutError); chip reset, receive test restarted
+## block 61: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 0 no change, 0 stop the firmware, 105 do not hold
+  HIT ana 62.0[5] inverted: mean I -12 Q -5  noise power +0.7 dB  I/Q sd ratio 1.05 (before 1.16)  I-Q correlation -0.016  gain index +0  lag-1 correlation -0.003  railed +0  [mI; 4 of 4]
+  HIT ana 62.1[6] inverted: mean I -2 Q -7  noise power +26.6 dB  I/Q sd ratio 1.15 (before 1.17)  I-Q correlation -0.015  gain index -5  lag-1 correlation +0.085  railed +0  [mQ; 4 of 4]
+  HIT ana 62.1[7] inverted: mean I -4 Q -6  noise power -2.4 dB  I/Q sd ratio 0.74 (before 1.16)  I-Q correlation +0.073  gain index +0  lag-1 correlation -0.016  railed +0  [corr mI mQ; 4 of 4]
+  HIT ana 62.2[3] inverted: mean I -6 Q +1  noise power +0.1 dB  I/Q sd ratio 1.13 (before 1.15)  I-Q correlation -0.007  gain index +0  lag-1 correlation +0.009  railed +0  [mI; 4 of 4]
+  HIT ana 62.2[4] inverted: mean I +12 Q +16  noise power +4.5 dB  I/Q sd ratio 1.12 (before 1.18)  I-Q correlation -0.015  gain index +0  lag-1 correlation +0.030  railed +0  [mI mQ rho4 sI; 4 of 4]
+  after ana 62.2: the receiver stays changed with every bit restored; chip reset, receive test restarted
+  HIT ana 62.3[5] inverted: mean I +11 Q -35  noise power -1.8 dB  I/Q sd ratio 0.56 (before 1.13)  I-Q correlation +0.169  gain index +0  lag-1 correlation +0.011  railed +0  [corr mI mQ; 4 of 4]
+## block 62: 6 bits change the received samples (4 of 4), 8 left the range once and did not repeat, 58 no change, 0 stop the firmware, 56 do not hold
+  HIT ana 63.0[4] inverted: mean I -0 Q -4  noise power +1.4 dB  I/Q sd ratio 1.05 (before 1.07)  I-Q correlation +0.001  gain index +0  lag-1 correlation -0.016  railed +0  [rho4; 4 of 4]
+  HIT ana 63.3[4] inverted: mean I -1 Q -5  noise power +1.4 dB  I/Q sd ratio 1.09 (before 1.08)  I-Q correlation +0.007  gain index +0  lag-1 correlation -0.019  railed +0  [rho4; 4 of 4]
+  HIT ana 63.3[5] inverted: mean I -1 Q -3  noise power +3.3 dB  I/Q sd ratio 1.11 (before 1.08)  I-Q correlation +0.008  gain index +0  lag-1 correlation -0.010  railed +0  [rho4; 4 of 4]
+  HIT ana 63.4[5] inverted: mean I +1 Q -3  noise power +0.3 dB  I/Q sd ratio 1.06 (before 1.08)  I-Q correlation +0.002  gain index +0  lag-1 correlation -0.005  railed +0  [rho4; 4 of 4]
+## block 63: 4 bits change the received samples (4 of 4), 8 left the range once and did not repeat, 36 no change, 0 stop the firmware, 80 do not hold
+  HIT ana 64.4[2] inverted: mean I +7 Q -2  noise power +1.0 dB  I/Q sd ratio 1.09 (before 1.05)  I-Q correlation +0.029  gain index +0  lag-1 correlation +0.006  railed +0  [mI; 4 of 4]
+  HIT ana 64.4[3] inverted: mean I -3 Q -9  noise power -4.2 dB  I/Q sd ratio 0.90 (before 1.05)  I-Q correlation -0.026  gain index +0  lag-1 correlation -0.024  railed +0  [mQ; 4 of 4]
+  HIT ana 64.5[0] inverted: mean I -16 Q -49  noise power +2.1 dB  I/Q sd ratio 1.05 (before 1.06)  I-Q correlation -0.050  gain index +0  lag-1 correlation -0.050  railed +0  [mI mQ; 4 of 4]
+  HIT ana 64.5[1] inverted: mean I +33 Q +27  noise power -17.0 dB  I/Q sd ratio 1.73 (before 1.07)  I-Q correlation +0.011  gain index +0  lag-1 correlation -0.391  railed +0  [mI mQ rho1 rho4 sI sQ; 4 of 4]
+  HIT ana 64.5[4] inverted: mean I +9 Q -3  noise power -22.1 dB  I/Q sd ratio 0.69 (before 1.06)  I-Q correlation -0.135  gain index -76  lag-1 correlation -0.681  railed +0  [gain mI rho1 sI sQ; 4 of 4]
+  HIT ana 64.8[2] inverted: mean I +9 Q -3  noise power -23.5 dB  I/Q sd ratio 0.69 (before 1.09)  I-Q correlation -0.183  gain index -76  lag-1 correlation -0.705  railed +0  [corr gain mI mQ rho1 sI sQ; 4 of 4]
+  after ana 64.8: the receiver stays changed with every bit restored; chip reset, receive test restarted
+  HIT ana 64.9[7] inverted: mean I +7 Q +12  noise power -2.6 dB  I/Q sd ratio 1.38 (before 1.10)  I-Q correlation +0.005  gain index +0  lag-1 correlation -0.013  railed +0  [mI mQ; 4 of 4]
+## block 64: 7 bits change the received samples (4 of 4), 12 left the range once and did not repeat, 61 no change, 0 stop the firmware, 48 do not hold
+  HIT ana 65.0[1] inverted: mean I +5 Q -38  noise power +1.1 dB  I/Q sd ratio 1.07 (before 1.08)  I-Q correlation -0.024  gain index +0  lag-1 correlation -0.000  railed +0  [mI mQ; 4 of 4]
+  HIT ana 65.0[2] inverted: mean I +25 Q +4  noise power -14.7 dB  I/Q sd ratio 0.78 (before 1.08)  I-Q correlation -0.020  gain index +0  lag-1 correlation -0.326  railed +0  [mI mQ rho1 sI; 4 of 4]
+  HIT ana 65.0[3] inverted: mean I +7 Q -35  noise power +4.1 dB  I/Q sd ratio 1.04 (before 1.07)  I-Q correlation -0.031  gain index +0  lag-1 correlation +0.000  railed +0  [mI mQ; 4 of 4]
+  HIT ana 65.0[4] inverted: mean I +39 Q -24  noise power +5.9 dB  I/Q sd ratio 1.08 (before 1.09)  I-Q correlation -0.008  gain index +4  lag-1 correlation -0.042  railed +0  [mI mQ rho1 rho4; 4 of 4]
+  HIT ana 65.0[5] inverted: mean I +24 Q +11  noise power -19.3 dB  I/Q sd ratio 0.75 (before 0.55)  I-Q correlation +0.007  gain index +0  lag-1 correlation -0.360  railed +0  [mI mQ rho1 sI; 4 of 4]
+  HIT ana 65.0[6] inverted: mean I -8 Q -36  noise power -1.7 dB  I/Q sd ratio 0.97 (before 1.07)  I-Q correlation -0.149  gain index +0  lag-1 correlation -0.005  railed +0  [corr mI mQ; 4 of 4]
+  HIT ana 65.1[7] inverted: mean I +7 Q +1  noise power -0.5 dB  I/Q sd ratio 0.99 (before 1.05)  I-Q correlation -0.028  gain index +0  lag-1 correlation -0.002  railed +0  [mI; 4 of 4]
+## block 65: 7 bits change the received samples (4 of 4), 3 left the range once and did not repeat, 14 no change, 0 stop the firmware, 104 do not hold
+  HIT ana 66.3[1] inverted: mean I +1 Q +1  noise power +0.3 dB  I/Q sd ratio 1.06 (before 1.04)  I-Q correlation +0.012  gain index +0  lag-1 correlation +0.014  railed +0  [rho4; 4 of 4]
+  HIT ana 66.3[2] inverted: mean I +2 Q -0  noise power +0.2 dB  I/Q sd ratio 1.08 (before 1.07)  I-Q correlation -0.009  gain index +0  lag-1 correlation +0.038  railed +0  [rho4; 4 of 4]
+  HIT ana 66.3[4] inverted: mean I -0 Q -1  noise power -0.5 dB  I/Q sd ratio 1.03 (before 1.03)  I-Q correlation +0.020  gain index +0  lag-1 correlation +0.090  railed +0  [rho4; 4 of 4]
+  HIT ana 66.3[5] inverted: mean I +1 Q +0  noise power +0.6 dB  I/Q sd ratio 1.11 (before 1.06)  I-Q correlation +0.005  gain index +0  lag-1 correlation +0.044  railed +0  [rho4; 4 of 4]
+  HIT ana 66.3[6] inverted: mean I +1 Q -0  noise power +0.3 dB  I/Q sd ratio 1.05 (before 1.05)  I-Q correlation -0.024  gain index +0  lag-1 correlation +0.043  railed +0  [rho4; 4 of 4]
+  HIT ana 66.3[7] inverted: mean I -1 Q -0  noise power +0.4 dB  I/Q sd ratio 1.08 (before 1.07)  I-Q correlation +0.015  gain index +0  lag-1 correlation +0.044  railed +0  [rho4; 4 of 4]
+  HIT ana 66.4[0] inverted: mean I -1 Q -9  noise power -inf dB  I/Q sd ratio 0.00 (before 1.06)  I-Q correlation +0.030  gain index +0  lag-1 correlation -0.879  railed +0  [rho1 sI sQ; 4 of 4]
+  HIT ana 66.4[5] inverted: mean I +2 Q -0  noise power -0.1 dB  I/Q sd ratio 1.07 (before 1.06)  I-Q correlation -0.010  gain index +0  lag-1 correlation -0.567  railed +0  [rho1; 4 of 4]
+## block 66: 8 bits change the received samples (4 of 4), 2 left the range once and did not repeat, 62 no change, 0 stop the firmware, 56 do not hold
+  HIT ana 67.2[5] inverted: mean I +15 Q +36  noise power -17.0 dB  I/Q sd ratio 1.47 (before 1.06)  I-Q correlation -0.039  gain index +0  lag-1 correlation -0.468  railed +0  [mI mQ rho1 sI; 4 of 4]
+  HIT ana 67.4[4] inverted: mean I +1 Q +1  noise power +1.2 dB  I/Q sd ratio 1.08 (before 1.05)  I-Q correlation +0.012  gain index +0  lag-1 correlation -0.063  railed +0  [rho1 rho4; 4 of 4]
+  HIT ana 67.36[0] inverted: mean I +32 Q +34  noise power -0.5 dB  I/Q sd ratio 1.08 (before 1.05)  I-Q correlation -0.002  gain index +0  lag-1 correlation -0.002  railed +0  [mI mQ; 4 of 4]
+  HIT ana 67.36[1] inverted: mean I -7 Q -22  noise power -0.8 dB  I/Q sd ratio 1.08 (before 1.04)  I-Q correlation +0.018  gain index +0  lag-1 correlation +0.001  railed +0  [mI mQ; 4 of 4]
+  HIT ana 67.36[2] inverted: mean I -17 Q -40  noise power -0.1 dB  I/Q sd ratio 1.08 (before 1.08)  I-Q correlation -0.012  gain index +0  lag-1 correlation +0.003  railed +0  [mI mQ; 4 of 4]
+## block 67: 5 bits change the received samples (4 of 4), 38 left the range once and did not repeat, 413 no change, 0 stop the firmware, 56 do not hold
+## block 69: 0 bits change the received samples (4 of 4), 0 left the range once and did not repeat, 72 no change, 0 stop the firmware, 56 do not hold
+  HIT ana 6a.0[1] inverted: mean I -6 Q -4  noise power +0.9 dB  I/Q sd ratio 0.98 (before 1.03)  I-Q correlation +0.008  gain index +0  lag-1 correlation +0.001  railed +0  [mI; 4 of 4]
+  HIT ana 6a.0[2] inverted: mean I +10 Q +4  noise power -1.8 dB  I/Q sd ratio 1.19 (before 1.05)  I-Q correlation +0.015  gain index +0  lag-1 correlation -0.009  railed +0  [mI; 4 of 4]
+  HIT ana 6a.0[3] inverted: mean I +16 Q +6  noise power -2.7 dB  I/Q sd ratio 0.88 (before 1.09)  I-Q correlation +0.011  gain index +0  lag-1 correlation +0.014  railed +0  [mI mQ; 4 of 4]
+  HIT ana 6a.0[6] inverted: mean I -7 Q -9  noise power +0.4 dB  I/Q sd ratio 0.98 (before 1.06)  I-Q correlation -0.016  gain index +0  lag-1 correlation +0.001  railed +0  [mI mQ; 4 of 4]
+  HIT ana 6a.0[7] inverted: mean I -14 Q -14  noise power -0.1 dB  I/Q sd ratio 1.02 (before 1.08)  I-Q correlation +0.001  gain index +0  lag-1 correlation -0.003  railed +0  [mI mQ; 4 of 4]
+  HIT ana 6a.1[0] inverted: mean I -10 Q -8  noise power +2.2 dB  I/Q sd ratio 0.97 (before 1.05)  I-Q correlation +0.004  gain index +0  lag-1 correlation +0.005  railed +0  [mI mQ; 4 of 4]
+  HIT ana 6a.1[1] inverted: mean I -42 Q -45  noise power +6.4 dB  I/Q sd ratio 1.02 (before 1.05)  I-Q correlation -0.030  gain index +0  lag-1 correlation +0.011  railed +0  [mI mQ sI sQ; 4 of 4]
+  HIT ana 6a.1[2] inverted: mean I +4 Q -25  noise power -0.3 dB  I/Q sd ratio 0.79 (before 1.11)  I-Q correlation -0.324  gain index +0  lag-1 correlation +0.007  railed +0  [corr mI mQ; 4 of 4]
+  HIT ana 6a.1[3] inverted: mean I +25 Q +2  noise power -14.1 dB  I/Q sd ratio 0.65 (before 1.06)  I-Q correlation -0.044  gain index +0  lag-1 correlation -0.290  railed +0  [mI rho1 rho4 sI sQ; 4 of 4]
+  HIT ana 6a.2[4] inverted: mean I +4 Q +0  noise power -0.5 dB  I/Q sd ratio 1.10 (before 1.06)  I-Q correlation -0.000  gain index +0  lag-1 correlation -0.002  railed +0  [mI; 4 of 4]
+  ana 6a.4: NO ANSWER (TimeoutError); chip reset, receive test restarted
+  HIT ana 6a.7[0] inverted: mean I +71 Q -186  noise power +12.5 dB  I/Q sd ratio 1.37 (before 1.05)  I-Q correlation -0.067  gain index +0  lag-1 correlation -0.222  railed +0  [mI mQ rho1 sI sQ; 4 of 4]
+  HIT ana 6a.7[1] inverted: mean I +13 Q -14  noise power -12.2 dB  I/Q sd ratio 0.65 (before 1.08)  I-Q correlation -0.057  gain index +0  lag-1 correlation -0.180  railed +0  [mI mQ rho1 rho4 sI sQ; 4 of 4]
+  HIT ana 6a.7[6] inverted: mean I +9 Q +3  noise power -1.7 dB  I/Q sd ratio 1.12 (before 1.04)  I-Q correlation -0.022  gain index +0  lag-1 correlation -0.009  railed +0  [mI; 4 of 4]
+  HIT ana 6a.7[7] inverted: mean I -12 Q -9  noise power +3.2 dB  I/Q sd ratio 1.01 (before 1.05)  I-Q correlation -0.007  gain index +0  lag-1 correlation +0.008  railed +0  [mI mQ; 4 of 4]
+## block 6a: 14 bits change the received samples (4 of 4), 1 left the range once and did not repeat, 35 no change, 0 stop the firmware, 72 do not hold
+## block 6b: 0 bits change the received samples (4 of 4), 13 left the range once and did not repeat, 75 no change, 0 stop the firmware, 40 do not hold
+  ana 6d.6: NO ANSWER (TimeoutError); chip reset, receive test restarted
+## block 6d: 0 bits change the received samples (4 of 4), 11 left the range once and did not repeat, 81 no change, 0 stop the firmware, 32 do not hold
+## second run, block 61 alone, selected by ANA_CONFIG bit 22 (the first run above could not read it back)
+  HIT ana 61.0[0] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset, receive test restarted
+  HIT ana 61.0[3] inverted: mean I +8 Q -0  noise power -0.7 dB  I/Q sd ratio 1.05 (before 1.06)  I-Q correlation +0.016  gain index +0  lag-1 correlation -0.001  railed +0  [mI; 4 of 4]
+  HIT ana 61.5[4] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset, receive test restarted
+  HIT ana 61.6[4] inverted: mean I -7 Q +0  noise power -1.0 dB  I/Q sd ratio 0.96 (before 0.99)  I-Q correlation -0.003  gain index +0  lag-1 correlation -0.004  railed +0  [mI; 4 of 4]
+  HIT ana 61.6[5] inverted: mean I -11 Q -5  noise power +2.2 dB  I/Q sd ratio 0.92 (before 0.95)  I-Q correlation -0.022  gain index +0  lag-1 correlation +0.009  railed +0  [mI mQ; 4 of 4]
+  HIT ana 61.6[6] inverted: mean I +27 Q -12  noise power -0.3 dB  I/Q sd ratio 0.75 (before 0.94)  I-Q correlation +0.112  gain index +0  lag-1 correlation -0.002  railed +0  [corr mI mQ; 4 of 4]
+  HIT ana 61.6[7] inverted: mean I -51 Q -22  noise power +6.8 dB  I/Q sd ratio 0.92 (before 0.94)  I-Q correlation -0.085  gain index +0  lag-1 correlation +0.024  railed +0  [corr mI mQ rho4 sI sQ; 4 of 4]
+  HIT ana 61.8[1] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset, receive test restarted
+## block 61: 5 bits change the received samples (4 of 4), 2 left the range once and did not repeat, 46 no change, 3 stop the firmware, 72 do not hold

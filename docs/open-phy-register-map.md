@@ -472,7 +472,7 @@ The reset values are the power-on defaults with the four power bits set (registe
 
 | Block | Select bit (S3) | Select bit (C3) | Reset (power-on, four power bits set) | Same as C3 default? |
 |---|---|---|---|---|
-| 0x61 | any | any | `0F 02 08 49 52 00 80 0F 53`; reads zero before the power bits are set | not compared |
+| 0x61 | `ANA_CONFIG` [22] (E246) | any | `0F 02 08 49 52 00 80 0F 53`; reads zero before the power bits are set | not compared |
 | 0x62 | 11 | 11 | `70 00 18 71 2C 7F 04 05 80 F0 A0 24 04` | yes, writable registers byte for byte |
 | 0x63 | 9 | 9 | `37 A3 00 29 66 66` | yes |
 | 0x64 | 8 | 8 | `00 00 00 00 48 12 10 48 84 00 FF` | yes |

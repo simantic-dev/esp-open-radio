@@ -1,0 +1,53 @@
+# E246. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4) at rest: m, the four analog power bits set by us, no vendor radio call. tools/trace/e246_s3.py couple
+## fw/poke at rest. Observers: every analog register, 128 front-end words, 64 RF words, 16 words of 0x6001d000
+## observers that move alone (left out as effects): 62.5 62.7
+  61.0[0] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset
+  61.5[4] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset
+  61.6[6] inverted: 62.6 changes in bits 1,2  63.0 changes in bits 3,6,7  63.1 changes in bits 2,3,4,6  63.10 changes in bits 0,1,2,3,4,5,6,7  63.11 changes in bits 0,1,2,3,4,5,6,7  63.12 changes in bits 0,1,2,3,4,5,6,7  63.13 changes in bits 0,1,2,3,4,5,6,7  63.14 changes in bits 0,1,2,3,4,5,6,7  63.15 changes in bits 0,1,2,3,4,5,6,7  63.2 changes in bits 0,1,2,3,4,5,6,7  63.3 changes in bits 1,2,4,6,7  63.4 changes in bits 0,3,4,7  63.5 changes in bits 0,3,4,7  63.6 changes in bits 0,1,2,3,4,5,6,7  63.7 changes in bits 0,1,2,3,4,5,6,7  63.8 changes in bits 0,1,2,3,4,5,6,7  63.9 changes in bits 0,1,2,3,4,5,6,7  (3 of 3)
+  61.8[1] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset
+## block 61: 54 bits that hold tested, 52 with no effect on any observer
+  62.0[5] inverted: 62.12 changes in bits 1  62.6 changes in bits 2,3  (3 of 3)
+  62.2[4] inverted: 62.12 changes in bits 2,3  62.6 changes in bits 1,2  (3 of 3)
+  62.2[7] inverted: 62.12 changes in bits 1  62.6 changes in bits 2,3  (3 of 3)
+  62.3[5] inverted: 62.12 changes in bits 2  62.6 changes in bits 2,3  (3 of 3)
+  62.4[5] inverted: 62.6 changes in bits 2  (3 of 3)
+  62.9[4] inverted: 62.6 changes in bits 1,2  (3 of 3)
+## block 62: 72 bits that hold tested, 66 with no effect on any observer
+  63.1[1] inverted: 62.12 changes in bits 2,3  62.6 changes in bits 0,1,2  (3 of 3)
+  63.2[0] inverted: 62.12 changes in bits 2,3  (3 of 3)
+  63.3[2] inverted: 62.12 changes in bits 2,3  (3 of 3)
+  63.3[4] inverted: 62.12 changes in bits 2,3  (3 of 3)
+  63.3[6] inverted: 62.12 changes in bits 2,3  (3 of 3)
+  63.3[7] inverted: 62.12 changes in bits 2,3  (3 of 3)
+## block 63: 47 bits that hold tested, 41 with no effect on any observer
+## block 64: 80 bits that hold tested, 80 with no effect on any observer
+## block 65: 24 bits that hold tested, 24 with no effect on any observer
+  66.1[4] inverted: 66.8 changes in bits 0,1,7  (3 of 3)
+  66.2[0] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.2[1] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.2[2] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.2[3] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.3[1] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.3[2] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.3[3] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.3[4] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.3[5] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.3[6] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.3[7] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.4[7] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.5[2] inverted: 66.8 changes in bits 7  (3 of 3)
+  66.9[1] inverted: 66.8 changes in bits 7  (3 of 3)
+## block 66: 72 bits that hold tested, 57 with no effect on any observer
+## block 67: 456 bits that hold tested, 456 with no effect on any observer
+## block 69: 72 bits that hold tested, 72 with no effect on any observer
+  6a.0[2] inverted: 62.6 changes in bits 1,2  (3 of 3)
+  6a.1[1] inverted: 62.12 changes in bits 2,3  (3 of 3)
+  6a.1[2] inverted: 62.12 changes in bits 2,3  (3 of 3)
+  6a.3[0] inverted: 6a.5 changes in bits 5  (3 of 3)
+  6a.4[2] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset
+  6a.7[0] inverted: 62.6 changes in bits 2,3  (3 of 3)
+## block 6a: 55 bits that hold tested, 50 with no effect on any observer
+## block 6b: 88 bits that hold tested, 88 with no effect on any observer
+  6d.6[4] inverted: FIRMWARE STOPS ANSWERING (TimeoutError); chip reset
+  6d.6[7] inverted: 6d.12 changes in bits 0  (3 of 3)
+## block 6d: 95 bits that hold tested, 94 with no effect on any observer

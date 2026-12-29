@@ -9802,6 +9802,106 @@ ROM writes an analog register before download mode; which of reset, brown-out or
 calibration of the system PLL; what the forced code of 0x61 does; blocks 0x67 and 0x6B with the radio running; two bits
 changed together beyond the five pairs; a second board.
 
+### E246 -- S3: every analog register and front-end bit against a live receiver; two bus masters; the DC codes and the imbalance correction (2026-12-29)
+
+Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx), over the board's UART bridge. Three states. (a) Download mode straight
+after a reset through the bridge, `tools/phy_poke.py`, no firmware. (b) `fw/poke` (ESP-IDF v5.4.4) at rest: `m`, the four
+analog power bits set by us, no vendor radio call. (c) `fw/poke` with the vendor receive test live (`m`, `x i`,
+`x r 14 0`, vendor PHY `phy_version 711`), samples by the capture engine of E225 through command `g` as in E244. New
+firmware commands `i BLOCK REG [VALUE]` (one analog-bus transaction on the chip) and `j` (every analog block read once).
+Scripts `tools/trace/e246_s3.py`, `tools/trace/e246_tables.py`. Every value written is ours; what a register held while
+vendor code ran is restored and not recorded, a bit test says "inverted", and state comparisons give bit positions only.
+Raw output `docs/reference/e246-s3-*.txt`. Written up as `docs/chips/esp32s3-analog.md`.
+
+**MEASURED, the bus.**
+
+- **Two masters.** With bits [16:4] of `ANA_CONFIG2` (`0x6000E048`) clear every block answers on the command word
+  `0x6000E004` and none on `0x6000E000`. One bit set moves exactly one block to `0x6000E000`: bit 4 `0x64`, 5 `0x63`,
+  6 `0x67`, 7 `0x62`, 8 `0x6B`, 9 `0x6A`, 10 `0x6D`, 13 `0x65`, 14 `0x66`, 15 `0x61`, 16 `0x69` (the published
+  `ANA_SAR_CFG2_M`). Bits 11 and 12 hold and move nothing; [31:24] do not hold. After ESP-IDF's start-up code bits [16:8]
+  and [6] read one, so `0x6000E004` alone reaches only `0x62`, `0x63`, `0x64` from firmware. A second run of this part
+  at the end of the session gave the same output line for line.
+- **Block `0x61` is selected by `ANA_CONFIG` bit 22**, outside the published field. It is clear after reset (E178's
+  "answers under any select bit"); with the vendor receive test live it reads one and the block reads `ff` until it is cleared.
+
+**MEASURED, at rest.**
+
+- **Every analog register, bit by bit, from download mode** (154 registers): power-on values equal those of the other
+  S3 board (E208 to E210) in every register that holds a bit. Status registers that differ: `0x61.4` (`49`, `81`, `7c`
+  over three resets here; `52` there), `0x66.8` (`c2`; `c1`), `0x6A.5` (`0b`; `11`), `0x6D.11` and `0x6D.12`. `0x63.3`
+  bit 5 reads one and does not hold a zero. Block `0x67` has 57 registers, all bits hold. Inverting `0x61.5` bit 0 or
+  `0x61.8` bit 1 stops the loader answering (twice each).
+- **Couplings** (firmware at rest, each holding bit inverted alone, 3 of 3; observers: every analog register, 128
+  front-end words, 64 RF words, 16 words of `0x6001D000`): 1115 bits, 34 move another register, 1080 none. All 34 end in
+  a status register: `0x62.6` and `0x62.12` (from `0x62`, `0x63`, and from `0x6A.0` [2], `0x6A.1` [2:1], `0x6A.7` [0]),
+  `0x66.8` (15 bits of `0x66`: the published `OR_LOCK` drops when a divider bit changes), `0x6A.5` [5], `0x6D.12` [0].
+  `0x61.6` [6] (published `I2C_ULP_EXT_CODE`) changes what every register of `0x63` reads. Blocks `0x64`, `0x65`, `0x67`,
+  `0x69`, `0x6B`: 720 bits, nothing follows. No analog bit moves a front-end or RF word. Five bits stop the firmware:
+  `0x61.0` [0], `0x61.5` [4], `0x61.8` [1], `0x6A.4` [2], `0x6D.6` [4] (published `EXT_DIG_DREG`).
+- **Front-end words as causes**: ten single-bit hits on `0x62.5` in four words, all withdrawn after a 12-round check
+  (the register reads `00` instead of `7f` about one read in four by itself).
+- **Holding bits of the memory-mapped pages**: front end 86 of 128 words, RF page 229 of 1024, `0x6001D000` 35 of 64.
+
+**MEASURED, receiver live, channel 14, one bit inverted alone.** A change counts when the same statistic leaves its
+baseline range four times in four. Analog blocks: 1110 bits, 56 changes, 98 that left the range once, 953 none, 3 stop
+the firmware. Front-end page: 2432 bits, 48 changes, 287 once, 2097 none. RF page below `+0x400`: 2577 bits, 17 changes,
+286 once, 2274 none. The analog and front-end hits were run again on channel 1: of 88 above the reporting thresholds,
+84 again. Not claimed: `0x62.1` [6] (+27 dB once, not again in three passes).
+
+- **Receive chain, block `0x64`**: `0x64.5` [4] and `0x64.8` [2] each take the gain index from 76 to 0 and the noise down
+  16 to 24 dB with a flat spectrum; `0x64.5` [1] noise down 12 to 17 dB; `0x64.5` [0] DC of Q by -45 to -49; `0x64.4` [3]
+  noise down 4 dB; `0x64.9` [7] I larger than Q by 23 to 40%.
+- **Block `0x65`**: six of the eight bits of register 0 act, differently on I and Q: [2], [5] noise down 13 to 25 dB;
+  [1], [3], [6] DC of Q by -31 to -54; [4] DC of I by +36 to +40; [6] also I-Q correlation -0.15 to -0.58.
+- **Block `0x67`**: `0x67.2` [5] noise down 15 to 20 dB; `0x67.36` [2:0] move the DC (I +32, Q +29; I -8, Q -21; I -18,
+  Q -41); `0x67.4` [4] noise +1.2 to +1.7 dB. In each of the three sixteen-entry runs (4 to 19, 20 to 35, 36 to 51) only
+  the first register acts. Registers 28 to 31: nothing, as in E244.
+- **Block `0x6A`**: 14 of 50 bits tested; `0x6A.1` [3], `0x6A.7` [1:0] noise down 12 to 14 dB; `0x6A.1` [1] noise up
+  6 dB; `0x6A.1` [2] I-Q correlation -0.30 to -0.34.
+- **Block `0x66`**, against its published names: `RSTB_DIV_ADC` stops the samples; `DIV_CPU` flattens the spectrum.
+- **Blocks `0x69`, `0x6B`, `0x6D`**: no bit of 72, 88 and 92 changes the samples.
+- **Front end `+0x078`, two DC offset codes**: bits [10:2] move the mean of Q by 3, 7 to 9, 12 to 15, 27, 54, 111, 222,
+  445 counts and to the rail; bits [21:13] the mean of I by 2, 3 to 6, 10 to 13, 20, 41, 84, 166, 333 and to the rail.
+  The Q steps are the same with `+0x104` [28] inverted (bits 2 to 9).
+- **The imbalance correction, measured with those steps**: with `+0x07C` [27] inverted the I steps are 28, 55, 112, 224,
+  444 and leave Q alone; with it as found they are 20, 41, 84, 166, 333 with up to 35 of the opposite sign in Q. The correction
+  multiplies I by 0.75 and adds -0.08 of it to Q on this board and boot; Q passes unchanged.
+- **Other front-end bits**: `+0x078` [28], [29] I-Q correlation by -0.15 to -0.20, [30] I/Q deviation ratio 1.0 to 0.55;
+  `+0x070` [20] as `+0x07C` [27]; `+0x074` [8:3] raise the noise and move the mean of Q only, [17:12] of I only;
+  `+0x088` [22:19] noise down 2.3, 4.6, 7.6, 16 dB, [23] up 18 to 31 dB; `+0x100` [21:20] widen the spectrum;
+  `+0x058` [0] noise up 30 to 36 dB; samples stop with `+0x070` [28], `+0x08C` [26], `+0x110` [9], [15], [26]. With
+  `+0x104` [0] held inverted, `+0x104` [28] and `+0x110` [22], [23], [26] do nothing.
+- **RF page** (one pass): the gain index moves with `RF+0x13C` [21:19] (+2, -4, -8), `RF+0x038` [11], [15], [16] (-30),
+  `RF+0x028` [25], `RF+0x02C` [23], `RF+0x0F8` [25], `RF+0x1B0` [26]; it goes to 0 with `RF+0x05C` [22:21], `RF+0x0B4` [25]
+  and `RF+0x0B8` [0], the last with no other change; `RF+0x0B8` [2] stops the samples.
+
+**MEASURED, states and channels (positions only).** In one boot, init, receive on channel 6, stop, tone on channel 6:
+setting the channel changes `0x62.1`, `0x62.5`, `0x63.3` [1:0], `0x63.4`, `0x63.5`, `0x6B.1` [1], `0x6B.2` [2:1],
+front end `+0x024` to `+0x030`, `+0x11C` [12:9]; the stop changes only `RF+0x06C`; the tone changes no analog-bus
+register, and in the front end `+0x000` [26], `+0x040`, `+0x0C0` [31], `+0x104`, `+0x110` [30], [17:16] and
+`+0x118` to `+0x128`. Across channels 1, 6, 11, 14: `0x63.4` and `0x63.5` take four distinct readings, as do `0x62.1`
+and the four front-end words.
+
+**INFERRED.**
+
+- `0x63.4` and `0x63.5` hold the channel's divider; `0x62.1` is its start code.
+- The three runs of sixteen registers in `0x67` are tables indexed by a gain step, entry 0 in use at gain index 76; the
+  third is a DC offset per step.
+- `0x64.5` [4] and `0x64.8` [2] are enables of the receive chain; `0x65.0` sets the converters' clocks; `0x6A` and
+  `0x61.6` carry bias shared by the synthesiser and the receive chain; `0x6B` belongs to the transmitter.
+- The receiver's gain is decided in the RF page; `RF+0x13C` [21:19] and `RF+0x0B8` [0] are the bits to try for holding it
+  at a chosen index.
+- The receive/transmit turn is done in the front-end page alone.
+
+**HW QUIRK.** The noise deviation in counts differed from boot to boot at the same gain index (I 12, Q 6; then 7.4 and
+6.2; 16.5 and 16.5 in E244), steady within a boot. Every comparison above is within one boot.
+
+**Not measured:** any frequency (noise statistics do not change with it); anything on the transmit side; any gain index
+but 76, so entries 1 to 15 of the `0x67` tables; bit combinations and field values; where the two coefficients of the
+imbalance correction are stored; what `+0x074` is; a second pass over the RF page, its 137 holding words above `+0x3FC`,
+and `0x6001D000` against the receiver; `0x6A.4` and `0x6D.6` with the receiver live (one bit of each stops the
+firmware); the direction of any effect; another silicon revision; the core revision of this board.
+
 ### E250 -- C5: receive works without esp_btbb_enable() from a strong sender; any one of four baseband words brings the weak ones back (2026-12-24)
 
 `MEASURED`, ESP32-C5 rev v1.0, own firmware `fw/poke` (ESP-IDF v6.1.1), own writes only, no sniffer: the detector is the

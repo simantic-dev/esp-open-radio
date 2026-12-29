@@ -1,0 +1,262 @@
+# E246. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). Download mode straight after a reset through the UART bridge, no firmware; the four analog power bits set by us. tools/trace/e246_s3.py classify
+Serial port /dev/cu.usbserial-0001
+Connecting...
+Detecting chip type... ESP32-S3
+chip ESP32-S3
+power word 60008034 = d8440000
+## block 61: registers 0..63 read at power-on, repeat every 32
+  61.0  power-on 0f  holds ff  steady
+  61.1  power-on 02  holds ff  steady
+  61.2  power-on 08  holds ff  steady
+  61.3  power-on 49  holds 00  steady
+  61.4  power-on 81  holds 00  steady
+  61.5  NO ANSWER after a write (FatalError); reconnected, power bits set again
+Serial port /dev/cu.usbserial-0001
+Connecting....
+Detecting chip type... ESP32-S3
+chip ESP32-S3
+power word 60008034 = d8440000
+  61.6  power-on 80  holds ff  steady
+  61.7  power-on 0f  holds ff  steady
+  61.8  NO ANSWER after a write (FatalError); reconnected, power bits set again
+Serial port /dev/cu.usbserial-0001
+Connecting....
+Detecting chip type... ESP32-S3
+chip ESP32-S3
+power word 60008034 = d8440000
+  61.9  power-on 00  holds 00  steady
+  61.10 power-on 00  holds 00  steady
+  61.11 power-on 00  holds 00  steady
+  61.12 power-on 00  holds 00  steady
+  61.13 power-on 00  holds 00  steady
+  61.14 power-on 00  holds 00  steady
+  61.15 power-on 00  holds 00  steady
+## block 62: registers 0..63 read at power-on, repeat every 32
+  62.0  power-on 70  holds ff  steady
+  62.1  power-on 00  holds ff  steady
+  62.2  power-on 18  holds ff  steady
+  62.3  power-on 71  holds ff  steady
+  62.4  power-on 2c  holds ff  steady
+  62.5  power-on 7f  holds 00  moves alone: 00/7f
+  62.6  power-on 04  holds 00  steady
+  62.7  power-on 05  holds 00  moves alone: 04/05
+  62.8  power-on 80  holds ff  steady
+  62.9  power-on f0  holds ff  steady
+  62.10 power-on a0  holds ff  steady
+  62.11 power-on 24  holds ff  steady
+  62.12 power-on 04  holds 02  moves alone: 04/06
+  62.13 power-on 00  holds 00  steady
+  62.14 power-on 00  holds 00  steady
+  62.15 power-on 00  holds 00  steady
+## block 63: registers 0..63 read at power-on, repeat every 32
+  63.0  power-on 37  holds ff  steady
+  63.1  power-on a3  holds ff  steady
+  63.2  power-on 00  holds ff  steady
+  63.3  power-on 29  holds df  steady
+  63.4  power-on 66  holds ff  steady
+  63.5  power-on 66  holds ff  steady
+  63.6  power-on 00  holds 00  steady
+  63.7  power-on 00  holds 00  steady
+  63.8  power-on 00  holds 00  steady
+  63.9  power-on 00  holds 00  steady
+  63.10 power-on 00  holds 00  steady
+  63.11 power-on 00  holds 00  steady
+  63.12 power-on 00  holds 00  steady
+  63.13 power-on 00  holds 00  steady
+  63.14 power-on 00  holds 00  steady
+  63.15 power-on 00  holds 00  steady
+## block 64: registers 0..63 read at power-on, repeat every 32
+  64.0  power-on 00  holds ff  steady
+  64.1  power-on 00  holds ff  steady
+  64.2  power-on 00  holds 00  steady
+  64.3  power-on 00  holds ff  steady
+  64.4  power-on 48  holds ff  steady
+  64.5  power-on 12  holds ff  steady
+  64.6  power-on 10  holds ff  steady
+  64.7  power-on 48  holds ff  steady
+  64.8  power-on 84  holds ff  steady
+  64.9  power-on 00  holds ff  steady
+  64.10 power-on ff  holds ff  steady
+  64.11 power-on 00  holds 00  steady
+  64.12 power-on 00  holds 00  steady
+  64.13 power-on 00  holds 00  steady
+  64.14 power-on 00  holds 00  steady
+  64.15 power-on 00  holds 00  steady
+## block 65: registers 0..63 read at power-on, repeat every 32
+  65.0  power-on 63  holds ff  steady
+  65.1  power-on 88  holds ff  steady
+  65.2  power-on 10  holds ff  steady
+  65.3  power-on 00  holds 00  steady
+  65.4  power-on 00  holds 00  steady
+  65.5  power-on 00  holds 00  steady
+  65.6  power-on 00  holds 00  steady
+  65.7  power-on 00  holds 00  steady
+  65.8  power-on 00  holds 00  steady
+  65.9  power-on 00  holds 00  steady
+  65.10 power-on 00  holds 00  steady
+  65.11 power-on 00  holds 00  steady
+  65.12 power-on 00  holds 00  steady
+  65.13 power-on 00  holds 00  steady
+  65.14 power-on 00  holds 00  steady
+  65.15 power-on 00  holds 00  steady
+## block 66: registers 0..63 read at power-on, repeat every 32
+  66.0  power-on 18  holds ff  steady
+  66.1  power-on 25  holds ff  steady
+  66.2  power-on 50  holds ff  steady
+  66.3  power-on 08  holds ff  steady
+  66.4  power-on 6b  holds ff  steady
+  66.5  power-on 80  holds ff  steady
+  66.6  power-on 63  holds ff  steady
+  66.7  power-on 00  holds 00  steady
+  66.8  power-on c2  holds 00  steady
+  66.9  power-on 92  holds ff  steady
+  66.10 power-on 03  holds ff  steady
+  66.11 power-on 00  holds 00  steady
+  66.12 power-on 00  holds 00  steady
+  66.13 power-on 00  holds 00  steady
+  66.14 power-on 00  holds 00  steady
+  66.15 power-on 00  holds 00  steady
+## block 67: registers 0..63 read at power-on, repeat every None
+  67.0  power-on 00  holds ff  steady
+  67.1  power-on 00  holds ff  steady
+  67.2  power-on 2a  holds ff  steady
+  67.3  power-on f4  holds ff  steady
+  67.4  power-on 10  holds ff  steady
+  67.5  power-on 10  holds ff  steady
+  67.6  power-on 10  holds ff  steady
+  67.7  power-on 10  holds ff  steady
+  67.8  power-on 10  holds ff  steady
+  67.9  power-on 10  holds ff  steady
+  67.10 power-on 10  holds ff  steady
+  67.11 power-on 10  holds ff  steady
+  67.12 power-on 10  holds ff  steady
+  67.13 power-on 10  holds ff  steady
+  67.14 power-on 10  holds ff  steady
+  67.15 power-on 10  holds ff  steady
+  67.16 power-on 10  holds ff  steady
+  67.17 power-on 10  holds ff  steady
+  67.18 power-on 10  holds ff  steady
+  67.19 power-on 10  holds ff  steady
+  67.20 power-on 1e  holds ff  steady
+  67.21 power-on 1e  holds ff  steady
+  67.22 power-on 1e  holds ff  steady
+  67.23 power-on 1e  holds ff  steady
+  67.24 power-on 1e  holds ff  steady
+  67.25 power-on 1e  holds ff  steady
+  67.26 power-on 1e  holds ff  steady
+  67.27 power-on 1e  holds ff  steady
+  67.28 power-on 1e  holds ff  steady
+  67.29 power-on 1e  holds ff  steady
+  67.30 power-on 1e  holds ff  steady
+  67.31 power-on 1e  holds ff  steady
+  67.32 power-on 1e  holds ff  steady
+  67.33 power-on 1e  holds ff  steady
+  67.34 power-on 1e  holds ff  steady
+  67.35 power-on 1e  holds ff  steady
+  67.36 power-on 90  holds ff  steady
+  67.37 power-on 90  holds ff  steady
+  67.38 power-on 90  holds ff  steady
+  67.39 power-on 90  holds ff  steady
+  67.40 power-on 90  holds ff  steady
+  67.41 power-on 90  holds ff  steady
+  67.42 power-on 90  holds ff  steady
+  67.43 power-on 90  holds ff  steady
+  67.44 power-on 90  holds ff  steady
+  67.45 power-on 90  holds ff  steady
+  67.46 power-on 90  holds ff  steady
+  67.47 power-on 90  holds ff  steady
+  67.48 power-on 90  holds ff  steady
+  67.49 power-on 90  holds ff  steady
+  67.50 power-on 90  holds ff  steady
+  67.51 power-on 90  holds ff  steady
+  67.52 power-on 00  holds ff  steady
+  67.53 power-on 00  holds ff  steady
+  67.54 power-on 55  holds ff  steady
+  67.55 power-on 55  holds ff  steady
+  67.56 power-on aa  holds ff  steady
+## block 69: registers 0..63 read at power-on, repeat every 32
+  69.0  power-on 00  holds ff  steady
+  69.1  power-on 60  holds ff  steady
+  69.2  power-on 11  holds ff  steady
+  69.3  power-on 00  holds ff  steady
+  69.4  power-on 60  holds ff  steady
+  69.5  power-on 11  holds ff  steady
+  69.6  power-on 2f  holds ff  steady
+  69.7  power-on 00  holds ff  steady
+  69.8  power-on 05  holds ff  steady
+  69.9  power-on 00  holds 00  steady
+  69.10 power-on 00  holds 00  steady
+  69.11 power-on 00  holds 00  steady
+  69.12 power-on 00  holds 00  steady
+  69.13 power-on 00  holds 00  steady
+  69.14 power-on 00  holds 00  steady
+  69.15 power-on 00  holds 00  steady
+## block 6a: registers 0..63 read at power-on, repeat every 32
+  6a.0  power-on 77  holds ff  steady
+  6a.1  power-on 77  holds ff  steady
+  6a.2  power-on 58  holds ff  steady
+  6a.3  power-on 82  holds ff  steady
+  6a.4  power-on 1c  holds ff  steady
+  6a.5  power-on 0b  holds 00  steady
+  6a.6  power-on 10  holds ff  steady
+  6a.7  power-on 73  holds ff  steady
+  6a.8  power-on 00  holds 00  steady
+  6a.9  power-on 00  holds 00  steady
+  6a.10 power-on 00  holds 00  steady
+  6a.11 power-on 00  holds 00  steady
+  6a.12 power-on 00  holds 00  steady
+  6a.13 power-on 00  holds 00  steady
+  6a.14 power-on 00  holds 00  steady
+  6a.15 power-on 00  holds 00  steady
+## block 6b: registers 0..63 read at power-on, repeat every 32
+  6b.0  power-on 00  holds 00  steady
+  6b.1  power-on 68  holds ff  steady
+  6b.2  power-on 36  holds ff  steady
+  6b.3  power-on ab  holds ff  steady
+  6b.4  power-on 08  holds ff  steady
+  6b.5  power-on 78  holds ff  steady
+  6b.6  power-on a8  holds ff  steady
+  6b.7  power-on 59  holds ff  steady
+  6b.8  power-on 04  holds ff  steady
+  6b.9  power-on 00  holds ff  steady
+  6b.10 power-on d8  holds ff  steady
+  6b.11 power-on 07  holds ff  steady
+  6b.12 power-on 00  holds 00  steady
+  6b.13 power-on 00  holds 00  steady
+  6b.14 power-on 00  holds 00  steady
+  6b.15 power-on 00  holds 00  steady
+## block 6d: registers 0..63 read at power-on, repeat every 32
+  6d.0  power-on f0  holds ff  steady
+  6d.1  power-on 04  holds ff  steady
+  6d.2  power-on 80  holds ff  steady
+  6d.3  power-on 04  holds ff  steady
+  6d.4  power-on 98  holds ff  steady
+  6d.5  power-on 18  holds ff  steady
+  6d.6  power-on 98  holds ff  steady
+  6d.7  power-on 18  holds ff  steady
+  6d.8  power-on 1f  holds ff  steady
+  6d.9  power-on 0f  holds ff  steady
+  6d.10 power-on 00  holds 00  steady
+  6d.11 power-on 05  holds 00  steady
+  6d.12 power-on 00  holds 00  steady
+  6d.13 power-on 4e  holds ff  steady
+  6d.14 power-on 80  holds ff  steady
+  6d.15 power-on 00  holds 00  steady
+## second pass over block 61, the bit named at which the loader stops answering
+## block 61: registers 0..63 read at power-on, repeat every 32
+  61.0  power-on 0f  holds ff  steady
+  61.1  power-on 02  holds ff  steady
+  61.2  power-on 08  holds ff  steady
+  61.3  power-on 49  holds 00  steady
+  61.4  power-on 7c  holds 00  steady
+  61.5  NO ANSWER after bit 0 was inverted, bits below it hold 00 (FatalError); reconnected, power bits set again
+  61.6  power-on 80  holds ff  steady
+  61.7  power-on 0f  holds ff  steady
+  61.8  NO ANSWER after bit 1 was inverted, bits below it hold 01 (FatalError); reconnected, power bits set again
+  61.9  power-on 00  holds 00  steady
+  61.10 power-on 00  holds 00  steady
+  61.11 power-on 00  holds 00  steady
+  61.12 power-on 00  holds 00  steady
+  61.13 power-on 00  holds 00  steady
+  61.14 power-on 00  holds 00  steady
+  61.15 power-on 00  holds 00  steady

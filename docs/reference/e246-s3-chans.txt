@@ -1,0 +1,15 @@
+# E246. 2026-12-29. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4): m, x i, then x r CH 0 and x s for each channel. tools/trace/e246_s3.py chans 1 6 11 14
+## receive test on channels [1, 6, 11, 14], the first one visited twice: bits that differ between channels and never within one
+  62.1: bits 1,2,4,5,6; distinct readings over the 4 channels: 4
+  62.5: bits 1,2,4,5,6; distinct readings over the 4 channels: 4
+  63.3: bits 0,1; distinct readings over the 4 channels: 3
+  63.4: bits 0,1,2,3,4,5,6,7; distinct readings over the 4 channels: 4
+  63.5: bits 0,1,2,3,4,5,6,7; distinct readings over the 4 channels: 4
+  6b.1: bits 1; distinct readings over the 4 channels: 2
+  6b.2: bits 1,2; distinct readings over the 4 channels: 2
+  fe+0x024: bits 0,1,2,3,8,9,10,11,16,17,18,19,20,24,25,26,27; distinct readings over the 4 channels: 4
+  fe+0x028: bits 0,1,2,3,8,9,10,11,12,16,17,18,19,24,25,26,27,28; distinct readings over the 4 channels: 4
+  fe+0x02c: bits 0,1,2,3,4,8,9,10,11,12,16,17,18,19,24,25,26,27,28; distinct readings over the 4 channels: 4
+  fe+0x030: bits 0,1,2,3,4,8,9,10,11,16,17,18,19,24,25,26,27; distinct readings over the 4 channels: 4
+  fe+0x11c: bits 10,11,12; distinct readings over the 4 channels: 2
+  rf+0x06c: bits 17; distinct readings over the 4 channels: 2

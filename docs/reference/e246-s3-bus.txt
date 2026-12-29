@@ -1,0 +1,46 @@
+# E246. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4) at rest: m, the four analog power bits set by us, no vendor radio call. tools/trace/e246_s3.py bus
+## register 1 of each block read through each command word, routing bits of ANA_CONFIG2 (0x1ff40) all clear, then all set (ff = no answer)
+  block 61: 0x6000e004 clear 02 set ff   0x6000e000 clear ff set 02
+  block 62: 0x6000e004 clear 00 set 00   0x6000e000 clear ff set ff
+  block 63: 0x6000e004 clear a3 set a3   0x6000e000 clear ff set ff
+  block 64: 0x6000e004 clear 00 set 00   0x6000e000 clear ff set ff
+  block 65: 0x6000e004 clear 88 set ff   0x6000e000 clear ff set 88
+  block 66: 0x6000e004 clear 25 set ff   0x6000e000 clear ff set 25
+  block 67: 0x6000e004 clear 00 set ff   0x6000e000 clear ff set 00
+  block 69: 0x6000e004 clear 60 set ff   0x6000e000 clear ff set 60
+  block 6a: 0x6000e004 clear 77 set ff   0x6000e000 clear ff set 77
+  block 6b: 0x6000e004 clear 68 set ff   0x6000e000 clear ff set 68
+  block 6d: 0x6000e004 clear 04 set ff   0x6000e000 clear ff set 04
+## ANA_CONFIG2: one bit set alone (the other routing bits clear): blocks that stop answering on 0x6000e004 / start answering on 0x6000e000
+  bit  4 (holds): leaves 0x6000e004: 64; answers on 0x6000e000: 64
+  bit  5 (holds): leaves 0x6000e004: 63; answers on 0x6000e000: 63
+  bit  6 (holds): leaves 0x6000e004: 67; answers on 0x6000e000: 67
+  bit  7 (holds): leaves 0x6000e004: 62; answers on 0x6000e000: 62
+  bit  8 (holds): leaves 0x6000e004: 6b; answers on 0x6000e000: 6b
+  bit  9 (holds): leaves 0x6000e004: 6a; answers on 0x6000e000: 6a
+  bit 10 (holds): leaves 0x6000e004: 6d; answers on 0x6000e000: 6d
+  bit 13 (holds): leaves 0x6000e004: 65; answers on 0x6000e000: 65
+  bit 14 (holds): leaves 0x6000e004: 66; answers on 0x6000e000: 66
+  bit 15 (holds): leaves 0x6000e004: 61; answers on 0x6000e000: 61
+  bit 16 (holds): leaves 0x6000e004: 69; answers on 0x6000e000: 69
+  bit 24 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+  bit 25 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+  bit 26 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+  bit 27 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+  bit 28 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+  bit 29 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+  bit 30 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+  bit 31 (does not hold): leaves 0x6000e004: none; answers on 0x6000e000: none
+## ANA_CONFIG bits [23:19] against block 0x61 (register 1 read through firmware command i; ff = no answer)
+  at rest: bits of [23:19] that read one: 19,20,21,23
+    bit 19 inverted: 0x61 answers; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 20 inverted: 0x61 answers; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 21 inverted: 0x61 answers; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 22 inverted: 0x61 does not answer; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 23 inverted: 0x61 answers; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+  receiver live: bits of [23:19] that read one: 19,20,21,22,23
+    bit 19 inverted: 0x61 does not answer; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 20 inverted: 0x61 does not answer; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 21 inverted: 0x61 does not answer; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 22 inverted: 0x61 answers; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]
+    bit 23 inverted: 0x61 does not answer; 0x62 0x66 0x67 0x69 0x6d answer: [True, True, True, True, True]

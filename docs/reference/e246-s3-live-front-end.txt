@@ -1,0 +1,58 @@
+# E246. 2026-12-28. ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx). fw/poke (ESP-IDF v5.4.4), vendor receive test live (m, x i, x r CHAN 0). tools/trace/e246_s3.py live fe
+## vendor receive test live on Wi-Fi channel 14; one bit inverted alone, restored after; 16380 samples at 80 MS/s per shot
+## fe +0x000..+0x03c: 0 bits change the received samples (4 of 4), 37 left the range once and did not repeat, 407 no change, 0 stop the firmware, 68 do not hold
+  HIT fe +0x058[0] inverted: mean I +409 Q -393  noise power +32.1 dB  I/Q sd ratio 0.93 (before 1.05)  I-Q correlation +0.040  gain index +0  lag-1 correlation -0.241  railed +0  [mI mQ rho1 sI sQ; 4 of 4]
+  HIT fe +0x070[20] inverted: mean I -5 Q +2  noise power +2.3 dB  I/Q sd ratio 1.39 (before 1.03)  I-Q correlation +0.096  gain index +0  lag-1 correlation +0.003  railed +0  [corr mI sI; 4 of 4]
+  HIT fe +0x070[28] inverted: mean I +8 Q -6  noise power -inf dB  I/Q sd ratio 0.00 (before 1.07)  I-Q correlation +0.027  gain index +0  lag-1 correlation -0.880  railed +0  [mI mQ rho1 sI sQ; 4 of 4]
+  HIT fe +0x074[3] inverted: mean I -0 Q -6  noise power +0.2 dB  I/Q sd ratio 0.95 (before 1.09)  I-Q correlation -0.009  gain index +0  lag-1 correlation -0.072  railed +0  [rho1; 4 of 4]
+  HIT fe +0x074[4] inverted: mean I -0 Q -3  noise power +3.0 dB  I/Q sd ratio 0.64 (before 1.06)  I-Q correlation +0.028  gain index +0  lag-1 correlation -0.070  railed +0  [rho1 sQ; 4 of 4]
+  HIT fe +0x074[5] inverted: mean I +0 Q -12  noise power +5.7 dB  I/Q sd ratio 0.39 (before 1.06)  I-Q correlation +0.042  gain index +0  lag-1 correlation -0.094  railed +0  [mQ rho1 sQ; 4 of 4]
+  HIT fe +0x074[6] inverted: mean I -7 Q -18  noise power +11.0 dB  I/Q sd ratio 0.36 (before 1.08)  I-Q correlation +0.058  gain index +6  lag-1 correlation -0.107  railed +0  [corr mQ rho1 sQ; 4 of 4]
+  HIT fe +0x074[7] inverted: mean I -9 Q -37  noise power +16.9 dB  I/Q sd ratio 0.21 (before 1.06)  I-Q correlation +0.087  gain index +6  lag-1 correlation -0.126  railed +0  [corr gain mQ rho1 sI sQ; 4 of 4]
+  HIT fe +0x074[8] inverted: mean I -3 Q +91  noise power +20.7 dB  I/Q sd ratio 0.13 (before 1.08)  I-Q correlation -0.082  gain index +5  lag-1 correlation -0.230  railed +0  [mQ rho1 sI sQ; 4 of 4]
+  HIT fe +0x074[12] inverted: mean I -4 Q -1  noise power +0.1 dB  I/Q sd ratio 1.15 (before 1.08)  I-Q correlation -0.002  gain index +0  lag-1 correlation -0.059  railed +0  [rho1; 4 of 4]
+  HIT fe +0x074[13] inverted: mean I -6 Q +0  noise power +0.8 dB  I/Q sd ratio 1.24 (before 1.07)  I-Q correlation -0.060  gain index +0  lag-1 correlation -0.105  railed +0  [rho1; 4 of 4]
+  HIT fe +0x074[14] inverted: mean I -18 Q +2  noise power +3.3 dB  I/Q sd ratio 1.82 (before 1.08)  I-Q correlation -0.098  gain index +0  lag-1 correlation -0.079  railed +0  [corr mI rho1 sI; 4 of 4]
+  HIT fe +0x074[15] inverted: mean I -38 Q +4  noise power +6.1 dB  I/Q sd ratio 2.74 (before 1.08)  I-Q correlation -0.175  gain index +0  lag-1 correlation -0.116  railed +0  [corr mI rho1 sI; 4 of 4]
+  HIT fe +0x074[16] inverted: mean I -75 Q +8  noise power +10.9 dB  I/Q sd ratio 3.96 (before 1.07)  I-Q correlation -0.364  gain index +0  lag-1 correlation -0.155  railed +0  [corr mI mQ rho1 sI; 4 of 4]
+  HIT fe +0x074[17] inverted: mean I +135 Q -10  noise power +15.9 dB  I/Q sd ratio 4.03 (before 1.07)  I-Q correlation -0.442  gain index +6  lag-1 correlation -0.263  railed +0  [corr gain mI mQ rho1 sI sQ; 4 of 4]
+  HIT fe +0x078[2] inverted: mean I +0 Q -4  noise power +0.1 dB  I/Q sd ratio 1.09 (before 1.09)  I-Q correlation -0.025  gain index +0  lag-1 correlation -0.001  railed +0  [mQ; 4 of 4]
+  HIT fe +0x078[3] inverted: mean I -0 Q +9  noise power +0.3 dB  I/Q sd ratio 1.07 (before 1.04)  I-Q correlation +0.006  gain index +0  lag-1 correlation -0.001  railed +0  [mQ; 4 of 4]
+  HIT fe +0x078[4] inverted: mean I -1 Q -12  noise power -0.2 dB  I/Q sd ratio 1.07 (before 1.05)  I-Q correlation +0.008  gain index +0  lag-1 correlation -0.002  railed +0  [mQ; 4 of 4]
+  HIT fe +0x078[5] inverted: mean I +0 Q -27  noise power +0.0 dB  I/Q sd ratio 1.10 (before 1.07)  I-Q correlation -0.000  gain index +0  lag-1 correlation -0.002  railed +0  [mQ; 4 of 4]
+  HIT fe +0x078[6] inverted: mean I -0 Q +54  noise power -0.0 dB  I/Q sd ratio 1.06 (before 1.07)  I-Q correlation +0.020  gain index +0  lag-1 correlation -0.004  railed +0  [mQ; 4 of 4]
+  HIT fe +0x078[7] inverted: mean I +1 Q -112  noise power -0.2 dB  I/Q sd ratio 1.07 (before 1.10)  I-Q correlation -0.017  gain index +0  lag-1 correlation -0.010  railed +0  [mQ; 4 of 4]
+  HIT fe +0x078[8] inverted: mean I -1 Q -221  noise power +0.1 dB  I/Q sd ratio 1.07 (before 1.10)  I-Q correlation +0.008  gain index +0  lag-1 correlation -0.031  railed +0  [mQ rho4; 4 of 4]
+  HIT fe +0x078[9] inverted: mean I -1 Q +445  noise power -0.7 dB  I/Q sd ratio 1.06 (before 1.03)  I-Q correlation -0.011  gain index +0  lag-1 correlation -0.169  railed +0  [mQ rho1 rho4; 4 of 4]
+  HIT fe +0x078[10] inverted: mean I +7 Q -516  noise power -20.9 dB  I/Q sd ratio 772703392.37 (before 1.06)  I-Q correlation +0.026  gain index -68  lag-1 correlation +25.680  railed +16380  [gain mI mQ ph1 rail rho1 rho4 sI sQ; 4 of 4]
+  HIT fe +0x078[14] inverted: mean I +5 Q -0  noise power -0.0 dB  I/Q sd ratio 1.08 (before 1.06)  I-Q correlation +0.010  gain index +0  lag-1 correlation +0.001  railed +0  [mI; 4 of 4]
+  HIT fe +0x078[15] inverted: mean I -10 Q +1  noise power -0.0 dB  I/Q sd ratio 1.06 (before 1.06)  I-Q correlation -0.004  gain index +0  lag-1 correlation +0.002  railed +0  [mI; 4 of 4]
+  HIT fe +0x078[16] inverted: mean I -20 Q +1  noise power +0.3 dB  I/Q sd ratio 1.05 (before 1.06)  I-Q correlation +0.009  gain index +0  lag-1 correlation +0.000  railed +0  [mI; 4 of 4]
+  HIT fe +0x078[17] inverted: mean I +41 Q -4  noise power +0.0 dB  I/Q sd ratio 1.08 (before 1.07)  I-Q correlation +0.005  gain index +0  lag-1 correlation -0.002  railed +0  [mI mQ; 4 of 4]
+  HIT fe +0x078[18] inverted: mean I -84 Q +7  noise power +0.0 dB  I/Q sd ratio 1.04 (before 1.07)  I-Q correlation +0.015  gain index +0  lag-1 correlation -0.005  railed +0  [mI mQ; 4 of 4]
+  HIT fe +0x078[19] inverted: mean I -166 Q +16  noise power +0.5 dB  I/Q sd ratio 1.09 (before 1.04)  I-Q correlation +0.023  gain index +0  lag-1 correlation -0.017  railed +0  [mI mQ rho4; 4 of 4]
+  HIT fe +0x078[20] inverted: mean I +335 Q -35  noise power -0.3 dB  I/Q sd ratio 1.09 (before 1.06)  I-Q correlation +0.003  gain index +0  lag-1 correlation -0.091  railed +0  [mI mQ rho1 rho4; 4 of 4]
+  HIT fe +0x078[21] inverted: mean I -504 Q +66  noise power -26.6 dB  I/Q sd ratio 0.00 (before 0.55)  I-Q correlation -0.025  gain index -68  lag-1 correlation +15.470  railed +16380  [gain mI mQ ph1 rail rho1 rho4 sI sQ; 4 of 4]
+  HIT fe +0x078[28] inverted: mean I -0 Q -10  noise power +0.0 dB  I/Q sd ratio 1.04 (before 1.07)  I-Q correlation -0.178  gain index +0  lag-1 correlation -0.001  railed +0  [corr mQ; 4 of 4]
+  HIT fe +0x078[29] inverted: mean I +15 Q -3  noise power -0.6 dB  I/Q sd ratio 1.04 (before 1.05)  I-Q correlation -0.185  gain index +0  lag-1 correlation -0.005  railed +0  [corr mI; 4 of 4]
+  HIT fe +0x078[30] inverted: mean I +12 Q -18  noise power +0.8 dB  I/Q sd ratio 0.55 (before 1.07)  I-Q correlation +0.070  gain index +0  lag-1 correlation +0.004  railed +0  [mI mQ; 4 of 4]
+  HIT fe +0x07c[27] inverted: mean I -2 Q -1  noise power +1.2 dB  I/Q sd ratio 1.43 (before 1.09)  I-Q correlation +0.112  gain index +0  lag-1 correlation +0.005  railed +0  [corr; 4 of 4]
+## fe +0x040..+0x07c: 36 bits change the received samples (4 of 4), 50 left the range once and did not repeat, 362 no change, 0 stop the firmware, 64 do not hold
+  HIT fe +0x088[21] inverted: mean I +4 Q -3  noise power -8.2 dB  I/Q sd ratio 1.07 (before 1.06)  I-Q correlation +0.005  gain index +0  lag-1 correlation -0.011  railed +0  [mI sI sQ; 4 of 4]
+  HIT fe +0x088[22] inverted: mean I +6 Q -5  noise power -15.5 dB  I/Q sd ratio 1.14 (before 1.08)  I-Q correlation +0.019  gain index +0  lag-1 correlation -0.070  railed +0  [mI mQ rho1 sI sQ; 4 of 4]
+  HIT fe +0x088[23] inverted: mean I -12 Q +18  noise power +18.1 dB  I/Q sd ratio 1.18 (before 1.05)  I-Q correlation -0.034  gain index -24  lag-1 correlation -0.257  railed +0  [gain mI mQ sI sQ; 4 of 4]
+  HIT fe +0x08c[26] inverted: mean I +6 Q -3  noise power -inf dB  I/Q sd ratio 0.00 (before 1.03)  I-Q correlation +0.028  gain index +0  lag-1 correlation -0.885  railed +0  [mI mQ rho1 sI sQ; 4 of 4]
+## fe +0x080..+0x0bc: 4 bits change the received samples (4 of 4), 32 left the range once and did not repeat, 219 no change, 0 stop the firmware, 257 do not hold
+## fe +0x0c0..+0x0fc: 0 bits change the received samples (4 of 4), 45 left the range once and did not repeat, 273 no change, 0 stop the firmware, 194 do not hold
+  HIT fe +0x100[20] inverted: mean I +1 Q +0  noise power +2.5 dB  I/Q sd ratio 1.04 (before 1.04)  I-Q correlation -0.001  gain index +0  lag-1 correlation -0.253  railed +0  [rho1; 4 of 4]
+  HIT fe +0x100[21] inverted: mean I +1 Q +2  noise power +1.5 dB  I/Q sd ratio 1.09 (before 1.05)  I-Q correlation +0.002  gain index +0  lag-1 correlation -0.125  railed +0  [rho1 rho4; 4 of 4]
+  HIT fe +0x104[28] inverted: mean I -62 Q -17  noise power -2.8 dB  I/Q sd ratio 1.08 (before 1.07)  I-Q correlation +0.006  gain index +0  lag-1 correlation -0.016  railed +0  [mI mQ; 4 of 4]
+  HIT fe +0x110[9] inverted: mean I +28 Q +14  noise power -inf dB  I/Q sd ratio 0.00 (before 1.09)  I-Q correlation +0.012  gain index +0  lag-1 correlation -0.876  railed +0  [mI rho1; 4 of 4]
+  HIT fe +0x110[15] inverted: mean I -3 Q +1  noise power -inf dB  I/Q sd ratio 0.00 (before 1.08)  I-Q correlation +0.034  gain index +0  lag-1 correlation -0.875  railed +0  [rho1; 4 of 4]
+  HIT fe +0x110[22] inverted: mean I -47 Q +7  noise power -0.2 dB  I/Q sd ratio 1.02 (before 1.06)  I-Q correlation -0.011  gain index +0  lag-1 correlation -0.004  railed +0  [mI; 4 of 4]
+  HIT fe +0x110[23] inverted: mean I +1 Q -18  noise power -0.3 dB  I/Q sd ratio 1.12 (before 1.06)  I-Q correlation -0.033  gain index +0  lag-1 correlation -0.000  railed +0  [mQ; 4 of 4]
+  HIT fe +0x110[26] inverted: mean I -372 Q -475  noise power -inf dB  I/Q sd ratio 0.00 (before 1.06)  I-Q correlation +0.018  gain index +0  lag-1 correlation -0.878  railed +0  [mI mQ rho1 sI; 4 of 4]
+## fe +0x100..+0x13c: 8 bits change the received samples (4 of 4), 21 left the range once and did not repeat, 106 no change, 0 stop the firmware, 377 do not hold
+## fe +0x140..+0x17c: 0 bits change the received samples (4 of 4), 12 left the range once and did not repeat, 54 no change, 0 stop the firmware, 446 do not hold
+## fe +0x180..+0x1bc: 0 bits change the received samples (4 of 4), 65 left the range once and did not repeat, 447 no change, 0 stop the firmware, 0 do not hold
+## fe +0x1c0..+0x1fc: 0 bits change the received samples (4 of 4), 25 left the range once and did not repeat, 229 no change, 0 stop the firmware, 258 do not hold

@@ -1,0 +1,320 @@
+# E245. 2026-12-29. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, no flash write. tools/trace/e245_synth.py PORT master timing wait again clocks pairs low; then PORT dist sweep; then PORT enable (one connection each)
+### master
+MASTER PMU_RF_PWC = 00000000: ANA_CONF0[31:24] = 21
+MASTER PMU_RF_PWC = 80000000: ANA_CONF0[31:24] = 29
+MASTER PMU_RF_PWC = 40000000: ANA_CONF0[31:24] = 21
+MASTER PMU_RF_PWC = 20000000: ANA_CONF0[31:24] = 21
+MASTER PMU_RF_PWC = 10000000: ANA_CONF0[31:24] = 21
+MASTER PMU_RF_PWC = 08000000: ANA_CONF0[31:24] = 21
+MASTER PMU_RF_PWC = 04000000: ANA_CONF0[31:24] = 21
+MASTER PMU_RF_PWC = f8000000: ANA_CONF0[31:24] = 29
+MASTER PMU_RF_PWC = fc000000: ANA_CONF0[31:24] = 29
+MASTER 0x62.0 = 10: ANA_CONF0[31:24] = 21  62.5=00 62.7=04
+MASTER 0x62.0 = 30: ANA_CONF0[31:24] = 21  62.5=00 62.7=04
+MASTER 0x62.0 = 50: ANA_CONF0[31:24] = 21  62.5=00 62.7=04
+MASTER 0x62.0 = 70: ANA_CONF0[31:24] = 29  62.5=a4 62.7=03
+MASTER 0x62.0 = 90: ANA_CONF0[31:24] = 21  62.5=00 62.7=04
+MASTER 0x62.0 = b0: ANA_CONF0[31:24] = 21  62.5=a4 62.7=01
+MASTER 0x62.0 = d0: ANA_CONF0[31:24] = 21  62.5=00 62.7=04
+MASTER 0x62.0 = f0: ANA_CONF0[31:24] = 29  62.5=a4 62.7=03
+MASTER after a search (code 84): ANA_CONF0[31:24] = 29  62.7=03 62.12=04
+MASTER after a search (code 84): ANA_CONF0[31:24] = 29  62.7=03 62.12=04
+MASTER after a search (code 84): ANA_CONF0[31:24] = 29  62.7=03 62.12=04
+MASTER after a search (code 82): ANA_CONF0[31:24] = 29  62.7=03 62.12=04
+MASTER after a search (code 84): ANA_CONF0[31:24] = 29  62.7=03 62.12=04
+MASTER after a search (code 82): ANA_CONF0[31:24] = 29  62.7=03 62.12=04
+MASTER cold start: ANA_CONF0[31:24] = 29
+MASTER 62.0[5] 1->0: ANA_CONF0[31:24] = 21; restored: 29
+MASTER bits of 0x62 and 0x63 not listed leave ANA_CONF0[31:24] as it was
+### master done
+### timing
+TIMING run 0: 14ms 62.5=88  21ms 62.7=03  28ms 62.12=04  35ms 62.5=88  41ms 62.7=03  48ms 62.12=04  55ms 62.5=88  62ms 62.7=03  69ms 62.12=04  76ms 62.5=88  83ms 62.7=03  90ms 62.12=04
+TIMING run 1: 14ms 62.5=82  21ms 62.7=03  27ms 62.12=04  34ms 62.5=82  41ms 62.7=03  48ms 62.12=04  55ms 62.5=82  62ms 62.7=03  69ms 62.12=04  76ms 62.5=82  83ms 62.7=03  90ms 62.12=04
+TIMING run 2: 14ms 62.5=88  21ms 62.7=03  27ms 62.12=04  34ms 62.5=88  42ms 62.7=03  49ms 62.12=04  56ms 62.5=88  63ms 62.7=03  70ms 62.12=04  76ms 62.5=88  83ms 62.7=03  90ms 62.12=04
+TIMING run 3: 15ms 62.5=82  22ms 62.7=03  31ms 62.12=04  38ms 62.5=82  46ms 62.7=03  53ms 62.12=04  60ms 62.5=82  67ms 62.7=03  73ms 62.12=04  80ms 62.5=82  87ms 62.7=03  94ms 62.12=04
+TIMING run 4: 14ms 62.5=82  21ms 62.7=03  28ms 62.12=04  35ms 62.5=82  42ms 62.7=03  49ms 62.12=04  56ms 62.5=82  63ms 62.7=03  70ms 62.12=04  76ms 62.5=82  84ms 62.7=03  91ms 62.12=04
+TIMING run 5: 14ms 62.5=84  20ms 62.7=03  27ms 62.12=04  34ms 62.5=84  41ms 62.7=03  47ms 62.12=04  54ms 62.5=84  61ms 62.7=03  68ms 62.12=04  75ms 62.5=84  82ms 62.7=03  88ms 62.12=04
+### timing done
+### wait
+WAIT 0 s between the cold start and the trigger: 82x2 84x4 88x4
+WAIT 0.01 s between the cold start and the trigger: 82x4 84x2 88x4
+WAIT 0.1 s between the cold start and the trigger: 82x4 84x4 88x2
+WAIT 1 s between the cold start and the trigger: 82x1 84x6 88x3
+WAIT 3 s between the cold start and the trigger: 82x3 84x3 88x4
+### wait done
+### again
+AGAIN 60 searches after one cold start: 84 82 82 82 84 82 82 84 84 82 88 82 84 84 88 82 82 84 84 84 82 82 88 84 84 82 82 88 84 88 84 84 82 84 84 82 82 88 88 82 82 84 84 84 84 84 84 84 82 84 82 88 82 84 82 84 84 82 82 82
+AGAIN tally: 82x25 84x27 88x8
+AGAIN one search, 200 reads of 0x62.5 after it: 84x200
+### again done
+### clocks
+CLOCKS as found 600a9814=00000000 600a9818=00000000: 82x8 84x17 88x5
+CLOCKS forced on 600a9814=00ffffff 600a9818=00ffffff: 82x10 84x16 88x4; at rest after a cold start 0x62.5 = a4
+### clocks done
+### pairs
+PAIRS 63.3[1] alone: 6fx4
+PAIRS 63.3[2] alone: 40x4
+PAIRS 63.1[0]=0 alone: 5fx4
+PAIRS 62.3[1] alone: 7ax1 7bx1 7dx2
+PAIRS 62.15[5]=0 alone: a4x3 a5x1
+PAIRS 63.3[1] with 63.3[2]: 17x4
+PAIRS 63.3[1] with 63.1[0]=0: 5fx4
+PAIRS 63.3[1] with 62.3[1]: 65x1 69x1 6ax2
+PAIRS 63.3[1] with 62.15[5]=0: 6fx4
+PAIRS 63.3[2] with 63.1[0]=0: 5fx4
+PAIRS 63.3[2] with 62.3[1]: 3ex2 3fx1 42x1
+PAIRS 63.3[2] with 62.15[5]=0: 40x4
+PAIRS 63.1[0]=0 with 62.3[1]: 5fx4
+PAIRS 63.1[0]=0 with 62.15[5]=0: 5fx4
+PAIRS 62.3[1] with 62.15[5]=0: a5x3 a6x1
+### pairs done
+### low
+LOW trigger value e0: 82x1 84x3 88x2
+LOW trigger value e1: a4x6
+LOW trigger value e2: a4x6
+LOW trigger value e3: a4x6
+LOW trigger value e4: a4x6
+LOW trigger value e5: a4x6
+LOW trigger value e6: a4x6
+LOW trigger value e7: a4x6
+LOW 0x62.0 = 00 then e0: 82x1 84x2
+LOW 0x62.0 = 08 then e0: 82x1 84x2
+LOW 0x62.0 = 10 then e0: 84x3
+LOW 0x62.0 = 18 then e0: 84x3
+LOW 0x62.0 = 20 then e0: a4x3
+LOW 0x62.0 = 28 then e0: a4x3
+LOW 0x62.0 = 30 then e0: a4x3
+LOW 0x62.0 = 38 then e0: a4x3
+LOW 0x62.0 = 40 then e0: 82x2 84x1
+LOW 0x62.0 = 48 then e0: 82x1 84x2
+LOW 0x62.0 = 50 then e0: 82x1 84x1 88x1
+LOW 0x62.0 = 58 then e0: 82x2 84x1
+LOW 0x62.0 = 60 then e0: a4x3
+LOW 0x62.0 = 68 then e0: a4x3
+LOW 0x62.0 = 70 then e0: a4x3
+LOW 0x62.0 = 78 then e0: a4x3
+LOW 0x62.0 = 80 then e0: 82x1 84x2
+LOW 0x62.0 = 88 then e0: 82x1 84x1 88x1
+LOW 0x62.0 = 90 then e0: 82x1 84x2
+LOW 0x62.0 = 98 then e0: 82x1 84x1 88x1
+LOW 0x62.0 = a0 then e0: a4x3
+LOW 0x62.0 = a8 then e0: a4x3
+LOW 0x62.0 = b0 then e0: a4x3
+LOW 0x62.0 = b8 then e0: a4x3
+LOW 0x62.0 = c0 then e0: 82x3
+LOW 0x62.0 = c8 then e0: 82x1 84x1 88x1
+LOW 0x62.0 = d0 then e0: 82x1 84x1 88x1
+LOW 0x62.0 = d8 then e0: 82x2 84x1
+LOW 0x62.0 = e0 then e0: a4x3
+LOW 0x62.0 = e8 then e0: a4x3
+LOW 0x62.0 = f0 then e0: a4x3
+LOW 0x62.0 = f8 then e0: a4x3
+### low done
+### dist
+codes 82 88 82 84 82 84 84 84 84 88 84 82 88 84 84 82 84 82 88 84 84 84 84 84 82 82 88 88 82 82 82 84 88 84 84 82 82 82 82 82
+codes 82 82 82 88 84 82 84 84 82 84 84 82 84 84 82 82 82 82 88 82 88 84 88 88 84 84 82 88 82 84 84 84 84 88 84 88 84 82 84 84
+codes 82 84 82 82 84 84 84 82 88 84 84 82 84 84 82 84 84 82 84 84 88 84 82 84 84 84 82 88 82 82 88 88 88 84 84 88 88 82 82 84
+codes 84 82 84 82 84 84 88 84 84 82 84 84 84 84 82 88 88 88 82 82 82 88 84 84 84 88 82 84 82 88 84 84 88 84 84 82 84 82 82 88
+codes 88 88 84 82 88 84 84 82 84 82 84 88 82 84 84 88 88 82 88 84 84 82 82 82 84 82 84 88 84 84 84 84 88 84 84 84 88 84 82 84
+DIST 200 searches from a cold start: 82x65 84x93 88x42
+STATUS after the search, 200 of 200: 62.6=0c 62.7=03 62.12=04 62.13=00 62.14=85 62.17=ff
+### dist done
+### sweep
+SWEEP 63.3 (default 08) = 00.. step 01: 00 a0/88 5f 55 2b 06 e3 84/c2 82 81 6f 56 40 2b 17 04
+SWEEP 63.3 (default 08) = 10.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 20.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 30.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 40.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 50.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 60.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 70.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 80.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = 90.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = a0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = b0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = c0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = d0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = e0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.3 (default 08) = f0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 63.1 (default ab) = 00.. step 01: 5f 00 5f 82/84 5f 00 5f 82 5f 00 5f 82/84 5f 00 5f 84
+SWEEP 63.1 (default ab) = 10.. step 01: 5f 00 5f 84 5f 00 5f 84 5f 00 5f 82 5f 00 5f 84
+SWEEP 63.1 (default ab) = 20.. step 01: 5f 00 5f 82 5f 00 5f 84 5f 00 5f 84 5f 00 5f 82/84
+SWEEP 63.1 (default ab) = 30.. step 01: 5f 00 5f 84 5f 00 5f 84/82 5f 00 5f 82/84 5f 00 5f 82
+SWEEP 63.1 (default ab) = 40.. step 01: 5f 00 5f 84/82 5f 00 5f 82 5f 00 5f 88/82 5f 00 5f 84/82
+SWEEP 63.1 (default ab) = 50.. step 01: 5f 00 5f 82 5f 00 5f 82/84 5f 00 5f 84/82 5f 00 5f 84
+SWEEP 63.1 (default ab) = 60.. step 01: 5f 00 5f 88/82 5f 00 5f 84 5f 00 5f 82 5f 00 5f 82/84
+SWEEP 63.1 (default ab) = 70.. step 01: 5f 00 5f 84/82 5f 00 5f 84/82 5f 00 5f 82/84 5f 00 5f 82
+SWEEP 63.1 (default ab) = 80.. step 01: 5f 00 5f 82/84 5f 00 5f 84/88 5f 00 5f 88/84 5f 00 5f 84/82
+SWEEP 63.1 (default ab) = 90.. step 01: 5f 00 5f 82/84 5f 00 5f 82/84 5f 00 5f 88/84 5f 00 5f 82/84
+SWEEP 63.1 (default ab) = a0.. step 01: 5f 00 5f 84/88 5f 00 5f 82/84 5f 00 5f 82/88 5f 00 5f 84/82
+SWEEP 63.1 (default ab) = b0.. step 01: 5f 00 5f 84/88 5f 00 5f 82/88 5f 00 5f 84 5f 00 5f 84/88
+SWEEP 63.1 (default ab) = c0.. step 01: 5f 00 5f 84/88 5f 00 5f 84 5f 00 5f 84/82 5f 00 5f 84
+SWEEP 63.1 (default ab) = d0.. step 01: 5f 00 5f 88/84 5f 00 5f 82 5f 00 5f 84/88 5f 00 5f 82
+SWEEP 63.1 (default ab) = e0.. step 01: 5f 00 5f 88/84 5f 00 5f 84/88 5f 00 5f 82 5f 00 5f 84
+SWEEP 63.1 (default ab) = f0.. step 01: 5f 00 5f 84/82 5f 00 5f 82/84 5f 00 5f 88/84 5f 00 5f 84
+SWEEP 63.0 (default 5b) = 00.. step 01: 00 00 84 be/84 00 00 84/88 be/84 00 00 84 84 00 00 88 88/be
+SWEEP 63.0 (default 5b) = 10.. step 01: 00 00 84/be be/84 00 00 84 88/be 00 00 82/84 84/82 00 00 be 84
+SWEEP 63.0 (default 5b) = 20.. step 01: 00 00 88/be 84 00 00 84 88/84 00 00 82/84 84/88 00 00 88/84 be
+SWEEP 63.0 (default 5b) = 30.. step 01: 00 00 88/be be 00 00 88/84 be/88 00 00 82/84 84/82 00 00 84/be be
+SWEEP 63.0 (default 5b) = 40.. step 01: 00 00 84 be/88 00 00 88/84 84/be 00 00 82/84 82 00 00 84/88 bf/88
+SWEEP 63.0 (default 5b) = 50.. step 01: 00 00 84 be/84 00 00 be/88 88/be 00 00 84 84 00 00 be/84 88/be
+SWEEP 63.0 (default 5b) = 60.. step 01: 00 00 84/88 84/be 00 00 88/be 84/be 00 00 84/82 88/84 00 00 be/84 be
+SWEEP 63.0 (default 5b) = 70.. step 01: 00 00 88 88/84 00 00 be/84 88/84 00 00 82/88 88/84 00 00 84/88 be
+SWEEP 63.0 (default 5b) = 80.. step 01: 00 00 be/88 88/84 00 00 be 84 00 00 88/84 84 00 00 88/84 be/84
+SWEEP 63.0 (default 5b) = 90.. step 01: 00 00 84 be/84 00 00 88/be 88/be 00 00 84/82 84 00 00 84/be be/84
+SWEEP 63.0 (default 5b) = a0.. step 01: 00 00 84 84/be 00 00 be/84 be 00 00 84/88 84 00 00 88 88/84
+SWEEP 63.0 (default 5b) = b0.. step 01: 00 00 be/84 be/84 00 00 88/84 84 00 00 82/84 82/84 00 00 88/84 be/84
+SWEEP 63.0 (default 5b) = c0.. step 01: 00 00 84 88 00 00 84 84/be 00 00 84 88/82 00 00 84 88/84
+SWEEP 63.0 (default 5b) = d0.. step 01: 00 00 be/84 84/88 00 00 84 88/84 00 00 82/84 82 00 00 88/84 88/be
+SWEEP 63.0 (default 5b) = e0.. step 01: 00 00 84 be 00 00 88 84/88 00 00 84 88 00 00 84/88 84
+SWEEP 63.0 (default 5b) = f0.. step 01: 00 00 84/88 88 00 00 88/84 88 00 00 84/88 88/84 00 00 84/88 88/84
+SWEEP 63.2 (default 00) = 00.. step 01: 84 00 84/82 00 82/84 00 88/84 00 88/84 00 82 00 82 00 88/84 00
+SWEEP 63.2 (default 00) = 10.. step 01: 84/82 00 84/82 00 82/84 00 82/88 00 88/82 00 82/88 00 82/84 00 88 00
+SWEEP 63.2 (default 00) = 20.. step 01: 88/82 00 84/82 00 88 00 84/82 00 84 00 84 00 82 00 82 00
+SWEEP 63.2 (default 00) = 30.. step 01: 88/84 00 88 00 82/84 00 84 00 84/88 00 84/82 00 84 00 84/82 00
+SWEEP 63.2 (default 00) = 40.. step 01: 84/88 00 84 00 84/82 00 84 00 84/82 00 84/82 00 88/84 00 84 00
+SWEEP 63.2 (default 00) = 50.. step 01: 84 00 82/88 00 84 00 88/82 00 88/84 00 82/84 00 88/84 00 84/82 00
+SWEEP 63.2 (default 00) = 60.. step 01: 88/84 00 88/82 00 84 00 84 00 84/88 00 84/82 00 84/82 00 84/82 00
+SWEEP 63.2 (default 00) = 70.. step 01: 88/82 00 82/84 00 82/84 00 84/82 00 82 00 84/82 00 84 00 82/88 00
+SWEEP 63.2 (default 00) = 80.. step 01: 84 00 84/82 00 84/88 00 84/88 00 82 00 82 00 84/88 00 82/88 00
+SWEEP 63.2 (default 00) = 90.. step 01: 84 00 84/88 00 84 00 88/82 00 82/84 00 84 00 82/84 00 84 00
+SWEEP 63.2 (default 00) = a0.. step 01: 84 00 84/88 00 84/82 00 82/88 00 82/84 00 82/88 00 82 00 82 00
+SWEEP 63.2 (default 00) = b0.. step 01: 88/84 00 84 00 84/88 00 82/88 00 82 00 84/82 00 84 00 84 00
+SWEEP 63.2 (default 00) = c0.. step 01: 82/84 00 82/84 00 84/88 00 84/82 00 82/88 00 82/88 00 82/84 00 82/88 00
+SWEEP 63.2 (default 00) = d0.. step 01: 88 00 84/88 00 84 00 84 00 84 00 88/84 00 84 00 84/82 00
+SWEEP 63.2 (default 00) = e0.. step 01: 84/82 00 82/84 00 84 00 82 00 82/88 00 84 00 88/84 00 82/84 00
+SWEEP 63.2 (default 00) = f0.. step 01: 84 00 82 00 84 00 84/82 00 84 00 84 00 84 00 82/88 00
+SWEEP 62.3 (default 61) = 00.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = 10.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = 20.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = 30.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = 40.. step 01: 84/82 84 7e 7d 84/88 84 7e 7e/7d 84/88 84 7d/7e 7e/7d 84 84/82 7e/7d 7e/7d
+SWEEP 62.3 (default 61) = 50.. step 01: 88 84 7d/7e 7d/7e 84 84/88 7c/7d 7e/7c 84 88/84 7c 7d 84 84 7a/7d 7e/7b
+SWEEP 62.3 (default 61) = 60.. step 01: 82 82/84 7a/7d 7b 84/88 82 7d/7a 7a/7d 84/88 82/88 7b/7a 7a 82 88/82 7a/7d 7a/7b
+SWEEP 62.3 (default 61) = 70.. step 01: 82/84 84/88 7b 7a/7b 84/82 84/82 7d/7a 7a 84/82 82 7b/7a 7a/7b 84 84/88 7a 7a
+SWEEP 62.3 (default 61) = 80.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = 90.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = a0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = b0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.3 (default 61) = c0.. step 01: 88/84 84/88 7e/7d 7e/7d 88 84/88 7e 7e/7d 84 84 7e/7d 7e/7b 84 82/84 7d/7e 7e/7d
+SWEEP 62.3 (default 61) = d0.. step 01: 82/84 84/82 7d/7b 7e/7d 84 84 7c/7b 7b/7c 82/84 82 7d/7b 7a/7d 88/84 84/82 7b/7e 7d/7e
+SWEEP 62.3 (default 61) = e0.. step 01: 84 88 7a/7b 7b/7d 84/82 84/82 7a 7a 82 84/88 7a/7b 7a/7b 82 82/84 7a 7d/7b
+SWEEP 62.3 (default 61) = f0.. step 01: 82/88 84 7a 7b/7a 82/84 82 7b/7a 7a/7b 82/88 88 7a 7a/7b 82/84 82/84 7d/7a 7a/7b
+SWEEP 62.11 (default 24) = 00.. step 01: 82/88 88/84 84/82 84/88 82 84/88 82/84 84/88 84 84 84/82 84/88 82/84 84/82 82 82/84
+SWEEP 62.11 (default 24) = 10.. step 01: 82 82/84 84 84/82 84/88 84/82 82 82/84 84 84 82/84 88/82 84/88 88/84 84/88 84
+SWEEP 62.11 (default 24) = 20.. step 01: 82 82/84 84/82 82/84 84 84 82/84 84/88 82/88 84 84/82 82/84 84 84 84/82 84/82
+SWEEP 62.11 (default 24) = 30.. step 01: 82/84 88/82 82/84 88/84 84/88 82 84/88 84 82 82 84/88 82/84 82/88 82 84 88/84
+SWEEP 62.11 (default 24) = 40.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.11 (default 24) = 50.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.11 (default 24) = 60.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.11 (default 24) = 70.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.11 (default 24) = 80.. step 01: 84 84/82 84 88 82/84 88/82 82/84 82 84 84/82 84/88 84 82/88 88/84 82/84 84/88
+SWEEP 62.11 (default 24) = 90.. step 01: 84 88 84 84/88 88/84 82/88 82 84 84/82 84 82/84 84 82 88/84 84/88 88
+SWEEP 62.11 (default 24) = a0.. step 01: 82/84 84/88 84/82 84 84/82 82 84/82 84 82/84 82/88 82/84 88/84 82/84 84 84 84
+SWEEP 62.11 (default 24) = b0.. step 01: 82 84/82 82/88 84 82/84 88 84/88 82/88 84/88 84/88 84/88 84/82 88/82 84 82/84 84/88
+SWEEP 62.11 (default 24) = c0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.11 (default 24) = d0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.11 (default 24) = e0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.11 (default 24) = f0.. step 01: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+SWEEP 62.15 (default 30) = 00.. step 01: a4 a5/a4 a5 a4 a5 a5 a4 a4/a5 a4 a5/a4 a5/a4 a4 a5 a4/a5 a4 a5/a4
+SWEEP 62.15 (default 30) = 10.. step 01: a4 a4 a4 a4 a4 a4 a4 a4 a4 a4 a4 a4 a5/a4 a4/a5 a4 a5/a4
+SWEEP 62.15 (default 30) = 20.. step 01: 84 88/84 82/88 84/88 84/82 84/88 84/82 84/82 84/88 84 82 84 82/84 88/84 82/84 84
+SWEEP 62.15 (default 30) = 30.. step 01: 84 84 84 84 84/88 82/84 84 82/84 88/84 82/84 84/82 88/82 82 82/88 84/82 82/88
+SWEEP 62.15 (default 30) = 40.. step 01: 84 82 84 82/84 82/84 82/84 88/82 82 88/84 88 84/82 84/88 82/88 82/88 82 82
+SWEEP 62.15 (default 30) = 50.. step 01: 88/84 82 88/84 84 84/88 82/84 82/84 84/88 84 84/88 82/84 88/82 88/82 84 84 84/88
+SWEEP 62.15 (default 30) = 60.. step 01: 84/82 82/84 82/84 84 84/88 82/84 82/84 82 84 84/82 84/82 82/88 82/84 84 84 82/84
+SWEEP 62.15 (default 30) = 70.. step 01: 88/84 84/88 84/82 82/88 84 88/84 88 84 88 84 84/88 84 84/88 84/88 84 84/82
+SWEEP 62.15 (default 30) = 80.. step 01: a4 a4 a5/a4 a5/a4 a4 a4 a5 a4 a5/a4 a4 a4 a4 a4/a5 a4 a4 a4
+SWEEP 62.15 (default 30) = 90.. step 01: a4 a4 a5/a4 a4 a4 a4 a4/a5 a4 a4 a5/a4 a4 a4/a5 a4 a4 a4 a4
+SWEEP 62.15 (default 30) = a0.. step 01: 84 82/84 84/88 82/84 84/82 88 84/88 84/82 84 88/84 84 88/84 82/84 88/84 88/84 84/82
+SWEEP 62.15 (default 30) = b0.. step 01: 88/82 84 82/84 88/84 82/84 84/88 84/82 84 88/84 84/82 84 84/82 84/82 82/84 84/88 84/82
+SWEEP 62.15 (default 30) = c0.. step 01: 84 88/82 82/84 82 82/84 84/82 82 88/82 84/82 84/88 84 84/88 88/84 84 84 84
+SWEEP 62.15 (default 30) = d0.. step 01: 82/88 88/84 88 84 82/88 84/88 88/84 82/84 88 84 84 88 84/88 84 84 88/84
+SWEEP 62.15 (default 30) = e0.. step 01: 82 84/82 84/88 88 82/88 84 82/84 88/84 82 84 82 88 84/82 84 88 84/88
+SWEEP 62.15 (default 30) = f0.. step 01: 84/82 84 84 88/82 84/88 88/84 84 84 84 84/82 88/84 84 84/88 84 84 84
+SWEEP 62.1 (default 00) = 00.. step 11: 84/88 84/82 84 88/84 84 84/88 88/82 82 84 84/88 84/88 88/84 82 84 84 84/82
+SWEEP 62.2 (default 18) = 00.. step 11: 84 84 88/84 82 88/84 84 82/84 84 84 82 84 84 84/82 88/82 84/82 84/88
+SWEEP 62.4 (default 2c) = 00.. step 11: 82/84 82 84 82/84 84 82/84 82/84 82 84 82/84 82 82 82/84 88/82 84/88 84
+SWEEP 62.8 (default 80) = 00.. step 11: 82/84 84 88/82 82 84 84/82 84 82/84 82/84 84 84 82 82/88 88/84 88/84 88
+SWEEP 62.9 (default f0) = 00.. step 11: 82/88 88/84 84 84/82 82/88 88/84 84/82 82/84 84/88 82/88 82/84 84/88 82 84 84 88/84
+SWEEP 62.10 (default a0) = 00.. step 11: 84 84/82 82 88 84 82/84 82 88/84 82/88 88/84 82/84 82/84 84 84 84/82 88/82
+SWEEP 62.16 (default 07) = 00.. step 11: 82 88/84 84 88/84 88/84 88/82 84/82 82/84 84/82 82/84 82/88 82/84 84 84/88 84/82 82
+SWEEP 62.18 (default 60) = 00.. step 11: 88 82/84 82/84 88/82 84/88 82/88 84 84 84 84/82 88/84 84/82 88/84 84 88/84 88/84
+SWEEP 63.4 (default dd) = 00.. step 11: be/84 84 84 b8/84 84 84 84 84 84 84 84 82 84/82 88/84 88/84 84/82
+SWEEP 63.5 (default dd) = 00.. step 11: 82/84 84 84 82/84 88/84 82 84 88/82 88/84 88/84 84/82 82/88 84/88 82/88 84/82 88/84
+SWEEP 63.6 (default 07) = 00.. step 11: 84 82 84 82/84 84/82 82 82 84 82/88 88/82 88/84 82 84 82/84 82 82
+### sweep done
+### enable
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 10 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 10 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 10 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 30 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 30 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 30 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 50 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 50 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 50 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 70 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 70 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 70 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 90 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 90 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then 90 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then b0 (run 0): 62.5=a4 62.6=0c 62.7=01 62.12=00 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then b0 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=20 ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then b0 (run 2): 62.5=a4 62.6=0c 62.7=01 62.12=00 62.17=20 ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then d0 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then d0 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then d0 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then f0 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then f0 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 10 (0x62.5 = 00), then f0 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 10 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 10 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 10 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 30 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 30 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 30 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 50 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 50 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 50 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 70 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 70 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 70 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 90 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 90 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then 90 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then b0 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then b0 (run 1): 62.5=a4 62.6=0c 62.7=01 62.12=00 62.17=20 ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then b0 (run 2): 62.5=a4 62.6=0c 62.7=01 62.12=00 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then d0 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then d0 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then d0 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then f0 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then f0 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = 70 (0x62.5 = a4), then f0 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 10 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 10 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 10 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 30 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 30 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 30 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 50 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 50 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 50 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 70 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 70 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 70 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 90 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 90 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then 90 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then b0 (run 0): 62.5=a4 62.6=0c 62.7=00 62.12=00 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then b0 (run 1): 62.5=a4 62.6=0c 62.7=00 62.12=00 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then b0 (run 2): 62.5=a4 62.6=0c 62.7=00 62.12=00 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then d0 (run 0): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then d0 (run 1): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then d0 (run 2): 62.5=00 62.6=08 62.7=04 62.12=09 62.17=20 ANA_CONF0[27]=0
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then f0 (run 0): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then f0 (run 1): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+ENABLE cold, 0x62.0 = b0 (0x62.5 = a4), then f0 (run 2): 62.5=a4 62.6=0c 62.7=03 62.12=00 62.17=ff ANA_CONF0[27]=1
+### enable done

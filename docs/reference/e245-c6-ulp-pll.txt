@@ -1,0 +1,82 @@
+# E245. 2026-12-29. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, no flash write. tools/trace/e245_survey.py PORT ulp pll
+### ulp 61 62 63 66 67 69 6a 6b 6d
+ULP at rest, 100 reads: 61.3: 49x100  61.4: 55x100  61.9: 55x100
+ULP run 0: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 27ms 61.3=49 61.4=52 61.9=55 | 46ms 61.3=49 61.4=52 61.9=55 | 66ms 61.3=49 61.4=52 61.9=55 | 86ms 61.3=49 61.4=52 61.9=55 | 106ms 61.3=49 61.4=52 61.9=55 | 126ms 61.3=49 61.4=52 61.9=55
+ULP run 1: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 27ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 86ms 61.3=49 61.4=53 61.9=55 | 106ms 61.3=49 61.4=53 61.9=55 | 126ms 61.3=49 61.4=53 61.9=55
+ULP run 2: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 27ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 86ms 61.3=49 61.4=53 61.9=55 | 106ms 61.3=49 61.4=53 61.9=55 | 126ms 61.3=49 61.4=53 61.9=55
+ULP run 3: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 27ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 86ms 61.3=49 61.4=53 61.9=55 | 106ms 61.3=49 61.4=53 61.9=55 | 126ms 61.3=49 61.4=53 61.9=55
+ULP run 4: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 86ms 61.3=49 61.4=53 61.9=55 | 106ms 61.3=49 61.4=53 61.9=55 | 125ms 61.3=49 61.4=53 61.9=55
+ULP run 5: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 85ms 61.3=49 61.4=53 61.9=55 | 105ms 61.3=49 61.4=53 61.9=55 | 125ms 61.3=49 61.4=53 61.9=55
+ULP run 6: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=52 61.9=55 | 46ms 61.3=49 61.4=52 61.9=55 | 66ms 61.3=49 61.4=52 61.9=55 | 86ms 61.3=49 61.4=52 61.9=55 | 106ms 61.3=49 61.4=52 61.9=55 | 126ms 61.3=49 61.4=52 61.9=55
+ULP run 7: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=54 61.9=55 | 46ms 61.3=49 61.4=54 61.9=55 | 66ms 61.3=49 61.4=54 61.9=55 | 86ms 61.3=49 61.4=54 61.9=55 | 106ms 61.3=49 61.4=54 61.9=55 | 125ms 61.3=49 61.4=54 61.9=55
+ULP run 8: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 86ms 61.3=49 61.4=53 61.9=55 | 106ms 61.3=49 61.4=53 61.9=55 | 126ms 61.3=49 61.4=53 61.9=55
+ULP run 9: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 85ms 61.3=49 61.4=53 61.9=55 | 105ms 61.3=49 61.4=53 61.9=55 | 125ms 61.3=49 61.4=53 61.9=55
+ULP run 10: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=52 61.9=55 | 46ms 61.3=49 61.4=52 61.9=55 | 65ms 61.3=49 61.4=52 61.9=55 | 85ms 61.3=49 61.4=52 61.9=55 | 104ms 61.3=49 61.4=52 61.9=55 | 124ms 61.3=49 61.4=52 61.9=55
+ULP run 11: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 85ms 61.3=49 61.4=53 61.9=55 | 105ms 61.3=49 61.4=53 61.9=55 | 124ms 61.3=49 61.4=53 61.9=55
+ULP run 12: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=52 61.9=55 | 46ms 61.3=49 61.4=52 61.9=55 | 65ms 61.3=49 61.4=52 61.9=55 | 85ms 61.3=49 61.4=52 61.9=55 | 105ms 61.3=49 61.4=52 61.9=55 | 125ms 61.3=49 61.4=52 61.9=55
+ULP run 13: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=54 61.9=55 | 46ms 61.3=49 61.4=54 61.9=55 | 66ms 61.3=49 61.4=54 61.9=55 | 85ms 61.3=49 61.4=54 61.9=55 | 105ms 61.3=49 61.4=54 61.9=55 | 125ms 61.3=49 61.4=54 61.9=55
+ULP run 14: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=52 61.9=55 | 46ms 61.3=49 61.4=52 61.9=55 | 66ms 61.3=49 61.4=52 61.9=55 | 86ms 61.3=49 61.4=52 61.9=55 | 105ms 61.3=49 61.4=52 61.9=55 | 125ms 61.3=49 61.4=52 61.9=55
+ULP run 15: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 47ms 61.3=49 61.4=53 61.9=55 | 67ms 61.3=49 61.4=53 61.9=55 | 86ms 61.3=49 61.4=53 61.9=55 | 106ms 61.3=49 61.4=53 61.9=55 | 126ms 61.3=49 61.4=53 61.9=55
+ULP run 16: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 65ms 61.3=49 61.4=53 61.9=55 | 85ms 61.3=49 61.4=53 61.9=55 | 105ms 61.3=49 61.4=53 61.9=55 | 125ms 61.3=49 61.4=53 61.9=55
+ULP run 17: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=52 61.9=55 | 46ms 61.3=49 61.4=52 61.9=55 | 65ms 61.3=49 61.4=52 61.9=55 | 85ms 61.3=49 61.4=52 61.9=55 | 105ms 61.3=49 61.4=52 61.9=55 | 124ms 61.3=49 61.4=52 61.9=55
+ULP run 18: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=53 61.9=55 | 46ms 61.3=49 61.4=53 61.9=55 | 66ms 61.3=49 61.4=53 61.9=55 | 85ms 61.3=49 61.4=53 61.9=55 | 105ms 61.3=49 61.4=53 61.9=55 | 125ms 61.3=49 61.4=53 61.9=55
+ULP run 19: 0x61.0 bit 0 clear: 61.3=40 61.4=80 61.9=55;  set again: 26ms 61.3=49 61.4=52 61.9=55 | 46ms 61.3=49 61.4=52 61.9=55 | 66ms 61.3=49 61.4=52 61.9=55 | 86ms 61.3=49 61.4=52 61.9=55 | 105ms 61.3=49 61.4=52 61.9=55 | 125ms 61.3=49 61.4=52 61.9=55
+ULP 0x61.0[0] 1->0: before 61.3=49 61.4=52 61.9=55;  inverted 61.3=40 61.4=80 61.9=55;  restored 61.3=49 61.4=53 61.9=55
+ULP 0x61.0[1] 1->0: before 61.3=49 61.4=53 61.9=55;  inverted 61.3=49 61.4=53 61.9=55;  restored 61.3=49 61.4=91 61.9=55
+ULP bits of 0x61.0 to 0x61.2 not listed: 0x61.3, 0x61.4 and 0x61.9 read the same before, during and after
+ULP 0x61.6 = 00: 61.3=49 61.4=91 61.9=55;  with 0x61.5 bit 6 set: 61.3=49 61.4=91 61.9=55;  cleared again: 61.3=49 61.4=91 61.9=55
+ULP 0x61.6 = 40: 61.3=49 61.4=91 61.9=55;  with 0x61.5 bit 6 set: 61.3=49 61.4=91 61.9=55;  cleared again: 61.3=49 61.4=91 61.9=55
+ULP 0x61.6 = 80: 61.3=49 61.4=91 61.9=55;  with 0x61.5 bit 6 set: 61.3=49 61.4=91 61.9=55;  cleared again: 61.3=49 61.4=91 61.9=55
+ULP 0x61.6 = c0: 61.3=49 61.4=91 61.9=55;  with 0x61.5 bit 6 set: 61.3=49 61.4=91 61.9=55;  cleared again: 61.3=49 61.4=91 61.9=55
+ULP 0x61.6 = e0: 61.3=49 61.4=91 61.9=55;  with 0x61.5 bit 6 set: 61.3=49 61.4=91 61.9=55;  cleared again: 61.3=49 61.4=91 61.9=55
+ULP 0x61.6 = f0 with 0x61.5 bit 6 set: the connection ended (FatalError)
+ULP 0x61.6 = ff with 0x61.5 bit 6 set: the connection ended (FatalError)
+### ulp done
+### pll 61 62 63 66 67 69 6a 6b 6d
+PLL PCR_SYSCLK_CONF (0x60096110) = 28000200; at rest: CONF0=2900e408 66.8=c2
+PLL 0x66.8, 100 reads at rest: c2x100
+PLL run 0: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 1: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 2: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 3: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 4: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 5: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 6: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 7: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 8: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL run 9: stop forced low (calibration runs): CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2 | CONF0=2900e408 66.8=c2;  stop forced high: CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2 | CONF0=2900e404 66.8=c2
+PLL neither bit: CONF0=2900e400 66.8=c2 | CONF0=2900e400 66.8=c2 | CONF0=2900e400 66.8=c2
+PLL both bits: CONF0=2900e40c 66.8=c2 | CONF0=2900e40c 66.8=c2 | CONF0=2900e40c 66.8=c2
+PLL restored: CONF0=2900e408 66.8=c2
+PLL ANA_CONF0 bit  0 inverted: reads 2900e409 (holds); 66.8=c2
+PLL ANA_CONF0 bit  1 inverted: reads 2900e40a (holds); 66.8=c2
+PLL ANA_CONF0 bit  4 inverted: reads 2900e418 (holds); 66.8=c2
+PLL ANA_CONF0 bit  5 inverted: reads 2900e428 (holds); 66.8=c2
+PLL ANA_CONF0 bit  6 inverted: reads 2900e448 (holds); 66.8=c2
+PLL ANA_CONF0 bit  7 inverted: reads 2900e488 (holds); 66.8=c2
+PLL ANA_CONF0 bit  8 inverted: reads 2900e508 (holds); 66.8=c2
+PLL ANA_CONF0 bit  9 inverted: reads 2900e608 (holds); 66.8=c2
+PLL ANA_CONF0 bit 10 inverted: reads 2900e008 (holds); 66.8=c2
+PLL ANA_CONF0 bit 11 inverted: reads 2900ec08 (holds); 66.8=c2
+PLL ANA_CONF0 bit 12 inverted: reads 2900f408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 13 inverted: reads 2900c408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 14 inverted: reads 2900a408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 15 inverted: reads 29006408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 16 inverted: reads 2901e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 17 inverted: reads 2902e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 18 inverted: reads 2904e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 19 inverted: reads 2908e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 20 inverted: reads 2910e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 21 inverted: reads 2920e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 22 inverted: reads 2940e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 23 inverted: reads 2980e408 (holds); 66.8=c2
+PLL ANA_CONF0 bit 24 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL ANA_CONF0 bit 25 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL ANA_CONF0 bit 26 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL ANA_CONF0 bit 27 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL ANA_CONF0 bit 28 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL ANA_CONF0 bit 29 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL ANA_CONF0 bit 30 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL ANA_CONF0 bit 31 inverted: reads 2900e408 (does not hold); 66.8=c2
+PLL master words +0x00..+0x34: 00000000 00c20866 07000000 07000000 00000000 40000001 2900e408 00ffff7f 00000004 00000042 00000042 00000042 00000000 02201300
+### pll done

@@ -1,0 +1,51 @@
+# E245. 2026-12-28. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, no flash write. tools/trace/e245_survey.py PORT power
+### power 61 62 63 66 67 69 6a 6b 6d
+PMU_RF_PWC after the reset: 08000000
+POWER none            word 00000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 31          word 80000000: 61:answers  62:answers  63:answers  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 30          word 40000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 29          word 20000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 28          word 10000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:answers  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 27          word 08000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (ffffffff)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 26          word 04000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 31, then 26 word 84000000: 61:answers  62:answers  63:answers  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 30, then 26 word 44000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 29, then 26 word 24000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 28, then 26 word 14000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:no (00000000)  6a:answers  6b:answers  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER bit 27, then 26 word 0c000000: 61:answers  62:no (00000000)  63:no (00000000)  66:answers  67:answers  69:answers  6a:answers  6b:no (00000000)  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+POWER 31:27, then 26  word fc000000: 61:answers  62:answers  63:answers  66:answers  67:answers  69:answers  6a:answers  6b:answers  6d:answers  64:no (ffffffff)  65:no (ffffffff)
+ORDER 0x69, 27, then 26 (run 0): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, then 26 (run 1): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, then 26 (run 2): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, then 26 (run 3): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27 and 26 in one write (run 0): 00 20 00 00 48 08 04 00
+ORDER 0x69, 27 and 26 in one write (run 1): 00 20 00 00 48 08 04 00
+ORDER 0x69, 27 and 26 in one write (run 2): 00 20 00 00 48 08 04 00
+ORDER 0x69, 27 and 26 in one write (run 3): 00 20 00 00 40 08 06 00
+ORDER 0x69, 26, then 27 (run 0): 00 20 00 00 48 00 04 04
+ORDER 0x69, 26, then 27 (run 1): 00 20 00 00 48 08 04 04
+ORDER 0x69, 26, then 27 (run 2): 00 20 00 00 68 08 04 04
+ORDER 0x69, 26, then 27 (run 3): 00 20 00 00 40 08 04 04
+ORDER 0x69, 27, 26, 26 off, 26 on (run 0): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, 26, 26 off, 26 on (run 1): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, 26, 26 off, 26 on (run 2): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, 26, 26 off, 26 on (run 3): 00 60 11 00 60 11 2f 00
+ORDER 0x69, both, 26 off, 26 on (run 0): 00 60 11 00 60 11 2f 00
+ORDER 0x69, both, 26 off, 26 on (run 1): 00 60 11 00 60 11 2f 00
+ORDER 0x69, both, 26 off, 26 on (run 2): 00 60 11 00 60 11 2f 00
+ORDER 0x69, both, 26 off, 26 on (run 3): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, then 26, then 31:28 (run 0): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, then 26, then 31:28 (run 1): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, then 26, then 31:28 (run 2): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 27, then 26, then 31:28 (run 3): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 31:27, then 26 (run 0): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 31:27, then 26 (run 1): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 31:27, then 26 (run 2): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 31:27, then 26 (run 3): 00 60 11 00 60 11 2f 00
+ORDER 0x69, 31:26 in one write (run 0): 00 20 00 00 48 08 04 00
+ORDER 0x69, 31:26 in one write (run 1): 00 20 00 00 40 08 04 00
+ORDER 0x69, 31:26 in one write (run 2): 00 20 00 00 48 08 04 00
+ORDER 0x69, 31:26 in one write (run 3): 00 20 00 00 08 08 04 00
+PROBE 64: 32 values of PMU_RF_PWC bits 31:27 (bit 26 set after) x 2 masters x 24 select bits, registers 0 and 1: 0 answered with anything but 00 or ff
+PROBE 65: 32 values of PMU_RF_PWC bits 31:27 (bit 26 set after) x 2 masters x 24 select bits, registers 0 and 1: 0 answered with anything but 00 or ff
+### power done

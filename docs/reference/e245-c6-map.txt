@@ -1,0 +1,159 @@
+# E245. 2026-12-29. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, no flash write. tools/trace/e245_survey.py PORT map. Each bit inverted alone, read back, restored; a cold start (PMU_RF_PWC bits 31:26 cleared, 31:27 set, then 26) before each block. 'reads' of a register that holds nothing is a status at that moment, after the bits of the registers before it were inverted and restored: the values after a reset are in e245-c6-fresh-restore.txt.
+### map 61 62 63 66 67 69 6a 6b 6d
+PERIOD 61: registers repeat every 32; non-zero up to register 10
+MAP 61.0  reads 1f  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1f
+MAP 61.1  reads 02  moves by itself 00  holds ff  not written 00  ended the connection 00  after 02
+MAP 61.2  reads 08  moves by itself 00  holds ff  not written 00  ended the connection 00  after 08
+MAP 61.3  reads 49  moves by itself 00  holds 00  not written 00  ended the connection 00  after 49
+MAP 61.4  reads 8e  moves by itself 00  holds 00  not written 00  ended the connection 00  after 8e
+LOST 61.5[0] inverted: the connection ended (FatalError)
+LOST 61.5[4] inverted: the connection ended (FatalError)
+MAP 61.5  reads 00  moves by itself 00  holds ee  not written 11  ended the connection 11  after 00
+MAP 61.6  reads 80  moves by itself 00  holds ff  not written 00  ended the connection 00  after 80
+MAP 61.7  reads 2f  moves by itself 00  holds ff  not written 00  ended the connection 00  after 2f
+LOST 61.8[1] inverted: the connection ended (FatalError)
+MAP 61.8  reads 33  moves by itself 00  holds fd  not written 02  ended the connection 02  after 33
+MAP 61.9  reads 55  moves by itself 00  holds 00  not written 00  ended the connection 00  after 55
+MAP 61.10 reads 20  moves by itself 00  holds ff  not written 00  ended the connection 00  after 20
+MAP 61.11 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 61.12 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 61.13 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 61.14 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 61.15 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+PERIOD 62: registers repeat every 32; non-zero up to register 18
+MAP 62.0  reads 70  moves by itself 00  holds ff  not written 00  ended the connection 00  after 70
+MAP 62.1  reads 00  moves by itself 00  holds ff  not written 00  ended the connection 00  after 00
+MAP 62.2  reads 18  moves by itself 00  holds ff  not written 00  ended the connection 00  after 18
+MAP 62.3  reads 61  moves by itself 00  holds ff  not written 00  ended the connection 00  after 61
+MAP 62.4  reads 2c  moves by itself 00  holds ff  not written 00  ended the connection 00  after 2c
+MAP 62.5  reads a3  moves by itself 00  holds 00  not written 00  ended the connection 00  after a3
+MAP 62.6  reads 0c  moves by itself 00  holds 00  not written 00  ended the connection 00  after 0c
+MAP 62.7  reads 03  moves by itself 00  holds 00  not written 00  ended the connection 00  after 03
+MAP 62.8  reads 80  moves by itself 00  holds ff  not written 00  ended the connection 00  after 80
+MAP 62.9  reads f0  moves by itself 00  holds ff  not written 00  ended the connection 00  after f0
+MAP 62.10 reads a0  moves by itself 00  holds ff  not written 00  ended the connection 00  after a0
+MAP 62.11 reads 24  moves by itself 00  holds ff  not written 00  ended the connection 00  after 24
+MAP 62.12 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 62.13 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 62.14 reads 85  moves by itself 00  holds 00  not written 00  ended the connection 00  after 85
+MAP 62.15 reads 30  moves by itself 00  holds ff  not written 00  ended the connection 00  after 30
+MAP 62.16 reads 07  moves by itself 00  holds ff  not written 00  ended the connection 00  after 07
+MAP 62.17 reads ff  moves by itself 00  holds 00  not written 00  ended the connection 00  after ff
+MAP 62.18 reads 60  moves by itself 00  holds ff  not written 00  ended the connection 00  after 60
+MAP 62.19 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 62.20 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 62.21 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 62.22 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 62.23 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+PERIOD 63: registers repeat every 32; non-zero up to register 6
+MAP 63.0  reads 5b  moves by itself 00  holds ff  not written 00  ended the connection 00  after 5b
+MAP 63.1  reads ab  moves by itself 00  holds ff  not written 00  ended the connection 00  after ab
+MAP 63.2  reads 00  moves by itself 00  holds ff  not written 00  ended the connection 00  after 00
+MAP 63.3  reads 08  moves by itself 00  holds ff  not written 00  ended the connection 00  after 08
+MAP 63.4  reads dd  moves by itself 00  holds ff  not written 00  ended the connection 00  after dd
+MAP 63.5  reads dd  moves by itself 00  holds ff  not written 00  ended the connection 00  after dd
+MAP 63.6  reads 07  moves by itself 00  holds ff  not written 00  ended the connection 00  after 07
+MAP 63.7  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+PERIOD 66: registers repeat every 32; non-zero up to register 10
+MAP 66.0  reads 18  moves by itself 00  holds ff  not written 00  ended the connection 00  after 18
+MAP 66.1  reads 25  moves by itself 00  holds ff  not written 00  ended the connection 00  after 25
+MAP 66.2  reads 50  moves by itself 00  holds ff  not written 00  ended the connection 00  after 50
+MAP 66.3  reads 08  moves by itself 00  holds ff  not written 00  ended the connection 00  after 08
+MAP 66.4  reads 63  moves by itself 00  holds ff  not written 00  ended the connection 00  after 63
+MAP 66.5  reads 80  moves by itself 00  holds ff  not written 00  ended the connection 00  after 80
+MAP 66.6  reads 63  moves by itself 00  holds ff  not written 00  ended the connection 00  after 63
+MAP 66.7  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 66.8  reads 4e  moves by itself 00  holds 00  not written 00  ended the connection 00  after 4e
+MAP 66.9  reads 96  moves by itself 00  holds ff  not written 00  ended the connection 00  after 96
+MAP 66.10 reads 03  moves by itself 00  holds ff  not written 00  ended the connection 00  after 03
+MAP 66.11 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 66.12 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 66.13 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 66.14 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 66.15 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+PERIOD 67: registers repeat every 32; non-zero up to register 31
+MAP 67.0  reads 00  moves by itself 00  holds ff  not written 00  ended the connection 00  after 00
+MAP 67.1  reads 00  moves by itself 00  holds ff  not written 00  ended the connection 00  after 00
+MAP 67.2  reads 2a  moves by itself 00  holds ff  not written 00  ended the connection 00  after 2a
+MAP 67.3  reads f4  moves by itself 00  holds ff  not written 00  ended the connection 00  after f4
+MAP 67.4  reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.5  reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.6  reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.7  reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.8  reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.9  reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.10 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.11 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.12 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.13 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.14 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.15 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.16 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.17 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.18 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.19 reads 10  moves by itself 00  holds ff  not written 00  ended the connection 00  after 10
+MAP 67.20 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.21 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.22 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.23 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.24 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.25 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.26 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.27 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.28 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.29 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.30 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+MAP 67.31 reads 1e  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1e
+PERIOD 69: registers repeat every 32; non-zero up to register 6
+MAP 69.0  reads 00  moves by itself 00  holds ff  not written 00  ended the connection 00  after 00
+MAP 69.1  reads 60  moves by itself 00  holds ff  not written 00  ended the connection 00  after 60
+MAP 69.2  reads 11  moves by itself 00  holds ff  not written 00  ended the connection 00  after 11
+MAP 69.3  reads 00  moves by itself 00  holds ff  not written 00  ended the connection 00  after 00
+MAP 69.4  reads 60  moves by itself 00  holds ff  not written 00  ended the connection 00  after 60
+MAP 69.5  reads 11  moves by itself 00  holds ff  not written 00  ended the connection 00  after 11
+MAP 69.6  reads 2f  moves by itself 00  holds ff  not written 00  ended the connection 00  after 2f
+MAP 69.7  reads 00  moves by itself 00  holds ff  not written 00  ended the connection 00  after 00
+PERIOD 6a: registers repeat every 32; non-zero up to register 3
+MAP 6a.0  reads 77  moves by itself 00  holds ff  not written 00  ended the connection 00  after 77
+MAP 6a.1  reads 77  moves by itself 00  holds f0  not written 0f  ended the connection 00  after 77
+MAP 6a.2  reads 1a  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1a
+MAP 6a.3  reads 07  moves by itself 00  holds ff  not written 00  ended the connection 00  after 07
+MAP 6a.4  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 6a.5  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 6a.6  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 6a.7  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+PERIOD 6b: registers repeat every 32; non-zero up to register 15
+MAP 6b.0  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 6b.1  reads 02  moves by itself 00  holds ff  not written 00  ended the connection 00  after 02
+MAP 6b.2  reads 36  moves by itself 00  holds ff  not written 00  ended the connection 00  after 36
+MAP 6b.3  reads ab  moves by itself 00  holds ff  not written 00  ended the connection 00  after ab
+MAP 6b.4  reads 0c  moves by itself 00  holds ff  not written 00  ended the connection 00  after 0c
+MAP 6b.5  reads 07  moves by itself 00  holds ff  not written 00  ended the connection 00  after 07
+MAP 6b.6  reads 98  moves by itself 00  holds ff  not written 00  ended the connection 00  after 98
+MAP 6b.7  reads 48  moves by itself 00  holds ff  not written 00  ended the connection 00  after 48
+MAP 6b.8  reads 80  moves by itself 00  holds ff  not written 00  ended the connection 00  after 80
+MAP 6b.9  reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 6b.10 reads a8  moves by itself 00  holds ff  not written 00  ended the connection 00  after a8
+MAP 6b.11 reads 29  moves by itself 00  holds ff  not written 00  ended the connection 00  after 29
+MAP 6b.12 reads 80  moves by itself 00  holds ff  not written 00  ended the connection 00  after 80
+MAP 6b.13 reads 06  moves by itself 00  holds ff  not written 00  ended the connection 00  after 06
+MAP 6b.14 reads 3f  moves by itself 00  holds 00  not written 00  ended the connection 00  after 3f
+MAP 6b.15 reads 82  moves by itself 00  holds ff  not written 00  ended the connection 00  after 82
+PERIOD 6d: registers repeat every 32; non-zero up to register 14
+MAP 6d.0  reads f0  moves by itself 00  holds ff  not written 00  ended the connection 00  after f0
+MAP 6d.1  reads 04  moves by itself 00  holds ff  not written 00  ended the connection 00  after 04
+MAP 6d.2  reads 80  moves by itself 00  holds ff  not written 00  ended the connection 00  after 80
+MAP 6d.3  reads 04  moves by itself 00  holds ff  not written 00  ended the connection 00  after 04
+MAP 6d.4  reads 98  moves by itself 00  holds 60  not written 9f  ended the connection 00  after 98
+MAP 6d.5  reads 18  moves by itself 00  holds 60  not written 9f  ended the connection 00  after 18
+MAP 6d.6  reads 98  moves by itself 00  holds 60  not written 9f  ended the connection 00  after 98
+MAP 6d.7  reads 18  moves by itself 00  holds 60  not written 9f  ended the connection 00  after 18
+MAP 6d.8  reads 1f  moves by itself 00  holds ff  not written 00  ended the connection 00  after 1f
+MAP 6d.9  reads 0f  moves by itself 00  holds ff  not written 00  ended the connection 00  after 0f
+MAP 6d.10 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 6d.11 reads 05  moves by itself 00  holds 00  not written 00  ended the connection 00  after 05
+MAP 6d.12 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+MAP 6d.13 reads 4e  moves by itself 00  holds f3  not written 0c  ended the connection 00  after 4e
+MAP 6d.14 reads 80  moves by itself 00  holds ff  not written 00  ended the connection 00  after 80
+MAP 6d.15 reads 00  moves by itself 00  holds 00  not written 00  ended the connection 00  after 00
+### map done

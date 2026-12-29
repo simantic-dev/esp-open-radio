@@ -1,0 +1,108 @@
+# E245. 2026-12-28. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, no flash write. tools/trace/e245_survey.py PORT couple. Observers: every register of the nine blocks, the master's words +0x08..+0x24 and PMU_RF_PWC.
+### couple 61 62 63 66 67 69 6a 6b 6d
+COUPLE 61.0 (was 1f, bits tried ff): [0] 1->0: 61.3 49 -> 40/40/40; [0] 1->0: 61.4 54 -> 80/80/80; [0] 1->0: 62.12 00 -> 08/08/08; [0] 1->0: 63.0 5b -> ff/ff/ff; [0] 1->0: 63.1 ab -> ff/ff/ff; [0] 1->0: 63.2 00 -> ff/ff/ff; [0] 1->0: 63.3 08 -> ff/ff/ff; [0] 1->0: 63.4 dd -> ff/ff/ff; [0] 1->0: 63.5 dd -> ff/ff/ff; [0] 1->0: 63.6 07 -> ff/ff/ff; [0] 1->0: 63.7 00 -> ff/ff/ff; [0] 1->0: 66.8 c2 -> 50/50/50; [0] 1->0: 6a.0 77 -> ff/ff/ff; [0] 1->0: 6a.1 77 -> ff/ff/ff; [0] 1->0: 6a.2 1a -> ff/ff/ff; [0] 1->0: 6a.3 07 -> ff/ff/ff; [0] 1->0: 6a.4 00 -> ff/ff/ff; [0] 1->0: 6a.5 00 -> ff/ff/ff; [0] 1->0: 6a.6 00 -> ff/ff/ff; [0] 1->0: 6a.7 00 -> ff/ff/ff   LEFT CHANGED after the register was restored: 61.4 54 -> 4d; 66.8 c2 -> c1 (cold start)
+COUPLE 61.1 (was 02, bits tried ff): nothing follows
+COUPLE 61.2 (was 08, bits tried ff): nothing follows
+COUPLE 61.5 (was 00, bits tried ee): nothing follows
+COUPLE 61.6 (was 80, bits tried ff): nothing follows
+COUPLE 61.7 (was 2f, bits tried ff): [5] 1->0: 61.9 54 -> 20/20/20   LEFT CHANGED after the register was restored: 61.9 54 -> 55 (cold start)
+COUPLE 61.8 (was 33, bits tried fd): [5] 1->0: 62.12 00 -> 04/04/04   LEFT CHANGED after the register was restored: 61.9 55 -> 56; 6b.14 3f -> 00 (cold start)
+COUPLE 61.10 (was 20, bits tried ff): nothing follows
+COUPLE 62.0 (was 70, bits tried ff): [5] 1->0: 62.5 a4 -> 00/00/00; [5] 1->0: 62.6 0c -> 08/08/08; [5] 1->0: 62.7 03 -> 04/04/04; [5] 1->0: 62.12 00 -> 09/09/09; [5] 1->0: 62.17 ff -> 20/20/20; [5] 1->0: 600af818 2900e408 -> 2100e408/2100e408/2100e408   LEFT CHANGED after the register was restored: 62.5 a4 -> a3 (cold start)
+COUPLE 62.1 (was 00, bits tried ff): nothing follows
+COUPLE 62.2 (was 18, bits tried ff): nothing follows   LEFT CHANGED after the register was restored: 62.6 0c -> 08; 62.12 00 -> 05 (cold start)
+COUPLE 62.3 (was 61, bits tried ff): [6] 1->0: 62.14 85 -> 00/00/00   LEFT CHANGED after the register was restored: 62.5 a4 -> a3 (cold start)
+COUPLE 62.4 (was 2c, bits tried ff): [5] 1->0: 62.12 00 -> 02/02/02
+COUPLE 62.8 (was 80, bits tried ff): nothing follows
+COUPLE 62.9 (was f0, bits tried ff): nothing follows
+COUPLE 62.10 (was a0, bits tried ff): nothing follows
+COUPLE 62.11 (was 24, bits tried ff): [6] 0->1: 62.5 a4 -> 00/00/00; [6] 0->1: 62.7 03 -> 07/07/07; [6] 0->1: 62.12 00 -> 08/08/08   LEFT CHANGED after the register was restored: 62.5 a4 -> a3 (cold start)
+COUPLE 62.15 (was 30, bits tried ff): [5] 1->0: 62.14 85 -> 10/10/10; [6] 0->1: 62.14 85 -> 10/10/10   LEFT CHANGED after the register was restored: 62.5 a4 -> a3 (cold start)
+COUPLE 62.16 (was 07, bits tried ff): [0] 1->0: 62.17 ff -> 00/00/00
+COUPLE 62.18 (was 60, bits tried ff): [6] 1->0: 62.17 ff -> 20/20/20
+COUPLE 63.0 (was 5b, bits tried ff): [1] 1->0: 62.12 00 -> 04/04/04; [2] 0->1: 62.12 00 -> 04/04/04; [3] 1->0: 62.12 00 -> 04/04/04
+COUPLE 63.1 (was ab, bits tried ff): [0] 1->0: 62.12 00 -> 04/04/04; [1] 1->0: 62.12 00 -> 08/08/08
+COUPLE 63.2 (was 00, bits tried ff): [0] 0->1: 62.12 00 -> 08/08/08
+COUPLE 63.3 (was 08, bits tried ff): [0] 0->1: 62.12 00 -> 08/08/08; [1] 0->1: 62.12 00 -> 08/08/08; [2] 0->1: 62.12 00 -> 08/08/08; [3] 1->0: 62.12 00 -> 08/08/08; [4] 0->1: 62.12 00 -> 08/08/08; [5] 0->1: 62.12 00 -> 08/08/08; [6] 0->1: 62.12 00 -> 08/08/08; [7] 0->1: 62.12 00 -> 08/08/08
+COUPLE 63.4 (was dd, bits tried ff): [4] 1->0: 62.12 00 -> 04/04/04; [5] 0->1: 62.12 00 -> 08/08/08; [6] 1->0: 62.12 00 -> 04/04/04; [7] 1->0: 62.12 00 -> 04/04/04
+COUPLE 63.5 (was dd, bits tried ff): nothing follows
+COUPLE 63.6 (was 07, bits tried ff): nothing follows
+COUPLE 66.0 (was 18, bits tried ff): nothing follows
+COUPLE 66.1 (was 25, bits tried ff): [4] 0->1: 66.8 c1 -> 42/42/42   LEFT CHANGED after the register was restored: 66.8 c1 -> c2 (cold start)
+COUPLE 66.2 (was 50, bits tried ff): [0] 0->1: 66.8 c2 -> cc/cc/cc; [1] 0->1: 66.8 c2 -> 6f/6f/6f; [2] 0->1: 66.8 c2 -> 6f/6f/6f; [3] 0->1: 66.8 c2 -> 6f/6f/6f   LEFT CHANGED after the register was restored: 66.8 c2 -> 4e (cold start)
+COUPLE 66.3 (was 08, bits tried ff): nothing follows
+COUPLE 66.4 (was 63, bits tried ff): nothing follows
+COUPLE 66.5 (was 80, bits tried ff): nothing follows
+COUPLE 66.6 (was 63, bits tried ff): nothing follows
+COUPLE 66.9 (was 96, bits tried ff): nothing follows
+COUPLE 66.10 (was 03, bits tried ff): nothing follows
+COUPLE 67.0 (was 00, bits tried ff): nothing follows
+COUPLE 67.1 (was 00, bits tried ff): nothing follows
+COUPLE 67.2 (was 2a, bits tried ff): nothing follows
+COUPLE 67.3 (was f4, bits tried ff): nothing follows
+COUPLE 67.4 (was 10, bits tried ff): nothing follows
+COUPLE 67.5 (was 10, bits tried ff): nothing follows
+COUPLE 67.6 (was 10, bits tried ff): nothing follows
+COUPLE 67.7 (was 10, bits tried ff): nothing follows
+COUPLE 67.8 (was 10, bits tried ff): nothing follows
+COUPLE 67.9 (was 10, bits tried ff): nothing follows
+COUPLE 67.10 (was 10, bits tried ff): nothing follows
+COUPLE 67.11 (was 10, bits tried ff): nothing follows
+COUPLE 67.12 (was 10, bits tried ff): nothing follows
+COUPLE 67.13 (was 10, bits tried ff): nothing follows
+COUPLE 67.14 (was 10, bits tried ff): nothing follows
+COUPLE 67.15 (was 10, bits tried ff): nothing follows
+COUPLE 67.16 (was 10, bits tried ff): nothing follows
+COUPLE 67.17 (was 10, bits tried ff): nothing follows
+COUPLE 67.18 (was 10, bits tried ff): nothing follows
+COUPLE 67.19 (was 10, bits tried ff): nothing follows
+COUPLE 67.20 (was 1e, bits tried ff): nothing follows
+COUPLE 67.21 (was 1e, bits tried ff): nothing follows
+COUPLE 67.22 (was 1e, bits tried ff): nothing follows
+COUPLE 67.23 (was 1e, bits tried ff): nothing follows
+COUPLE 67.24 (was 1e, bits tried ff): nothing follows
+COUPLE 67.25 (was 1e, bits tried ff): nothing follows
+COUPLE 67.26 (was 1e, bits tried ff): nothing follows
+COUPLE 67.27 (was 1e, bits tried ff): nothing follows
+COUPLE 67.28 (was 1e, bits tried ff): nothing follows
+COUPLE 67.29 (was 1e, bits tried ff): nothing follows
+COUPLE 67.30 (was 1e, bits tried ff): nothing follows
+COUPLE 67.31 (was 1e, bits tried ff): nothing follows
+COUPLE 69.0 (was 00, bits tried ff): nothing follows
+COUPLE 69.1 (was 60, bits tried ff): nothing follows
+COUPLE 69.2 (was 11, bits tried ff): nothing follows
+COUPLE 69.3 (was 00, bits tried ff): nothing follows
+COUPLE 69.4 (was 60, bits tried ff): nothing follows
+COUPLE 69.5 (was 11, bits tried ff): nothing follows
+COUPLE 69.6 (was 2f, bits tried ff): nothing follows
+COUPLE 69.7 (was 00, bits tried ff): nothing follows
+COUPLE 6a.0 (was 77, bits tried ff): [7] 0->1: 62.12 00 -> 04/04/04
+COUPLE 6a.1 (was 77, bits tried f0): nothing follows
+COUPLE 6a.2 (was 1a, bits tried ff): [3] 1->0: 62.12 00 -> 08/08/08; [3] 1->0: 63.0 5b -> ff/ff/ff; [3] 1->0: 63.1 ab -> ff/ff/ff; [3] 1->0: 63.2 00 -> ff/ff/ff; [3] 1->0: 63.3 08 -> ff/ff/ff; [3] 1->0: 63.4 dd -> ff/ff/ff; [3] 1->0: 63.5 dd -> ff/ff/ff; [3] 1->0: 63.6 07 -> ff/ff/ff; [3] 1->0: 63.7 00 -> ff/ff/ff; [4] 1->0: 62.12 00 -> 05/01/05
+COUPLE 6a.3 (was 07, bits tried ff): nothing follows
+COUPLE 6b.1 (was 02, bits tried ff): nothing follows
+COUPLE 6b.2 (was 36, bits tried ff): nothing follows
+COUPLE 6b.3 (was ab, bits tried ff): nothing follows
+COUPLE 6b.4 (was 0c, bits tried ff): nothing follows
+COUPLE 6b.5 (was 07, bits tried ff): nothing follows
+COUPLE 6b.6 (was 98, bits tried ff): nothing follows
+COUPLE 6b.7 (was 48, bits tried ff): nothing follows
+COUPLE 6b.8 (was 80, bits tried ff): nothing follows
+COUPLE 6b.10 (was a8, bits tried ff): nothing follows
+COUPLE 6b.11 (was 29, bits tried ff): nothing follows
+COUPLE 6b.12 (was 80, bits tried ff): [0] 0->1: 6b.14 3f -> 60/60/60
+COUPLE 6b.13 (was 06, bits tried ff): nothing follows
+COUPLE 6b.15 (was 82, bits tried ff): nothing follows
+COUPLE 6d.0 (was f0, bits tried ff): nothing follows
+COUPLE 6d.1 (was 04, bits tried ff): nothing follows
+COUPLE 6d.2 (was 80, bits tried ff): nothing follows
+COUPLE 6d.3 (was 04, bits tried ff): nothing follows
+COUPLE 6d.4 (was 98, bits tried 60): nothing follows
+COUPLE 6d.5 (was 18, bits tried 60): nothing follows
+COUPLE 6d.6 (was 98, bits tried 60): nothing follows
+COUPLE 6d.7 (was 18, bits tried 60): nothing follows
+COUPLE 6d.8 (was 1f, bits tried ff): nothing follows
+COUPLE 6d.9 (was 0f, bits tried ff): nothing follows   LEFT CHANGED after the register was restored: 6d.11 04 -> 05; 6d.12 16 -> 00 (cold start)
+COUPLE 6d.13 (was 4e, bits tried f3): nothing follows
+COUPLE 6d.14 (was 80, bits tried ff): nothing follows
+### couple done

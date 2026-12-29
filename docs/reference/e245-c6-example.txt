@@ -1,0 +1,22 @@
+# E245. 2026-12-29. ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), download mode after a UART-bridge reset, no firmware, no flash write. tools/trace/e245_example.py PORT, three runs (three connections)
+## run 1
+0x62: 70 00 18 61 2c a4 0c 03 80 f0 a0 24 00 00 85 30 07 ff 60
+0x63: 5b ab 00 08 dd dd 07
+code in use at rest, 0x62.5: a4
+code after the search: 84  status 0x62.12: 04
+0x62.0 back at its reset value, code: 84
+forced 5, 0x62.6: 05
+## run 2
+0x62: 70 00 18 61 2c a4 0c 03 80 f0 a0 24 00 00 85 30 07 ff 60
+0x63: 5b ab 00 08 dd dd 07
+code in use at rest, 0x62.5: a4
+code after the search: 84  status 0x62.12: 04
+0x62.0 back at its reset value, code: 84
+forced 5, 0x62.6: 05
+## run 3
+0x62: 70 00 18 61 2c a4 0c 03 80 f0 a0 24 00 00 85 30 07 ff 60
+0x63: 5b ab 00 08 dd dd 07
+code in use at rest, 0x62.5: a4
+code after the search: 82  status 0x62.12: 04
+0x62.0 back at its reset value, code: 82
+forced 5, 0x62.6: 05

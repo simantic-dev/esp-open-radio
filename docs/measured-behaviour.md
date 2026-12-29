@@ -9702,6 +9702,106 @@ milliseconds later); the fields of `+0x110` stepped with our own values; where t
 `0x6B` 9 and `0x67` 0 beyond the one bit each; calibration 4's trigger with the receiver live beyond single bits of `+0x140`
 and `+0x144`.
 
+### E245 -- C6 analog side from the host: every block bit by bit, reset values, couplings, power order, the synthesiser search decoded (2026-12-29)
+
+`MEASURED` from the host, ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40, 40 MHz crystal), download mode after a reset through the
+board's UART bridge, no firmware and no flash write, 2026-12-28 and 2026-12-29. Tools: `tools/trace/e245_survey.py`,
+`e245_synth.py`, `e245_example.py`, on top of `tools/phy_poke.py`. Raw output `docs/reference/e245-c6-*.txt`. The manual
+built from it is `docs/chips/esp32c6-analog.md`; its Appendix D (every register) is written by `tools/trace/e245_tables.py`
+from the raw files. This extends E243. A "cold start" is `PMU_RF_PWC` bits 31:26 cleared, bits 31:27 set, then bit 26.
+
+**Power bits** (`e245-c6-power.txt`)
+- Bit 31 alone adds blocks 0x62 and 0x63, bit 28 alone 0x6B (as E243). Bits 30 and 29 alone add no block. New: block 0x69
+  answers with bit 27 (`XPD_PERIF_I2C`) and bit 26 (`PERIF_I2C_RSTB`) both set; with 27 alone it reads `ff`, with 26 alone `00`.
+- **Order matters for 0x69.** Bit 27 set before bit 26: registers 0 to 7 read `00 60 11 00 60 11 2f 00`, 20 of 20 runs over
+  five such orders (among them bit 26 cleared and set again with the power on). Both in one write, or bit 26 first: other
+  values that differ from run to run, 12 of 12 (`00 20 00 00 48 08 04 00` most often).
+- Blocks 0x64 and 0x65: 32 values of bits 31:27, each followed by bit 26, both masters, 24 select bits, registers 0 and 1:
+  nothing but `00` or `ff` in 3072 transactions per block.
+
+**Register map** (`e245-c6-map.txt`): each bit of each register inverted alone, read back, restored; 144 registers in nine
+blocks, a cold start before each block.
+- Every block repeats every 32 register numbers. 807 bits in 105 registers hold a write: 0x61 registers 0, 1, 2, 6, 7, 10
+  (all bits), 5 (`ee`), 8 (`fd`); 0x62 registers 0 to 4, 8 to 11, 15, 16, 18; 0x63 registers 0 to 6; 0x66 registers 0 to 6,
+  9, 10; 0x67 registers 0 to 31; 0x69 registers 0 to 7; 0x6A registers 0, 2, 3 and bits 7:4 of 1; 0x6B registers 1 to 8, 10
+  to 13, 15; 0x6D registers 0 to 3, 8, 9, 14, bits 6:5 of 4 to 7, and `f3` of 13.
+- Not written: 30 bits published as a regulator's voltage code or power switch (`0x6D.4` to `0x6D.7` bits 4:0 and 7,
+  `0x6D.13` bits 3:2, `0x6A.1` bits 3:0).
+- Three bits ended the serial connection when inverted, 3 of 3 each: `0x61.5` bit 0 and bit 4 set, `0x61.8` bit 1 cleared.
+  A reset brought the chip back with every register at its reset value.
+
+**Reset values** (`e245-c6-fresh-restore.txt`)
+- Every one of the 105 writable registers was changed (all writable bits in 0x62, 0x63, 0x67, 0x69, 0x6B; one bit per
+  register in 0x61, 0x66, 0x6A, 0x6D), read back as written, and read its first value again after a bridge reset: 105 of 105.
+  So the values after a reset do not depend on what ran before it, and the bytes of 0x66 and 0x6D left out of E243 can be recorded.
+- After a reset and a cold start, the same on three connections: 0x61 `1f 02 08 49 .. 00 80 2f 33 .. 20` (registers 4 and
+  9 are status: `52`, `53` and `54`, `55`); 0x66 `18 25 50 08 63 80 63 00 c2 96 03` (register 8 is status); 0x69
+  `00 60 11 00 60 11 2f 00`; 0x6A `77 77 1a 07`; 0x6D `f0 04 80 04 98 18 98 18 1f 0f 00 04 16 4e 80` (registers 11 and 12 are
+  status); 0x62, 0x63, 0x67 and 0x6B as in E243. 0x69 and 0x6D equal the S3's power-on values (E178) byte for byte; 0x66
+  differs from the S3 in registers 4 (`63`, S3 `6b`) and 9 (`96`, S3 `92`).
+
+**Couplings at rest** (`e245-c6-couple.txt`): each of the 807 bits inverted alone, with every register of the nine blocks,
+the master's words `+0x08`..`+0x24` and `PMU_RF_PWC` read (153 observers). A register that left its three baseline readings
+was tried three more times on and off before it was listed.
+- `0x61.0` bit 0 cleared (published `IR_RESETB`): blocks 0x63 and 0x6A read `ff` in every register, `0x61.3` reads `40`,
+  `0x61.4` `80`, `0x62.12` `08`, `0x66.8` `50`. `0x6A.2` bit 3 cleared: block 0x63 reads `ff`, `0x62.12` reads `08`.
+- Into the synthesiser's status `0x62.12` from outside it: `0x61.8` bit 5 cleared `04`, `0x6A.0` bit 7 set `04`, `0x6A.2`
+  bit 4 cleared `05` or `01`.
+- `0x62.0` bit 5 cleared: `I2C_ANA_MST_ANA_CONF0` (`0x600AF818`) reads `2100e408` in place of `2900e408`, so its bit 27
+  follows the synthesiser's enable. Bits 31:24 of that word do not hold a write; bits 23:0 do.
+- Inside 0x66: `0x66.1` bit 4 set makes `0x66.8` read `42`; `0x66.2` bit 0 set `cc`, bits 1 to 3 `6f`; `4e` stays after
+  `0x66.2` is restored. Inside 0x6D: after `0x6D.9` was written and restored, `0x6D.11` and `0x6D.12` read `05` and `00` in
+  place of `04` and `16`. Inside 0x6B: `0x6B.12` bit 0 (as E243). `0x61.7` bit 5 cleared: `0x61.9` reads `20`.
+- No bit of 0x67 (256), 0x69 (64), 0x6B or 0x6D moves a register of another block.
+
+**Blocks 0x61 and 0x66 with their published bits** (`e245-c6-ulp-pll.txt`)
+- `0x61.0` bit 0 cleared and set, 20 times: the done flags of `0x61.3` and a new `0x61.4` (`OCODE`) are back at the first
+  read, 27 ms later; `OCODE` `52` 7 times, `53` 11, `54` twice. `0x61.0` bit 1 cleared and set: `OCODE` reads `91` afterwards.
+  `0x61.5` bit 6 (`IR_FORCE_CODE`) with `0x61.6` (`EXT_CODE`) `00` to `e0`: `OCODE` unchanged; with `f0` or `ff` the
+  connection ended, 2 of 2 each.
+- `0x66.8` reads `c2` in 100 of 100 reads. The published calibration stop and start bits (`I2C_ANA_MST_ANA_CONF0` bits 2 and
+  3), 10 cycles, then neither, then both: `0x66.8` and bit 24 of the word did not change. `PCR_SYSCLK_CONF` reads `28000200`.
+
+**Synthesiser** (`e245-c6-synth.txt`)
+- **Enable.** `0x62.0` bit 5 clear: disabled (`0x62.5` = `00`, `0x62.6` = `08`, `0x62.7` = `04`, `0x62.12` = `09`, `0x62.17` =
+  `20`), from any state. Bit 5 set starts a disabled synthesiser only with bit 6 or bit 7 also set (`30` after `10`: still
+  disabled, 3 of 3); an enabled one stays enabled at `30` (3 of 3 from `70`, 3 of 3 from `b0`). `b0` gives `0x62.5` = `a4`
+  with `0x62.17` = `20` and `0x62.7` `00`, `01` or `03`. 72 runs, three starting states. This corrects the reading of E243,
+  which took bits 7:5 as one decode.
+- **Search trigger.** The value before must have bit 5 clear (16 of 16 such values, 3 runs each; none of the 16 with bit 5
+  set), and the value written must be `e0` (`e1` to `e7`: `a4`, 6 of 6 each).
+- **Result.** 200 searches after a cold start: `84` 93 times, `82` 65, `88` 42; status after each `0x62.6` = `0c`, `0x62.7`
+  = `03`, `0x62.12` = `04`, 200 of 200. Finished at the first read, 14 ms after the trigger (6 runs). The same code in 200
+  reads afterwards. 60 searches without a cold start between them: `84` 27, `82` 25, `88` 8. A pause of up to 3 s before the
+  trigger, and the modem clock words forced on (the open item of E243), change nothing.
+- **`0x63.3` bits 3:0 set the result** (bits 7:4 must be 0, else `00`): `8` (reset) the three codes, `9` `81`, `a` `6f`, `b`
+  `56`, `c` `40`, `d` `2b`, `e` `17`, `f` `04`; `0` `00`, `1` `a0` or `88`, `2` `5f`, `3` `55`, `4` `2b`, `5` `06`, `6` `e3`, `7`
+  `84` or `c2`. Two searches per value, all 256 values.
+- Other registers at all 256 values, two searches each: `0x63.1` bit 0 clear gives `5f`, bits 1:0 = `01` gives `00`;
+  `0x63.0` bit 1 clear gives `00`, bits 3:2 other than `10` give `be` or `bf` in 56 of 192 searches; `0x63.2` bit 0 set gives
+  `00`; `0x62.3` bit 6 clear gives `00`, bit 1 set gives `7a` to `7e`; `0x62.11` bit 6 set gives `00`; `0x62.15` bits 6:5 =
+  `00` gives no search (`a4`, `a5`). Ten more registers at 16 values each: no effect, except `0x63.4` (`be` and `b8` once each).
+- Two changes together (4 searches each): `0x63.3` bits 1 and 2 give `17`; `0x62.3` bit 1 lowers the result by 5 to 10
+  wherever `0x63.3` puts it; `0x63.1` bit 0 clear gives `5f` against everything.
+
+**The example** (`e245-c6-example.txt`, `tools/trace/e245_example.py`, esptool only): bus bring-up, cold start, both
+synthesiser blocks read, one search, one forced code. Three runs on three connections, search results `84`, `84`, `82`.
+
+**INFERRED.**
+- Bit 26 of `PMU_RF_PWC` is the reset of block 0x69, active when clear, and it is only effective with the block powered.
+- Block 0x61 produces a bias that 0x6A and 0x63 need, and `0x6A.2` bit 3 gates what 0x6A passes to the synthesiser.
+- The search is a closed loop: its result moves in even steps of 0x12 to 0x19 with one 3-bit field, over the whole range of
+  the code. It ends on a last step that noise decides and does not track afterwards.
+- The writes that end the connection reset the chip or stop its clock. `0x66` bits do not, because download mode runs
+  from the crystal (`PCR_SYSCLK_CONF` clock select field 0).
+- A reset that restores one changed bit of a register restores the register (the supply, PLL and bias blocks).
+
+**Not measured:** a carrier or any frequency, so whether any code is right for a channel and which register selects the
+channel; the memory-mapped front end of this chip (it reads zero from the host); the 30 supply bits; whether the mask
+ROM writes an analog register before download mode; which of reset, brown-out or clock loss ends the connection; a new
+calibration of the system PLL; what the forced code of 0x61 does; blocks 0x67 and 0x6B with the radio running; two bits
+changed together beyond the five pairs; a second board.
+
 ### E250 -- C5: receive works without esp_btbb_enable() from a strong sender; any one of four baseband words brings the weak ones back (2026-12-24)
 
 `MEASURED`, ESP32-C5 rev v1.0, own firmware `fw/poke` (ESP-IDF v6.1.1), own writes only, no sniffer: the detector is the

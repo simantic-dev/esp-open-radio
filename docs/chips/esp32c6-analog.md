@@ -25,9 +25,10 @@ internal bus that reaches the analog blocks, the power bits that switch them, ev
 answer, and the search that tunes the radio's synthesiser. The vendor publishes names for five of the nine blocks and
 for a part of their registers. It publishes nothing for the four blocks of the radio (0x62, 0x63, 0x67, 0x6B).
 
-Everything here was done from a host computer with the chip in download mode: no firmware ran, and nothing was
-written to flash. That is also its limit. No radio signal was sent or received, so this document says what each
-register holds and what follows it inside the chip, not what it does to a carrier.
+All but two sections were done from a host computer with the chip in download mode: no firmware ran, and nothing was
+written to flash. That is also their limit: they say what each register holds and what follows it inside the chip,
+not what it does to a carrier. Sections 4.8 and 5 add that for the synthesiser and for block 0x6B. For those the
+chip ran firmware with the vendor's bring-up, sent a tone, and a second board measured its frequency and level (E247).
 
 To start: Section 6.6 is a complete program that brings up the bus, powers the blocks, runs a synthesiser search and
 forces a code. Appendix D lists every register.
@@ -49,8 +50,9 @@ forces a code. Appendix D lists every register.
 | Synthesiser enable | `0x62.0` [5], with a start condition on bits [7:6] | 4.2 | MEASURED |
 | Synthesiser search | Started by our own writes; result in `0x62.5`; 200 runs | 4.4 | MEASURED |
 | What sets the search result | A 4-bit field of `0x63.3` moves it over the whole range | 4.5 | MEASURED |
-| A carrier, a frequency, a channel | none | n/a | NOT MEASURED |
-| Blocks 0x67 and 0x6B with the radio running | none | n/a | NOT MEASURED |
+| Carrier frequency against the registers | 60 MHz x (N + word / 65536), word in `0x63.4` and `0x63.5`; N = 40 below 2460 MHz; coarse code `0x62.1`; loop holds over 42 MHz | 4.8 | MEASURED (with the vendor's bring-up running) |
+| Blocks 0x6B and 0x67 against a transmitted tone | 12 bits of 0x6B and 2 of 0x67 change its level; none its frequency | 5 | MEASURED (with the vendor's bring-up running) |
+| A carrier from our own writes alone, the channel's integer part, receive | none | n/a | NOT MEASURED |
 
 ### 1.2 What this document does not replace
 
@@ -374,7 +376,7 @@ use for the radio's synthesiser. The role names below are this project's.
 | Register | Reset | Access | Role | Confidence |
 |---|---|---|---|---|
 | `0x62.0` | `70` | R/W | Enable and search trigger (4.2, 4.4) | MEASURED |
-| `0x62.1` | `00` | R/W | No effect seen: not at rest, not on the search (16 values) | MEASURED |
+| `0x62.1` | `00` | R/W | No effect seen at rest or on the search (16 values). With a carrier running: the oscillator's coarse code (4.8) | MEASURED |
 | `0x62.2` | `18` | R/W | Forced code A: [7] enable, [3:0] code (4.6) | MEASURED |
 | `0x62.3` | `61` | R/W | [6] must be 1 for a code; [1] lowers the search result (4.5) | MEASURED |
 | `0x62.4` | `2c` | R/W | [5] cleared: `0x62.12` reads `02`. No effect on the search | MEASURED |
@@ -400,8 +402,9 @@ use for the radio's synthesiser. The role names below are this project's.
 | `0x63.1` | `ab` | R/W | [0] cleared: the search gives `5f`. [1:0] = `01`: code `00` | MEASURED |
 | `0x63.2` | `00` | R/W | [0] set: code `00` | MEASURED |
 | `0x63.3` | `08` | R/W | [7:4] must be 0 for a code; [3:0] sets the search result (4.5) | MEASURED |
-| `0x63.4` | `dd` | R/W | Moves `0x62.12` at rest. Search: `be` or `b8` once each in 32 runs | MEASURED |
-| `0x63.5`, `0x63.6` | `dd`, `07` | R/W | No effect seen | MEASURED |
+| `0x63.4` | `dd` | R/W | Moves `0x62.12` at rest. Search: `be` or `b8` once each in 32 runs. High byte of the frequency word, 234.375 kHz a step (4.8) | MEASURED |
+| `0x63.5` | `dd` | R/W | Low byte of the frequency word, 915.5 Hz a step (4.8) | MEASURED |
+| `0x63.6` | `07` | R/W | No effect seen, at rest, on the search or on a running carrier | MEASURED |
 | `0x63.7` | `00` | none | Holds nothing | MEASURED |
 
 ### 4.2 Enable
@@ -561,10 +564,82 @@ three and a fourth in `0x62.19` (E188).
 
 ### 4.7 Not measured
 
-- A carrier or any frequency, so whether any code is right for a channel, and which register selects the channel.
+- A carrier from the search of Section 4.4, so whether its result is right for a channel. With the vendor's bring-up
+  the carrier and the frequency word are measured (Section 4.8).
 - The search with the vendor's bring-up values in the other registers. Those values are not recorded by this project.
 - Why the result is one of three codes, and what the low four bits of the code are.
 - `0x63.3` [3:0] at rest, beyond `0x62.12` reading `08`.
+
+### 4.8 Frequency, measured with a second board (E247)
+
+For this section the chip ran firmware (`fw/poke`): the vendor PHY library was started by ESP-IDF's public RF test
+call and sent a single tone on a Wi-Fi channel, 20 dB below full power. An ESP32-S3 a hand's width away received it with
+its own receive test and its sample capture, which gives the tone's distance from the S3's carrier to a fraction of a
+kHz (method and its checks: E247 in the measurement record, `docs/reference/e247-method.txt`). Each register of `0x62`
+and `0x63` was then written by us through the bus of Section 2.4, from firmware, with the tone running. A carrier that
+left the S3's passband was looked for by moving the S3 through Wi-Fi channels 1 to 14. Every figure is MEASURED unless
+marked. What the vendor's call had put in a register is not given: a single-bit result says "inverted", and its shift
+is given without sign.
+
+**Table 4-13: The frequency word**
+
+| Register | Bits | Weight | Measured |
+|---|---|---|---|
+| `0x63.4` | [7:0] | 234.375 kHz for the lowest bit, 30 MHz for the highest | single bits [0] to [6]: 234.3, 468.7, 937.4, 1875.0, 3749.9, 7499.9, 14999.8 kHz. Our codes `28` to `DC`, every fifth: 1171.8 to 1171.9 kHz per five codes |
+| `0x63.5` | [7:0] | 915.5 Hz for the lowest bit, 117.2 kHz for the highest | single bits [1] to [7]: 1.9, 3.7, 7.3, 14.7, 29.3, 58.6, 117.2 kHz. Our codes `00` to `FF`, every seventeenth: 15.6 kHz per step, 233.6 kHz over 255 codes |
+
+The two registers are one 16-bit binary fraction, `0x63.4` the high byte; a higher word is a higher frequency:
+
+    carrier = 60 MHz x (N + word / 65536)
+
+- **Checked in absolute terms.** With the word written `8000` by us, the carrier was at 2429.970 MHz after the tone
+  call for channels 1, 3 and 6, seen from six to eight S3 channels that agree within 0.4 kHz. That is 60 MHz x 40.5,
+  less the 30 kHz by which this board's crystal stood below the S3's that hour. So N = 40 for the lower part of the band.
+- **N above 2460 MHz** is NOT MEASURED: after the tone call for channel 9 the carrier with our word was near 2430.2 MHz
+  and not locked, and after the calls for channels 11, 13 and 14 no steady carrier was found. Where N is held is NOT MEASURED.
+- **60 MHz** is three halves of the 40 MHz crystal. The ESP32-S3 has the same word in the same two registers with a unit
+  of 30 MHz (`docs/chips/esp32s3-analog.md`, Section 3.6). INFERRED: a fractional divider locks the oscillator to the crystal.
+- **The loop holds.** The first capture after a write, a few milliseconds later, reads the new frequency, and the five
+  after it agree within 0.0 to 0.3 kHz.
+
+**Table 4-14: How far the loop follows** (coarse state as the tone call for channel 5, 2432 MHz, left it)
+
+| What was changed | Locked | Outside that |
+|---|---|---|
+| The word | from `2800` (2409.4 MHz) to `DC00` (2451.6 MHz): 42 MHz without touching anything else | below, the carrier stays between 2409.4 and 2410 MHz and wanders by 17 to 760 kHz between captures; above, it sits 7 to 10 MHz lower than asked and wanders by 0.1 to 9 MHz |
+| The coarse code `0x62.1`, our codes, every fourth | `A4` to `B8`: the offset stays within 0.3 kHz | `A0` 8.0 MHz higher and `9C` 14.2 MHz higher, `BC` 9.4 MHz lower, none locked (wander 31 to 80 kHz); no tone in the passband for the other codes |
+
+So `0x62.1` is the oscillator's coarse code: about 1.6 MHz a step, lower for a higher code (INFERRED from the unlocked
+carrier). Section 4.1 found no effect of this register at rest or on the search; it acts on a running oscillator. With
+the loop locked it changes nothing that can be measured. The codes that lock are a property of this board at this
+temperature.
+
+**Table 4-15: Single bits, inverted alone** (152 bits of registers 0 to 4, 8 to 11, 15, 16 and 18 of `0x62` and 0 to 6
+of `0x63`; the 114 not listed moved the carrier by less than 1 kHz and its level by less than 2 dB)
+
+| Bit | Carrier |
+|---|---|
+| `0x63.4` [6:0], `0x63.5` [7:0] | moves by the bit's weight (Table 4-13), locked |
+| `0x62.0` [5] | gone: not found between 2400 and 2496 MHz. The enable of Section 4.2 |
+| `0x62.1` [7:4] | gone (the coarse code, moved by 16 or more) |
+| `0x62.2` [4], `0x62.3` [6], `0x62.16` [0], [1], [3] | gone |
+| `0x63.0` [2], [3], `0x63.2` [0], `0x63.3` [6], [7], `0x63.4` [7] | gone |
+| `0x63.0` [1] | 24.0 MHz away, seen from three channels that agree within 5 kHz |
+| `0x63.1` [1] | 18.6 MHz away, not locked (wanders by 480 kHz), 14 dB lower |
+| `0x63.3` [0] to [5] | 14.4 to 19.5 MHz away, not locked (wanders by 450 to 1170 kHz), 9 to 24 dB lower |
+
+Every bit came back within 1 kHz when restored. Several rows match what Section 4.5 found on the search: `0x62.3` [6]
+and `0x63.0` [1] "must be 1 for a code", `0x63.2` [0] set gives code `00`.
+
+- **`0x63.3` [3:0], our values.** Of the sixteen, only `8`, the reset value, keeps the carrier where it was. The
+  others put it 9 to 14 MHz away, wandering by 84 to 1730 kHz. So the field that moves the search result over the whole
+  code range (Table 4-9) is not a tuning input: any other value takes a running loop out of lock.
+- **The three forced codes** (Section 4.6) do not move a locked carrier: `0x62.2` with [7] set and every code in
+  [3:0], and every single bit of `0x62.15` and `0x62.18`, changed it by less than 0.2 kHz and 0.2 dB.
+- **`0x63.0` [3]**, which on the ESP32-S3 switches the fraction off, takes the carrier away on this chip.
+
+NOT MEASURED: where N is held and its value above 2460 MHz; the oscillator's own frequency; a carrier from our own
+search of Section 4.4, with no vendor call; the word during receive; another temperature or a second board.
 
 ## 5. Block 0x6B
 
@@ -579,7 +654,28 @@ Powered by `PMU_RF_PWC` [28], published as `XPD_TXRF_I2C`, so INFERRED to belong
 - On the ESP32-S3, registers 1, 2 and 9 of the same block take the results of the bring-up's second calibration, and
   changing them does nothing to received samples (E244). On this chip register 9 holds nothing.
 
-What the block does on air is NOT MEASURED.
+**Against a transmitted tone (E247, MEASURED).** With the tone of Section 4.8 running, each bit of registers 0 to 15
+of this block and of the 32 registers of block 0x67 was inverted alone and restored (360 bits listed). The measure is
+the gain index the S3's receiver settles at: it rises when the tone gets weaker. One step of that index is worth
+about 1.2 dB here (the tone call's own backoff, published as 0.25 dB a unit, stepped from 14 to 28 dB moved the index
+from 40.0 to 51.4). No bit of either block moved the tone's frequency (all under 0.2 kHz).
+
+**Table 5-1: Bits that change the level of a transmitted tone** (index steps of the receiver; positive is a weaker tone)
+
+| Bit inverted | Index | About | Bit inverted | Index | About |
+|---|---|---|---|---|---|
+| `0x67.0` [6] | +8.6 | 10 dB weaker | `0x6B.3` [7] | +2.0 | 2.4 dB weaker |
+| `0x6B.3` [3] | +3.4 | 4 dB weaker | `0x6B.7` [7] | +1.7 | 2 dB weaker |
+| `0x6B.4` [2] | +3.3 | 4 dB weaker | `0x6B.2` [7] | +1.6 | 2 dB weaker |
+| `0x6B.11` [0] | -2.7 | 3 dB stronger | `0x6B.4` [3] | -1.5 | 2 dB stronger |
+| `0x6B.6` [1] | -2.4 | 3 dB stronger | `0x6B.7` [2], `0x6B.6` [4], `0x67.2` [5] | +1.1 to +1.2 | 1.4 dB weaker |
+| `0x6B.6` [5] | +2.2 | 2.6 dB weaker | `0x6B.6` [6] | -1.0 | 1.2 dB stronger |
+
+The other 92 holding bits of 0x6B and 254 of 0x67 moved the index by less than one step. So block 0x6B is on the
+transmit path, as its power bit says, and its bits are gain or bias, not tuning. `0x67.0` [6] is the bit the ESP32-S3's
+bring-up uses as a mode switch of its third calibration (E209); here it takes 10 dB off the tone. Whether an effect
+belongs to setting or to clearing a bit is not recorded, and one pass was made. NOT MEASURED: spectrum, harmonics or
+modulation quality; anything with a packet in place of a tone.
 
 ## 6. Programming sequences
 
@@ -693,6 +789,7 @@ forced 5, 0x62.6: 05
 | Host | esptool's `read_reg` and `write_reg` at 115200 baud, through `tools/phy_poke.py` and `tools/trace/e245_*.py` |
 | Antenna, receiver | None used. Nothing was measured on air |
 | Dates | 2026-12-28 and 2026-12-29 |
+| On air (Sections 4.8 and 5 only, E247) | The same board running `fw/poke` (ESP-IDF v5.4.4): `m`, `x i`, `x o 5 50`, a tone on Wi-Fi channel 5 at 20 dB backoff. Receiver: an ESP32-S3 rev v0.2 a hand's width away, vendor receive test on channel 6, 16380 samples at 80 MS/s per capture. `tools/trace/e247_freq.py` |
 
 ### 7.2 Results
 
@@ -711,10 +808,14 @@ forced 5, 0x62.6: 05
 | Search with reset values | 200 of 200 end on `82`, `84` or `88` | E245 |
 | Search against register values | 7 registers at all 256 values, 10 at 16 values, 2 searches each | E245 |
 | The example of Section 6.6 | 3 of 3 runs; search results `84`, `84`, `82` | E245 |
+| Frequency word against a second board | Single bits within 0.2 kHz of binary weights; two code sweeps; absolute check on three channels | E247 |
+| Synthesiser bits against a running carrier | 152 bits, one pass; 38 move or remove the carrier | E247 |
+| Blocks 0x6B and 0x67 against a transmitted tone | 360 bits, one pass; 14 change the level by one index step or more | E247 |
 
 ### 7.3 Not measured
 
-- Anything on air: a carrier, its frequency, its level, a received sample. This needs firmware and a second receiver.
+- On air, beyond Sections 4.8 and 5: a received sample, a packet, the spectrum of what is sent, and any carrier that
+  does not come from the vendor's bring-up.
 - The memory-mapped side of the radio's analog part on this chip (the front end that the ESP32-S3 has at
   `0x60006000`). Its registers read zero from the host.
 - The 30 bits published as regulator voltage codes and power switches. They were left alone on purpose.
@@ -738,6 +839,7 @@ not measure.
 | E178, E208, E209 | The same blocks on the ESP32-S3, for comparison | 3.2, 3.4, 3.6 |
 | E188 | The same synthesiser decode on the ESP32-S31 | 4.6 |
 | E244 | Block 0x6B on the ESP32-S3 with the receiver running | 5 |
+| E247 | Carrier frequency against the synthesiser registers, and blocks 0x6B and 0x67 against a transmitted tone, with an ESP32-S3 as receiver | 4.8, 5 |
 
 ## Appendix B: Files
 
@@ -757,6 +859,11 @@ Paths are relative to the repository, <https://github.com/simantic-dev/esp-open-
 | `docs/reference/e245-c6-synth.txt` | Enable decode, 200 searches, sweeps, pairs, timing |
 | `docs/reference/e245-c6-example.txt` | Three runs of the example |
 | `docs/reference/e243-c6-*.txt` | E243 |
+| `tools/trace/e247_freq.py` | The two-board measurement: method check, single bits, code sweeps, absolute check, level |
+| `docs/reference/e247-method.txt`, `e247-level.txt` | The method's checks; what one step of the S3's gain index is worth |
+| `docs/reference/e247-c6-bits.txt`, `e247-c6-word.txt`, `e247-c6-abs.txt`, `e247-c6-coarse.txt` | Synthesiser registers against the carrier |
+| `docs/reference/e247-c6-tx.txt` | Blocks 0x6B and 0x67 against the tone's level |
+| `fw/poke` | The firmware of Sections 4.8 and 5; command `i` is the bus transaction of Section 2.4 |
 
 Published sources used for names, all in ESP-IDF v5.4.4: `components/soc/esp32c6/include/soc/regi2c_bbpll.h`,
 `regi2c_bias.h`, `regi2c_brownout.h`, `regi2c_defs.h`, `regi2c_dig_reg.h`, `regi2c_lp_bias.h`, `regi2c_saradc.h`;

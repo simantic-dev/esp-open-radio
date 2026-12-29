@@ -1,0 +1,9 @@
+## S3 receive test on Wi-Fi channel 6 (2437 MHz); C6 Wi-Fi test tone (x o CHAN 50); 10 captures of 16380 samples at 80 MS/s each; offset = S3 carrier - C6 tone
+  no tone (C6 idle): offset median   +4814.75 kHz, min  -11000.42, max  +10955.54; rho1 0.867; tone  -5.3 dB; power  18.8 dB; gain index 76.0; railed 0
+  C6 tone on channel 4 (2427 MHz, expected +10 MHz): offset median  +10019.63 kHz, min  +10019.60, max  +10019.68; rho1 0.945; tone  46.0 dB; power  47.0 dB; gain index 47.3; railed 280
+  C6 tone on channel 5 (2432 MHz, expected +5 MHz): offset median   +5019.78 kHz, min   +5019.71, max   +5019.90; rho1 0.918; tone  45.5 dB; power  47.8 dB; gain index 44.4; railed 711
+  C6 tone on channel 6 (2437 MHz, expected +0 MHz): offset median     +20.14 kHz, min     +20.00, max     +20.43; rho1 0.998; tone  52.1 dB; power  53.3 dB; gain index 53.8; railed 1602
+  C6 tone on channel 7 (2442 MHz, expected -5 MHz): offset median   -4979.46 kHz, min   -4979.67, max   -4979.28; rho1 0.919; tone  44.7 dB; power  47.6 dB; gain index 44.5; railed 862
+  C6 tone on channel 8 (2447 MHz, expected -10 MHz): offset median   -9979.15 kHz, min   -9979.33, max   -9979.04; rho1 0.965; tone  48.8 dB; power  50.1 dB; gain index 47.8; railed 588
+  C6 tone on channel 5 (2432 MHz, expected +5 MHz): offset median   +5021.01 kHz, min   +5020.91, max   +5021.22; rho1 0.917; tone  45.4 dB; power  47.8 dB; gain index 44.4; railed 698
+  no tone (C6 reset): offset median    +537.53 kHz, min  -11000.26, max   +9911.25; rho1 0.871; tone  -5.8 dB; power  22.5 dB; gain index 76.0; railed 0

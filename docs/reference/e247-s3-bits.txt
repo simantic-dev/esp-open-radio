@@ -1,0 +1,122 @@
+# Edited by hand: a second run collided with this sweep on the serial port; its traceback and the one artefact line it caused (63.10[2]) were removed.
+## s3 written; S3 receive on Wi-Fi channel 6, C6 Wi-Fi test tone on channel 5, backoff 50; baseline offset   +5026.3 kHz (spread    2.0)  rho1 0.920  tone  45.3 dB  power  47.7 dB  gain  44.5  railed 670; a shift under 1 kHz is not marked
+  62.0[0] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.1), tone level  -0.0 dB, gain index  -0.0; after restore      0.0 kHz
+  62.0[1] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.2), tone level  -0.0 dB, gain index  -0.1; after restore      0.1 kHz
+  62.0[2] inverted: shift first      0.1 kHz, settled      0.2 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.0[3] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  -0.0; after restore      0.2 kHz
+  62.0[4] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.2), tone level  -0.0 dB, gain index  +0.0; after restore      0.1 kHz
+  62.0[5] inverted: shift first tone lost, settled tone lost (spread 9901.8), tone level -53.1 dB, gain index +14.6; on the other channels: not found within 2400 to 2496 MHz; after restore      0.7 kHz  <--
+  62.0[6] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.0; after restore      0.0 kHz
+  62.0[7] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.1), tone level  -0.1 dB, gain index  -0.1; after restore      0.1 kHz
+  62.1[0] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.2), tone level  +0.1 dB, gain index  -0.0; after restore      0.1 kHz
+  62.1[1] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.1), tone level  +0.1 dB, gain index  +0.0; after restore      0.0 kHz
+  62.1[2] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.0 dB, gain index  +0.1; after restore      0.1 kHz
+  62.1[3] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.1), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.1[4] inverted: shift first   9999.2 kHz, settled  10054.1 kHz (spread  63.3), tone level -14.9 dB, gain index  -1.4; after restore      0.1 kHz  <--
+  62.1[5] inverted: shift first tone lost, settled tone lost (spread 1405.9), tone level -52.7 dB, gain index +14.5; on the other channels: carrier 32.106 MHz from where it was (seen on 2 channels, which agree within 27.2 kHz); after restore      0.4 kHz  <--
+  62.1[6] inverted: shift first tone lost, settled tone lost (spread 6560.6), tone level -54.7 dB, gain index +14.5; on the other channels: carrier 10.026 MHz from where it was (seen on 1 channels, which agree within 0.0 kHz); after restore      0.3 kHz  <--
+  62.1[7] inverted: shift first tone lost, settled tone lost (spread 19685.1), tone level -53.1 dB, gain index +14.5; on the other channels: not found within 2400 to 2496 MHz; after restore      0.3 kHz  <--
+  62.2[0] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  -0.2 dB, gain index  -0.0; after restore      0.0 kHz
+  62.2[1] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   9.5), tone level  +0.0 dB, gain index  +0.1; after restore      0.1 kHz
+  62.2[2] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.1), tone level  -0.1 dB, gain index  -0.1; after restore      0.1 kHz
+  62.2[3] inverted: shift first   4433.7 kHz, settled   4420.6 kHz (spread  37.7), tone level -10.2 dB, gain index  +0.3; after restore      0.1 kHz  <--
+  62.2[4] inverted: shift first tone lost, settled tone lost (spread 9192.8), tone level -55.9 dB, gain index +14.4; on the other channels: carrier 12.839 MHz from where it was (seen on 4 channels, which agree within 44961.7 kHz); after restore      0.0 kHz  <--
+  62.2[5] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.2), tone level  -0.0 dB, gain index  -0.1; after restore      0.1 kHz
+  62.2[6] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.2), tone level  +0.0 dB, gain index  -0.0; after restore      0.0 kHz
+  62.2[7] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.0; after restore      0.0 kHz
+  62.3[0] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   0.2), tone level  -0.2 dB, gain index  +0.0; after restore      0.2 kHz
+  62.3[1] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  -0.2 dB, gain index  -0.1; after restore      0.1 kHz
+  62.3[2] inverted: shift first      0.2 kHz, settled      0.2 kHz (spread   3.2), tone level  -0.1 dB, gain index  -0.0; after restore      0.0 kHz
+  62.3[3] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   1.9), tone level  -0.2 dB, gain index  -0.1; after restore      0.0 kHz
+  62.3[4] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.0), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.3[5] inverted: shift first tone lost, settled tone lost (spread 20121.5), tone level -43.9 dB, gain index +14.5; on the other channels: not found within 2400 to 2496 MHz; after restore      0.0 kHz  <--
+  62.3[6] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   0.3), tone level  -0.0 dB, gain index  -0.0; after restore      0.1 kHz
+  62.3[7] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.4[0] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread   0.3), tone level  -0.2 dB, gain index  -0.0; after restore      0.1 kHz
+  62.4[1] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.0; after restore      0.2 kHz
+  62.4[2] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.2), tone level  -0.2 dB, gain index  -0.0; after restore      0.0 kHz
+  62.4[3] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread   0.1), tone level  +0.2 dB, gain index  +0.1; after restore      0.1 kHz
+  62.4[4] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  -0.1 dB, gain index  -0.0; after restore      0.1 kHz
+  62.4[5] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.9), tone level  +0.0 dB, gain index  +0.1; after restore      0.0 kHz
+  62.4[6] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   6.4), tone level  -0.2 dB, gain index  -0.1; after restore      0.0 kHz
+  62.4[7] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   5.3), tone level  +0.0 dB, gain index  -0.1; after restore      0.0 kHz
+  62.8[0] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.2), tone level  +0.0 dB, gain index  +0.0; after restore      0.1 kHz
+  62.8[1] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.0; after restore      0.1 kHz
+  62.8[2] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   1.6), tone level  -0.1 dB, gain index  -0.0; after restore      0.1 kHz
+  62.8[3] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread   0.2), tone level  -0.0 dB, gain index  +0.1; after restore      0.0 kHz
+  62.8[4] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   0.2), tone level  -0.1 dB, gain index  +0.0; after restore      0.2 kHz
+  62.8[5] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread   0.0), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.8[6] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.0), tone level  -0.1 dB, gain index  -0.0; after restore      0.0 kHz
+  62.8[7] inverted: shift first      8.2 kHz, settled      0.1 kHz (spread   0.1), tone level  -0.0 dB, gain index  +0.0; after restore      0.2 kHz
+  62.9[0] inverted: shift first      0.2 kHz, settled      0.2 kHz (spread   0.0), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.9[1] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   2.6), tone level  -0.0 dB, gain index  +0.0; after restore      0.2 kHz
+  62.9[2] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.7), tone level  +0.1 dB, gain index  +0.0; after restore      0.1 kHz
+  62.9[3] inverted: shift first      0.2 kHz, settled      0.2 kHz (spread   0.3), tone level  +0.0 dB, gain index  +0.0; after restore      0.0 kHz
+  62.9[4] inverted: shift first      0.1 kHz, settled      0.2 kHz (spread   0.2), tone level  -0.1 dB, gain index  -0.1; after restore      0.0 kHz
+  62.9[5] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.2), tone level  -0.1 dB, gain index  -0.1; after restore      0.1 kHz
+  62.9[6] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   3.2), tone level  +0.1 dB, gain index  +0.0; after restore      0.0 kHz
+  62.9[7] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   8.5), tone level  -0.1 dB, gain index  +0.0; after restore      0.2 kHz
+  62.10[0] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.0 dB, gain index  -0.0; after restore      0.2 kHz
+  62.10[1] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  -0.1 dB, gain index  -0.0; after restore      0.2 kHz
+  62.10[2] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.2 dB, gain index  +0.1; after restore      0.0 kHz
+  62.10[3] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread  17.8), tone level  +0.1 dB, gain index  -0.0; after restore      0.1 kHz
+  62.10[4] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.6), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.10[5] inverted: shift first      0.2 kHz, settled      0.2 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.1; after restore      0.2 kHz
+  62.10[6] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   6.8), tone level  +0.9 dB, gain index  +0.0; after restore      0.2 kHz
+  62.10[7] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.0), tone level  +0.0 dB, gain index  -0.0; after restore      0.0 kHz
+  62.11[0] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.2 dB, gain index  +0.0; after restore      0.0 kHz
+  62.11[1] inverted: shift first      0.2 kHz, settled      0.2 kHz (spread   0.1), tone level  +0.1 dB, gain index  +0.0; after restore      0.0 kHz
+  62.11[2] inverted: shift first      0.2 kHz, settled      0.2 kHz (spread   9.3), tone level  +0.0 dB, gain index  +0.1; after restore      0.1 kHz
+  62.11[3] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.2), tone level  +0.1 dB, gain index  -0.0; after restore      0.2 kHz
+  62.11[4] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  -0.1; after restore      0.0 kHz
+  62.11[5] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  62.11[6] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   0.1), tone level  +0.0 dB, gain index  +0.0; after restore      0.1 kHz
+  62.11[7] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.4), tone level  +0.1 dB, gain index  +0.1; after restore      0.1 kHz
+  63.0[0] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread   0.1), tone level  -0.1 dB, gain index  -0.1; after restore      0.2 kHz
+  63.0[1] inverted: shift first  17737.4 kHz, settled tone lost (spread   5.7), tone level -16.1 dB, gain index +14.5; on the other channels: carrier 21.438 MHz from where it was (seen on 5 channels, which agree within 33.8 kHz); after restore      0.1 kHz  <--
+  63.0[2] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.1), tone level  +1.5 dB, gain index  +0.1; after restore      0.0 kHz
+  63.0[3] inverted: shift first   6999.4 kHz, settled   6999.7 kHz (spread   0.9), tone level  -3.3 dB, gain index  +0.0; after restore      0.1 kHz  <--
+  63.0[4] inverted: shift first tone lost, settled tone lost (spread  14.5), tone level -49.7 dB, gain index +14.5; on the other channels: carrier 24.167 MHz from where it was (seen on 3 channels, which agree within 13.8 kHz); after restore      0.0 kHz  <--
+  63.0[5] inverted: shift first      0.4 kHz, settled      0.5 kHz (spread   9.3), tone level  +0.2 dB, gain index  +0.1; after restore      0.2 kHz
+  63.0[6] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  -0.0; after restore      0.2 kHz
+  63.0[7] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   7.1), tone level  -0.1 dB, gain index  -0.1; after restore      0.0 kHz
+  63.1[0] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.1), tone level  -0.0 dB, gain index  -0.0; after restore      0.0 kHz
+  63.1[1] inverted: shift first tone lost, settled tone lost (spread  57.3), tone level -21.2 dB, gain index +14.4; on the other channels: carrier 23.001 MHz from where it was (seen on 5 channels, which agree within 40.9 kHz); after restore      0.2 kHz  <--
+  63.1[2] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread   9.6), tone level  -0.1 dB, gain index  -0.1; after restore      0.0 kHz
+  63.1[3] inverted: shift first      1.0 kHz, settled      0.1 kHz (spread   8.9), tone level  +0.0 dB, gain index  +0.0; after restore      0.1 kHz
+  63.1[4] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.2), tone level  -0.1 dB, gain index  -0.0; after restore      0.1 kHz
+  63.1[5] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.1), tone level  +0.0 dB, gain index  +0.0; after restore      0.1 kHz
+  63.1[6] inverted: shift first      0.2 kHz, settled      0.1 kHz (spread   6.9), tone level  -0.0 dB, gain index  -0.0; after restore      0.1 kHz
+  63.1[7] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.1), tone level  -0.1 dB, gain index  -0.0; after restore      0.1 kHz
+  63.2[0] inverted: shift first tone lost, settled tone lost (spread 8686.0), tone level -21.4 dB, gain index +14.5; on the other channels: carrier 12.922 MHz from where it was (seen on 6 channels, which agree within 30.4 kHz); after restore      0.1 kHz  <--
+  63.2[1] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.9), tone level  -0.1 dB, gain index  -0.1; after restore      0.0 kHz
+  63.2[2] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   1.0), tone level  -0.2 dB, gain index  -0.0; after restore      0.0 kHz
+  63.2[3] inverted: shift first      0.1 kHz, settled      0.1 kHz (spread   0.1), tone level  -0.0 dB, gain index  -0.1; after restore      0.2 kHz
+  63.2[4] inverted: shift first      0.2 kHz, settled      0.0 kHz (spread   0.2), tone level  -0.0 dB, gain index  +0.0; after restore      0.2 kHz
+  63.2[5] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  +0.1 dB, gain index  -0.0; after restore      0.0 kHz
+  63.2[6] inverted: shift first      0.0 kHz, settled      0.2 kHz (spread   0.2), tone level  -0.3 dB, gain index  -0.2; after restore      0.1 kHz
+  63.2[7] inverted: shift first      0.0 kHz, settled      0.1 kHz (spread   0.2), tone level  -0.0 dB, gain index  -0.1; after restore      0.1 kHz
+  63.3[0] inverted: shift first tone lost, settled tone lost (spread 673.6), tone level -41.1 dB, gain index +14.6; on the other channels: carrier 23.969 MHz from where it was (seen on 2 channels, which agree within 36.4 kHz); after restore      0.2 kHz  <--
+  63.3[1] inverted: shift first tone lost, settled tone lost (spread 27131.1), tone level -21.7 dB, gain index +14.6; on the other channels: carrier 12.626 MHz from where it was (seen on 7 channels, which agree within 36.4 kHz); after restore      0.1 kHz  <--
+  63.3[2] inverted: shift first   8679.8 kHz, settled tone lost (spread 8656.6), tone level -36.1 dB, gain index +14.5; on the other channels: carrier 12.686 MHz from where it was (seen on 8 channels, which agree within 35.8 kHz); after restore      0.0 kHz  <--
+  63.3[3] inverted: shift first tone lost, settled tone lost (spread 10036.9), tone level -29.6 dB, gain index +14.6; on the other channels: carrier 12.724 MHz from where it was (seen on 7 channels, which agree within 45.1 kHz); after restore      0.1 kHz  <--
+  63.3[4] inverted: shift first tone lost, settled tone lost (spread 20285.9), tone level -30.4 dB, gain index +14.5; on the other channels: carrier 24.008 MHz from where it was (seen on 4 channels, which agree within 15.1 kHz); after restore      0.2 kHz  <--
+  63.3[5] inverted: shift first tone lost, settled tone lost (spread 20318.0), tone level -37.0 dB, gain index +14.4; on the other channels: carrier 24.074 MHz from where it was (seen on 4 channels, which agree within 19.2 kHz); after restore      0.0 kHz  <--
+  63.3[6] inverted: shift first tone lost, settled tone lost (spread 17932.6), tone level -22.2 dB, gain index +14.5; on the other channels: carrier 12.809 MHz from where it was (seen on 6 channels, which agree within 37.6 kHz); after restore      0.0 kHz  <--
+  63.3[7] inverted: shift first tone lost, settled tone lost (spread  49.8), tone level -30.0 dB, gain index +14.6; on the other channels: carrier 12.867 MHz from where it was (seen on 8 channels, which agree within 43.6 kHz); after restore      0.1 kHz  <--
+  63.4[0] inverted: shift first    117.3 kHz, settled    117.2 kHz (spread   0.2), tone level  -0.2 dB, gain index  +0.0; after restore      0.1 kHz  <--
+  63.4[1] inverted: shift first    235.1 kHz, settled    234.9 kHz (spread   8.8), tone level  -2.1 dB, gain index  +0.0; after restore      0.2 kHz  <--
+  63.4[2] inverted: shift first    474.9 kHz, settled    474.9 kHz (spread   0.7), tone level -10.2 dB, gain index  +0.1; after restore      0.1 kHz  <--
+  63.4[3] inverted: shift first    941.0 kHz, settled    940.3 kHz (spread   1.7), tone level  -9.3 dB, gain index  -0.1; after restore      0.1 kHz  <--
+  63.4[4] inverted: shift first   1873.9 kHz, settled   1874.4 kHz (spread   1.3), tone level  -6.4 dB, gain index  -0.2; after restore      0.1 kHz  <--
+  63.4[5] inverted: shift first   3749.9 kHz, settled   3750.0 kHz (spread   0.0), tone level  -0.0 dB, gain index  -0.6; after restore      0.2 kHz  <--
+  63.4[6] inverted: shift first   7500.0 kHz, settled   7499.9 kHz (spread   0.0), tone level  -0.5 dB, gain index +14.5; after restore      0.1 kHz  <--
+  63.4[7] inverted: shift first tone lost, settled tone lost (spread 7480.7), tone level -40.0 dB, gain index +14.5; on the other channels: carrier 12.788 MHz from where it was (seen on 5 channels, which agree within 73.8 kHz); after restore      0.1 kHz  <--
+  63.5[0] inverted: shift first      0.5 kHz, settled      0.6 kHz (spread   0.2), tone level  -0.1 dB, gain index  +0.0; after restore      0.0 kHz
+  63.5[1] inverted: shift first      1.1 kHz, settled      1.0 kHz (spread   0.2), tone level  -0.0 dB, gain index  -0.1; after restore      0.0 kHz
+  63.5[2] inverted: shift first      2.0 kHz, settled      2.0 kHz (spread   0.3), tone level  -0.0 dB, gain index  +0.0; after restore      0.0 kHz  <--
+  63.5[3] inverted: shift first      3.8 kHz, settled      3.6 kHz (spread   0.2), tone level  +0.1 dB, gain index  +0.0; after restore      0.1 kHz  <--
+  63.5[4] inverted: shift first      7.5 kHz, settled      7.3 kHz (spread   0.3), tone level  -0.0 dB, gain index  -0.1; after restore      0.1 kHz  <--
+  63.5[5] inverted: shift first     14.7 kHz, settled     14.7 kHz (spread   2.2), tone level  +0.0 dB, gain index  +0.0; after restore      0.1 kHz  <--
+  63.5[6] inverted: shift first     29.1 kHz, settled     29.1 kHz (spread   4.6), tone level  -0.4 dB, gain index  -0.1; after restore      0.2 kHz  <--
+  63.5[7] inverted: shift first     58.6 kHz, settled     58.5 kHz (spread   0.0), tone level  +0.3 dB, gain index  +0.1; after restore      0.0 kHz  <--

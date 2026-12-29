@@ -9902,6 +9902,108 @@ imbalance correction are stored; what `+0x074` is; a second pass over the RF pag
 and `0x6001D000` against the receiver; `0x6A.4` and `0x6D.6` with the receiver live (one bit of each stops the
 firmware); the direction of any effect; another silicon revision; the core revision of this board.
 
+### E247 -- Two boards: the synthesiser's frequency word, whole part and coarse code on the S3 and the C6; which blocks set the transmit level (2026-12-29)
+
+`MEASURED`, ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx) and ESP32-C6 rev v0.2 (MAC ac:eb:e6:0c:8e:40), both with a 40 MHz
+crystal, a hand's width apart on one desk, antennas as fitted. Both ran `fw/poke` (ESP-IDF v5.4.4) with the vendor PHY
+library started by ESP-IDF's public RF test calls (`x i`, then `x r`, `x o` or `x t`). Tool `tools/trace/e247_freq.py`; raw
+output `docs/reference/e247-*.txt`. This fills the "no frequency, no transmit side" gap of E243 to E246. Every value written
+is ours; what a register held under the vendor's call is restored and not printed (a single-bit result says "inverted" and
+gives its shift without sign). Firmware changes: `i` and `j` now also on the C6 (the bus of E243 and E245, every word put
+back); `g N DIV STEP` on the S3; `x o CHAN BACKOFF` and `x b K POWER` pass the call's third argument; `x g` prints the level.
+
+**The instrument** (`e247-method.txt`, `e247-level.txt`)
+- The C6 sends a single tone at a Wi-Fi channel's centre (`x o CHAN 50`: 20 dB backoff, published as 0.25 dB a unit). The
+  S3 runs the receive test (`x r 6 0`) and captures 16380 samples at 80 MS/s (E225). The offset, S3 carrier minus tone, is
+  measured in three captures: a rough value from the lag correlations, then twice the samples turned back by the value so
+  far on the chip and summed over segments of 64 and 1024 samples, the phase from segment to segment giving the rest.
+- Check: tone on channels 4, 5, 6, 7, 8 with the S3 on 6: +10019.63, +5019.78, +20.14, -4979.46, -9979.15 kHz, ten
+  measurements each within 0.08 to 0.43 kHz. The channels are 5000.0 kHz apart within 0.4 kHz. The constant is the
+  difference of the two crystals: 20 kHz here (8 ppm), between 20 and 31 kHz over the session.
+- `HW QUIRK` of the instrument: the receiver's gain control puts the tone at full scale and 2 to 10% of the samples clip.
+  The lag correlations alone are then off by up to 40 kHz, in a pattern repeating every 2.5 MHz of offset; a first pass
+  that used only them showed register weights that were not binary and was discarded. The narrow sums are not affected.
+- A carrier that leaves the passband is looked for on Wi-Fi channels 1 to 14 of the other board. It counts when two or
+  more channels see it and agree within 200 kHz; a locked carrier agrees within 0.5 kHz.
+- Level: the tone call's backoff stepped from 14 to 28 dB moved the S3's gain index from 40.0 to 51.4, so one step of
+  the index is about 1.2 dB there. `HW QUIRK`, not explained: at backoff 8 to 12 dB, and at 30 and 32 dB, the index reads
+  27 to 29 and the offset 70 to 75 kHz higher.
+
+**S3 synthesiser against the tone** (S3 receiving on channel 6; `e247-s3-bits.txt`, `e247-s3-word-bits.txt`, `e247-s3-word.txt`,
+`e247-s3-coarse.txt`, `e247-s3-abs.txt`, `e247-s3-n.txt`)
+- **Frequency word.** `0x63.4` and `0x63.5` are one 16-bit binary fraction of 30 MHz, `0x63.4` the high byte. Single bits
+  of `0x63.4` [0] to [6]: 117.1, 234.4, 468.7, 937.5, 1875.0, 3750.0, 7500.0 kHz; of `0x63.5` [0] to [7]: 0.4, 0.9, 1.8, 3.7,
+  7.3, 14.6, 29.3, 58.6 kHz. Our codes: `0x63.4` `00` to `aa` every fifth, 585.9 to 586.0 kHz per five codes; `0x63.5` `00`
+  to `ff` every seventeenth, 116.6 kHz over 255 codes. The first capture after a write already reads the new frequency.
+- **Absolute.** Word `8000` written by us after the receive call for channels 1, 3, 6, 9, 11, 13, 14: the carrier is at
+  2415.031, 2415.031, 2445.031, 2445.031, 2475.032, 2475.032, 2475.032 MHz, seen from 5 to 8 tone channels that agree
+  within 0.4 kHz. With the crystal difference of that hour (31 kHz): 30 MHz x 80.5, 81.5, 82.5.
+- **Whole part.** `0x63.3` [0] inverted on channel 6 with the coarse code `0x62.1` at our `c9` to `e1` (every third): carrier
+  2415.030 MHz, locked (spread 0.0 to 0.1 kHz), 30.000 MHz lower. `0x63.3` [1] inverted on channel 1 with the coarse code
+  at `a2` to `b7`: 2475.030 MHz (spread 0.8 to 2.7 kHz), 60.000 MHz higher. So carrier = 30 MHz x (80 + `0x63.3`[1:0] +
+  word / 65536). Without the coarse code moved, either bit inverted leaves the loop out of lock.
+- **Fraction switch.** `0x63.0` [3] inverted: the carrier moves by 6999.7 kHz on channel 6 and 2000.0 kHz on channel 11,
+  locked: to 2430 and 2460 MHz, 30 MHz x N.
+- **Lock range.** Word from `0000` (2430.0 MHz) to `aa00` (2449.9 MHz) on the channel-6 state: locked; from `af00` the
+  carrier stays near 2450 MHz and wanders by 5 to 86 kHz. Coarse code `0x62.1`, our codes every second: `b8` to `d2`
+  locked with the offset within 0.3 kHz; outside, about 1.45 MHz a code, lower for a higher code, wandering by 7 to 66 kHz
+  (`b6` +2.6 MHz, `b2` +8.6, `d4` -3.0, `de` -17.4).
+- **Single bits** (120 holding bits of `0x62` registers 0 to 4, 8 to 11 and `0x63` 0 to 5, one pass): 85 move the carrier by
+  less than 1 kHz and its level by less than 2 dB. Carrier not found between 2400 and 2496 MHz: `0x62.0` [5], `0x62.1` [7],
+  `0x62.3` [5]. Not locked, 4 to 32 MHz away: `0x62.1` [4], [5], `0x62.2` [3], `0x63.0` [1], [4], `0x63.1` [1], `0x63.2` [0],
+  `0x63.3` [0] to [7], `0x63.4` [7]; most land 12.6 to 12.9 or 24.0 to 24.2 MHz from the channel. All return within 1 kHz.
+- **Forced code** `0x62.2`, our values: [7] set with `0` to `b` in [3:0], and `00` to `0f`: no change. [7] set with `c` to `f`:
+  0.2, 1.6, 3.3, 4.2 MHz away and not locked. `10` to `1f`: no tone in the passband.
+- `0x63.3` written whole with `28` to `2f`: carrier 23.7 to 23.9 MHz below the channel, not locked, seven of eight.
+
+**C6 synthesiser, the C6 sending the tone on channel 5** (`e247-c6-bits.txt`, `e247-c6-word.txt`, `e247-c6-abs.txt`, `e247-c6-coarse.txt`)
+- **Frequency word.** The same two registers, with a unit of 60 MHz. Single bits of `0x63.4` [0] to [6]: 234.3, 468.7, 937.4,
+  1875.0, 3749.9, 7499.9, 14999.8 kHz; of `0x63.5` [1] to [7]: 1.9, 3.7, 7.3, 14.7, 29.3, 58.6, 117.2 kHz. Our codes:
+  `0x63.4` `28` to `dc` every fifth, 1171.8 to 1171.9 kHz per five codes; `0x63.5` 233.6 kHz over 255 codes.
+- **Absolute.** Word `8000` after the tone call for channels 1, 3, 6: 2429.969, 2429.970, 2429.970 MHz, seen from 6 to 8 S3
+  channels within 0.4 kHz: 60 MHz x 40.5 less the crystal difference. After the call for channel 9: near 2430.2 MHz, not
+  locked. Channels 11, 13, 14: no steady carrier.
+- **Lock range.** Word `2800` (2409.4 MHz) to `dc00` (2451.6 MHz) on the channel-5 state: locked, 42 MHz. Coarse code
+  `0x62.1`, our codes every fourth: `a4` to `b8` locked within 0.3 kHz; `a0` 8.0 MHz and `9c` 14.2 MHz higher, `bc` 9.4 MHz
+  lower, not locked. E245 saw no effect of `0x62.1` at rest.
+- **Single bits** (152 bits of `0x62` registers 0 to 4, 8 to 11, 15, 16, 18 and `0x63` 0 to 6, one pass): 114 under 1 kHz and
+  2 dB. Carrier gone: `0x62.0` [5], `0x62.1` [7:4], `0x62.2` [4], `0x62.3` [6], `0x62.16` [0], [1], [3], `0x63.0` [2], [3],
+  `0x63.2` [0], `0x63.3` [6], [7], `0x63.4` [7]. Not locked: `0x63.0` [1], `0x63.1` [1], `0x63.3` [0] to [5].
+- `0x63.3` [3:0], our values `0` to `f`: only `8`, the reset value, keeps the carrier; the others put it 9 to 14 MHz away,
+  wandering by 84 to 1730 kHz. `0x62.2` with [7] set and every code in [3:0]: no change (under 0.2 kHz).
+
+**Transmit level** (`e247-c6-tx.txt`, `e247-s3-tx.txt`)
+- **C6**, tone as above, the measure being the S3's gain index (360 bits of `0x6B` registers 0 to 15 and `0x67` 0 to 31, one
+  pass): `0x67.0` [6] +8.6 steps (about 10 dB weaker); `0x6B.3` [3] +3.4, `0x6B.4` [2] +3.3, `0x6B.11` [0] -2.7, `0x6B.6` [1]
+  -2.4, `0x6B.6` [5] +2.2, `0x6B.3` [7] +2.0, `0x6B.7` [7] +1.7, `0x6B.2` [7] +1.6, `0x6B.4` [3] -1.5, `0x6B.7` [2], `0x6B.6` [4],
+  `0x67.2` [5] +1.1 to +1.2, `0x6B.6` [6] -1.0. The rest under one step. No bit moved the frequency (under 0.2 kHz).
+- **S3**, sending 1 Mbit/s packets on channel 14 (`x t 14 0 64 0`), the C6 receiving (`x r 14 0`) and reporting the mean
+  level of the good packets of a 0.6 s window by the test call's own figure; ten windows with nothing written all -22.0 dBm.
+  A change of 1 dB or more was tried twice more. 18 of the 88 holding bits of `0x6B` change the level, 3 of 3: register 1
+  [3] -1.9, [5] -1.3, [6] -2.8; register 2 [2] -1.0, [3] -3.6, [5] -1.3, [6] -1.7; register 4 [2] -2.3, [3] +1.6;
+  register 5 [3] -1.4; register 6 [1] +2.0, [4] -2.0, [5] -3.7; register 7 [2] -1.0, [3] -3.4, [6] -3.5, [7] +1.7;
+  register 8 [3] -3.1 dB. `0x67.0` [6] -17.8 dB; `0x67.2` [3] -11.3 dB; `0x67.2` [5]: no good packet in three windows.
+  `0x67` registers 28 to 31 (32 bits), the other bits of registers 0 to 3, front end `+0x014` to `+0x030` and `+0x184` to
+  `+0x1bc` (each byte inverted whole): under 1 dB. Front end `+0x180` lowest byte inverted: -20.6 dB.
+
+**INFERRED.**
+- Both chips lock an oscillator to the crystal with a fractional divider; the unit is three quarters of the crystal on
+  the S3 and three halves on the C6. `0x62.1` is the oscillator's coarse code on both.
+- The registers of the S3 bring-up's second calibration (`0x6B.1`, `0x6B.2`, E209) are transmit trims, and `0x67.0` [6], the
+  mode bit of its third, acts on the transmitter. This settles the open reading of E244.
+- The two places an unlocked S3 carrier goes to are the ends of what the loop can pull.
+
+**Not measured:** a carrier from our own cold start with no vendor call (E208, E243); the whole part on the C6 and its
+value above 2460 MHz; `0x63.3` [7:2] on the S3 and N = 83; the frequency word during transmit on the S3 and during
+receive on the C6; the oscillator's own frequency; the spectrum of what is sent (carrier leak, image, harmonics), so
+what the S3's quartet `0x67.28` to `0x67.31` corrects; the direction of each single bit; a second pass of the single-bit
+sweeps; another temperature, a second board of either kind, the C3, C5 and S31.
+
+**Reading the raw files:** in `e247-s3-n.txt` the baseline was taken with the tone out of the passband, so lines with
+a spread of MHz are noise; the locked codes are the consecutive lines with the same offset and a spread under 3 kHz.
+`e247-s3-word-bits.txt` repeats the two word registers of `e247-s3-bits.txt` with the three-capture measure (the first
+file's sweep used two captures, and its `0x63.4` [2] and [3] read 6 and 3 kHz high).
+
 ### E250 -- C5: receive works without esp_btbb_enable() from a strong sender; any one of four baseband words brings the weak ones back (2026-12-24)
 
 `MEASURED`, ESP32-C5 rev v1.0, own firmware `fw/poke` (ESP-IDF v6.1.1), own writes only, no sniffer: the detector is the

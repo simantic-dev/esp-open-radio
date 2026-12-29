@@ -53,7 +53,8 @@ word with what each bit did.
 | Receive chain enables, gain and bias bits in the analog blocks | bits of `0x61`, `0x62`, `0x64`, `0x65`, `0x67`, `0x6A`, each with its effect | 4, 5 | MEASURED |
 | Select bit of block `0x61` | `ANA_CONFIG` [22] | 5.1 | MEASURED |
 | Which bits differ between idle, receive and a transmitted tone | positions only | 6.5 | MEASURED |
-| Frequency of the synthesiser, any transmit-side effect | none | 8.4 | NOT MEASURED |
+| Carrier frequency against the registers | 30 MHz x (N + word / 65536): word in `0x63.4` and `0x63.5`, N = 80 + `0x63.3` [1:0]; coarse code `0x62.1`; the loop holds over 20 MHz | 3.6 | MEASURED (with the vendor's bring-up running) |
+| Transmit-side effect of the calibration registers | see Section 4.4 | 4.4 | MEASURED (with the vendor's bring-up running) |
 | A receiver brought up with no vendor call | none | 1.2 | NOT MEASURED |
 
 ### 1.2 What still depends on vendor calls
@@ -207,7 +208,7 @@ runs from download mode with no firmware (E208).
 | Reg | Power-on | Holds | What is known | Confidence |
 |---|---|---|---|---|
 | 0 | `70` | `FF` | [7] hold: with the loop running, the code in use reads steady. [5] changes status registers 6 and 12. [4] cleared with the loop running: the code wanders | MEASURED |
-| 1 | `00` | `FF` | start value of the code: shows in register 5 for a read or two, then the loop moves it. Receiver live: [7] changes the I/Q balance | MEASURED |
+| 1 | `00` | `FF` | start value of the code: shows in register 5 for a read or two, then the loop moves it. Receiver live: [7] changes the I/Q balance. With a carrier running: the oscillator's coarse code, about 1.45 MHz a step (3.6) | MEASURED |
 | 2 | `18` | `FF` | forced code: with [7] set, register 6 [3:0] shows bits [3:0] of this register. [4] and [7] change status registers 6 and 12 | MEASURED |
 | 3 | `71` | `FF` | [5] changes status registers 6 and 12. Receiver live: [5] changes the I/Q balance and correlation | MEASURED |
 | 4 | `2C` | `FF` | [4] lowers the code the loop settles on; [5] changes register 6 | MEASURED |
@@ -228,12 +229,12 @@ Power-on values are equal on two boards (E208 and E246) and equal to the ESP32-C
 
 | Reg | Power-on | Holds | What is known | Confidence |
 |---|---|---|---|---|
-| 0 | `37` | `FF` | [4] sends a settled code back to `7F` | MEASURED |
+| 0 | `37` | `FF` | [4] sends a settled code back to `7F`. With a carrier running: [3] switches the fraction of the frequency word off (3.6) | MEASURED |
 | 1 | `A3` | `FF` | [1] cleared takes `0x62.5` from `7F` to `00` | MEASURED |
 | 2 | `00` | `FF` | [0] changes `0x62.12` | MEASURED |
-| 3 | `29` | `DF` | [1] loop on. [2], [4], [6], [7] change `0x62.12`; [4] and [7] change `0x62.7`. HW QUIRK: [5] reads one and does not hold a zero | MEASURED |
-| 4 | `66` | `FF` | [4] and [7] lower the code the loop settles on | MEASURED |
-| 5 | `66` | `FF` | none found | MEASURED |
+| 3 | `29` | `DF` | [1] loop on. [2], [4], [6], [7] change `0x62.12`; [4] and [7] change `0x62.7`. HW QUIRK: [5] reads one and does not hold a zero. With a carrier running: [1:0] the whole part of the frequency, in steps of 30 MHz (3.6) | MEASURED |
+| 4 | `66` | `FF` | [4] and [7] lower the code the loop settles on. High byte of the frequency word, 117.1875 kHz a step (3.6) | MEASURED |
+| 5 | `66` | `FF` | Low byte of the frequency word, 457.8 Hz a step (3.6) | MEASURED |
 
 ### 3.3 Couplings at rest
 
@@ -280,7 +281,8 @@ MEASURED from the host with no firmware (E208), after the cold start of Section 
 | Force a code | `0x62.2` | [7] set, code in the low bits | `0x62.6` [3:0] shows the low four bits of the code |
 
 > [!NOTE]
-> Nothing was measured on air. Whether the held code is right for a channel, and which register selects the channel, is NOT MEASURED.
+> Nothing was measured on air for this loop from our own cold start: whether the held code is right for a channel is
+> NOT MEASURED. With the vendor's bring-up running, the registers that select the channel are measured (Section 3.6).
 
 ### 3.5 Against a running receiver
 
@@ -298,8 +300,97 @@ A change of I/Q balance from a synthesiser bit fits a change in the two phases o
 
 > [!WARNING]
 > The instrument is the statistics of received noise. A bit that moves the synthesiser's frequency and nothing else
-> changes none of them, so "no change" in these two blocks does not mean "no function". The frequency needs a second
-> radio on air (Section 8.4).
+> changes none of them, so "no change" in these two blocks does not mean "no function". The frequency was measured
+> afterwards with a second radio on air (Section 3.6).
+
+### 3.6 Frequency, measured with a second board (E247)
+
+A second board (an ESP32-C6) sent a single tone by ESP-IDF's public RF test call, and this chip received it with the
+vendor receive test on Wi-Fi channel 6 (2437 MHz). The capture of Section 7.4 gives the tone's distance from this
+chip's own carrier to a fraction of a kHz (Section 8.5). Each register of `0x62` and `0x63` was then written by us with
+the tone fixed. A carrier that left the passband was looked for by moving the tone through Wi-Fi channels 1 to 14.
+Every figure is MEASURED unless marked. A single-bit result says "inverted" and gives its shift without sign, because
+the bit started from what the vendor's call had left.
+
+**Table 3-5: The frequency word**
+
+| Register | Bits | Weight | Measured |
+|---|---|---|---|
+| `0x63.4` | [7:0] | 117.1875 kHz for the lowest bit, 15 MHz for the highest | single bits [0] to [6]: 117.1, 234.4, 468.7, 937.5, 1875.0, 3750.0, 7500.0 kHz. Our codes `00` to `AA`, every fifth: 585.9 to 586.0 kHz per five codes |
+| `0x63.5` | [7:0] | 457.8 Hz for the lowest bit, 58.6 kHz for the highest | single bits [0] to [7]: 0.4, 0.9, 1.8, 3.7, 7.3, 14.6, 29.3, 58.6 kHz. Our codes `00` to `FF`, every seventeenth: 7.78 kHz per step, 116.6 kHz over 255 codes |
+| `0x63.3` | [1:0] | 30 MHz and 60 MHz | [0] inverted on channel 6: the carrier locks exactly 30.000 MHz lower. [1] inverted on channel 1: exactly 60.000 MHz higher. Both need the coarse code moved (Table 3-6) |
+
+`0x63.4` and `0x63.5` are one 16-bit binary fraction, `0x63.4` the high byte, and `0x63.3` [1:0] is the whole part
+counted from 80:
+
+    carrier = 30 MHz x (N + word / 65536),   N = 80 + 0x63.3[1:0]
+
+- **Checked in absolute terms.** With the word written `8000` by us, the carrier was found at 2415.031 MHz after the
+  receive call for channels 1 and 3, 2445.031 MHz for channels 6 and 9, and 2475.032 MHz for channels 11, 13 and 14,
+  each seen from five to eight tone channels that agree within 0.4 kHz. That is 30 MHz x 80.5, 81.5 and 82.5, plus
+  the 31 kHz by which this board's crystal stood above the other's that hour. So N is 80, 81 and 82 for the three
+  thirds of the band.
+- **The whole part, by our own write.** On channel 6 (N = 81) with the word `8000`, `0x63.3` [0] inverted and the coarse
+  code set by us to any of `C9` to `E1`, the carrier is at 2415.030 MHz, locked (spread 0.0 to 0.1 kHz): N = 80. On
+  channel 1 (N = 80), [1] inverted and the coarse code at `A2` to `B7`: 2475.030 MHz, locked (spread 0.8 to 2.7 kHz):
+  N = 82. Without the coarse code moved, either bit inverted leaves the loop out of lock (Table 3-7). The value 3 of
+  the field (N = 83, above 2490 MHz) is NOT MEASURED.
+- **30 MHz** is three quarters of the 40 MHz crystal. INFERRED: the oscillator runs at four thirds of the carrier and a
+  fractional divider locks it to the crystal; nothing here measures the oscillator itself.
+- **`0x63.0` [3] switches the fraction off.** Inverted, the carrier moves by 6999.7 kHz on channel 6 and by 2000.0 kHz
+  on channel 11, locked both times: to 2430 and 2460 MHz, which is 30 MHz x N.
+- **The loop holds.** The first capture after a write, a few milliseconds later, already reads the new frequency, and
+  the five after it agree within 0.0 to 0.2 kHz.
+
+**Table 3-6: How far the loop follows**
+
+| State | What was changed | Locked | Outside that |
+|---|---|---|---|
+| Channel 6 as the receive call left it | the word, upwards from `0000` (2430.0 MHz) | to `AA00` (2449.9 MHz): 20 MHz without touching anything else | from `AF00` the carrier stays near 2450 MHz and wanders by 5 to 86 kHz between captures |
+| the same | `0x63.4` [7] inverted (15 MHz) | no | the carrier sits 12.8 to 13.6 MHz from where it was, seen from 5 or 6 channels that agree within 38 to 74 kHz |
+| the same | the coarse code `0x62.1`, our codes, every second | `B8` to `D2`, 14 codes in a row: the offset stays within 0.3 kHz | about 1.45 MHz a code, lower for a higher code, wandering by 7 to 66 kHz: `B6` +2.6 MHz, `B4` +5.7, `B2` +8.6; `D4` -3.0, `D8` -8.6, `DC` -14.4, `DE` -17.4 |
+| Channel 6, word `8000`, `0x63.3` [0] inverted (2415 MHz) | the coarse code, every third | `C9` to `E1` | not locked |
+| Channel 1, word `8000`, `0x63.3` [1] inverted (2475 MHz) | the coarse code, every third | `A2` to `B7` | not locked |
+
+So `0x62.1` is the oscillator's coarse code: about 1.45 MHz a step, lower for a higher code (INFERRED from the unlocked
+carrier; the window for 2415 MHz lies 17 codes above the one for 2437 MHz, which fits). The loop pulls in about 20 MHz
+either side. With the loop locked the coarse code changes nothing that can be measured, neither the frequency nor the
+level. The codes that lock are a property of this board at this temperature, not values to copy.
+
+**Table 3-7: Single bits, inverted alone** (120 holding bits of registers 0 to 4 and 8 to 11 of `0x62` and 0 to 5 of
+`0x63`; the 85 not marked moved the carrier by less than 1 kHz and its level by less than 2 dB)
+
+| Bit | Carrier |
+|---|---|
+| `0x63.4` [6:0], `0x63.5` [7:0] | moves by the bit's weight (Table 3-5), locked |
+| `0x63.0` [3] | moves to 30 MHz x N, locked (above) |
+| `0x62.0` [5] | gone: not found between 2400 and 2496 MHz. The same bit is the synthesiser's enable on the ESP32-C6 |
+| `0x62.1` [7], `0x62.3` [5] | gone: not found between 2400 and 2496 MHz |
+| `0x62.1` [4] | 10.0 MHz away, not locked (wanders by 63 kHz), 15 dB lower |
+| `0x62.1` [5] | 32.1 MHz away, not locked |
+| `0x62.1` [6] | gone from the passband; one channel saw something 10.0 MHz away, which is not counted |
+| `0x62.2` [3] | 4.4 MHz away, not locked (wanders by 38 kHz), 10 dB lower |
+| `0x62.2` [4] | gone from the passband; the channels that see something disagree |
+| `0x63.0` [1], `0x63.1` [1] | 21.4 and 23.0 MHz away, not locked |
+| `0x63.0` [4], `0x63.3` [0], [4], [5] | 24.0 to 24.2 MHz away, not locked |
+| `0x63.2` [0], `0x63.3` [1], [2], [3], [6], [7], `0x63.4` [7] | 12.6 to 12.9 MHz away, not locked |
+
+"Not locked" means that the channels which see the carrier disagree by 14 to 74 kHz, against 0.1 to 0.4 kHz for a
+locked one. The two places the carrier goes to, about 12.7 and about 24 MHz from the channel, are INFERRED to be the two
+ends of what the loop can pull with the coarse code unchanged. Every bit came back within 1 kHz when restored.
+
+**The forced code** (`0x62.2`, our values). With [7] set, codes `0` to `B` in [3:0] change nothing; `C`, `D`, `E`, `F`
+move the carrier by 0.2, 1.6, 3.3 and 4.2 MHz and it is no longer locked (wanders by 15 to 105 kHz). With [7] and [4]
+clear, `00` to `0F` change nothing. With [4] set and [7] clear (`10` to `1F`) there is no tone in the passband.
+INFERRED: a second, finer code of the oscillator, which the loop absorbs up to a point.
+
+`0x63.3` as a whole, our values `28` to `2F` (the power-on value and its neighbours, word `8000`): the carrier is 23.7 to
+23.9 MHz below the channel and not locked for seven of the eight, so the bits of this register above [1:0] matter too,
+and what they have to be is NOT MEASURED.
+
+NOT MEASURED: bits [7:2] of `0x63.3`; the frequency word during transmit; the oscillator's own frequency; the same at
+another temperature or on a second board; any of this from our own cold start with no vendor call (Section 3.4 starts
+the loop, and its frequency can now be measured the same way).
 
 ## 4. Radio blocks 0x64, 0x65, 0x67 and 0x6B
 
@@ -376,9 +467,49 @@ step, with entry 0 in use; the third table (registers 36 to 51) is a DC offset c
 Power bit `TXRF_I2C_PU`. Power-on `00 68 36 AB 08 78 A8 59 04 00 D8 07`; registers 1 to 11 hold all bits, register 0 none.
 
 None of its 88 holding bits changed the received samples: 75 with no change and 13 that left the range once and did
-not repeat (MEASURED). E244 found the same for 17 values each of registers 1 and 2. INFERRED from that and from the
-power bit's name: the block belongs to the transmitter. Registers 1 and 2 change when the receive test selects a
-channel (Section 6.5). NOT MEASURED: any effect on a transmitted signal.
+not repeat (MEASURED). E244 found the same for 17 values each of registers 1 and 2. Registers 1 and 2 change when the
+receive test selects a channel (Section 6.5).
+
+**Against a transmitted signal (E247, MEASURED).** This chip sent 1 Mbit/s packets without pause by the vendor's test
+call on channel 14, and the second board (an ESP32-C6) received them by its own test call and reported the mean level
+of the good packets of a 0.6 s window, in tenths of a dBm (the call's own figure). Ten windows with nothing written
+all read -22.0 dBm. Each holding bit was inverted alone for one window and restored; a change of 1 dB or more was
+tried twice more and counts when all three agree.
+
+**Table 4-4: Bits that change the transmitted level** (three windows each; negative is weaker)
+
+| Bit inverted | Level | Bit inverted | Level |
+|---|---|---|---|
+| `0x6B.1` [3] | -1.8 to -1.9 dB | `0x6B.6` [1] | +2.0 dB |
+| `0x6B.1` [5] | -1.3 to -1.4 dB | `0x6B.6` [4] | -2.0 dB |
+| `0x6B.1` [6] | -2.7 to -2.8 dB | `0x6B.6` [5] | -3.6 to -3.7 dB |
+| `0x6B.2` [2] | -1.0 dB | `0x6B.7` [2] | -1.0 dB |
+| `0x6B.2` [3] | -3.5 to -3.6 dB | `0x6B.7` [3] | -3.4 dB |
+| `0x6B.2` [5] | -1.3 to -1.4 dB | `0x6B.7` [6] | -3.4 to -3.5 dB |
+| `0x6B.2` [6] | -1.7 dB | `0x6B.7` [7] | +1.6 to +1.7 dB |
+| `0x6B.4` [2] | -2.2 to -2.3 dB | `0x6B.8` [3] | -3.1 dB |
+| `0x6B.4` [3] | +1.6 dB | `0x6B.5` [3] | -1.4 to -1.5 dB |
+
+18 of the 88 holding bits of the block; the other 70 stayed under 1 dB. So the block is on the transmit path, and the
+two registers the bring-up's second calibration fills in, 1 and 2, are transmit trims: seven of their sixteen bits
+move the level by 1 to 3.6 dB. Most single-bit changes lower the level, as they would around a tuned optimum (INFERRED).
+
+The same sweep over the other places the bring-up stores results:
+
+| Place | Result |
+|---|---|
+| `0x67.0` [6], the mode bit of the third calibration | inverted: 17.6 to 17.9 dB weaker |
+| `0x67.2` [3] | inverted: 11.3 to 11.4 dB weaker |
+| `0x67.2` [5] | inverted: no good packet in three windows (before: 262 to 308) |
+| other bits of `0x67` registers 0 to 3 | under 1 dB (29 bits) |
+| `0x67` registers 28 to 31, the quartet of the third calibration | under 1 dB, all 32 bits |
+| front end `+0x180`, lowest byte inverted | 20.6 to 20.7 dB weaker, and half as many good packets |
+| front end `+0x014` to `+0x030`, `+0x184` to `+0x1BC`, and the upper bytes of `+0x180` | under 1 dB, each byte inverted whole |
+
+The level of a 1 Mbit/s packet does not show a carrier leak or an I/Q error of the transmitter, which is what a quartet
+of two pairs would correct. So "under 1 dB" for the quartet and the stored words says only that they are not gain.
+NOT MEASURED: the spectrum of what is sent (carrier leak, image, harmonics), other rates, another channel, and the
+direction of each bit.
 
 ## 5. System blocks 0x61, 0x66, 0x69, 0x6A and 0x6D
 
@@ -674,7 +805,8 @@ The capture engine is in the Wi-Fi MAC block (E223, E225). With a receiver runni
 4. Each word: I in [9:0] and Q in [19:10], both signed, gain index in [27:20].
 
 `fw/poke` command `g N` does this and prints the sums; `tools/trace/e246_s3.py` turns them into mean, deviation,
-I-Q correlation and lag-1 correlation.
+I-Q correlation and lag-1 correlation. With a third argument, `g N DIV STEP`, it also measures a narrow signal near a
+given frequency (Section 8.5).
 
 ### 7.5 Reach block 0x61 while the vendor receive test runs
 
@@ -740,10 +872,11 @@ samples; `EXT_DIG_DREG` stops the firmware; `I2C_SAR_M` is select bit 18 and `AN
 
 ### 8.4 Not measured
 
-- **Frequency.** Nothing here can tell where the synthesiser is. The statistics of noise do not change with it. A
-  second radio on air is needed: a tone from one board and the capture of 7.4 on the other.
-- **The transmit side.** Block `0x6B`, the stored front-end words `+0x014` to `+0x030` and `+0x180` to `+0x1BC`, and
-  the calibration loop of `+0x144` showed nothing against the receiver. They need a receiver listening to this board.
+- **Frequency without the vendor's bring-up.** Section 3.6 measures the carrier of a receiver the vendor library
+  started. The loop of Section 3.4, started by us from a cold start, has not been measured on air.
+- **The transmit side beyond level.** Section 4.4 has the level of a sent packet against block `0x6B`, part of `0x67`
+  and the stored front-end words. The spectrum of what is sent, and the calibration loop of `+0x144`, are open: they
+  need a receiver that captures samples of this board's signal.
 - **Other gain indices.** The receiver sat at 76. Entries 1 to 15 of the three tables in block `0x67`, and any per-gain
   word, were therefore not exercised. Holding `+0x104` [0] inverted, which gave index 73 in E244, left it at 76 here.
   The bits of Table 6-4 that move the gain index were found last and not used for this.
@@ -752,6 +885,43 @@ samples; `EXT_DIG_DREG` stops the firmware; `I2C_SAR_M` is select bit 18 and `AN
 - **The values the vendor's calibration arrives at**, on purpose: they have to come from our own procedure.
 - **Block `0x6001D000`** against the receiver, the 137 RF words above `+0x3FC` that hold a bit, a second pass over the RF page, and the ESP32-C3.
 - **Silicon other than revision v0.2**, and the core revision of this board.
+
+### 8.5 The two-board frequency measurement (E247)
+
+**Table 8-3: Setup**
+
+| Item | Value |
+|---|---|
+| This board | as Table 8-1, `fw/poke`: `m`, `x i`, `x r 6 0` (channel 6 unless stated) |
+| Other board | ESP32-C6 devkit, revision v0.2, a hand's width away, `fw/poke`: `m`, `x i`, `x o CHAN 50`, a single tone at a Wi-Fi channel's centre, 20 dB below full power (the call's backoff, published as 0.25 dB a unit) |
+| Instrument | three captures of 16380 samples at 80 MS/s. The first gives a rough offset from the lag correlations. The second and third are turned back by that frequency on the chip and summed over segments of 64 and 1024 samples (`g N DIV STEP`); the phase from one segment to the next gives the rest |
+| Figure | offset = this chip's carrier minus the tone, median of 3 or 5 such measurements |
+| Script | `tools/trace/e247_freq.py` |
+| Date | 2026-12-29 |
+
+**Table 8-4: Checks of the method** (10 measurements each, `docs/reference/e247-method.txt`)
+
+| Tone on channel | Expected | Median | Lowest to highest |
+|---|---|---|---|
+| 4 (2427 MHz) | +10 MHz | +10019.63 kHz | 0.08 kHz |
+| 5 (2432 MHz) | +5 MHz | +5019.78 kHz | 0.19 kHz |
+| 6 (2437 MHz) | 0 | +20.14 kHz | 0.43 kHz |
+| 7 (2442 MHz) | -5 MHz | -4979.46 kHz | 0.39 kHz |
+| 8 (2447 MHz) | -10 MHz | -9979.15 kHz | 0.29 kHz |
+| 5 again | +5 MHz | +5021.01 kHz | 0.31 kHz |
+| none | n/a | no steady value (-11.0 to +11.0 MHz); gain index 76 | n/a |
+
+The five channels are 5000.0 kHz apart within 0.4 kHz, and the constant 20 kHz is the difference between the two
+crystals (8 parts in a million). It moved by 1.2 kHz during this check and between 20 and 31 kHz over the session, so
+an absolute frequency here is good to about that, and a difference taken within a minute to a fraction of a kHz.
+
+HW QUIRK of the instrument: the receiver's gain control puts a strong tone at the converter's full scale, where 2 to 10%
+of the samples clip. The harmonics that makes pull a frequency read from the lag correlations alone by up to 40 kHz,
+in a pattern that repeats every 2.5 MHz of offset. The narrow sums are not affected: the first pass of this
+measurement used the lag correlations only, showed register weights that were not binary, and was discarded.
+
+A carrier counts as found on the other channels when at least two tone channels see it and agree within 200 kHz; a
+locked carrier agrees within 0.5 kHz. One pass was made of each sweep.
 
 ## Appendix A: Evidence index
 
@@ -770,6 +940,7 @@ Each entry is in the measurement record (`docs/measured-behaviour.md`) with its 
 | E232 | What the receive path depends on | 6.4 |
 | E244 | Calibration result registers against a live receiver; DC and imbalance switches | 4.3, 4.4, 6.3 |
 | E246 | Two bus masters and routing; select bit of `0x61`; every bit at rest and against the receiver; correction words; states | all |
+| E247 | Carrier frequency against the synthesiser registers, with an ESP32-C6 as tone source; transmit level against block `0x6B`, with the C6 as receiver | 3.6, 4.4, 8.5 |
 
 ## Appendix B: Files
 
@@ -788,6 +959,11 @@ Paths are relative to the repository, <https://github.com/simantic-dev/esp-open-
 | `docs/reference/e246-s3-states.txt`, `e246-s3-chans.txt` | Bits that differ between states and between channels |
 | `tools/trace/e246_s3.py` | All of the above |
 | `tools/trace/e246_tables.py` | Writes Appendix D from the raw files |
+| `docs/reference/e247-method.txt`, `e247-level.txt` | E247: checks of the two-board method |
+| `docs/reference/e247-s3-bits.txt`, `e247-s3-word-bits.txt` | E247: single bits of `0x62` and `0x63` against the carrier |
+| `docs/reference/e247-s3-word.txt`, `e247-s3-coarse.txt`, `e247-s3-abs.txt`, `e247-s3-n.txt` | E247: code sweeps of the frequency word and the coarse code; absolute check; the whole part |
+| `docs/reference/e247-s3-tx.txt` | E247: transmit level against block `0x6B`, `0x67` and the stored front-end words |
+| `tools/trace/e247_freq.py` | E247, all of it |
 | `fw/poke` | The firmware; commands `i`, `j` and `g` |
 
 ## Appendix C: Glossary

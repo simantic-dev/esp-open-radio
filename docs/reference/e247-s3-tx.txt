@@ -1,0 +1,56 @@
+## S3 sending packets on Wi-Fi channel 14 (x t 14 0 64 0), C6 receiving (x r 14 0), windows of 0.6 s; ten windows with nothing written: level -22.0 to -22.0 dBm, good packets 240 to 307
+  6b.1[3] inverted: level -1.8 dB, -1.9 dB, -1.9 dB; good packets 306 (before 308), 249 (before 236), 246 (before 243)  <-- 3 of 3
+  6b.1[5] inverted: level -1.3 dB, -1.4 dB, -1.3 dB; good packets 304 (before 308), 238 (before 307), 238 (before 246)  <-- 3 of 3
+  6b.1[6] inverted: level -2.8 dB, -2.8 dB, -2.7 dB; good packets 307 (before 304), 304 (before 307), 306 (before 244)  <-- 3 of 3
+  6b.2[2] inverted: level -1.0 dB, -1.0 dB, -1.0 dB; good packets 241 (before 239), 246 (before 235), 304 (before 280)  <-- 3 of 3
+  6b.2[3] inverted: level -3.6 dB, -3.5 dB, -3.6 dB; good packets 306 (before 302), 307 (before 304), 304 (before 305)  <-- 3 of 3
+  6b.2[5] inverted: level -1.3 dB, -1.3 dB, -1.4 dB; good packets 305 (before 305), 283 (before 279), 288 (before 286)  <-- 3 of 3
+  6b.2[6] inverted: level -1.7 dB, -1.7 dB, -1.7 dB; good packets 308 (before 300), 303 (before 305), 304 (before 305)  <-- 3 of 3
+  6b.4[2] inverted: level -2.2 dB, -2.3 dB, -2.3 dB; good packets 305 (before 307), 306 (before 305), 303 (before 308)  <-- 3 of 3
+  6b.4[3] inverted: level +1.6 dB, +1.6 dB, +1.6 dB; good packets 265 (before 266), 269 (before 262), 277 (before 269)  <-- 3 of 3
+  6b.5[3] inverted: level -1.5 dB, -1.4 dB, -1.4 dB; good packets 264 (before 269), 265 (before 271), 263 (before 262)  <-- 3 of 3
+  6b.6[1] inverted: level +2.0 dB, +2.0 dB, +2.0 dB; good packets 254 (before 274), 263 (before 252), 254 (before 309)  <-- 3 of 3
+  6b.6[4] inverted: level -2.0 dB, -2.0 dB, -2.0 dB; good packets 303 (before 253), 249 (before 307), 248 (before 308)  <-- 3 of 3
+  6b.6[5] inverted: level -3.7 dB, -3.6 dB, -3.7 dB; good packets 257 (before 250), 243 (before 308), 235 (before 307)  <-- 3 of 3
+  6b.7[2] inverted: level -1.0 dB, -1.0 dB, -1.0 dB; good packets 243 (before 307), 251 (before 308), 248 (before 303)  <-- 3 of 3
+  6b.7[3] inverted: level -3.4 dB, -3.4 dB, -3.4 dB; good packets 307 (before 251), 302 (before 249), 243 (before 234)  <-- 3 of 3
+  6b.7[6] inverted: level -3.5 dB, -3.5 dB, -3.4 dB; good packets 303 (before 306), 246 (before 256), 259 (before 247)  <-- 3 of 3
+  6b.7[7] inverted: level +1.6 dB, +1.7 dB, +1.7 dB; good packets 306 (before 303), 304 (before 302), 307 (before 308)  <-- 3 of 3
+  6b.8[3] inverted: level -3.1 dB, -3.1 dB, -3.1 dB; good packets 237 (before 248), 240 (before 237), 237 (before 240)  <-- 3 of 3
+## 6b: 88 tested, 18 change the level by 1 dB or more, or halve the good packets, 3 of 3
+  67.0[6] inverted: level -17.6 dB, -17.8 dB, -17.9 dB; good packets 268 (before 305), 266 (before 267), 307 (before 276)  <-- 3 of 3
+## 67.0: 8 tested, 1 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## 67.1: 8 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+  67.2[3] inverted: level -11.4 dB, -11.3 dB, -11.3 dB; good packets 302 (before 260), 307 (before 260), 308 (before 266)  <-- 3 of 3
+  67.2[5] inverted: level +22.0 dB, +22.0 dB, +22.0 dB; good packets 0 (before 262), 0 (before 308), 0 (before 306)  <-- 3 of 3
+## 67.2: 8 tested, 2 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## 67.3: 8 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## 67.28: 8 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## 67.29: 8 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## 67.30: 8 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## 67.31: 8 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:14: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:18: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1c: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:20: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:24: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:28: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:2c: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:30: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+  front end +0x180 byte 0 inverted: level -20.6 dB, -20.6 dB, -20.7 dB; good packets 141 (before 258), 146 (before 267), 142 (before 257)  <-- 3 of 3
+## fe:180: 4 tested, 1 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:184: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:188: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:18c: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:190: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:194: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:198: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:19c: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1a0: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1a4: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1a8: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1ac: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1b0: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1b4: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1b8: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3
+## fe:1bc: 4 tested, 0 change the level by 1 dB or more, or halve the good packets, 3 of 3

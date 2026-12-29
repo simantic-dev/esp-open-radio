@@ -1,0 +1,14 @@
+## S3 receive on Wi-Fi channel 6, C6 Wi-Fi test tone on channel 5; backoff argument of the tone call stepped, median of 7
+  backoff 0x20 (  8.0 dB if 0.25 dB a unit): tone  38.9 dB  gain index  27.9  offset   +5092.2 kHz
+  backoff 0x28 ( 10.0 dB if 0.25 dB a unit): tone  38.8 dB  gain index  28.7  offset   +5092.5 kHz
+  backoff 0x30 ( 12.0 dB if 0.25 dB a unit): tone  38.3 dB  gain index  28.9  offset   +5092.6 kHz
+  backoff 0x38 ( 14.0 dB if 0.25 dB a unit): tone  46.3 dB  gain index  40.0  offset   +5021.6 kHz
+  backoff 0x40 ( 16.0 dB if 0.25 dB a unit): tone  45.8 dB  gain index  41.7  offset   +5021.9 kHz
+  backoff 0x48 ( 18.0 dB if 0.25 dB a unit): tone  45.5 dB  gain index  43.3  offset   +5022.2 kHz
+  backoff 0x50 ( 20.0 dB if 0.25 dB a unit): tone  45.2 dB  gain index  44.4  offset   +5022.4 kHz
+  backoff 0x58 ( 22.0 dB if 0.25 dB a unit): tone  44.9 dB  gain index  46.0  offset   +5022.7 kHz
+  backoff 0x60 ( 24.0 dB if 0.25 dB a unit): tone  45.0 dB  gain index  47.5  offset   +5022.9 kHz
+  backoff 0x68 ( 26.0 dB if 0.25 dB a unit): tone  44.0 dB  gain index  49.2  offset   +5023.1 kHz
+  backoff 0x70 ( 28.0 dB if 0.25 dB a unit): tone  45.5 dB  gain index  51.4  offset   +5023.3 kHz
+  backoff 0x78 ( 30.0 dB if 0.25 dB a unit): tone  40.4 dB  gain index  27.3  offset   +5096.2 kHz
+  backoff 0x80 ( 32.0 dB if 0.25 dB a unit): tone  40.3 dB  gain index  27.2  offset   +5097.5 kHz

@@ -1,0 +1,8 @@
+## s3 on each channel by its test call, then our values written: 63.4=80 63.5=00; carrier = channel centre of the other board + or - the offset
+  channel  1 (2412 MHz): carrier at  2415.031 MHz (seen on 5 channels, which agree within 0.1 kHz)
+  channel  3 (2422 MHz): carrier at  2415.031 MHz (seen on 5 channels, which agree within 0.1 kHz)
+  channel  6 (2437 MHz): carrier at  2445.031 MHz (seen on 8 channels, which agree within 0.4 kHz)
+  channel  9 (2452 MHz): carrier at  2445.031 MHz (seen on 7 channels, which agree within 0.4 kHz)
+  channel 11 (2462 MHz): carrier at  2475.032 MHz (seen on 5 channels, which agree within 0.3 kHz)
+  channel 13 (2472 MHz): carrier at  2475.032 MHz (seen on 5 channels, which agree within 0.3 kHz)
+  channel 14 (2484 MHz): carrier at  2475.032 MHz (seen on 5 channels, which agree within 0.3 kHz)

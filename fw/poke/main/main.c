@@ -34,9 +34,12 @@
  *                     bank, divider DIV, and its statistics computed on the chip, with a word read as E225 found it ([9:0] I, [19:10] Q,
  *                     [27:20] gain index, [31:28] flags). r1, r2, r4, r8 are the sums of z[n] * conj(z[n-k]), real then imaginary.
  *                     -> "G done n sumI sumQ sumII sumQQ sumIQ gmin gmax gsum flagged railed r1 r1 r2 r2 r4 r4 r8 r8"; the words stay in the bank
- *   i BLOCK REG [VALUE]   ESP32-S3 (E246). One analog-bus transaction on the chip, as tools/phy_poke.py does it from the host (E178): a
+ *   g N DIV STEP      (E247) the same, and five more numbers for a narrow signal near the frequency STEP (phase per sample in 2^-32 turns):
+ *                     the samples turned back by STEP and summed over segments, then the sum of S[k] * conj(S[k-1]) for segments of 64
+ *                     (real, imaginary) and of 1024 (real, imaginary), and the sum of |S[k]|^2 of the 1024-sample segments
+ *   i BLOCK REG [VALUE]   ESP32-S3 (E246) and ESP32-C6 (E247). One analog-bus transaction on the chip, as tools/phy_poke.py does it from the host (E178): a
  *                     write if VALUE is given, then a read.   -> "I value"
- *   j                 ESP32-S3 (E246). Every analog block read once: registers 0..15, and 0..63 of block 0x67 -> "J 61:hex.. 62:hex.. ..."
+ *   j                 ESP32-S3 (E246) and ESP32-C6 (E247). Every analog block read once: registers 0..15 (C6: 0..31), and 0..63 of block 0x67 -> "J 61:hex.. 62:hex.. ..."
  * Built with -DPOKE_AUTO=2 (C5, C6) it runs the set-up of tools/trace/e220_conn.py and command c three times at boot.
  * Built with -DPOKE_AUTO=1 it runs m and k on the chip's Wi-Fi MAC block at boot, for a run with no console input (a simulator).
  * A read of a clock-gated block faults; the chip reboots and prints the banner "POKE ready <target>" again. */
@@ -44,6 +47,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
+#include <math.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "sdkconfig.h"
@@ -87,8 +91,8 @@ static void xtask(void *arg)
     char *l = arg, *end; uint32_t c = strtoul(l + 3, &end, 10), r = strtoul(end, &end, 16), n = strtoul(end, &end, 10), m = strtoul(end, &end, 10);
     if (l[2] == 'i') { esp_wifi_power_domain_on(); esp_phy_rftest_config(1); esp_phy_rftest_init(); vTaskDelete(NULL); }   /* S31: on the first core */
     if (l[2] >= 'a') esp_phy_test_start_stop(3); else l[2] |= 0x20;   /* a capital letter leaves the start call out (E231: it stops the S31) */
-    if (l[2] == 'b') esp_phy_bt_tx_tone(1, c, 0);     /* x b K: a tone at 2402 + 2K MHz by the Bluetooth test call */
-    else if (l[2] == 'o') esp_phy_wifi_tx_tone(1, c, 0);   /* x o CHAN: a single tone at the channel's centre (E229) */
+    if (l[2] == 'b') esp_phy_bt_tx_tone(1, c, r);     /* x b K [POWER]: a tone at 2402 + 2K MHz by the Bluetooth test call */
+    else if (l[2] == 'o') esp_phy_wifi_tx_tone(1, c, r);   /* x o CHAN [BACKOFF]: a single tone at the channel's centre (E229); BACKOFF in the call's own units */
     else if (l[2] == 'r') esp_phy_wifi_rx(c, r); else esp_phy_wifi_tx(c, r, 0, n, 1000, m);
     vTaskDelete(NULL);
 }
@@ -298,6 +302,7 @@ static void ztask(void *arg)
 
 #if CONFIG_IDF_TARGET_ESP32S3
 /* E246: the analog bus as E178 measured it. Select bit of ANA_CONFIG cleared, command word, wait for busy (bit 25) to clear. */
+#define ANA_NREG 16u
 static const uint8_t ana_blk[] = { 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x69, 0x6a, 0x6b, 0x6d }, ana_sel[] = { 8, 11, 9, 8, 16, 17, 10, 18, 13, 12, 14 };
 static uint32_t ana(uint32_t block, uint32_t reg, int data)
 {
@@ -309,6 +314,23 @@ static uint32_t ana(uint32_t block, uint32_t reg, int data)
     RD(0x6000e004) = block | reg << 8 | (data < 0 ? 0x04000000u : (uint32_t)data << 16 | 0x01000000u);
     for (int i = 0; i < 100000 && ((v = RD(0x6000e004)) & 1u << 25); i++) { }
     RD(0x6000e048) = conf2; RD(0x6000e044) = conf; portENABLE_INTERRUPTS();
+    return v >> 16 & 0xff;
+}
+#elif CONFIG_IDF_TARGET_ESP32C6
+/* E247: the analog bus as E243 and E245 measured it from the host. The three clock bits of MODEM_LPCON, ANA_CONF1 written whole with the
+ * block's select bit clear, the command on the second master (I2C1_CTRL), wait for busy (bit 25) to clear; every word put back. */
+#define ANA_NREG 32u
+static const uint8_t ana_blk[] = { 0x61, 0x62, 0x63, 0x66, 0x67, 0x69, 0x6a, 0x6b, 0x6d }, ana_sel[] = { 8, 5, 4, 7, 2, 9, 6, 3, 10 };
+static uint32_t ana(uint32_t block, uint32_t reg, int data)
+{
+    uint32_t sel = 8, v = 0, conf, c0, c1, c2;
+    for (unsigned k = 0; k < sizeof ana_blk; k++) if (ana_blk[k] == block) sel = ana_sel[k];
+    portDISABLE_INTERRUPTS();
+    c0 = RD(0x600af018); c1 = RD(0x600af01c); c2 = RD(0x600af010); RD(0x600af018) = c0 | 4; RD(0x600af01c) = c1 | 4; RD(0x600af010) = c2 | 1;
+    conf = RD(0x600af81c); RD(0x600af81c) = 0x00ffffffu & ~(1u << sel);
+    RD(0x600af804) = block | reg << 8 | (data < 0 ? 0 : (uint32_t)data << 16 | 0x01000000u);
+    for (int i = 0; i < 100000 && ((v = RD(0x600af804)) & 1u << 25); i++) { }
+    RD(0x600af81c) = conf; RD(0x600af010) = c2; RD(0x600af01c) = c1; RD(0x600af018) = c0; portENABLE_INTERRUPTS();
     return v >> 16 & 0xff;
 }
 #endif
@@ -363,7 +385,7 @@ static void run(char *line)
                    * x i | x r CHAN RATE | x t CHAN RATE LEN NUM | x s | x g.  Nothing the library writes is recorded.
                    * The receive and transmit calls do not return, so each runs in its own task. */
         static char xl[48]; char k = line[2];
-        if (k == 'g') { esp_phy_rx_result_t x = {0}; esp_phy_get_rx_result(&x); printf("X correct=%" PRIu32 " total=%" PRIu32 " flag=%" PRIu32 "\n", x.phy_rx_correct_count, x.phy_rx_total_count, x.phy_rx_result_flag); break; }
+        if (k == 'g') { esp_phy_rx_result_t x = {0}; esp_phy_get_rx_result(&x); printf("X correct=%" PRIu32 " total=%" PRIu32 " flag=%" PRIu32 " rssi=%d\n", x.phy_rx_correct_count, x.phy_rx_total_count, x.phy_rx_result_flag, x.phy_rx_rssi); break; }
 #if !CONFIG_IDF_TARGET_ESP32S31
         if (k == 'i') { esp_wifi_power_domain_on(); esp_phy_rftest_config(1); esp_phy_rftest_init(); }
         else
@@ -379,11 +401,13 @@ static void run(char *line)
 #if CONFIG_IDF_TARGET_ESP32S31
     case 'y': case 'z': z_dump = line[0] == 'y'; xTaskCreatePinnedToCore(ztask, "z", 4096, (void *)(uintptr_t)a, 5, NULL, 1); printf("Z armed\n"); vTaskDelay(2); break;
 #endif
-#if CONFIG_IDF_TARGET_ESP32S3
+#if CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C6
     case 'i': if (*end) { ana(a, b, strtoul(end, NULL, 16) & 0xff); } printf("I %02" PRIx32 "\n", ana(a, b, -1)); break;
     case 'j': printf("J");
-        for (unsigned k = 0; k < sizeof ana_blk; k++) { printf(" %02x:", ana_blk[k]); for (uint32_t r = 0; r < (ana_blk[k] == 0x67 ? 64u : 16u); r++) printf("%02" PRIx32, ana(ana_blk[k], r, -1)); }
+        for (unsigned k = 0; k < sizeof ana_blk; k++) { printf(" %02x:", ana_blk[k]); for (uint32_t r = 0; r < (ana_blk[k] == 0x67 ? 64u : ANA_NREG); r++) printf("%02" PRIx32, ana(ana_blk[k], r, -1)); }
         printf("\n"); break;
+#endif
+#if CONFIG_IDF_TARGET_ESP32S3
     case 'g': {
         uint32_t n = a > 16380 ? 16380 : a, ctl = 0x80000000u | (b & 3) << 15 | n, t0, done, gmin = 255, gmax = 0, gsum = 0, top = 0, rail = 0;
         volatile uint32_t *bank = (volatile uint32_t *)0x3fcd0000; int64_t s[5] = { 0 }, r[8] = { 0 };
@@ -401,6 +425,18 @@ static void run(char *line)
         }
         printf("G %" PRIu32 " %" PRIu32 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32, done, n, s[0], s[1], s[2], s[3], s[4], gmin, gmax, gsum, top, rail);
         for (int k = 0; k < 8; k++) printf(" %" PRId64, r[k]);
+        uint32_t step = strtoul(end, NULL, 16);   /* E247: STEP is a frequency as a phase step per sample, in units of 2^-32 turns */
+        if (step) {   /* the samples turned back by STEP and summed over segments of 64 and of 1024; R is the sum of S[k] * conj(S[k-1]) */
+            double R[4] = { 0 }, pw = 0;
+            for (int j = 0; j < 2; j++) { uint32_t len = j ? 1024 : 64; float pr = 0, pi = 0;
+                for (uint32_t i0 = 0; i0 + len <= n; i0 += len) { float sr = 0, si = 0;
+                    for (uint32_t i = i0; i < i0 + len; i++) {
+                        uint32_t w = bank[i]; float x = SX10(w), y = SX10(w >> 10), th = (float)(int32_t)(i * step) * 1.4629180792671596e-9f, c = cosf(th), sn = sinf(th);
+                        sr += x * c + y * sn; si += y * c - x * sn; }
+                    if (i0) { R[2 * j] += (double)sr * pr + (double)si * pi; R[2 * j + 1] += (double)si * pr - (double)sr * pi; }
+                    if (j) pw += (double)sr * sr + (double)si * si;
+                    pr = sr; pi = si; } }
+            printf(" %.0f %.0f %.0f %.0f %.0f", R[0], R[1], R[2], R[3], pw); }
         printf("\n"); break; }
 #endif
     case 'q': { static char ql[4][64]; static unsigned qn; char *s = ql[qn++ % 4]; strlcpy(s, line + 1, 64);

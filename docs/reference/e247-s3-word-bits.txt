@@ -1,0 +1,26 @@
+## s3 written; S3 receive on Wi-Fi channel 6, C6 Wi-Fi test tone on channel 5, backoff 50; baseline offset   +5029.7 kHz (spread    0.2)  rho1 0.917  tone  45.4 dB  power  47.8 dB  gain  44.4  railed 689; a shift under 1 kHz is not marked
+  63.4[0] inverted: shift first    117.1 kHz, settled    117.1 kHz (spread   0.1), tone level  +0.0 dB, gain index  -0.0; after restore      0.0 kHz  <--
+  63.4[1] inverted: shift first    234.4 kHz, settled    234.4 kHz (spread   0.0), tone level  +0.1 dB, gain index  +0.1; after restore      0.0 kHz  <--
+  63.4[2] inverted: shift first    468.6 kHz, settled    468.7 kHz (spread   0.1), tone level  +0.0 dB, gain index  +0.1; after restore      0.1 kHz  <--
+  63.4[3] inverted: shift first    937.5 kHz, settled    937.5 kHz (spread   0.1), tone level  -0.0 dB, gain index  +0.0; after restore      0.1 kHz  <--
+  63.4[4] inverted: shift first   1875.0 kHz, settled   1875.0 kHz (spread   0.0), tone level  -0.7 dB, gain index  -0.6; after restore      0.1 kHz  <--
+  63.4[5] inverted: shift first   3750.0 kHz, settled   3750.0 kHz (spread   0.0), tone level  -0.9 dB, gain index  -1.3; after restore      0.0 kHz  <--
+  63.4[6] inverted: shift first   7500.0 kHz, settled   7500.0 kHz (spread   0.0), tone level  -0.5 dB, gain index +14.6; after restore      0.0 kHz  <--
+  63.4[7] inverted: shift first tone lost, settled tone lost (spread 28374.5), tone level -30.5 dB, gain index +14.5; on the other channels: carrier 13.602 MHz from where it was (seen on 6 channels, which agree within 37.5 kHz); after restore      0.3 kHz  <--
+  63.5[0] inverted: shift first      0.4 kHz, settled      0.4 kHz (spread   0.1), tone level  -0.0 dB, gain index  -0.0; after restore      0.0 kHz
+  63.5[1] inverted: shift first      0.9 kHz, settled      0.9 kHz (spread   0.0), tone level  -0.0 dB, gain index  -0.0; after restore      0.0 kHz
+  63.5[2] inverted: shift first      1.8 kHz, settled      1.8 kHz (spread   0.1), tone level  -0.0 dB, gain index  -0.0; after restore      0.0 kHz  <--
+  63.5[3] inverted: shift first      3.7 kHz, settled      3.7 kHz (spread   0.1), tone level  -0.0 dB, gain index  -0.0; after restore      0.0 kHz  <--
+  63.5[4] inverted: shift first      7.4 kHz, settled      7.3 kHz (spread   0.2), tone level  -0.1 dB, gain index  -0.1; after restore      0.0 kHz  <--
+  63.5[5] inverted: shift first     14.6 kHz, settled     14.6 kHz (spread   0.1), tone level  +0.0 dB, gain index  -0.0; after restore      0.0 kHz  <--
+  63.5[6] inverted: shift first     29.3 kHz, settled     29.3 kHz (spread   0.1), tone level  -0.1 dB, gain index  -0.1; after restore      0.0 kHz  <--
+  63.5[7] inverted: shift first     58.6 kHz, settled     58.6 kHz (spread   0.0), tone level  +0.0 dB, gain index  +0.0; after restore      0.0 kHz  <--
+## s3 written; S3 receive on Wi-Fi channel 11, C6 Wi-Fi test tone on channel 10, backoff 50; baseline offset   +5031.0 kHz (spread    0.2)  rho1 0.937  tone  45.1 dB  power  47.4 dB  gain  46.0  railed 410; a shift under 1 kHz is not marked
+  63.0[0] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.1), tone level  -0.0 dB, gain index  +0.0; after restore      0.0 kHz
+  63.0[1] inverted: shift first    297.8 kHz, settled tone lost (spread 18172.0), tone level -16.4 dB, gain index +13.0; on the other channels: carrier 20.931 MHz from where it was (seen on 7 channels, which agree within 71.2 kHz); after restore      0.1 kHz  <--
+  63.0[2] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.1), tone level  -0.1 dB, gain index  -0.1; after restore      0.0 kHz
+  63.0[3] inverted: shift first   2000.0 kHz, settled   2000.0 kHz (spread   0.0), tone level  -0.3 dB, gain index  -0.2; after restore      0.0 kHz  <--
+  63.0[4] inverted: shift first tone lost, settled tone lost (spread  10.7), tone level -24.4 dB, gain index +13.0; on the other channels: carrier 23.695 MHz from where it was (seen on 8 channels, which agree within 23.4 kHz); after restore      0.1 kHz  <--
+  63.0[5] inverted: shift first      0.5 kHz, settled      0.4 kHz (spread   0.1), tone level  -0.1 dB, gain index  -0.0; after restore      0.0 kHz
+  63.0[6] inverted: shift first      0.0 kHz, settled      0.0 kHz (spread   0.0), tone level  +0.1 dB, gain index  +0.1; after restore      0.0 kHz
+  63.0[7] inverted: shift first      0.1 kHz, settled      0.0 kHz (spread   0.1), tone level  +0.1 dB, gain index  +0.1; after restore      0.0 kHz

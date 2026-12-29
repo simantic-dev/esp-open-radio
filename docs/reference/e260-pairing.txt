@@ -1,0 +1,151 @@
+# E260: console of tools/bench-central (stock NimBLE and stock controller) against examples/nimble-peripheral; addresses removed
+## C5 on our driver, C6 central, link stages
+I (337) cent: bench cfg: itvl=24 (x1.25 ms) enc=1 adv=0
+I (607) cent: FOUND rssi -71, connecting
+I (787) cent: CONNECTED itvl=24 lat=0 to=400
+I (5507) cent: RESULT plain: reads ok=20 bad=0 (of 20)
+I (5507) cent: REQUEST conn update -> 30 ms, rc=0
+I (5827) cent: CONN_UPDATE status=0 itvl=24 to=400
+I (35517) cent: RESULT conn-update: link held after 30 s
+I (35867) cent: RESULT after-update: reads ok=3 bad=0 (of 3)
+I (35867) cent: REQUEST data length 251, rc=0
+I (37817) cent: RESULT after-datalen: reads ok=3 bad=0 (of 3)
+I (39517) cent: RESULT long-write: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (41717) cent: RESULT tput-dle: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 1979 ms = 58184 bit/s
+I (41717) cent: REQUEST phy 2M, rc=0
+I (41767) cent: PHY_UPDATE status=0 tx=1 rx=1
+I (43667) cent: RESULT after-phy: reads ok=3 bad=0 (of 3)
+I (43667) cent: REQUEST channel map, rc=0
+I (47667) cent: RESULT chan-map: link held after 4 s
+I (48367) cent: RESULT after-chanmap: reads ok=5 bad=0 (of 5)
+I (48367) cent: REQUEST security (Just Works), rc=0
+I (49057) cent: ENC_CHANGE status=0
+I (49057) cent: encrypted=1 authenticated=0 key_size=16
+I (49067) cent: RESULT encryption: encrypted
+I (50067) cent: RESULT sc-pairing: PASS (LE Secure Connections used, store rc=0)
+I (53017) cent: RESULT encrypted: reads ok=20 bad=0 (of 20)
+I (54617) cent: RESULT long-write-enc: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (56717) cent: RESULT tput-enc: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 1919 ms = 60002 bit/s
+I (56717) cent: REQUEST re-encrypt (pause + restart), rc=0
+I (57037) cent: ENC_CHANGE status=0
+I (57037) cent: encrypted=1 authenticated=0 key_size=16
+I (57117) cent: RESULT re-encryption: encrypted
+I (57767) cent: RESULT re-encrypted: reads ok=5 bad=0 (of 5)
+I (102767) cent: RESULT final: link held after 45 s
+I (103217) cent: RESULT final: reads ok=3 bad=0 (of 3)
+I (103217) cent: PRIVACY: terminate, rc=0
+W (103267) cent: DISCONNECT reason=0x216
+I (103587) cent: FOUND rssi -71, connecting
+I (103767) cent: CONNECTED itvl=24 lat=0 to=400
+I (105267) cent: PRIVACY: our ota addr type 1, peer ota addr type 1, peer id type 0
+I (105267) cent: PRIVACY: security initiate rc=0
+I (105477) cent: ENC_CHANGE status=0
+I (105477) cent: encrypted=1 authenticated=0 key_size=16
+I (105567) cent: RESULT privacy: reconnected with our RPA (own type 1), encryption restored from the stored key, bonded=1
+I (106467) cent: RESULT privacy: reads ok=5 bad=0 (of 5)
+W (106467) cent: DISCONNECT reason=0x216
+## C5 on our driver, C6 central, advertising stages first
+I (337) cent: bench cfg: itvl=24 (x1.25 ms) enc=1 adv=1
+I (607) cent: FOUND rssi -71, connecting
+I (1277) cent: CONNECTED itvl=24 lat=0 to=400
+W (2807) cent: DISCONNECT reason=0x216
+I (4257) cent: ENC_CHANGE status=0
+I (4257) cent: encrypted=1 authenticated=0 key_size=16
+I (4357) cent: RESULT rpa-first: PASS (resolving list rc=0x0, connect rc=0, own address type 1, pairing ok, encrypted read ok)
+W (4377) cent: DISCONNECT reason=0x216
+W (5367) cent: DISCONNECT reason=0x216
+I (11277) cent: RESULT adv-scan-ind: PASS (ind=0 direct=0 scan_ind=5 nonconn=0 scan_rsp=2 rsp_data_ok=2 connect=no read=no status=13)
+W (20387) cent: DISCONNECT reason=0x216
+I (26287) cent: RESULT adv-nonconn: FAIL (ind=0 direct=0 scan_ind=0 nonconn=0 scan_rsp=0 rsp_data_ok=0 connect=no read=no status=13)
+W (35387) cent: DISCONNECT reason=0x216
+I (38697) cent: RESULT adv-direct-high: PASS (ind=44 direct=395 scan_ind=0 nonconn=0 scan_rsp=0 rsp_data_ok=0 connect=no read=no status=0)
+W (39727) cent: DISCONNECT reason=0x216
+I (42977) cent: RESULT adv-direct-low: PASS (ind=0 direct=21 scan_ind=0 nonconn=0 scan_rsp=0 rsp_data_ok=0 connect=yes read=ok status=0)
+W (43057) cent: DISCONNECT reason=0x216
+W (43837) cent: DISCONNECT reason=0x216
+I (49247) cent: RESULT adv-direct-other: PASS (ind=0 direct=0 scan_ind=0 nonconn=0 scan_rsp=0 rsp_data_ok=0 connect=no read=no status=13)
+W (59007) cent: DISCONNECT reason=0x23e
+W (61777) cent: DISCONNECT reason=0x216
+W (62737) cent: DISCONNECT reason=0x23e
+I (66357) cent: RESULT adv-filter-deny: PASS (ind=0 direct=0 scan_ind=0 nonconn=0 scan_rsp=0 rsp_data_ok=0 connect=no read=no status=-1)
+W (67327) cent: DISCONNECT reason=0x23e
+W (71327) cent: DISCONNECT reason=0x23e
+W (75347) cent: DISCONNECT reason=0x23e
+W (79427) cent: DISCONNECT reason=0x216
+I (80187) cent: RESULT adv-filter-allow: PASS (ind=0 direct=0 scan_ind=0 nonconn=0 scan_rsp=0 rsp_data_ok=0 connect=yes read=ok status=0)
+W (80197) cent: DISCONNECT reason=0x216
+W (80897) cent: DISCONNECT reason=0x216
+I (84247) cent: RESULT adv-ind-scan-rsp: PASS (ind=2 direct=0 scan_ind=0 nonconn=0 scan_rsp=1 rsp_data_ok=1 connect=no read=no status=0)
+I (88117) cent: RESULT plain: reads ok=20 bad=0 (of 20)
+I (88117) cent: REQUEST conn update -> 30 ms, rc=0
+I (88577) cent: CONN_UPDATE status=0 itvl=24 to=400
+I (118127) cent: RESULT conn-update: link held after 30 s
+I (118527) cent: RESULT after-update: reads ok=3 bad=0 (of 3)
+I (118527) cent: REQUEST data length 251, rc=0
+I (120477) cent: RESULT after-datalen: reads ok=3 bad=0 (of 3)
+I (122077) cent: RESULT long-write: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (124477) cent: RESULT tput-dle: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 2189 ms = 52605 bit/s
+I (124477) cent: REQUEST phy 2M, rc=0
+I (124517) cent: PHY_UPDATE status=0 tx=1 rx=1
+I (126327) cent: RESULT after-phy: reads ok=3 bad=0 (of 3)
+I (126327) cent: REQUEST channel map, rc=0
+I (130327) cent: RESULT chan-map: link held after 4 s
+I (130977) cent: RESULT after-chanmap: reads ok=5 bad=0 (of 5)
+I (130977) cent: REQUEST security (Just Works), rc=0
+I (130977) cent: RESULT encryption: encrypted
+I (131807) cent: ENC_CHANGE status=0
+I (131807) cent: encrypted=1 authenticated=0 key_size=16
+I (131977) cent: RESULT sc-pairing: PASS (LE Secure Connections used, store rc=0)
+I (134927) cent: RESULT encrypted: reads ok=20 bad=0 (of 20)
+I (136527) cent: RESULT long-write-enc: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (138927) cent: RESULT tput-enc: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 2189 ms = 52604 bit/s
+I (138927) cent: REQUEST re-encrypt (pause + restart), rc=0
+I (139247) cent: ENC_CHANGE status=0
+I (139247) cent: encrypted=1 authenticated=0 key_size=16
+I (139327) cent: RESULT re-encryption: encrypted
+I (140177) cent: RESULT re-encrypted: reads ok=5 bad=0 (of 5)
+## C6 on our driver, C5 central, link stages
+I (158) cent: bench cfg: itvl=24 (x1.25 ms) enc=1 adv=0
+I (768) cent: FOUND rssi -72, connecting
+I (918) cent: CONNECTED itvl=24 lat=0 to=400
+I (5518) cent: RESULT plain: reads ok=20 bad=0 (of 20)
+I (5518) cent: REQUEST conn update -> 30 ms, rc=0
+I (5808) cent: CONN_UPDATE status=0 itvl=24 to=400
+I (35518) cent: RESULT conn-update: link held after 30 s
+I (35968) cent: RESULT after-update: reads ok=3 bad=0 (of 3)
+I (35968) cent: REQUEST data length 251, rc=0
+I (37918) cent: RESULT after-datalen: reads ok=3 bad=0 (of 3)
+I (39518) cent: RESULT long-write: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (41418) cent: RESULT tput-dle: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 1799 ms = 64004 bit/s
+I (41418) cent: REQUEST phy 2M, rc=0
+I (41448) cent: PHY_UPDATE status=0 tx=1 rx=1
+I (43318) cent: RESULT after-phy: reads ok=3 bad=0 (of 3)
+I (43318) cent: REQUEST channel map, rc=0
+I (47318) cent: RESULT chan-map: link held after 4 s
+I (48118) cent: RESULT after-chanmap: reads ok=5 bad=0 (of 5)
+I (48118) cent: REQUEST security (Just Works), rc=0
+I (48738) cent: ENC_CHANGE status=0
+I (48738) cent: encrypted=1 authenticated=0 key_size=16
+I (48828) cent: RESULT encryption: encrypted
+I (49828) cent: RESULT sc-pairing: PASS (LE Secure Connections used, store rc=0)
+I (52828) cent: RESULT encrypted: reads ok=20 bad=0 (of 20)
+I (54428) cent: RESULT long-write-enc: write 240 octets rc=0, read rc=0 back 240 octets MATCH
+I (56528) cent: RESULT tput-enc: 60 of 60 notifications of 240 octets (rc=0), 14400 bytes in 1919 ms = 60002 bit/s
+I (56528) cent: REQUEST re-encrypt (pause + restart), rc=0
+I (56778) cent: ENC_CHANGE status=0
+I (56778) cent: encrypted=1 authenticated=0 key_size=16
+I (56828) cent: RESULT re-encryption: encrypted
+I (57478) cent: RESULT re-encrypted: reads ok=5 bad=0 (of 5)
+I (102478) cent: RESULT final: link held after 45 s
+I (102928) cent: RESULT final: reads ok=3 bad=0 (of 3)
+I (102928) cent: PRIVACY: terminate, rc=0
+W (102948) cent: DISCONNECT reason=0x216
+I (103288) cent: FOUND rssi -68, connecting
+I (103478) cent: CONNECTED itvl=24 lat=0 to=400
+I (104978) cent: PRIVACY: our ota addr type 1, peer ota addr type 1, peer id type 0
+I (104978) cent: PRIVACY: security initiate rc=0
+I (105128) cent: ENC_CHANGE status=0
+I (105128) cent: encrypted=1 authenticated=0 key_size=16
+I (105178) cent: RESULT privacy: reconnected with our RPA (own type 1), encryption restored from the stored key, bonded=1
+I (105878) cent: RESULT privacy: reads ok=5 bad=0 (of 5)
+W (105878) cent: DISCONNECT reason=0x216

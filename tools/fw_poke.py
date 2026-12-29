@@ -5,14 +5,24 @@
 usage: fw_poke.py PORT 'r 20104000 8' 'w ADDR VALUE' 'd ADDR N MS' m p ...   (each argument is one command line; see fw/poke/main/main.c)
 Host-side command: 'follow BASE N [VALUE]' writes zero to each of the N words at BASE (so that nothing printed is state left by
 earlier firmware), then VALUE (default ffffffff) to each word alone and prints the other words of the block that changed."""
-import sys, time, serial
+import os, sys, time, serial
+
+# Per chip (POKE_CHIP, default esp32c5): published ESP-IDF v6.1 addresses MODEM_SYSCON_MODEM_RST_CONF, MODEM_SYSCON_CLK_CONF and
+# INTMTX/INTERRUPT_CORE0_INT_STATUS_REG_0; TICK is the free-running counter measured in E214 (C5) and E198 (C6).
+CHIP = os.environ.get("POKE_CHIP", "esp32c5")
+RST_CONF, CLK_CONF, INT_STATUS, TICK = {"esp32c5": (0x600a9c10, 0x600a9c04, 0x60010150, 0x600ad800),
+                                        "esp32c6": (0x600a9810, 0x600a9804, 0x60010134, 0x600ad000)}[CHIP]
+TICK_HZ = {"esp32c5": 1.2e6, "esp32c6": 1.0e6}[CHIP]
+MAC_TABLE = {"esp32c5": "e213-c5-bt-mac-table.txt", "esp32c6": "e262-c6-bt-mac-table.txt"}[CHIP]   # in docs/reference
+# MAC words a chip needs besides the common set-up of E216 and E217. C6: +0x650[9:0] = 142, the gap before an answer and before a receive; a Mac as central accepts 138 to 146 (E267).
+MAC_SETUP = {"esp32c5": (), "esp32c6": ((0x650, 0x0028008e),)}[CHIP]
 
 class Fw:
     def __init__(self, port, reset=True):
         self.port = port; self.open()
         if reset:
             self.s.dtr = False; self.s.rts = True; time.sleep(0.1); self.s.rts = False
-            try: self.wait("POKE ready", 6)
+            try: assert self.wait("POKE ready", 6).endswith(CHIP), f"board is not POKE_CHIP={CHIP}"
             except (TimeoutError, OSError, serial.SerialException):   # a USB serial/JTAG port goes away over the reset: reopen and ask
                 self.open(); self.cmd("b")
     def open(self):

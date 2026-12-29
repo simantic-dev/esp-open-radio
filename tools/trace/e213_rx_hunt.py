@@ -8,9 +8,9 @@ changed in 60 ms and the MAC words that differ from the default. Prints a trial 
 Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-BASE, BB, RST, AA = 0x600a1000, 0x600a2000, 0x600a9c10, 0x8e89bed6
+BASE, BB, RST, AA = 0x600a1000, 0x600a2000, RST_CONF, 0x8e89bed6
 f = Fw(sys.argv[1]); f.cmd("m b"); print(f.cmd("p b", 20), flush=True)
 def pulse(*bits):
     v = f.r(RST)[0]

@@ -1,0 +1,1 @@
+# ESP32-C6: console on the UART. ESP32-C5: on USB, see sdkconfig.defaults.esp32c5

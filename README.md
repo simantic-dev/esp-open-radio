@@ -18,13 +18,13 @@ Every cell is a result on a real board. Nothing here comes from a simulator.
 | | ESP32-C3 | ESP32-S3 | ESP32-C5 | ESP32-C6 | ESP32-S31 |
 |---|---|---|---|---|---|
 | Radio registers mapped | yes | yes | yes | yes | yes |
-| Advertising from our own code | **yes** | **yes** | experiment | experiment | experiment |
-| Answers scan requests | **yes** | **yes** | experiment | not run | experiment |
-| Holds a connection | **yes** | **yes**, 30 minutes | experiment, 200 events | no | experiment, 5 minutes |
-| NimBLE host, GATT reads | **yes** | **yes** | no | no | no |
-| Pairing and encryption | **yes** | **yes** | no | no | no |
-| Works with an iPhone | **yes**, 6 of 6 | connects and reads | no | no | no |
-| Works with a Mac | **yes**, 10 of 10 | **yes**, 23 of 23 | radio only | no | radio and GATT |
+| Advertising from our own code | **yes** | **yes** | **yes** | **yes** | experiment |
+| Answers scan requests | **yes** | **yes** | experiment | experiment | experiment |
+| Holds a connection | **yes** | **yes**, 30 minutes | **yes**, 51 s | **yes**, 50 s | experiment, 5 minutes |
+| NimBLE host, GATT reads | **yes** | **yes** | **yes** | **yes** | no |
+| Pairing and encryption | **yes** | **yes** | **yes**, 1 run | **yes**, 1 run | no |
+| Works with an iPhone | **yes**, 6 of 6 | connects and reads | not run | not run | no |
+| Works with a Mac | **yes**, 10 of 10 | **yes**, 23 of 23 | **yes**, 40 of 40 | **yes**, 10 of 10 | radio and GATT |
 | Central role, one link | **yes**, 56 of 56 | link layer only | no | no | no |
 
 **Yes** means the controller in `components/blecore`. **Experiment** means our own register writes put it on air, without the full controller.
@@ -51,19 +51,19 @@ needs its own radio driver; the layers above it (control procedures, encryption,
 | Family | Espressif library | Chips | What exists here |
 |---|---|---|---|
 | 1 | `libbtdm_app` | **ESP32-C3**, **ESP32-S3** | **A working controller** on the C3 and S3 (peripheral, and central for one link). |
-| 2 | `libble_app` | **ESP32-C5**, **C6**, **S31** | **Register references and radio experiments, no controller yet.** See below. |
+| 2 | `libble_app` | **ESP32-C5**, **C6**, **S31** | **C5, C6:** a peripheral that connects, one full test run each. **S31:** registers and experiments, no controller yet. See below. |
 
 Family 2, chip by chip:
 
 | Chip | Measured on a board | Read it |
 |---|---|---|
-| ESP32-C5 | Advertising, receiving, scannable advertising and the radio side of a connection (200 of 200 events against a Mac), all from our own register writes (E216 to E220) | [section 7](docs/open-phy-register-map.md#7-esp32-c5) |
-| ESP32-C6 | Bluetooth register block mapped and compared with the C5; advertising firmware in [`experiments/c6adv`](experiments/c6adv) | [section 6](docs/open-phy-register-map.md#6-esp32-c6) |
+| ESP32-C5 | Advertising, receiving, scannable advertising and the radio side of a connection (200 of 200 events against a Mac), all from our own register writes (E216 to E220). The controller runs a connection as a peripheral (`components/blecore/gen2.c`): one full test run on one board, with pairing, encryption and a reconnect (E260). No central role, one packet per event | [manual](docs/chips/esp32c5.md), [section 7](docs/open-phy-register-map.md#7-esp32-c5) |
+| ESP32-C6 | Bluetooth register block mapped and compared with the C5; advertising firmware in [`experiments/c6adv`](experiments/c6adv). The controller runs a connection as a peripheral (`components/blecore/gen2.c`): one full test run on one board, with pairing, encryption and a reconnect (E260). No central role, one packet per event | [manual](docs/chips/esp32c6.md), [section 6](docs/open-phy-register-map.md#6-esp32-c6) |
 | ESP32-S31 | Radio and Bluetooth register blocks mapped; advertising and a held connection from our own register writes in [`experiments/s31conn`](experiments/s31conn) | [section 8](docs/open-phy-register-map.md#8-esp32-s31) |
 
 All five chips are in one register reference, [`docs/open-phy-register-map.md`](docs/open-phy-register-map.md); the PDF is on the
 [releases page](https://github.com/simantic-dev/esp-open-radio/releases), and `tools/datasheet.sh` builds it.
-The next step for family 2 is a radio driver for its core under the existing upper layers, C5 first.
+The next step for family 2 is repeated runs on the C5 and C6, then the S31 on the same driver.
 
 ### Not planned
 

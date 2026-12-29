@@ -7,8 +7,8 @@ changes within 100 ms, a Bluetooth bit of the published interrupt status word is
 Own firmware fw/poke, PHY off."""
 import sys, itertools
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
-B, RST, INT, TICK = 0x600a8400, 0x600a9c10, 0x60010150, 0x600ad800
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
+B, RST, INT, TICK = 0x600a8400, RST_CONF, INT_STATUS, TICK_ADDR
 f = Fw(sys.argv[1]); f.cmd("m b")
 def pulse(bit=30): v = f.r(RST)[0]; f.w(RST, v | 1 << bit); f.w(RST, v & ~(1 << bit))
 def blk(): return f.r(B, 0x40) + f.r(B + 0x100, 0x18)

@@ -7,8 +7,8 @@ given through +0x844 (top 12 bits of its address) and +0x830 (low 20 bits). For 
 Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
-M, RST, TICK = 0x600a1000, 0x600a9c10, 0x600ad800
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
+M, RST, TICK = 0x600a1000, RST_CONF, TICK_ADDR
 f = Fw(sys.argv[1]); f.cmd("m b"); f.cmd("p b", 20); rst = f.r(RST)[0]; buf = int(f.cmd("b").split()[1], 16)
 def end(words, pre=()):
     best = None

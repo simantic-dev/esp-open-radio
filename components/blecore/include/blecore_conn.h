@@ -145,6 +145,8 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr_lo, u
 /* Central (E124/E165): the core sent the CONNECT_IND carrying `ll` (LLData, 22 octets) after the ADV_IND received at (adv_hs,
  * adv_fine) with `adv_len` payload octets. Programs CS0 and the TX ring, arms the first event. False if its anchor is already too close. */
 bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint8_t adv_len);
+/* The LLData of a CONNECT_IND into `c`; false if a value is out of range. */
+bool blecore_conn_parse(blecore_conn_t *c, const uint8_t ll[22]);
 
 /* The timer-fire handler: per-event CS1 fields, the entry for this event, START. */
 unsigned blecore_conn_fire(blecore_conn_t *c);

@@ -6,9 +6,9 @@ the words that hold no value (candidates for write-only command bits), and print
 written back after each; after any change both MAC reset bits are pulsed. Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-BASE, RST = 0x600a1000, 0x600a9c10
+BASE, RST = 0x600a1000, RST_CONF
 args = sys.argv[2:]; phy = "phy" in args; rest = [a for a in args if a != "phy"]
 watch = int(rest[0], 16) if rest else BASE; val = rest[1] if len(rest) > 1 else "ffffffff"
 f = Fw(sys.argv[1]); print(f.cmd("m b"), flush=True)

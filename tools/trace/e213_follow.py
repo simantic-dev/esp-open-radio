@@ -6,9 +6,9 @@ print which other words of the watched 4 KB block change within one tick. Own fi
 With `phy`: after esp_phy_enable(PHY_MODEM_BT) (vendor PHY library on; what it writes is not recorded)."""
 import sys, re
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-BASE, RST = 0x600a1000, 0x600a9c10
+BASE, RST = 0x600a1000, RST_CONF
 args = sys.argv[3:]; phy = "phy" in args; watch = next((int(a, 16) for a in args if a != "phy"), BASE)
 tab = {}
 for l in open(sys.argv[2]):

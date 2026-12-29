@@ -16,10 +16,10 @@ among them esp_btbb_enable() is not called: nothing is received then (E217).
 No byte of a received packet is printed. Own firmware fw/poke, own writes only."""
 import sys, time, collections
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke and sniff
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 from sniff import Sniffer, GO_IDLE, REQ_SCAN_CONT, EVENT_PACKET_ADV_PDU, PDU_TYPE
 
-M, RST = 0x600a1000, 0x600a9c10
+M, RST = 0x600a1000, RST_CONF
 SETUP = ((0x200, 1), (0x508, 0), (0x51c, 0x89bed600), (0x524, 0x8e), (0x518, 0x020300ff), (0x554, 0x65), (0x530, 1))
 EVENTS = (0x100, 0x104, 0x108, 0x10c, 0x110, 0x130, 0x13c)
 def crc24(data, init=0x555555):   # Core specification Vol 6 Part B 3.1.1, bits of each byte LSB first; returned as the three bytes on air

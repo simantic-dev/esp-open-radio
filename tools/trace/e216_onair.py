@@ -11,10 +11,10 @@ PDU as written with the CRC the Core specification gives for it, and their diffe
 is printed. Own firmware fw/poke, own writes only."""
 import sys, time
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke and sniff
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 from sniff import Sniffer, GO_IDLE, REQ_SCAN_CONT, EVENT_PACKET_ADV_PDU
 
-M, RST, TICK = 0x600a1000, 0x600a9c10, 0x600ad800
+M, RST, TICK = 0x600a1000, RST_CONF, TICK_ADDR
 PDU = bytes.fromhex("420f" "15e2c5eeffc0" "020106" "050945323135")
 SETUP = ((0x200, 1), (0x50c, 0xf), (0x508, 0), (0x51c, 0x89bed600), (0x524, 0x8e))
 def whitening(ch, n):   # Core specification Vol 6 Part B 3.2: x^7 + x^4 + 1, position 0 = 1, positions 1..6 = channel index, MSB first

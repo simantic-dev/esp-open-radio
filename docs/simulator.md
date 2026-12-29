@@ -73,5 +73,5 @@ The fault cases match failures by symptom, not by row, so their open bugs are in
 | wifi-conformance-esp32c3, wifi-conformance-esp32s3 | `ACK-*`, `SCAN-3`, `AP-3`, `AP-4`, `AP-5` | simulator | No acknowledgements on the medium, no silent access point, no scripted station |
 <!-- split:end -->
 
-Not in any suite: the ESP32-C5, C6 and S31 (no controller yet, #42, #74 to #84), P7 to P10 of the phone sheet, and
+Not in any suite: the ESP32-C5 and C6 (`gen2.c`, no lane yet, #75, #80), the S31 (no controller yet, #42), P7 to P10 of the phone sheet, and
 everything `sim_faults.py` prints as `NOT TESTED`.

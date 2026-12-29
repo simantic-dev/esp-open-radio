@@ -9,12 +9,12 @@ A bit after which the firmware stops answering is reported with the reset reason
 Own firmware fw/poke, own writes only; values are printed for MAC words only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR, MAC_TABLE
 
-M, T, RST, INT, TICK = 0x600a1000, 0x600a8400, 0x600a9c10, 0x60010150, 0x600ad800
+M, T, RST, INT, TICK = 0x600a1000, 0x600a8400, RST_CONF, INT_STATUS, TICK_ADDR
 START = int(sys.argv[2], 16)
 table = {}
-for l in open(__file__.rsplit("/", 3)[0] + "/docs/reference/e213-c5-bt-mac-table.txt"):
+for l in open(__file__.rsplit("/", 3)[0] + "/docs/reference/" + MAC_TABLE):
     if l.startswith("MACW"): t = l.split(); table[int(t[1], 16)] = (int(t[2], 16), int(t[4], 16))
 FROM = int(sys.argv[3], 16) if len(sys.argv) > 3 else 0
 def boot():

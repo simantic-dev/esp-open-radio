@@ -1,0 +1,270 @@
+# E253, ESP32-C6 rev v0.2, 2026-12-24, own firmware fw/poke (ESP-IDF v5.4.4), own writes only; nRF Sniffer for levels. Counts and levels; no address of the room's devices, no packet byte, no value a vendor call left.
+# 1. tools/trace/e253_c6.py words, 0 to 138: receive, 3 starts per value
+138 words; default 0 of 6
++0x00c <- fe665154 (default 0199aea8): 3 of 3
+default again 0 of 6; words 0 to 28; 32 s
+138 words; default 0 of 6
+default again 0 of 6; words 28 to 56; 28 s
+138 words; default 0 of 6
+default again 0 of 6; words 56 to 84; 34 s
+138 words; default 0 of 6
+default again 0 of 6; words 84 to 112; 34 s
+138 words; default 0 of 6
+default again 0 of 6; words 112 to 138; 31 s
+# 2. e253_c6.py try: +0x00c by top byte (three runs)
+default: 0 of 20
+c=0099aea8: 0 of 20
+c=1099aea8: 0 of 20
+c=2099aea8: 0 of 20
+c=3099aea8: 0 of 20
+c=4099aea8: 0 of 20
+c=5099aea8: 0 of 20
+c=6099aea8: 0 of 20
+c=7099aea8: 0 of 20
+default: 0 of 20
+c=0099aea8: 0 of 20
+c=1099aea8: 0 of 20
+c=2099aea8: 0 of 20
+c=3099aea8: 0 of 20
+c=4099aea8: 0 of 20
+c=5099aea8: 0 of 20
+c=6099aea8: 0 of 20
+c=7099aea8: 0 of 20
+default: 0 of 20
+c=8099aea8: 0 of 20
+c=9099aea8: 0 of 20
+c=a099aea8: 0 of 20
+c=b099aea8: 0 of 20
+c=c099aea8: 0 of 20
+c=d099aea8: 0 of 20
+c=e099aea8: 0 of 20
+c=f099aea8: 0 of 20
+c=ff99aea8: 0 of 20
+default: 0 of 20
+c=8099aea8: 0 of 20
+c=9099aea8: 0 of 20
+c=a099aea8: 0 of 20
+c=b099aea8: 0 of 20
+c=c099aea8: 0 of 20
+c=d099aea8: 0 of 20
+c=e099aea8: 0 of 20
+c=f099aea8: 0 of 20
+c=ff99aea8: 0 of 20
+default: 0 of 20
+c=e899aea8: 0 of 20
+c=f199aea8: 0 of 20
+c=f499aea8: 0 of 20
+c=f899aea8: 0 of 20
+c=fa99aea8: 0 of 20
+c=fc99aea8: 0 of 20
+c=fd99aea8: 0 of 20
+c=fe99aea8: 19 of 20
+default: 0 of 20
+c=e899aea8: 0 of 20
+c=f199aea8: 0 of 20
+c=f499aea8: 0 of 20
+c=f899aea8: 0 of 20
+c=fa99aea8: 0 of 20
+c=fc99aea8: 0 of 20
+c=fd99aea8: 0 of 20
+c=fe99aea8: 18 of 20
+# 3. e253_c6.py sweep, all 256 values
++0x00c bits 31:24, values 0x00 to 0x3f, 4 starts each: received at 0x3e: 4; default 0 of 6
++0x00c bits 31:24, values 0x40 to 0x7f, 4 starts each: received at 0x7e: 4; default 0 of 6
++0x00c bits 31:24, values 0x80 to 0xbf, 4 starts each: received at 0xbe: 4; default 0 of 6
++0x00c bits 31:24, values 0xc0 to 0xff, 4 starts each: received at 0xfe: 4; default 0 of 6
+# 4. e252_rx.py with POKE_CHIP=esp32c6: +0x00c alone, and with candidates (weak = -70 dBm or less at the sniffer)
+senders at the sniffer, per 5 dB: -35: 4, -40: 6, -45: 5, -50: 3, -60: 2, -70: 7, -75: 4, -80: 2, -85: 12, -90: 2
+c=fe99aea8           75 packets, 19 senders, 4 s | per bin -35:7 -40:20 -45:1 -50:17 -60:5 -70:3 -75:18 -80:1 -85:3 -90:0 | not at the sniffer 0 | weakest -85 dBm
+esp_btbb_enable()    70 packets, 17 senders, 3 s | per bin -35:5 -40:8 -45:0 -50:10 -60:3 -70:8 -75:26 -80:1 -85:9 -90:0 | not at the sniffer 0 | weakest -87 dBm
+senders at the sniffer, per 5 dB: -35: 5, -40: 3, -45: 1, -50: 4, -60: 3, -70: 2, -75: 3, -80: 7, -85: 2, -90: 1
+c=fe99aea8           77 packets, 14 senders, 4 s | per bin -35:11 -40:21 -45:0 -50:33 -60:4 -70:4 -75:4 -80:0 -85:0 -90:0 | not at the sniffer 0 | weakest -77 dBm
+esp_btbb_enable()    69 packets, 20 senders, 3 s | per bin -35:5 -40:8 -45:0 -50:9 -60:4 -70:5 -75:20 -80:9 -85:7 -90:0 | not at the sniffer 2 | weakest -89 dBm
+senders at the sniffer, per 5 dB: -35: 3, -40: 3, -45: 2, -50: 3, -60: 3, -70: 2, -75: 2, -80: 7, -85: 3
+c=fe99aea8           73 packets, 19 senders, 4 s | per bin -35:11 -40:15 -45:1 -50:17 -60:7 -70:2 -75:16 -80:4 -85:0 | not at the sniffer 0 | weakest -83 dBm
+esp_btbb_enable()    71 packets, 18 senders, 3 s | per bin -35:5 -40:7 -45:1 -50:6 -60:3 -70:4 -75:32 -80:6 -85:6 | not at the sniffer 1 | weakest -90 dBm
+c=fe99aea8           36 packets, 12 senders, 3 s | per bin -35:5 -40:9 -45:9 -50:2 -60:4 -70:3 -75:3 -80:1 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 7 | weakest -83 dBm
+c=fe99aea8+844=1fffffff   35 packets, 11 senders, 2 s | per bin -35:6 -40:14 -45:5 -50:5 -60:1 -70:2 -75:2 -80:0 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 4 | weakest -76 dBm
+esp_btbb_enable()    30 packets,  9 senders, 2 s | per bin -35:2 -40:2 -45:2 -50:0 -60:2 -70:3 -75:14 -80:3 -85:2 | not at the sniffer 0 | at -70 dBm or weaker 22 | weakest -87 dBm
+c=fe99aea8           38 packets, 13 senders, 2 s | per bin -35:4 -40:6 -50:5 -55:3 -65:15 -70:2 -75:2 -80:1 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 5 | weakest -80 dBm
+c=fe99aea8+844=1fffffff   37 packets, 11 senders, 2 s | per bin -35:6 -40:10 -50:2 -55:0 -65:8 -70:4 -75:4 -80:3 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 11 | weakest -82 dBm
+esp_btbb_enable()    36 packets, 11 senders, 2 s | per bin -35:0 -40:3 -50:5 -55:0 -65:15 -70:4 -75:3 -80:1 -85:4 | not at the sniffer 1 | at -70 dBm or weaker 13 | weakest -87 dBm
+c=fe99aea8           35 packets, 14 senders, 2 s | per bin -35:3 -40:6 -50:6 -55:2 -65:12 -70:1 -75:2 -80:3 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 6 | weakest -83 dBm
+c=fe99aea8+844=1fffffff   37 packets, 15 senders, 2 s | per bin -35:6 -40:9 -50:5 -55:4 -65:9 -70:1 -75:3 -80:0 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 4 | weakest -77 dBm
+esp_btbb_enable()    35 packets, 13 senders, 2 s | per bin -35:5 -40:6 -50:2 -55:0 -65:13 -70:1 -75:2 -80:1 -85:5 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -87 dBm
+c=fe99aea8           37 packets,  9 senders, 2 s | per bin -35:4 -40:4 -50:5 -55:1 -65:19 -70:3 -75:0 -80:1 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 4 | weakest -82 dBm
+c=fe99aea8+844=1fffffff   37 packets, 12 senders, 2 s | per bin -35:2 -40:6 -50:4 -55:4 -65:14 -70:2 -75:4 -80:1 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 7 | weakest -82 dBm
+esp_btbb_enable()    38 packets, 14 senders, 2 s | per bin -35:2 -40:5 -50:1 -55:1 -65:14 -70:3 -75:3 -80:0 -85:6 -90:0 | not at the sniffer 3 | at -70 dBm or weaker 15 | weakest -87 dBm
+c=fe99aea8           36 packets, 13 senders, 2 s | per bin -35:8 -40:6 -50:6 -55:4 -65:10 -70:0 -75:1 -80:1 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 2 | weakest -80 dBm
+c=fe99aea8+844=1fffffff   37 packets, 14 senders, 2 s | per bin -35:6 -40:5 -50:5 -55:2 -65:12 -70:6 -75:0 -80:1 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 7 | weakest -80 dBm
+esp_btbb_enable()    35 packets, 13 senders, 2 s | per bin -35:0 -40:2 -50:3 -55:2 -65:11 -70:4 -75:2 -80:3 -85:6 -90:0 | not at the sniffer 2 | at -70 dBm or weaker 17 | weakest -87 dBm
+c=fe99aea8           38 packets, 12 senders, 2 s | per bin -35:2 -40:6 -50:10 -55:2 -65:11 -70:1 -75:5 -80:1 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 7 | weakest -81 dBm
+c=fe99aea8+844=1fffffff   35 packets, 12 senders, 2 s | per bin -35:1 -40:3 -50:5 -55:2 -65:17 -70:2 -75:2 -80:3 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 7 | weakest -84 dBm
+esp_btbb_enable()    32 packets, 12 senders, 2 s | per bin -35:2 -40:2 -50:2 -55:1 -65:15 -70:0 -75:3 -80:0 -85:5 -90:0 | not at the sniffer 2 | at -70 dBm or weaker 10 | weakest -87 dBm
+c=fe99aea8           39 packets, 10 senders, 2 s | per bin -40:5 -55:20 -75:13 -80:0 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 14 | weakest -88 dBm
+c=fe99aea8+8b0=0     37 packets, 13 senders, 2 s | per bin -40:14 -55:17 -75:2 -80:1 -85:3 | not at the sniffer 0 | at -70 dBm or weaker 6 | weakest -88 dBm
+c=fe99aea8+8b4=158afb59   39 packets, 10 senders, 2 s | per bin -40:9 -55:20 -75:4 -80:0 -85:6 | not at the sniffer 0 | at -70 dBm or weaker 10 | weakest -88 dBm
+c=fe99aea8+8b8=55880   39 packets, 11 senders, 2 s | per bin -40:9 -55:16 -75:12 -80:0 -85:2 | not at the sniffer 0 | at -70 dBm or weaker 14 | weakest -88 dBm
+c=fe99aea8+8c4=0     38 packets, 12 senders, 2 s | per bin -40:9 -55:20 -75:4 -80:1 -85:4 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -88 dBm
+c=fe99aea8+8c8=0     36 packets, 18 senders, 2 s | per bin -40:5 -55:7 -75:13 -80:6 -85:4 | not at the sniffer 1 | at -70 dBm or weaker 24 | weakest -88 dBm
+c=fe99aea8+8d8=0     39 packets,  9 senders, 2 s | per bin -40:5 -55:23 -75:9 -80:1 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 11 | weakest -88 dBm
+esp_btbb_enable()    34 packets, 13 senders, 2 s | per bin -40:1 -55:8 -75:11 -80:4 -85:7 | not at the sniffer 3 | at -70 dBm or weaker 25 | weakest -88 dBm
+c=fe99aea8           38 packets, 15 senders, 2 s | per bin -40:12 -55:13 -75:8 -80:3 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 13 | weakest -87 dBm
+c=fe99aea8+8b0=0     38 packets, 11 senders, 2 s | per bin -40:11 -55:16 -75:7 -80:1 -85:3 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 11 | weakest -87 dBm
+c=fe99aea8+8b4=158afb59   40 packets, 11 senders, 2 s | per bin -40:16 -55:14 -75:6 -80:1 -85:3 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 10 | weakest -87 dBm
+c=fe99aea8+8b8=55880   36 packets, 12 senders, 2 s | per bin -40:6 -55:21 -75:7 -80:1 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -87 dBm
+c=fe99aea8+8c4=0     39 packets, 11 senders, 2 s | per bin -40:10 -55:21 -75:4 -80:3 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 8 | weakest -87 dBm
+c=fe99aea8+8c8=0     34 packets, 14 senders, 2 s | per bin -40:2 -55:7 -75:12 -80:4 -85:7 -90:0 | not at the sniffer 2 | at -70 dBm or weaker 25 | weakest -87 dBm
+c=fe99aea8+8d8=0     37 packets, 10 senders, 2 s | per bin -40:9 -55:19 -75:7 -80:0 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -87 dBm
+esp_btbb_enable()    33 packets, 14 senders, 2 s | per bin -40:3 -55:1 -75:13 -80:8 -85:2 -90:0 | not at the sniffer 6 | at -70 dBm or weaker 29 | weakest -87 dBm
+c=fe99aea8           37 packets, 11 senders, 2 s | per bin -40:11 -55:22 -75:4 -80:0 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 4 | weakest -77 dBm
+c=fe99aea8+8b0=0     38 packets, 10 senders, 2 s | per bin -40:8 -55:20 -75:6 -80:3 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 10 | weakest -88 dBm
+c=fe99aea8+8b4=158afb59   35 packets, 11 senders, 2 s | per bin -40:7 -55:17 -75:10 -80:1 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 11 | weakest -84 dBm
+c=fe99aea8+8b8=55880   36 packets, 14 senders, 2 s | per bin -40:6 -55:15 -75:10 -80:3 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 15 | weakest -88 dBm
+c=fe99aea8+8c4=0     36 packets, 15 senders, 2 s | per bin -40:6 -55:16 -75:6 -80:5 -85:3 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 14 | weakest -88 dBm
+c=fe99aea8+8c8=0     36 packets, 14 senders, 2 s | per bin -40:2 -55:7 -75:14 -80:12 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 27 | weakest -88 dBm
+c=fe99aea8+8d8=0     37 packets, 13 senders, 2 s | per bin -40:11 -55:17 -75:5 -80:2 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -88 dBm
+esp_btbb_enable()    35 packets, 14 senders, 2 s | per bin -40:1 -55:5 -75:11 -80:12 -85:2 -90:0 | not at the sniffer 4 | at -70 dBm or weaker 29 | weakest -88 dBm
+c=fe99aea8           38 packets, 13 senders, 2 s | per bin -40:8 -50:2 -55:20 -75:5 -80:2 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 8 | weakest -87 dBm
+c=fe99aea8+8b0=0     40 packets, 13 senders, 2 s | per bin -40:12 -50:1 -55:15 -75:6 -80:2 -85:4 | not at the sniffer 0 | at -70 dBm or weaker 12 | weakest -87 dBm
+c=fe99aea8+8b4=158afb59   38 packets, 14 senders, 2 s | per bin -40:9 -50:2 -55:17 -75:3 -80:6 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 10 | weakest -87 dBm
+c=fe99aea8+8b8=55880   37 packets, 11 senders, 2 s | per bin -40:16 -50:0 -55:12 -75:7 -80:1 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -87 dBm
+c=fe99aea8+8c4=0     39 packets, 10 senders, 2 s | per bin -40:6 -50:0 -55:27 -75:2 -80:2 -85:2 | not at the sniffer 0 | at -70 dBm or weaker 6 | weakest -87 dBm
+c=fe99aea8+8c8=0     40 packets, 13 senders, 2 s | per bin -40:3 -50:0 -55:16 -75:8 -80:8 -85:5 | not at the sniffer 0 | at -70 dBm or weaker 21 | weakest -88 dBm
+c=fe99aea8+8d8=0     40 packets,  8 senders, 2 s | per bin -40:3 -50:1 -55:30 -75:2 -80:1 -85:3 | not at the sniffer 0 | at -70 dBm or weaker 6 | weakest -87 dBm
+esp_btbb_enable()    34 packets, 12 senders, 1 s | per bin -40:2 -50:0 -55:7 -75:13 -80:3 -85:6 | not at the sniffer 3 | at -70 dBm or weaker 25 | weakest -88 dBm
+c=fe99aea8           35 packets, 11 senders, 2 s | per bin -40:6 -50:0 -55:20 -75:4 -80:1 -85:3 | not at the sniffer 1 | at -70 dBm or weaker 9 | weakest -87 dBm
+c=fe99aea8+8b0=0     39 packets,  9 senders, 2 s | per bin -40:5 -50:0 -55:30 -75:3 -80:0 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 4 | weakest -87 dBm
+c=fe99aea8+8b4=158afb59   39 packets,  7 senders, 2 s | per bin -40:3 -50:2 -55:24 -75:6 -80:0 -85:3 | not at the sniffer 1 | at -70 dBm or weaker 10 | weakest -87 dBm
+c=fe99aea8+8b8=55880   36 packets,  7 senders, 2 s | per bin -40:3 -50:0 -55:24 -75:8 -80:0 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -85 dBm
+c=fe99aea8+8c4=0     39 packets, 12 senders, 2 s | per bin -40:8 -50:0 -55:21 -75:5 -80:1 -85:4 | not at the sniffer 0 | at -70 dBm or weaker 10 | weakest -87 dBm
+c=fe99aea8+8c8=0     39 packets, 12 senders, 2 s | per bin -40:5 -50:0 -55:15 -75:12 -80:1 -85:6 | not at the sniffer 0 | at -70 dBm or weaker 19 | weakest -87 dBm
+c=fe99aea8+8d8=0     39 packets, 10 senders, 2 s | per bin -40:4 -50:1 -55:28 -75:3 -80:0 -85:3 | not at the sniffer 0 | at -70 dBm or weaker 6 | weakest -87 dBm
+esp_btbb_enable()    34 packets, 12 senders, 2 s | per bin -40:5 -50:0 -55:9 -75:10 -80:3 -85:4 | not at the sniffer 3 | at -70 dBm or weaker 20 | weakest -88 dBm
+c=fe99aea8           39 packets,  9 senders, 2 s | per bin -40:6 -50:1 -55:21 -75:7 -80:4 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 11 | weakest -83 dBm
+c=fe99aea8+8b0=0     39 packets, 10 senders, 2 s | per bin -40:4 -50:5 -55:20 -75:7 -80:3 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 10 | weakest -84 dBm
+c=fe99aea8+8b4=158afb59   38 packets, 10 senders, 2 s | per bin -40:4 -50:3 -55:22 -75:6 -80:3 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -84 dBm
+c=fe99aea8+8b8=55880   39 packets, 11 senders, 2 s | per bin -40:3 -50:4 -55:23 -75:7 -80:2 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -82 dBm
+c=fe99aea8+8c4=0     40 packets, 11 senders, 2 s | per bin -40:7 -50:2 -55:22 -75:5 -80:4 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -84 dBm
+c=fe99aea8+8c8=0     39 packets, 13 senders, 2 s | per bin -40:2 -50:4 -55:18 -75:6 -80:5 -85:4 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 15 | weakest -88 dBm
+c=fe99aea8+8d8=0     38 packets, 10 senders, 2 s | per bin -40:3 -50:2 -55:26 -75:5 -80:1 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 7 | weakest -87 dBm
+esp_btbb_enable()    36 packets, 17 senders, 2 s | per bin -40:1 -50:3 -55:10 -75:5 -80:10 -85:4 -90:0 | not at the sniffer 3 | at -70 dBm or weaker 22 | weakest -88 dBm
+# 5. the same, parts of +0x8c8
+c=fe99aea8           38 packets, 11 senders, 2 s | per bin -40:2 -55:24 -75:7 -80:5 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 12 | weakest -83 dBm
+c=fe99aea8+8c8=0     37 packets, 11 senders, 2 s | per bin -40:3 -55:19 -75:7 -80:4 -85:4 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 15 | weakest -88 dBm
+c=fe99aea8+8c8=fffffff0   36 packets, 14 senders, 2 s | per bin -40:2 -55:15 -75:9 -80:7 -85:2 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 19 | weakest -88 dBm
+c=fe99aea8+8c8=00337eb0   35 packets, 12 senders, 2 s | per bin -40:1 -55:20 -75:8 -80:5 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 14 | weakest -88 dBm
+c=fe99aea8+8c8=fd007eb0   34 packets, 13 senders, 2 s | per bin -40:4 -55:19 -75:5 -80:6 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 11 | weakest -84 dBm
+c=fe99aea8+8c8=fd3300b0   39 packets, 10 senders, 2 s | per bin -40:5 -55:25 -75:3 -80:6 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -83 dBm
+c=fe99aea8+8c8=fd337e00   37 packets,  9 senders, 2 s | per bin -40:2 -55:31 -75:3 -80:1 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 4 | weakest -82 dBm
+esp_btbb_enable()    37 packets, 20 senders, 2 s | per bin -40:4 -55:14 -75:10 -80:5 -85:3 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 19 | weakest -88 dBm
+c=fe99aea8           39 packets, 14 senders, 2 s | per bin -40:3 -55:8 -60:15 -75:9 -80:3 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 13 | weakest -85 dBm
+c=fe99aea8+8c8=0     36 packets, 11 senders, 2 s | per bin -40:0 -55:8 -60:13 -75:6 -80:5 -85:4 | not at the sniffer 0 | at -70 dBm or weaker 15 | weakest -85 dBm
+c=fe99aea8+8c8=fffffff0   36 packets, 13 senders, 2 s | per bin -40:1 -55:8 -60:10 -75:7 -80:4 -85:5 | not at the sniffer 1 | at -70 dBm or weaker 17 | weakest -87 dBm
+c=fe99aea8+8c8=00337eb0   38 packets, 11 senders, 2 s | per bin -40:4 -55:6 -60:11 -75:7 -80:7 -85:2 | not at the sniffer 1 | at -70 dBm or weaker 17 | weakest -85 dBm
+c=fe99aea8+8c8=fd007eb0   38 packets,  8 senders, 2 s | per bin -40:0 -55:26 -60:2 -75:5 -80:4 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 10 | weakest -85 dBm
+c=fe99aea8+8c8=fd3300b0   40 packets, 11 senders, 2 s | per bin -40:2 -55:13 -60:16 -75:5 -80:3 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -85 dBm
+c=fe99aea8+8c8=fd337e00   37 packets, 10 senders, 2 s | per bin -40:3 -55:14 -60:12 -75:4 -80:3 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 8 | weakest -85 dBm
+esp_btbb_enable()    36 packets, 16 senders, 2 s | per bin -40:3 -55:13 -60:3 -75:5 -80:6 -85:4 | not at the sniffer 2 | at -70 dBm or weaker 17 | weakest -86 dBm
+c=fe99aea8           40 packets,  8 senders, 2 s | per bin -40:7 -45:0 -55:26 -65:0 -70:5 -75:0 -80:2 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 7 | weakest -82 dBm
+c=fe99aea8+8c8=0     35 packets, 13 senders, 2 s | per bin -40:1 -45:0 -55:10 -65:1 -70:12 -75:0 -80:9 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 23 | weakest -85 dBm
+c=fe99aea8+8c8=fffffff0   35 packets, 10 senders, 2 s | per bin -40:0 -45:0 -55:14 -65:1 -70:13 -75:0 -80:6 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 20 | weakest -85 dBm
+c=fe99aea8+8c8=00337eb0   34 packets, 11 senders, 2 s | per bin -40:3 -45:0 -55:10 -65:1 -70:11 -75:0 -80:9 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 20 | weakest -84 dBm
+c=fe99aea8+8c8=fd007eb0   37 packets,  9 senders, 2 s | per bin -40:1 -45:0 -55:15 -65:0 -70:14 -75:0 -80:6 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 21 | weakest -85 dBm
+c=fe99aea8+8c8=fd3300b0   39 packets,  7 senders, 2 s | per bin -40:2 -45:0 -55:22 -65:0 -70:8 -75:0 -80:7 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 15 | weakest -84 dBm
+c=fe99aea8+8c8=fd337e00   39 packets, 10 senders, 2 s | per bin -40:4 -45:0 -55:22 -65:0 -70:5 -75:0 -80:8 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 13 | weakest -84 dBm
+esp_btbb_enable()    36 packets, 18 senders, 2 s | per bin -40:2 -45:1 -55:8 -65:0 -70:8 -75:0 -80:8 -85:4 -90:0 | not at the sniffer 5 | at -70 dBm or weaker 25 | weakest -87 dBm
+c=fe99aea8           40 packets,  8 senders, 2 s | per bin -40:3 -45:0 -55:28 -70:7 -80:2 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -82 dBm
+c=fe99aea8+8c8=0     37 packets, 14 senders, 2 s | per bin -40:5 -45:0 -55:14 -70:9 -80:7 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 18 | weakest -86 dBm
+c=fe99aea8+8c8=fffffff0   37 packets, 12 senders, 2 s | per bin -40:4 -45:0 -55:16 -70:6 -80:6 -85:4 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 17 | weakest -86 dBm
+c=fe99aea8+8c8=00337eb0   38 packets, 11 senders, 2 s | per bin -40:1 -45:0 -55:22 -70:7 -80:6 -85:1 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 15 | weakest -86 dBm
+c=fe99aea8+8c8=fd007eb0   35 packets, 12 senders, 3 s | per bin -40:6 -45:0 -55:20 -70:3 -80:4 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -86 dBm
+c=fe99aea8+8c8=fd3300b0   38 packets,  9 senders, 3 s | per bin -40:7 -45:0 -55:22 -70:7 -80:2 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -81 dBm
+c=fe99aea8+8c8=fd337e00   40 packets,  8 senders, 2 s | per bin -40:5 -45:0 -55:21 -70:10 -80:4 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 14 | weakest -82 dBm
+esp_btbb_enable()    35 packets, 14 senders, 2 s | per bin -40:4 -45:0 -55:14 -70:6 -80:6 -85:4 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 17 | weakest -86 dBm
+c=fe99aea8           40 packets,  8 senders, 2 s | per bin -40:5 -45:0 -55:31 -70:2 -80:2 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 4 | weakest -80 dBm
+c=fe99aea8+8c8=0     38 packets,  8 senders, 2 s | per bin -40:2 -45:0 -55:11 -70:15 -80:8 -85:2 | not at the sniffer 0 | at -70 dBm or weaker 25 | weakest -86 dBm
+c=fe99aea8+8c8=fffffff0   38 packets, 13 senders, 2 s | per bin -40:2 -45:0 -55:13 -70:14 -80:8 -85:0 | not at the sniffer 1 | at -70 dBm or weaker 23 | weakest -83 dBm
+c=fe99aea8+8c8=00337eb0   37 packets, 12 senders, 2 s | per bin -40:3 -45:0 -55:15 -70:10 -80:6 -85:3 | not at the sniffer 0 | at -70 dBm or weaker 19 | weakest -86 dBm
+c=fe99aea8+8c8=fd007eb0   36 packets,  8 senders, 2 s | per bin -40:1 -45:0 -55:16 -70:8 -80:11 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 19 | weakest -83 dBm
+c=fe99aea8+8c8=fd3300b0   36 packets,  9 senders, 2 s | per bin -40:2 -45:0 -55:21 -70:6 -80:7 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 13 | weakest -82 dBm
+c=fe99aea8+8c8=fd337e00   40 packets, 10 senders, 2 s | per bin -40:3 -45:1 -55:27 -70:5 -80:4 -85:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -82 dBm
+esp_btbb_enable()    38 packets, 13 senders, 2 s | per bin -40:2 -45:0 -55:10 -70:9 -80:11 -85:3 | not at the sniffer 3 | at -70 dBm or weaker 26 | weakest -86 dBm
+c=fe99aea8           38 packets,  9 senders, 2 s | per bin -40:3 -45:0 -55:26 -70:5 -75:2 -80:2 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 9 | weakest -82 dBm
+c=fe99aea8+8c8=0     40 packets, 10 senders, 2 s | per bin -40:5 -45:0 -55:18 -70:7 -75:3 -80:6 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 17 | weakest -86 dBm
+c=fe99aea8+8c8=fffffff0   39 packets, 10 senders, 2 s | per bin -40:0 -45:0 -55:20 -70:9 -75:2 -80:6 -85:2 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 19 | weakest -86 dBm
+c=fe99aea8+8c8=00337eb0   39 packets, 11 senders, 2 s | per bin -40:4 -45:0 -55:15 -70:9 -75:5 -80:6 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 20 | weakest -83 dBm
+c=fe99aea8+8c8=fd007eb0   38 packets,  9 senders, 2 s | per bin -40:6 -45:0 -55:19 -70:7 -75:5 -80:0 -85:1 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 13 | weakest -86 dBm
+c=fe99aea8+8c8=fd3300b0   39 packets,  9 senders, 2 s | per bin -40:4 -45:0 -55:29 -70:1 -75:0 -80:5 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 6 | weakest -81 dBm
+c=fe99aea8+8c8=fd337e00   40 packets, 10 senders, 2 s | per bin -40:7 -45:0 -55:18 -70:10 -75:2 -80:3 -85:0 -90:0 | not at the sniffer 0 | at -70 dBm or weaker 15 | weakest -81 dBm
+esp_btbb_enable()    33 packets, 14 senders, 2 s | per bin -40:4 -45:1 -55:6 -70:8 -75:3 -80:5 -85:5 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 22 | weakest -86 dBm
+# 6. the same, with +0x008 (a setting that receives nothing prints no line)
+c=fe99aea8+8c8=0     39 packets, 12 senders, 2 s | per bin -40:2 -45:0 -55:17 -70:11 -75:0 -80:5 -85:3 | not at the sniffer 1 | at -70 dBm or weaker 20 | weakest -88 dBm
+esp_btbb_enable()    37 packets, 13 senders, 2 s | per bin -40:0 -45:0 -55:16 -70:7 -75:0 -80:7 -85:5 | not at the sniffer 2 | at -70 dBm or weaker 21 | weakest -88 dBm
+c=fe99aea8+8c8=0     38 packets, 11 senders, 2 s | per bin -40:1 -45:0 -55:14 -70:10 -75:2 -80:7 -85:0 -90:3 | not at the sniffer 1 | at -70 dBm or weaker 23 | weakest -90 dBm
+esp_btbb_enable()    36 packets, 12 senders, 2 s | per bin -40:4 -45:0 -55:11 -70:9 -75:3 -80:7 -85:0 -90:0 | not at the sniffer 2 | at -70 dBm or weaker 21 | weakest -82 dBm
+c=fe99aea8+8c8=0     38 packets, 11 senders, 2 s | per bin -40:2 -45:1 -55:17 -70:13 -75:1 -80:3 | not at the sniffer 1 | at -70 dBm or weaker 18 | weakest -82 dBm
+esp_btbb_enable()    37 packets, 12 senders, 2 s | per bin -40:5 -45:0 -55:9 -70:15 -75:0 -80:3 | not at the sniffer 5 | at -70 dBm or weaker 23 | weakest -82 dBm
+c=fe99aea8+8c8=0     38 packets, 11 senders, 2 s | per bin -40:8 -50:0 -55:16 -70:4 -75:2 -80:7 -85:0 -90:1 | not at the sniffer 0 | at -70 dBm or weaker 14 | weakest -90 dBm
+c=fe99aea8+8c8=0+8=1e000000   40 packets, 12 senders, 2 s | per bin -40:4 -50:0 -55:19 -70:8 -75:1 -80:5 -85:2 -90:1 | not at the sniffer 0 | at -70 dBm or weaker 17 | weakest -90 dBm
+esp_btbb_enable()    34 packets, 10 senders, 2 s | per bin -40:5 -50:0 -55:9 -70:9 -75:3 -80:3 -85:0 -90:1 | not at the sniffer 4 | at -70 dBm or weaker 20 | weakest -90 dBm
+c=fe99aea8+8c8=0     39 packets, 10 senders, 2 s | per bin -40:5 -45:0 -55:15 -70:9 -75:0 -80:8 -85:0 | not at the sniffer 2 | at -70 dBm or weaker 19 | weakest -82 dBm
+c=fe99aea8+8c8=0+8=1e000000   40 packets,  9 senders, 2 s | per bin -40:3 -45:0 -55:18 -70:11 -75:0 -80:7 -85:1 | not at the sniffer 0 | at -70 dBm or weaker 19 | weakest -90 dBm
+esp_btbb_enable()    33 packets, 10 senders, 2 s | per bin -40:3 -45:0 -55:9 -70:9 -75:0 -80:8 -85:0 | not at the sniffer 4 | at -70 dBm or weaker 21 | weakest -82 dBm
+c=fe99aea8+8c8=0     39 packets, 10 senders, 2 s | per bin -40:1 -45:0 -55:15 -70:9 -75:0 -80:9 -85:0 -90:0 | not at the sniffer 5 | at -70 dBm or weaker 23 | weakest -82 dBm
+c=fe99aea8+8c8=0+8=1e000000   40 packets, 12 senders, 2 s | per bin -40:2 -45:0 -55:16 -70:12 -75:1 -80:8 -85:0 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 22 | weakest -82 dBm
+esp_btbb_enable()    29 packets, 12 senders, 2 s | per bin -40:2 -45:0 -55:9 -70:8 -75:0 -80:8 -85:1 -90:0 | not at the sniffer 1 | at -70 dBm or weaker 18 | weakest -90 dBm
+# 7. e252_level.py c6words: transmit, own packets heard by the sniffer
+base:    0 good
++0x008 <- 00000000 (default 1e080000):  250 good, -23 dBm of 255
++0x00c <- fffffffc (default 0199aea8):  253 good, -23 dBm of 255
++0x00c <- 00000000 (default 0199aea8):  249 good, -23 dBm of 255
+base:    0 good; words 0 to 46 of 138
+base:    0 good
+base:    0 good; words 46 to 92 of 138
+base:    0 good
+base:    0 good; words 92 to 138 of 138
+# 8. e252_level.py c6try: +0x008 by bits
++0x008 = 1e080000:    0 good of 510
++0x008 = 00000000:  506 good, -24 dBm of 510
++0x008 = 1e000000:  506 good, -24 dBm of 510
++0x008 = 00080000:    0 good of 510
++0x008 = 1e080001:    0 good of 510
++0x008 = 0e080000:    0 good of 510
++0x008 = 16080000:    0 good of 510
++0x008 = 1a080000:    0 good of 510
++0x008 = 1c080000:    0 good of 510
++0x008 = 10080000:    0 good of 510
++0x008 = 08080000:    0 good of 510
++0x008 = 04080000:    0 good of 510
++0x008 = 02080000:    0 good of 510
++0x008 = 3e080000:    0 good of 510
++0x008 = 9e080000:    0 good of 510
++0x008 = 1e080000:    0 good of 510
+# 9. e253_turn.py words: requests heard right after our own packet
+base: sent 36 requests 0 responses 0 other 1 none 35 late 0 turn 0..0 us
++0x050 <- 00000000 (default 711e0248): sent 34 requests 6 responses 6 other 0 none 28 late 0 turn 316..317 us
+base: sent 36 requests 0 responses 0 other 0 none 36 late 0 turn 0..0 us; words 0 to 35 of 138
+base: sent 36 requests 0 responses 0 other 0 none 36 late 0 turn 0..0 us
+base: sent 36 requests 0 responses 0 other 0 none 36 late 0 turn 0..0 us; words 35 to 70 of 138
+base: sent 36 requests 0 responses 0 other 0 none 36 late 0 turn 0..0 us
+base: sent 36 requests 0 responses 0 other 1 none 35 late 0 turn 0..0 us; words 70 to 105 of 138
+base: sent 36 requests 0 responses 0 other 0 none 36 late 0 turn 0..0 us
+base: sent 36 requests 0 responses 0 other 0 none 36 late 0 turn 0..0 us; words 105 to 138 of 138
+# 10. e253_turn.py try: +0x050 by bits
+three writes: sent 120 requests 0 responses 0 other 0 none 120 late 0 turn 0..0 us
+50=0: sent 114 requests 16 responses 16 other 1 none 97 late 0 turn 316..317 us
+50=001e0248: sent 120 requests 0 responses 0 other 1 none 119 late 0 turn 0..0 us
+50=71000248: sent 120 requests 0 responses 0 other 0 none 120 late 0 turn 0..0 us
+50=711e0048: sent 115 requests 16 responses 16 other 2 none 97 late 0 turn 316..317 us
+50=711e0200: sent 120 requests 0 responses 0 other 0 none 120 late 0 turn 0..0 us
+50=71000048: sent 114 requests 22 responses 22 other 1 none 91 late 0 turn 316..317 us
+50=711e0000: sent 117 requests 13 responses 13 other 1 none 103 late 0 turn 316..317 us
+three writes: sent 120 requests 0 responses 0 other 2 none 118 late 0 turn 0..0 us
+50=0: sent 114 requests 16 responses 16 other 2 none 96 late 0 turn 316..317 us
+50=001e0248: sent 120 requests 0 responses 0 other 2 none 118 late 0 turn 0..0 us
+50=71000248: sent 120 requests 0 responses 0 other 2 none 118 late 0 turn 0..0 us
+50=711e0048: sent 114 requests 19 responses 19 other 3 none 92 late 0 turn 316..317 us
+50=711e0200: sent 120 requests 0 responses 0 other 1 none 119 late 0 turn 0..0 us
+50=71000048: sent 115 requests 18 responses 18 other 1 none 96 late 0 turn 316..317 us
+50=711e0000: sent 115 requests 17 responses 17 other 4 none 94 late 0 turn 316..317 us

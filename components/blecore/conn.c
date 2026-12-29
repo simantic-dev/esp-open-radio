@@ -6,7 +6,11 @@
 #include <string.h>
 #include "blecore.h"
 #include "blecore_conn.h"
+#ifdef BLECORE_GEN2
+#include "gen2.h"
+#else
 #include "blecore_regs.h"
+#endif
 #include "hci_priv.h"
 
 #define EM_CS1       (BLECORE_EM_CS + 0x5au)   /* 0x45a; the entry's CS pointer is 0x22d (E91, E92) */
@@ -78,12 +82,9 @@ static const uint8_t OUR_VERSION_IND[6] = { LL_VERSION_IND, 0x09u, 0xe5u, 0x02u,
 #define DLE_MAX_OCTETS 251u
 static const uint8_t OUR_LENGTH[9] = { 0u /* opcode, set by the caller */, DLE_MAX_OCTETS, 0u, 0x48u, 0x08u, DLE_MAX_OCTETS, 0u, 0x48u, 0x08u };   /* 2120 us = 0x0848 */
 
-static uint32_t sca_ppm(uint8_t sca)
-{
-    static const uint16_t PPM[8] = { 500, 250, 150, 100, 75, 50, 30, 20 };
-    return PPM[sca & 7u];
-}
-
+#ifdef BLECORE_GEN2
+#define queue_tx blecore_g2_queue
+#else
 static void set_entry_time(blecore_conn_t *c, uint64_t t)
 {
     t %= HS_WRAP * 625u;
@@ -148,6 +149,7 @@ static void finalize_tx(uint8_t idx)
     uint32_t desc = TXD(idx);
     blecore_em_w16(desc + 2u, blecore_em_r16(desc + 2u) & ~0x10u);
 }
+#endif
 
 #ifdef BLECORE_TRACE
 struct blecore_pdurec blecore_pdulog[BLECORE_PDULOG_N]; unsigned blecore_pdulog_n;
@@ -474,7 +476,7 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
     return c->terminated;
 }
 
-#ifdef BLECORE_KEEP_PARITY
+#if defined(BLECORE_KEEP_PARITY) && !defined(BLECORE_GEN2)
 static uint16_t s_p18 = 0xffffu;
 #endif
 #ifdef BLECORE_EVCAP
@@ -537,16 +539,8 @@ void blecore_evcap_dump(void)
 }
 #endif
 
-bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot)
+bool blecore_conn_parse(blecore_conn_t *c, const uint8_t ll[22])
 {
-    memset(c, 0, sizeof *c);
-#ifdef BLECORE_EVCAP
-    blecore_evcap_reset();
-#endif
-    c->slot = slot; c->cs = EM_CS1;
-    c->csa1 = !(hdr_lo & 0x20u);   /* ChSel=0: Vol 6 Part B 4.5 says channel selection algorithm #1, whatever we advertised */
-    c->tx_octets = c->rx_octets = 27u; c->tx_time = c->rx_time = 328u; c->phy_tx = c->phy_rx = 1u;
-    const uint8_t *ll = p + 12;                       /* after InitA and AdvA */
     c->aa        = (uint32_t)ll[0] | (uint32_t)ll[1] << 8 | (uint32_t)ll[2] << 16 | (uint32_t)ll[3] << 24;
     c->crcinit   = (uint32_t)ll[4] | (uint32_t)ll[5] << 8 | (uint32_t)ll[6] << 16;
     c->winsize   = ll[7];
@@ -558,6 +552,22 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
     c->hop = ll[21] & 0x1fu;
     c->sca = ll[21] >> 5;
     if (c->interval < 6u || c->winoffset > c->interval || c->hop < 5u) { printf("cs-fail params int=%u win=%u hop=%u\n", c->interval, c->winoffset, c->hop); return false; }
+    return true;
+}
+
+#ifdef BLECORE_GEN2   /* gen2.c has the event code */
+void blecore_conn_proc_done(blecore_conn_t *c, uint8_t proc) { proc_done(c, proc); }
+#else
+bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot)
+{
+    memset(c, 0, sizeof *c);
+#ifdef BLECORE_EVCAP
+    blecore_evcap_reset();
+#endif
+    c->slot = slot; c->cs = EM_CS1;
+    c->csa1 = !(hdr_lo & 0x20u);   /* ChSel=0: Vol 6 Part B 4.5 says channel selection algorithm #1, whatever we advertised */
+    c->tx_octets = c->rx_octets = 27u; c->tx_time = c->rx_time = 328u; c->phy_tx = c->phy_rx = 1u;
+    if (!blecore_conn_parse(c, p + 12)) { return false; }   /* after InitA and AdvA */
 
     /* CS1, in the vendor's order (E91; values E91/E92b, +0x1e/+0x20 fitted to two connections: 2 x interval - 4) */
     uint16_t twoint = (uint16_t)(2u * c->interval - 4u);
@@ -900,7 +910,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         /* no anchor: keep the interval, widen by both clocks' drift over it (spec SCA; ours taken as 500 ppm) */
         set_entry_time(c, (c->resume ? c->resume : c->entry) + 2u * (interval_us + win_us));
         if (c->resume) { c->resume = 0; c->dur_us = (uint16_t)(US_DUR_STEADY + 1250u * c->winsize); }
-        c->dur_us = (uint16_t)(c->dur_us + wide_us + 2u * (sca_ppm(c->sca) + 500u) * interval_us / 1000000u);
+        c->dur_us = (uint16_t)(c->dur_us + wide_us + 2u * (ll_sca_ppm(c->sca) + 500u) * interval_us / 1000000u);
     }
     if (upd) {
         c->interval = c->upd_interval; c->latency = c->upd_latency; c->timeout = c->upd_timeout;
@@ -913,3 +923,4 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
     arm(c);
     MARK_LO(MARK_EV);
 }
+#endif

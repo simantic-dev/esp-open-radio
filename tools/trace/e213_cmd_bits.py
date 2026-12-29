@@ -6,9 +6,9 @@ and, with that state left set, which words of the MAC block, the baseband block 
 Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-BASE, RST = 0x600a1000, 0x600a9c10
+BASE, RST = 0x600a1000, RST_CONF
 phy = "phy" in sys.argv
 f = Fw(sys.argv[1]); print(f.cmd("m b"), flush=True)
 if phy: print(f.cmd("p b", 20), flush=True)
@@ -20,7 +20,7 @@ def live(base, n=0x400):
     t = f.cmd(f"d {base:x} {n:x} 100").split()[1:]
     return [int(t[i], 16) - base for i in range(0, len(t), 3)]
 pulse(15, 16); d0 = rd()
-print("IDLE live: mac", [hex(x) for x in live(BASE)], "bb", [hex(x) for x in live(0x600a2000)], "t1", [hex(x) for x in live(0x600ad800, 0x100)], "t2", [hex(x) for x in live(0x600af400, 0x100)], flush=True)
+print("IDLE live: mac", [hex(x) for x in live(BASE)], "bb", [hex(x) for x in live(0x600a2000)], "t1", [hex(x) for x in live(TICK_ADDR, 0x100)], "t2", [hex(x) for x in live(0x600af400, 0x100)], flush=True)
 for w in range(0, 0x40, 4):
     for b in range(32):
         f.w(BASE + w, 1 << b); x = rd()

@@ -6,9 +6,9 @@ to each of the 128 words in turn, also the ones that hold nothing; words of the 
 and the Bluetooth bits of the published interrupt status word. Own firmware fw/poke, PHY off."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-BASE, N, RST, INT = 0x600a8400, 0x80, 0x600a9c10, 0x60010150
+BASE, N, RST, INT = 0x600a8400, 0x80, RST_CONF, INT_STATUS
 SRC = {4: "BT_MAC", 5: "BT_BB", 6: "BT_BB_NMI", 7: "LP_TIMER", 8: "COEX", 9: "BLE_TIMER", 10: "BLE_SEC"}
 VAL = int(sys.argv[2], 16) if len(sys.argv) > 2 else 0xffffffff
 f = Fw(sys.argv[1]); f.cmd("m b")

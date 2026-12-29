@@ -13,10 +13,10 @@ with bad CRC, how often the most common bad-CRC body repeats, frames with our Ad
 Own firmware fw/poke, own writes only."""
 import sys, time, collections
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke and sniff
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 from sniff import Sniffer, GO_IDLE, REQ_SCAN_CONT, EVENT_PACKET_ADV_PDU
 
-M, RST, TICK = 0x600a1000, 0x600a9c10, 0x600ad800
+M, RST, TICK = 0x600a1000, RST_CONF, TICK_ADDR
 WORDS, FREQS = (0x51c, 0x520, 0x524, 0x528), (2, 26, 80, 1, 13, 40, 0, 12, 39, 37, 38)
 PDU = bytes.fromhex("420f" "15e2c5eeffc0" "020106" "050945323135")
 AA = bytes.fromhex("d6be898e")   # 8e89bed6 in the order it is sent

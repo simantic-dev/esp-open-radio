@@ -1,0 +1,121 @@
+# E252, ESP32-C5 rev v1.0 (and C6 where named), 2026-12-24, nRF Sniffer for Bluetooth LE. Own firmware, own writes only. Counts and levels; no address of the room's devices and no packet byte.
+# 1. tools/trace/e252_level.py ... phy
+PHY for Bluetooth:         935 good, -76 dBm
+PHY for Bluetooth:         919 good, -76 dBm
+PHY for Bluetooth:         928 good, -76 dBm
+and for Wi-Fi:             909 good, -76 dBm
+and esp_btbb_enable():     902 good, -76 dBm
+null, +0x50c = 0:            0 good
+# 2. ... power
++0x50c = 0x00:    0 good
++0x50c = 0x01:    0 good
++0x50c = 0x02:    0 good
++0x50c = 0x03:    0 good
++0x50c = 0x04:    0 good
++0x50c = 0x05:    0 good
++0x50c = 0x06:    0 good
++0x50c = 0x07:    0 good
++0x50c = 0x08:    0 good
++0x50c = 0x09:    1 good, -92 dBm
++0x50c = 0x0a:  102 good, -90 dBm
++0x50c = 0x0b:  350 good, -87 dBm
++0x50c = 0x0c:  428 good, -83 dBm
++0x50c = 0x0d:  448 good, -81 dBm
++0x50c = 0x0e:  441 good, -78 dBm
++0x50c = 0x0f:  470 good, -76 dBm
++0x50c = 0x10:    0 good
++0x50c = 0x11:    0 good
++0x50c = 0x12:    0 good
++0x50c = 0x13:    0 good
++0x50c = 0x14:    0 good
++0x50c = 0x15:    0 good
++0x50c = 0x16:    0 good
++0x50c = 0x17:    0 good
++0x50c = 0x18:    0 good
++0x50c = 0x19:    0 good
++0x50c = 0x1a:    0 good
++0x50c = 0x1b:    0 good
++0x50c = 0x1c:    0 good
++0x50c = 0x1d:    0 good
++0x50c = 0x1e:    0 good
++0x50c = 0x1f:    0 good
+# 3. ... words, 0 to 152
+default:  463 good, -75 dBm
++0x000 <- ffffffff (default 321e0f01):    0 good
++0x000 <- cde1f0fe (default 321e0f01):    0 good
++0x004 <- ffff7fef (default f5787001):    0 good
++0x004 <- 0a870fee (default f5787001):    0 good
++0x010 <- ffe1ffff (default 3f0067e1):    0 good
++0x010 <- c0e1981e (default 3f0067e1):    0 good
++0x01c <- 00003fe0 (default 00001100):    0 good
++0x01c <- 00002ee0 (default 00001100):    0 good
+default:  448 good, -76 dBm
+default:  466 good, -76 dBm
+default:  455 good, -75 dBm
+default:  445 good, -78 dBm
++0x0b8 <- ffffffff (default 0b834fb1):    0 good
++0x0b8 <- f47cb04e (default 0b834fb1):    0 good
+default:  454 good, -76 dBm
++0x0e0 <- fffffffc (default 000428b8):    0 good
++0x0e0 <- fffbd744 (default 000428b8):    0 good
++0x0e4 <- fffffffc (default 4db1ec60):    0 good
++0x0e4 <- b24e139c (default 4db1ec60):    0 good
++0x0e8 <- fffffc00 (default 9cd9c000):    0 good
++0x0ec <- fffffc00 (default ec5f1c00):    0 good
+default:  450 good, -78 dBm
+default:  459 good, -76 dBm; words 0 to 51 of 152
+default:  453 good, -77 dBm
+default:  452 good, -78 dBm
+default:  453 good, -79 dBm
+default:  458 good, -80 dBm
+default:  448 good, -80 dBm
+default:  449 good, -80 dBm
+default:  443 good, -80 dBm
+default:  459 good, -80 dBm; words 51 to 102 of 152
+default:  455 good, -79 dBm
+default:  434 good, -80 dBm
+default:  469 good, -80 dBm
+default:  445 good, -80 dBm
+default:  443 good, -80 dBm
+default:  440 good, -80 dBm
+default:  448 good, -81 dBm
+default:  443 good, -81 dBm; words 102 to 152 of 152
+# 4. tools/trace/e252_rx.py, four sessions
+## session 1
+senders at the sniffer, per 5 dB: -35: 3, -40: 4, -50: 2, -55: 7, -75: 1, -80: 3, -85: 3
+default              40 packets,  2 senders, 1 s | per bin -35:1 -40:0 -50:0 -55:0 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -37 dBm
++0x82c = 0           38 packets, 11 senders, 1 s | per bin -35:3 -40:8 -50:4 -55:9 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -56 dBm
++0x844 = 1fffffff    39 packets, 10 senders, 1 s | per bin -35:3 -40:6 -50:3 -55:14 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -56 dBm
++0x8a0 = 3fffffff    40 packets,  9 senders, 1 s | per bin -35:2 -40:4 -50:1 -55:19 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -56 dBm
++0x8a8 = 1ffff       40 packets, 11 senders, 1 s | per bin -35:2 -40:5 -50:5 -55:18 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -56 dBm
+esp_btbb_enable()    40 packets, 11 senders, 1 s | per bin -35:1 -40:8 -50:3 -55:13 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -56 dBm
+## session 2
+senders at the sniffer, per 5 dB: -35: 3, -40: 4, -50: 2, -55: 7, -80: 4, -85: 2
+default              40 packets,  2 senders, 1 s | per bin -35:1 -40:0 -50:0 -55:0 -80:0 -85:0 | not at the sniffer 0 | weakest -37 dBm
++0x82c = 0           40 packets, 10 senders, 1 s | per bin -35:4 -40:9 -50:5 -55:6 -80:0 -85:0 | not at the sniffer 0 | weakest -57 dBm
++0x844 = 1fffffff    40 packets, 13 senders, 1 s | per bin -35:3 -40:9 -50:4 -55:7 -80:0 -85:0 | not at the sniffer 0 | weakest -58 dBm
++0x8a0 = 3fffffff    40 packets, 12 senders, 1 s | per bin -35:4 -40:5 -50:3 -55:11 -80:0 -85:0 | not at the sniffer 0 | weakest -57 dBm
++0x8a8 = 1ffff       40 packets, 11 senders, 1 s | per bin -35:3 -40:8 -50:4 -55:9 -80:0 -85:0 | not at the sniffer 0 | weakest -58 dBm
+esp_btbb_enable()    38 packets, 13 senders, 1 s | per bin -35:5 -40:5 -50:4 -55:7 -80:0 -85:0 | not at the sniffer 0 | weakest -57 dBm
+## session 3
+senders at the sniffer, per 5 dB: -35: 3, -40: 4, -50: 2, -55: 7, -75: 1, -80: 4, -85: 2
+default              40 packets,  2 senders, 1 s | per bin -35:1 -40:0 -50:0 -55:0 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -37 dBm
++0x82c = 0           40 packets, 10 senders, 1 s | per bin -35:4 -40:5 -50:5 -55:9 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
++0x844 = 1fffffff    40 packets, 11 senders, 1 s | per bin -35:2 -40:7 -50:3 -55:10 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
++0x8a0 = 3fffffff    40 packets, 11 senders, 1 s | per bin -35:1 -40:7 -50:3 -55:15 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
++0x8a8 = 1ffff       40 packets,  9 senders, 1 s | per bin -35:1 -40:6 -50:2 -55:20 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
+esp_btbb_enable()    40 packets,  9 senders, 1 s | per bin -35:2 -40:4 -50:2 -55:17 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
+## session 4
+senders at the sniffer, per 5 dB: -35: 3, -40: 4, -50: 2, -55: 7, -75: 1, -80: 3, -85: 3
+default              40 packets,  2 senders, 1 s | per bin -35:1 -40:0 -50:0 -55:0 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -37 dBm
++0x82c = 0           40 packets, 10 senders, 1 s | per bin -35:3 -40:8 -50:5 -55:4 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
++0x844 = 1fffffff    39 packets, 13 senders, 1 s | per bin -35:7 -40:8 -50:3 -55:7 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
++0x8a0 = 3fffffff    40 packets, 11 senders, 1 s | per bin -35:3 -40:9 -50:3 -55:8 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
++0x8a8 = 1ffff       40 packets, 12 senders, 1 s | per bin -35:4 -40:6 -50:4 -55:8 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
+esp_btbb_enable()    40 packets, 12 senders, 1 s | per bin -35:3 -40:11 -50:2 -55:8 -75:0 -80:0 -85:0 | not at the sniffer 0 | weakest -59 dBm
+# 5. tools/trace/e252_gap.py, SCAN_REQ to SCAN_RSP gap, runs in order (copied from the session)
+C5, +0x650[9:0] = 142: 25 seen, 147 to 149 us, median 148; 17 seen, 148 to 149, 148; 16 seen, 148 to 149, 148
+C5, 144: 12 seen, 150 to 151 us, median 151; 7 seen, 150 to 151, 150
+C6, 142: 35 seen, 149 to 150 us, median 149; 192 seen, 148 to 150, 149
+# 6. notifications to the Mac, 100 of 200 bytes, kbit/s, images alternated
+142: 28.5 33.0 22.2 29.8 | 144: 31.0 26.5 30.4 27.3 | 142: 27.3 26.9 25.1 32.0 | 144: 28.1 30.2 28.8 28.8

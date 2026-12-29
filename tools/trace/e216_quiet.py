@@ -8,9 +8,9 @@ advertising channel, mean per window: frames with a good CRC, those of them weak
 bad CRC. Counts only. Own firmware fw/poke, own writes only."""
 import sys, time, statistics as st
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke and sniff
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 from sniff import Sniffer, GO_IDLE, REQ_SCAN_CONT, EVENT_PACKET_ADV_PDU
-M, RST, TICK = 0x600a1000, 0x600a9c10, 0x600ad800
+M, RST, TICK = 0x600a1000, RST_CONF, TICK_ADDR
 level = int(sys.argv[3], 16); vals = [None] + [int(x, 16) for x in sys.argv[4].split(",")]; rounds = int(sys.argv[5])
 f = Fw(sys.argv[1]); f.cmd("m b"); f.cmd("p b", 20); rst = f.r(RST)[0]; buf = int(f.cmd("b").split()[1], 16)
 sn = Sniffer(sys.argv[2]); time.sleep(0.3); sn.send(GO_IDLE); time.sleep(0.2); sn.send(REQ_SCAN_CONT)

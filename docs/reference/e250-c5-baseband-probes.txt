@@ -1,0 +1,329 @@
+# E250, ESP32-C5 rev v1.0, 2026-12-24, own firmware fw/poke (ESP-IDF v6.1.1), own writes only. Senders are letters; no address and no packet byte is here.
+# 1. tools/trace/e250_bb.py PORT senders 40
+P returned
+no call, channel 37: A 11, B 1, C 2, D 2, none 24
+no call, channel 38: A 12, C 2, D 2, none 24
+no call, channel 39: A 12, B 1, C 1, none 26
+call, channel 37: A 7, B 1, C 1, D 1, E 7, F 4, G 4, H 9, bad CRC 3, none 3
+call, channel 38: A 7, B 1, C 1, E 11, F 6, G 5, none 9
+call, channel 39: A 5, D 1, I 6, J 5, K 19, L 1, bad CRC 1, none 2
+block reset, channel 37: A 3, B 1, C 1, D 1, K 34
+block reset, channel 38: A 4, K 36
+block reset, channel 39: A 2, K 38
+# 2. tools/trace/e250_bb.py PORT words FROM TO, 0 to 152 (0 to 29 is a second run; the first gave the same eight words). The strongest sender was silent for parts of this scan (lines where others = packets), and the default itself gave 5 of 40, so 3 or 4 others in 16 is no effect
+P returned
+152 words; as reset: (6, 40)
++0x000 <- ffffffff (default 321e0f01): others 0, packets 0 of 16
++0x000 <- 00000000 (default 321e0f01): others 3, packets 16 of 16
++0x000 <- cde1f0fe (default 321e0f01): others 0, packets 0 of 16
++0x004 <- ffff7fef (default f5787001): others 0, packets 0 of 16
++0x004 <- 00000000 (default f5787001): others 4, packets 16 of 16
++0x004 <- 0a870fee (default f5787001): others 0, packets 0 of 16
++0x008 <- e003ffff (default 00000000): others 4, packets 16 of 16
++0x00c <- fffffffd (default 0199a1a8): others 0, packets 0 of 16
++0x00c <- 00000000 (default 0199a1a8): others 0, packets 0 of 16
++0x00c <- fe665e55 (default 0199a1a8): others 0, packets 0 of 16
++0x020 <- 00000000 (default 00000051): others 0, packets 0 of 16
++0x020 <- 0000002e (default 00000051): others 0, packets 0 of 16
++0x028 <- 00ffffff (default 00133444): others 3, packets 16 of 16
++0x028 <- 00000000 (default 00133444): others 3, packets 16 of 16
++0x038 <- 7fffffff (default 56200000): others 0, packets 0 of 16
++0x038 <- 00000000 (default 56200000): others 3, packets 16 of 16
+as reset again: (7, 40); 35 s; last index 15
+P returned
+152 words; as reset: (3, 40)
++0x03c <- ffffffff (default 64664555): others 0, packets 0 of 16
++0x03c <- 00000000 (default 64664555): others 0, packets 0 of 16
++0x03c <- 9b99baaa (default 64664555): others 1, packets 1 of 16
++0x040 <- 9d7ffffd (default 62800002): others 4, packets 16 of 16
++0x050 <- ab21ffff (default 54de0000): others 3, packets 16 of 16
++0x058 <- fff0ffff (default 1b00c3bc): others 3, packets 16 of 16
++0x058 <- 00000000 (default 1b00c3bc): others 3, packets 13 of 16
++0x058 <- e4f03c43 (default 1b00c3bc): others 7, packets 7 of 16
++0x05c <- ffc00000 (default 20000000): others 6, packets 6 of 16
++0x05c <- 00000000 (default 20000000): others 5, packets 5 of 16
++0x05c <- dfc00000 (default 20000000): others 8, packets 8 of 16
++0x060 <- ffffffc0 (default 10208280): others 0, packets 0 of 16
++0x060 <- 00000000 (default 10208280): others 6, packets 6 of 16
++0x060 <- efdf7d40 (default 10208280): others 6, packets 6 of 16
++0x064 <- fffffffc (default 0c518608): others 0, packets 0 of 16
++0x064 <- 00000000 (default 0c518608): others 0, packets 0 of 16
++0x064 <- f3ae79f4 (default 0c518608): others 0, packets 0 of 16
++0x068 <- fffff7f0 (default 04d9e060): others 6, packets 6 of 16
++0x068 <- 00000000 (default 04d9e060): others 7, packets 7 of 16
++0x068 <- fb261790 (default 04d9e060): others 8, packets 8 of 16
++0x084 <- 000fffff (default 00000000): others 6, packets 6 of 16
++0x094 <- 00000000 (default 80000000): others 6, packets 6 of 16
++0x098 <- ffff8000 (default 00000000): others 8, packets 8 of 16
+as reset again: (11, 23); 42 s; last index 30
+P returned
+152 words; as reset: (0, 40)
+as reset again: (1, 40); 40 s; last index 55
+P returned
+152 words; as reset: (5, 40)
++0x11c <- ffffff00 (default 00c35000): others 0, packets 0 of 16
++0x11c <- ff3caf00 (default 00c35000): others 0, packets 0 of 16
++0x120 <- 00c35000 (default ff3caf00): others 0, packets 0 of 16
++0x124 <- ffffffc0 (default 00240680): others 4, packets 16 of 16
++0x128 <- 00000000 (default 14140909): others 4, packets 16 of 16
++0x12c <- ffffffff (default 05050e0e): others 5, packets 6 of 16
++0x12c <- 00000000 (default 05050e0e): others 3, packets 3 of 16
++0x12c <- fafaf1f1 (default 05050e0e): others 6, packets 6 of 16
++0x130 <- ffffffff (default 00000001): others 8, packets 8 of 16
++0x130 <- 00000000 (default 00000001): others 6, packets 6 of 16
++0x130 <- fffffffe (default 00000001): others 6, packets 6 of 16
++0x134 <- ffffffff (default 00020003): others 5, packets 5 of 16
++0x134 <- 00000000 (default 00020003): others 6, packets 8 of 16
++0x13c <- ffffffff (default 00060007): others 3, packets 16 of 16
++0x140 <- ffffffff (default 00080009): others 3, packets 16 of 16
++0x144 <- 00000000 (default 000a000b): others 3, packets 16 of 16
++0x150 <- ffff8000 (default 80080000): others 3, packets 16 of 16
++0x154 <- ffffffff (default 0e040c04): others 3, packets 16 of 16
++0x15c <- fb3317f0 (default 04cce808): others 3, packets 16 of 16
++0x164 <- fc0fc00f (default 48040000): others 3, packets 16 of 16
++0x170 <- ffffffff (default 00040000): others 0, packets 0 of 16
++0x170 <- 00000000 (default 00040000): others 0, packets 0 of 16
++0x170 <- fffbffff (default 00040000): others 0, packets 0 of 16
++0x174 <- f159fb00 (default 0ea60000): others 3, packets 16 of 16
++0x180 <- 00000000 (default 12a20141): others 3, packets 16 of 16
++0x180 <- ed5dfebc (default 12a20141): others 0, packets 9 of 16
++0x188 <- 000000ff (default 000000aa): others 3, packets 16 of 16
++0x188 <- 00000000 (default 000000aa): others 0, packets 1 of 16
+as reset again: (4, 39); 52 s; last index 80
+P returned
+152 words; as reset: (5, 40)
++0x1c0 <- ffffff00 (default 04000100): others 3, packets 16 of 16
++0x1c4 <- fff80000 (default 0c100000): others 4, packets 16 of 16
++0x1c8 <- 00000000 (default 01884040): others 3, packets 16 of 16
++0x1fc <- 3dbedfaf (default 02412050): others 4, packets 16 of 16
++0x800 <- 00000000 (default 000edfff): others 3, packets 11 of 16
++0x800 <- 00012000 (default 000edfff): others 2, packets 2 of 16
++0x804 <- ffffffff (default 10060201): others 1, packets 1 of 16
++0x804 <- 00000000 (default 10060201): others 1, packets 1 of 16
++0x804 <- eff9fdfe (default 10060201): others 5, packets 5 of 16
++0x808 <- 00ffffff (default 00804020): others 7, packets 7 of 16
++0x808 <- 00000000 (default 00804020): others 7, packets 7 of 16
++0x808 <- 007fbfdf (default 00804020): others 6, packets 6 of 16
++0x820 <- 200001ff (default 000000ed): others 0, packets 0 of 16
++0x820 <- 00000000 (default 000000ed): others 7, packets 7 of 16
++0x820 <- 20000112 (default 000000ed): others 0, packets 0 of 16
++0x824 <- 0fffffff (default 00608101): others 7, packets 7 of 16
++0x824 <- 00000000 (default 00608101): others 0, packets 0 of 16
++0x824 <- 0f9f7efe (default 00608101): others 6, packets 6 of 16
++0x828 <- 0fffffff (default 00600012): others 8, packets 8 of 16
++0x828 <- 00000000 (default 00600012): others 6, packets 6 of 16
++0x828 <- 0f9fffed (default 00600012): others 7, packets 7 of 16
++0x82c <- ffff8fff (default 59038045): others 6, packets 6 of 16
++0x82c <- 00000000 (default 59038045): others 14, packets 14 of 16
++0x82c <- a6fc0fba (default 59038045): others 3, packets 14 of 16
++0x840 <- 00000000 (default 303a804c): others 0, packets 0 of 16
++0x844 <- 1fffffff (default 00000c99): others 7, packets 15 of 16
++0x844 <- 00000000 (default 00000c99): others 4, packets 16 of 16
++0x844 <- 1ffff366 (default 00000c99): others 7, packets 15 of 16
++0x84c <- ffffffff (default 08700800): others 3, packets 16 of 16
++0x84c <- f78ff7ff (default 08700800): others 0, packets 0 of 16
++0x854 <- 00000000 (default 32000109): others 0, packets 0 of 16
++0x854 <- 0dfc00f4 (default 32000109): others 0, packets 0 of 16
++0x858 <- 7f7f7f7f (default 10203040): others 3, packets 16 of 16
++0x85c <- 7f7f7f7f (default 08112727): others 3, packets 16 of 16
++0x880 <- 00000000 (default 224211f0): others 0, packets 0 of 16
++0x884 <- ff000000 (default f4000000): others 3, packets 16 of 16
+as reset again: (6, 39); 64 s; last index 105
+P returned
+152 words; as reset: (5, 40)
++0x88c <- 00000000 (default 3f800000): others 0, packets 0 of 16
++0x88c <- 00700000 (default 3f800000): others 0, packets 0 of 16
++0x898 <- 057fe62b (default 3a8019d4): others 3, packets 16 of 16
++0x8a0 <- 3fffffff (default 249c2001): others 7, packets 16 of 16
++0x8a0 <- 00000000 (default 249c2001): others 0, packets 0 of 16
++0x8a0 <- 1b63dffe (default 249c2001): others 0, packets 0 of 16
++0x8a8 <- 0001ffff (default 00003887): others 9, packets 16 of 16
++0x8ac <- 001d54b7 (default 00e2ab48): others 3, packets 16 of 16
++0x8b0 <- 159ce7f8 (default ea630007): others 3, packets 16 of 16
++0x8b8 <- 000fffc0 (default 00088740): others 0, packets 0 of 16
++0x8b8 <- 00000000 (default 00088740): others 3, packets 16 of 16
++0x8c8 <- fffffff0 (default fdb4deb0): others 1, packets 1 of 16
++0x8c8 <- 024b2140 (default fdb4deb0): others 4, packets 16 of 16
++0x8d0 <- fffffff0 (default 3c74e140): others 3, packets 16 of 16
++0x8d4 <- 00000000 (default 2609c420): others 3, packets 16 of 16
++0x8dc <- 00000000 (default fd540000): others 4, packets 10 of 16
++0x8dc <- 02aa0000 (default fd540000): others 7, packets 7 of 16
++0x8e0 <- ffffffff (default 140e0e0f): others 5, packets 5 of 16
++0x8e0 <- 00000000 (default 140e0e0f): others 7, packets 7 of 16
++0x8e0 <- ebf1f1f0 (default 140e0e0f): others 7, packets 7 of 16
++0x8e4 <- ffffffff (default 1eecf2f2): others 6, packets 6 of 16
++0x8e4 <- 00000000 (default 1eecf2f2): others 7, packets 7 of 16
++0x8e4 <- e1130d0d (default 1eecf2f2): others 8, packets 8 of 16
++0x8e8 <- fffffc00 (default f1e20c00): others 6, packets 6 of 16
++0x8e8 <- 00000000 (default f1e20c00): others 7, packets 7 of 16
++0x8e8 <- 0e1df000 (default f1e20c00): others 7, packets 7 of 16
++0x8ec <- ffffffff (default 2d28d3d8): others 6, packets 6 of 16
++0x8ec <- 00000000 (default 2d28d3d8): others 6, packets 6 of 16
++0x8ec <- d2d72c27 (default 2d28d3d8): others 7, packets 7 of 16
++0x8f0 <- ffffffc0 (default a6a641c0): others 6, packets 6 of 16
++0x8f0 <- 00000000 (default a6a641c0): others 6, packets 6 of 16
++0x8f0 <- 5959be00 (default a6a641c0): others 8, packets 8 of 16
++0x8f4 <- ffffff80 (default 42885180): others 5, packets 5 of 16
++0x8f4 <- 00000000 (default 42885180): others 6, packets 6 of 16
++0x8f4 <- bd77ae00 (default 42885180): others 6, packets 8 of 16
+as reset again: (2, 40); 65 s; last index 130
+P returned
+152 words; as reset: (5, 40)
++0x8f8 <- 00000000 (default 30580c30): others 3, packets 16 of 16
++0x8fc <- 00000000 (default 00800000): others 3, packets 16 of 16
++0x900 <- 00000000 (default 6668a000): others 3, packets 16 of 16
++0xc0c <- ffffff1f (default 5a1e7200): others 3, packets 16 of 16
++0xc0c <- a5e18d1f (default 5a1e7200): others 3, packets 16 of 16
++0xc14 <- fffffffe (default 767b0000): others 3, packets 16 of 16
++0xc20 <- 00000000 (default 07a12000): others 3, packets 16 of 16
++0xc20 <- f85edf00 (default 07a12000): others 3, packets 16 of 16
++0xc28 <- dfffffff (default da620000): others 3, packets 16 of 16
++0xc2c <- ffffffff (default 07a120f1): others 3, packets 16 of 16
++0xc2c <- 00000000 (default 07a120f1): others 3, packets 16 of 16
++0xc30 <- ffffffff (default f85edfa3): others 3, packets 16 of 16
++0xc30 <- 07a1205c (default f85edfa3): others 3, packets 16 of 16
++0xc34 <- 00000000 (default 7e1fda00): others 3, packets 16 of 16
++0xcf8 <- 1fffffff (default 02411070): others 4, packets 16 of 16
++0xcf8 <- 1dbeef8f (default 02411070): others 3, packets 16 of 16
+as reset again: (4, 39); 34 s; last index 155
+# 3. tools/trace/e250_bb.py PORT confirm 1 ..., 14 sessions
+P returned
+default                      others    2 of   16 packets, 16 starts,   4.2 others/s; per turn 2
+82c=0                        others    7 of   16 packets, 16 starts,  15.4 others/s; per turn 7
+844=1fffffff                 others    3 of   16 packets, 16 starts,   6.7 others/s; per turn 3
+8a0=3fffffff                 others    6 of   16 packets, 16 starts,  13.8 others/s; per turn 6
+8a8=1ffff                    others    4 of   16 packets, 16 starts,   9.1 others/s; per turn 4
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    6 of   16 packets, 16 starts,  13.5 others/s; per turn 6
+128=0                        others    1 of   16 packets, 16 starts,   2.0 others/s; per turn 1
+after the call               others    4 of   16 packets, 16 starts,   9.5 others/s; per turn 4
+session 1
+P returned
+default                      others    2 of   16 packets, 16 starts,   4.2 others/s; per turn 2
+82c=0                        others    2 of   16 packets, 16 starts,   4.1 others/s; per turn 2
+844=1fffffff                 others    5 of   16 packets, 16 starts,  10.4 others/s; per turn 5
+8a0=3fffffff                 others    6 of   16 packets, 16 starts,  14.6 others/s; per turn 6
+8a8=1ffff                    others    6 of   16 packets, 16 starts,  14.6 others/s; per turn 6
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    6 of   16 packets, 16 starts,  11.2 others/s; per turn 6
+128=0                        others    1 of   16 packets, 16 starts,   1.8 others/s; per turn 1
+after the call               others    7 of   15 packets, 16 starts,  16.8 others/s; per turn 7
+session 2
+P returned
+default                      others    4 of   16 packets, 16 starts,   8.5 others/s; per turn 4
+82c=0                        others    5 of   15 packets, 16 starts,  11.6 others/s; per turn 5
+844=1fffffff                 others    5 of   16 packets, 16 starts,  14.0 others/s; per turn 5
+8a0=3fffffff                 others    8 of   16 packets, 16 starts,  22.0 others/s; per turn 8
+8a8=1ffff                    others    6 of   16 packets, 16 starts,  13.2 others/s; per turn 6
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    8 of   16 packets, 16 starts,  22.2 others/s; per turn 8
+128=0                        others    4 of   16 packets, 16 starts,   9.0 others/s; per turn 4
+after the call               others    8 of   16 packets, 16 starts,  21.2 others/s; per turn 8
+session 3
+P returned
+default                      others    2 of   16 packets, 16 starts,   4.1 others/s; per turn 2
+82c=0                        others    5 of   16 packets, 16 starts,  10.7 others/s; per turn 5
+844=1fffffff                 others    4 of   15 packets, 16 starts,   9.4 others/s; per turn 4
+8a0=3fffffff                 others    6 of   16 packets, 16 starts,  14.9 others/s; per turn 6
+8a8=1ffff                    others    6 of   16 packets, 16 starts,  15.4 others/s; per turn 6
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    7 of   16 packets, 16 starts,  19.2 others/s; per turn 7
+128=0                        others    3 of   16 packets, 16 starts,   6.8 others/s; per turn 3
+after the call               others    4 of   14 packets, 16 starts,   8.8 others/s; per turn 4
+session 4
+P returned
+default                      others    3 of   16 packets, 16 starts,   5.8 others/s; per turn 3
+82c=0                        others    6 of   16 packets, 16 starts,  15.2 others/s; per turn 6
+844=1fffffff                 others    6 of   16 packets, 16 starts,  15.4 others/s; per turn 6
+8a0=3fffffff                 others    5 of   16 packets, 16 starts,  11.5 others/s; per turn 5
+8a8=1ffff                    others    6 of   16 packets, 16 starts,  14.7 others/s; per turn 6
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    9 of   16 packets, 16 starts,  25.9 others/s; per turn 9
+128=0                        others    2 of   16 packets, 16 starts,   3.7 others/s; per turn 2
+after the call               others    5 of   16 packets, 16 starts,  11.9 others/s; per turn 5
+session 5
+P returned
+default                      others    3 of   16 packets, 16 starts,   6.3 others/s; per turn 3
+82c=0                        others    7 of   16 packets, 16 starts,  17.7 others/s; per turn 7
+844=1fffffff                 others    5 of   16 packets, 16 starts,  11.7 others/s; per turn 5
+8a0=3fffffff                 others    6 of   16 packets, 16 starts,  16.6 others/s; per turn 6
+8a8=1ffff                    others    7 of   15 packets, 16 starts,  22.5 others/s; per turn 7
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    4 of   16 packets, 16 starts,   8.6 others/s; per turn 4
+128=0                        others    4 of   16 packets, 16 starts,   9.0 others/s; per turn 4
+after the call               others    4 of   16 packets, 16 starts,   9.6 others/s; per turn 4
+session 6
+P returned
+default                      others    2 of   16 packets, 16 starts,   3.7 others/s; per turn 2
+82c=0                        others    7 of   15 packets, 16 starts,  15.9 others/s; per turn 7
+844=1fffffff                 others    6 of   16 packets, 16 starts,  14.1 others/s; per turn 6
+8a0=3fffffff                 others    5 of   16 packets, 16 starts,  13.0 others/s; per turn 5
+8a8=1ffff                    others    7 of   16 packets, 16 starts,  17.3 others/s; per turn 7
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    6 of   16 packets, 16 starts,  16.1 others/s; per turn 6
+128=0                        others    4 of   16 packets, 16 starts,   8.1 others/s; per turn 4
+after the call               others    7 of   16 packets, 16 starts,  15.8 others/s; per turn 7
+session 7
+P returned
+default                      others    2 of   16 packets, 16 starts,   4.0 others/s; per turn 2
+82c=0                        others    6 of   16 packets, 16 starts,  13.2 others/s; per turn 6
+844=1fffffff                 others    7 of   16 packets, 16 starts,  17.9 others/s; per turn 7
+8a0=3fffffff                 others    6 of   15 packets, 16 starts,  16.5 others/s; per turn 6
+8a8=1ffff                    others    5 of   16 packets, 16 starts,  12.5 others/s; per turn 5
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    8 of   16 packets, 16 starts,  22.2 others/s; per turn 8
+128=0                        others    3 of   16 packets, 16 starts,   6.9 others/s; per turn 3
+after the call               others    7 of   16 packets, 16 starts,  19.6 others/s; per turn 7
+session 8
+P returned
+default                      others    1 of   16 packets, 16 starts,   1.9 others/s; per turn 1
+82c=0                        others    6 of   16 packets, 16 starts,  15.3 others/s; per turn 6
+844=1fffffff                 others    7 of   16 packets, 16 starts,  17.1 others/s; per turn 7
+8a0=3fffffff                 others    4 of   15 packets, 16 starts,  10.3 others/s; per turn 4
+8a8=1ffff                    others    7 of   16 packets, 16 starts,  20.3 others/s; per turn 7
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    7 of   16 packets, 16 starts,  20.5 others/s; per turn 7
+128=0                        others    2 of   16 packets, 16 starts,   3.7 others/s; per turn 2
+after the call               others    4 of   16 packets, 16 starts,   9.1 others/s; per turn 4
+session 9
+P returned
+default                      others    0 of    5 packets, 16 starts,   0.0 others/s; per turn 0
+82c=0                        others   11 of   13 packets, 16 starts,  23.9 others/s; per turn 11
+844=1fffffff                 others   13 of   15 packets, 16 starts,  20.1 others/s; per turn 13
+8a0=3fffffff                 others   10 of   12 packets, 16 starts,  20.0 others/s; per turn 10
+8a8=1ffff                    others   11 of   12 packets, 16 starts,  28.1 others/s; per turn 11
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others   10 of   12 packets, 16 starts,  21.2 others/s; per turn 10
+128=0                        others    1 of    6 packets, 16 starts,   0.8 others/s; per turn 1
+after the call               others   13 of   14 packets, 16 starts,  20.8 others/s; per turn 13
+session 10
+P returned
+default                      others    1 of    6 packets, 16 starts,   0.7 others/s; per turn 1
+82c=0                        others   10 of   11 packets, 16 starts,  25.3 others/s; per turn 10
+844=1fffffff                 others   10 of   13 packets, 16 starts,  11.8 others/s; per turn 10
+8a0=3fffffff                 others    6 of    8 packets, 16 starts,  13.5 others/s; per turn 6
+8a8=1ffff                    others   11 of   12 packets, 16 starts,  24.8 others/s; per turn 11
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others   11 of   13 packets, 16 starts,  18.8 others/s; per turn 11
+128=0                        others    1 of    4 packets, 16 starts,   0.7 others/s; per turn 1
+after the call               others   12 of   15 packets, 16 starts,  14.4 others/s; per turn 12
+session 11
+P returned
+default                      others    1 of   16 packets, 16 starts,   2.0 others/s; per turn 1
+82c=0                        others    5 of   16 packets, 16 starts,  12.2 others/s; per turn 5
+844=1fffffff                 others    5 of   16 packets, 16 starts,  11.4 others/s; per turn 5
+8a0=3fffffff                 others    4 of   16 packets, 16 starts,   9.8 others/s; per turn 4
+8a8=1ffff                    others    4 of   14 packets, 16 starts,  10.4 others/s; per turn 4
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    5 of   16 packets, 16 starts,  12.6 others/s; per turn 5
+128=0                        others    3 of   16 packets, 16 starts,   6.0 others/s; per turn 3
+after the call               others    5 of   16 packets, 16 starts,  11.5 others/s; per turn 5
+session 12
+P returned
+default                      others    0 of   16 packets, 16 starts,   0.0 others/s; per turn 0
+82c=0                        others    7 of   16 packets, 16 starts,  19.6 others/s; per turn 7
+844=1fffffff                 others    4 of   16 packets, 16 starts,   9.5 others/s; per turn 4
+8a0=3fffffff                 others    4 of   15 packets, 16 starts,   8.9 others/s; per turn 4
+8a8=1ffff                    others    5 of   16 packets, 16 starts,  12.8 others/s; per turn 5
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    4 of   15 packets, 16 starts,   9.3 others/s; per turn 4
+128=0                        others    1 of   16 packets, 16 starts,   2.1 others/s; per turn 1
+after the call               others    5 of   16 packets, 16 starts,  11.5 others/s; per turn 5
+session 13
+P returned
+default                      others    2 of   16 packets, 16 starts,   3.9 others/s; per turn 2
+82c=0                        others    6 of   15 packets, 16 starts,  14.8 others/s; per turn 6
+844=1fffffff                 others    3 of   16 packets, 16 starts,   6.5 others/s; per turn 3
+8a0=3fffffff                 others    7 of   16 packets, 16 starts,  16.5 others/s; per turn 7
+8a8=1ffff                    others    5 of   16 packets, 16 starts,  11.9 others/s; per turn 5
+82c=0+844=1fffffff+8a0=3fffffff+8a8=1ffff others    5 of   16 packets, 16 starts,  12.6 others/s; per turn 5
+128=0                        others    2 of   16 packets, 16 starts,   4.1 others/s; per turn 2
+after the call               others    2 of   16 packets, 16 starts,   4.0 others/s; per turn 2
+session 14

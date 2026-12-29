@@ -26,7 +26,11 @@
 #include "blecore_scan.h"
 #include "blecore_conn.h"
 #include "blecore_hci.h"
+#ifdef BLECORE_GEN2
+#include "gen2.h"
+#else
 #include "blecore_regs.h"
+#endif
 #include "hci_priv.h"
 
 #ifndef BLECORE_CTRL_PRIO
@@ -89,12 +93,18 @@ uint8_t ctrl_adv_enable(bool on)
 uint8_t ctrl_scan_enable(bool on)
 {
     if (!on) { s_want_scan = false; kick(); return 0; }
+#ifdef BLECORE_GEN2
+    return 0x0c;   /* gen2.c is a peripheral only */
+#endif
     if (s_mode == MODE_CONN || s_want_adv || s_want_init) { return 0x0c; }
     s_want_scan = true; return 0;
 }
 static uint8_t s_init_peer[6], s_init_ptype; static uint16_t s_init_p[3];   /* LE Create Connection: peer (HCI order), interval, latency, timeout */
 uint8_t ctrl_create_conn(const uint8_t peer[6], uint8_t peer_type, uint16_t interval, uint16_t latency, uint16_t timeout)
 {
+#ifdef BLECORE_GEN2
+    return 0x0c;   /* as for scanning */
+#endif
     if (s_mode == MODE_CONN || s_want_adv || s_want_scan || s_want_init) { return 0x0c; }
     memcpy(s_init_peer, peer, 6); s_init_ptype = peer_type; s_init_p[0] = interval; s_init_p[1] = latency; s_init_p[2] = timeout;
     s_want_init = true; kick(); return 0;
@@ -197,6 +207,20 @@ static bool stop_wanted(void)
 /* 1 = the timer fired, 0 = `timeout_us` passed, -1 = asked to stop. Blocks until
  * BLECORE_WAKE_MARGIN_US before EVTNEXT (the host runs meanwhile), then spins. */
 static bool conn_pump(int64_t deadline_us);
+#ifdef BLECORE_GEN2
+static int64_t wake_time(int64_t t0) { (void)t0; return blecore_g2_conn_open_us(&s_conn) - BLECORE_WAKE_MARGIN_US; }
+/* Sleep until shortly before the receiver has to open; blecore_g2_conn_event spins the rest. */
+static bool wait_open(void)
+{
+    int64_t wake = wake_time(0);
+    for (int64_t t; (t = esp_timer_get_time()) < wake; ) {
+        if (stop_wanted()) { return false; }
+        if (wake - t > BLECORE_PUMP_MIN_US && conn_pump(wake)) { continue; }
+        sleep_us(wake - t);
+    }
+    return true;
+}
+#else
 /* When the task should start spinning for the event the timer is armed for, on esp_timer's clock. */
 static int64_t wake_time(int64_t t0)
 {
@@ -351,6 +375,8 @@ static bool drain_rx(rx_t *r, blecore_conn_t *conn)
     return terminated;
 }
 
+#endif
+
 /* ---- connection ---- */
 
 static void acl_to_host(uint8_t llid, const uint8_t *pdu, uint8_t len) { hci_ev_acl_rx(llid, pdu, len); }
@@ -419,20 +445,36 @@ static bool conn_pump(int64_t deadline_us)
     return did;
 }
 
+#ifdef BLECORE_GEN2
+#define quiesce(dur, slot) ((void)0)   /* the radio is off between events */
+#endif
 static void run_conn(const uint8_t peer[6], uint8_t peer_type)
 {
-    rx_t rx; unsigned cev = 0, missed = 0; bool cpr_reported = false, heard = false;
+#ifdef BLECORE_GEN2
+    struct { bool anchor_valid; } rx;
+#else
+    rx_t rx;
+#endif
+    unsigned cev = 0, missed = 0; bool cpr_reported = false, heard = false;
     unsigned miss_limit = ll_supervision_events(s_conn.timeout, s_conn.interval);   /* from CONNECT_IND, not a fixed count */
     int reason = -1;                                   /* -1: no Disconnection Complete (Reset) */
     s_mode = MODE_CONN;
+#ifndef BLECORE_GEN2   /* the C6 console is a UART: a line here takes longer than the 1.25 ms to the first event */
     printf("cfg: md_policy %d txq_max %u txq_n %u dur_widen %d room_margin %d quota %d\n", BLECORE_MD_POLICY, (unsigned)BLECORE_TXQ_MAX, (unsigned)TXQ_N, BLECORE_DUR_WIDEN, BLECORE_ROOM_MARGIN_US, BLECORE_COMMIT_QUOTA);   /* the build flags this image was made with (every silicon run reports them) */
+#endif
     s_conn.fine_probe_target = -1;
     MARK_SETUP();
-    s_nesn = 0; s_last_sn = -1; s_resync_log = 0; s_badop_log = 0;
-    s_ev = 0; s_local_term = false; s_hq_w = s_hq_r = 0; s_hq_off = 0; s_ackq_r = s_ackq_n = 0;
+#ifndef BLECORE_GEN2
+    s_nesn = 0; s_last_sn = -1; s_resync_log = 0; s_badop_log = 0; s_ev = 0;
+#endif
+    s_local_term = false; s_hq_w = s_hq_r = 0; s_hq_off = 0; s_ackq_r = s_ackq_n = 0;
     blecore_conn_acl_rx = acl_to_host;
     for (;;) {
         conn_pump(wake_time(esp_timer_get_time()));    /* host traffic goes out on the next event; queued (and encrypted: ~0.5-1 ms at 251 octets, E110) before waiting for it, never between the timer firing and the entry */
+#ifdef BLECORE_GEN2
+        if (!wait_open()) { break; }
+        rx.anchor_valid = blecore_g2_conn_event(&s_conn);
+#else
         /* #35: the wait runs to the armed entry; the event at an update instant is old interval + WinOffset away, while s_conn.interval already holds the new one */
         blecore_time_t tn0; uint32_t ahead_hs = blecore_time_now(&tn0) ? (s_conn.T - tn0.halfslot) & BLECORE_BASETIME_MASK : 0u;
         if (ahead_hs > 2u * 1600u * 4u) { ahead_hs = 0u; }   /* past or nonsense: the interval bound alone */
@@ -449,13 +491,19 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         int64_t tw0 = esp_timer_get_time();
         uint32_t endseen = wait_end(s_conn.fire_dur + 2000u); (void)endseen;
         s_conn.endseen = !!(endseen & BLECORE_INT_EVTEND); s_conn.waitus = (uint16_t)(esp_timer_get_time() - tw0);
+#endif
         if (cev == 0u) {                               /* before any ACL can be delivered; after the first event, never before it (E96b) */
             s_conn_up = true;
             hci_ev_conn_complete(peer, peer_type, s_conn.interval, s_conn.latency, s_conn.timeout, s_conn.sca, s_conn.central);
         }
+#ifdef BLECORE_GEN2
+        bool terminated = blecore_g2_conn_deliver(&s_conn);
+        blecore_g2_conn_end(&s_conn);
+#else
         s_ev = cev;
         bool terminated = drain_rx(&rx, &s_conn);
         blecore_conn_end(&s_conn, rx.anchor_valid, rx.hs, rx.fine);   /* E98b: anchor only on a real reception */
+#endif
 #ifdef BLECORE_TRACE
         { struct blecore_pdurec *R = &blecore_pdulog[(blecore_pdulog_n - 1u) % BLECORE_PDULOG_N]; R->nrx = (uint8_t)rx.n; R->endseen = s_conn.endseen; R->waitus = s_conn.waitus; memcpy(R->rxh, rx.hl, sizeof R->rxh); memcpy(R->rxo, rx.ho, sizeof R->rxo); memcpy(R->rxg, rx.hg, sizeof R->rxg);
           bool idle = !R->qact; for (unsigned j = 0; j < R->nrx && j < 6u; j++) { if (R->rxh[j] >> 9) { idle = false; } }
@@ -538,6 +586,50 @@ void blecore_evcap_dump_idle(void)
 
 /* ---- advertising ---- */
 static uint32_t adv_delay(bool high_duty) { uint32_t r = 0; if (!high_duty) { hci_random((uint8_t *)&r, sizeof r); } return blecore_adv_delay_hs(r); }   /* none for high-duty directed */
+/* What the host asked to advertise; the address is hci_adv_own_addr's business. */
+static blecore_adv_cfg_t adv_cfg(void)
+{
+    blecore_adv_cfg_t cfg = { .data = g_hci.adv_data, .len = g_hci.adv_len, .interval_hs = g_hci.adv_interval_hs, .sr_data = g_hci.sr_data, .sr_len = g_hci.sr_len,
+                              .type = g_hci.adv_type == 4u ? 1u : g_hci.adv_type, .peer_random = g_hci.peer_type == 1u };
+    for (unsigned i = 0; i < 6u; i++) { cfg.peer[i] = g_hci.peer_addr[i]; }   /* HCI order = over the air */
+    return cfg;
+}
+/* only ADV_IND and ADV_DIRECT_IND are connectable; a directed event takes its target alone; policy 2 takes accept-list devices alone (Vol 6 Part B 4.3.2, 4.4.2.1) */
+static bool may_connect(const blecore_adv_cfg_t *cfg, const uint8_t peer[6], uint8_t ptype)
+{
+    return !(cfg->type > 1u || (cfg->type == 1u && (ptype != cfg->peer_random || memcmp(peer, cfg->peer, 6))) || ((g_hci.adv_filter & 2u) && !hci_fal_has(ptype, peer)));
+}
+#ifdef BLECORE_GEN2
+static void run_adv(void)
+{
+    s_mode = MODE_ADV;
+    blecore_adv_cfg_t cfg = adv_cfg();
+    const bool high_duty = g_hci.adv_type == 1u;
+    const int64_t t_start = esp_timer_get_time();
+    hci_adv_own_addr((uint32_t)(t_start / 1000000), cfg.addr, &cfg.txadd);
+    blecore_g2_adv_program(&cfg);
+    while (!stop_wanted()) {
+        int64_t next = esp_timer_get_time() + (int64_t)(cfg.interval_hs + adv_delay(high_duty)) * 625 / 2;
+        if (high_duty && next - t_start > 1280000) { s_want_adv = false; hci_ev_adv_timeout(); break; }   /* Vol 6 Part B 4.4.3.2: 1.28 s */
+        if ((uint32_t)(esp_timer_get_time() / 1000000) >= hci_rpa_expires()) { break; }   /* RPA timeout: ctrl_task re-enters with a fresh address */
+        blecore_g2_connind_t ci;
+        if (blecore_g2_adv_event(&cfg, &ci)) {
+            uint8_t peer[6], ptype = (ci.hdr >> 6) & 1u; memcpy(peer, ci.pdu, 6);
+            s_ci.seen++;
+            if (may_connect(&cfg, peer, ptype) && blecore_g2_conn_start(&s_conn, &ci)) {
+                hci_conn_resolve(ci.pdu, ptype);
+                s_want_adv = false; s_ci.started++;    /* HCI: connecting ends advertising */
+                run_conn(peer, ptype);
+                printf("connind: link ended (seen %u started %u rejected %u)\n", s_ci.seen, s_ci.started, s_ci.rejected);
+                return;
+            }
+            s_ci.rejected++; blecore_g2_adv_program(&cfg);
+        }
+        for (int64_t t; !stop_wanted() && (t = esp_timer_get_time()) < next; ) { sleep_us(next - t); }
+    }
+    s_mode = MODE_IDLE;
+}
+#else
 static void run_adv(void)
 {
     static const uint32_t W[][2] = { {0x08c,0x00000064}, {0x090,0x00200408}, {0x094,0x00020407}, {0x098,0x0f020407},
@@ -546,10 +638,8 @@ static void run_adv(void)
     s_mode = MODE_ADV;
     /* E94c/E94d: core values the vendor holds while advertising (the example's default PERIPH_EXTRA 2|4|8) */
     for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { blecore_wr(W[i][0], W[i][1]); }
-    blecore_adv_cfg_t cfg = { .data = g_hci.adv_data, .len = g_hci.adv_len, .interval_hs = g_hci.adv_interval_hs, .sr_data = g_hci.sr_data, .sr_len = g_hci.sr_len,
-                              .type = g_hci.adv_type == 4u ? 1u : g_hci.adv_type, .peer_random = g_hci.peer_type == 1u };
-    for (unsigned i = 0; i < 6u; i++) { cfg.peer[i] = g_hci.peer_addr[i]; }   /* HCI order = over the air */
-    const bool directed = cfg.type == 1u, high_duty = g_hci.adv_type == 1u;
+    blecore_adv_cfg_t cfg = adv_cfg();
+    const bool high_duty = g_hci.adv_type == 1u;
     const int64_t t_start = esp_timer_get_time();
     hci_adv_own_addr((uint32_t)(esp_timer_get_time() / 1000000), cfg.addr, &cfg.txadd);   /* privacy: own RPA, regenerated below when its timeout runs out */
 #ifdef BLECORE_TRACE
@@ -573,8 +663,7 @@ static void run_adv(void)
             s_ci.seen++;
             uint8_t peer[6], ptype = (rx.hdr_lo & 0x40u) ? 1u : 0u;   /* TxAdd of the CONNECT_IND = initiator address type */
             memcpy(peer, rx.pdu, 6);
-            /* only ADV_IND and ADV_DIRECT_IND are connectable; a directed event takes its target alone; policy 2 takes accept-list devices alone (Vol 6 Part B 4.3.2, 4.4.2.1) */
-            if (cfg.type > 1u || (directed && (ptype != cfg.peer_random || memcmp(peer, cfg.peer, 6))) || ((g_hci.adv_filter & 2u) && !hci_fal_has(ptype, peer))) {
+            if (!may_connect(&cfg, peer, ptype)) {
                 s_ci.rejected++;
                 printf("connind: rejected (seen %u started %u rejected %u late %u)\n", s_ci.seen, s_ci.started, s_ci.rejected, s_ci.late);
                 fire = blecore_adv_end(fire, cfg.interval_hs + adv_delay(high_duty));
@@ -694,6 +783,7 @@ static void run_init(void)
     quiesce((uint16_t)cfg.window_us, slot);
     s_mode = MODE_IDLE;
 }
+#endif
 
 static void ctrl_task(void *arg)
 {
@@ -704,8 +794,10 @@ static void ctrl_task(void *arg)
             s_reset = false;
         }
         if (s_want_adv) { run_adv(); }
+#ifndef BLECORE_GEN2
         else if (s_want_scan) { run_scan(); }
         else if (s_want_init) { run_init(); }
+#endif
         else { vTaskDelay(1); }
     }
 }
@@ -724,14 +816,20 @@ uint64_t blecore_phy_rf_on_us(void)
 esp_err_t blecore_hci_init(const uint8_t public_addr[6])
 {
     memcpy(g_hci.addr, public_addr, 6);
+#ifdef BLECORE_GEN2
+    esp_err_t e = blecore_g2_init(); if (e != ESP_OK) { return e; }
+#else
     esp_err_t e = blecore_bringup(); if (e != ESP_OK) { return e; }
     e = blecore_em_init(); if (e != ESP_OK) { return e; }
     blecore_em_map(true);
     esp_phy_enable(PHY_MODEM_BT);
+#endif
     printf("blecore: libphy %s\n", get_phy_version_str());   /* published: esp_phy_init.h; every measurement should name the PHY library it used */
+#ifndef BLECORE_GEN2
     blecore_core_init();
 #ifdef BLECORE_HCI_NULL_MAP
     blecore_em_map(false);                            /* null arm, as examples/scan: the core cannot reach the packet memory */
+#endif
 #endif
     const esp_timer_create_args_t ta = { .callback = wake_cb, .name = "blecore_wake" };
     if (esp_timer_create(&ta, &s_wake) != ESP_OK) { return ESP_ERR_NO_MEM; }

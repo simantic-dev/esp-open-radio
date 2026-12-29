@@ -1,0 +1,377 @@
+# E263, ESP32-C6 rev v0.2, 2026-12-26, own firmware fw/poke (ESP-IDF v5.4.4), own writes only, POKE_CHIP=esp32c6.
+# e263_c6_rest.py resets
+bit None: BTBB A 0 of 72 back, BTBB B 0 of 49 back, BTBB C 0 of 17 back, BTMAC 0 of 121 back
+bit 15: BTBB A 0 of 72 back, BTBB B 0 of 49 back, BTBB C 0 of 17 back, BTMAC 121 of 121 back
+bit 16: BTBB A 0 of 72 back, BTBB B 0 of 49 back, BTBB C 0 of 17 back, BTMAC 0 of 121 back
+bit 17: BTBB A 72 of 72 back, BTBB B 0 of 49 back, BTBB C 0 of 17 back, BTMAC 0 of 121 back
+bit 18: BTBB A 0 of 72 back, BTBB B 49 of 49 back, BTBB C 17 of 17 back, BTMAC 0 of 121 back
+# e263_c6_rest.py address
+0 bits changed []: 20 good, 0 bad, 0 none of 20
+1 bits changed [0]: 20 good, 0 bad, 0 none of 20
+1 bits changed [12]: 20 good, 0 bad, 0 none of 20
+1 bits changed [31]: 20 good, 0 bad, 0 none of 20
+2 bits changed [0, 1]: 19 good, 1 bad, 0 none of 20
+2 bits changed [5, 20]: 19 good, 1 bad, 0 none of 20
+3 bits changed [0, 12, 31]: 0 good, 0 bad, 20 none of 20
+4 bits changed [3, 9, 17, 26]: 0 good, 0 bad, 20 none of 20
+6 bits changed [1, 6, 11, 16, 21, 26]: 0 good, 0 bad, 20 none of 20
+# e263_c6_rest.py gap
++0x650 = 00280064: events after +0x000: +0x100 +0x104 +0x10c; +0x004: +0x100; sent 10 of 10, received 10 of 10
++0x650 = 0028008e: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 10 of 10, received 10 of 10
++0x650 = 00280001: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 0 of 10, received 10 of 10
++0x650 = 00280000: events after +0x000: +0x100 +0x110; +0x004: +0x100 +0x110; sent 0 of 10, received 0 of 10
++0x650 = 00000064: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 10 of 10, received 10 of 10
++0x650 = 00010064: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 10 of 10, received 10 of 10
++0x650 = 0000008e: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 10 of 10, received 10 of 10
++0x650 = 00000001: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 0 of 10, received 10 of 10
++0x650 = 00000000: events after +0x000: +0x100 +0x110; +0x004: +0x100 +0x110; sent 0 of 10, received 0 of 10
++0x650 = 01ff0000: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 10 of 10, received 10 of 10
++0x650 = 01ff03ff: events after +0x000: +0x100 +0x104 +0x108 +0x10c; +0x004: +0x100; sent 10 of 10, received 10 of 10
+# e252_level.py power 0xe
++0x50c = 0x00:  492 good, -42 dBm
++0x50c = 0x01:  498 good, -42 dBm
++0x50c = 0x02:  502 good, -42 dBm
++0x50c = 0x03:  493 good, -42 dBm
++0x50c = 0x04:  496 good, -39 dBm
++0x50c = 0x05:  495 good, -36 dBm
++0x50c = 0x06:  504 good, -33 dBm
++0x50c = 0x07:  494 good, -31 dBm
++0x50c = 0x08:  503 good, -27 dBm
++0x50c = 0x09:  503 good, -24 dBm
++0x50c = 0x0a:  501 good, -22 dBm
++0x50c = 0x0b:  506 good, -19 dBm
++0x50c = 0x0c:  505 good, -17 dBm
++0x50c = 0x0d:  504 good, -17 dBm
+# e215_latency.py
+P returned
++0x000[0] to +0x100: 100.4 us;  +0x004[0] to +0x100: 100.4 us
++0x000[0], 2 ms, +0x008[0] to +0x104: 40.4 us; to +0x10c: 80.3 us
++0x200[0] set, +0x000[0] to +0x100: 100.4 us; to +0x104: 140.4 us; to +0x10c: 180.4 us
++0x004[0], 2 ms... +0x004[0] then +0x008[0] to +0x13c: 0.1 us
+# e215_length.py
+all zero: end event 80.3 us
+byte 0 = 10: end event 80.3 us
+byte 1 = 10: end event 208.3 us
+byte 2 = 10: end event 80.3 us
+byte 3 = 10: end event 80.3 us
+byte 1 = 25: end event 376.3 us
+byte 1 = ff: end event 2120.4 us
+byte 1 = 01: end event 88.3 us
+byte 1 = 25, +0x518[7:0] = 20: 56.4 us
+byte 1 = 10, +0x518[15:8] = 4: 240.3 us
+byte 1 = ff, +0x514[3:0] = 6: 582.3 us
+byte 0 = 10, +0x514[8] = 0: 200.3 us
+# e215_repeat.py
+first +0x000 to +0x10c: 212.5 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1
+second +0x000 at once: to +0x10c 0.1 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1 +0x13c=1
+after writing 0 to +0x100, +0x104, +0x10c: events +0x108=1 +0x13c=1
++0x000 again to +0x10c: never ; events +0x108=1 +0x13c=1
++0x010[0] to +0x110: 5.5 us ; events +0x108=1 +0x110=1 +0x13c=1
+after +0x010 and clearing: +0x000 to +0x100 100.4 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1 +0x13c=1
+after +0x010, cleared: +0x000 to +0x10c 212.4 us ; events +0x100=1 +0x104=1 +0x108=1 +0x10c=1 +0x13c=1
+# e216_window.py
+P returned
++0x004, +0x854 = 1<<0: +0x10c after 142.3 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<1: +0x10c after 143.1 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<2: +0x10c after 145.1 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<3: +0x10c after 148.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<4: +0x10c after 155.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<5: +0x10c after 169.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<6: +0x10c after 199.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<7: +0x10c after 258.6 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<8: +0x10c after 370.1 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<9: +0x10c after 609.8 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<10: +0x10c after 1089.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<11: +0x10c after 2049.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<12: +0x10c after 3841.6 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<13: +0x10c after 7681.6 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<14: +0x10c after 15361.7 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 1<<15: +0x10c after 30721.6 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = ffffffff: +0x10c after 61440.6 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 000000ff: +0x10c after 368.6 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 0000ff00: +0x10c after 61201.6 us; events +0x100=1 +0x10c=1
++0x004, +0x854 = 00ff0000: +0x10c after never; events +0x100=1
++0x004, +0x854 = ff000000: +0x10c after never; events +0x100=1
++0x000, +0x854 = ffffffff: +0x10c after 180.4 us; events +0x100=1 +0x104=1 +0x10c=1
++0x000, +0x854 = 0: +0x10c after 180.4 us; events +0x100=1 +0x104=1 +0x10c=1
+DONE
+# e214_events.py
+P returned
+no command: state all zero; enable bits that raise BT_MAC: none
++0x004: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x000: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x004 then +0x008: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x000 then +0x008: state +0x100=1 +0x104=1 +0x10c=1; enable bits that raise BT_MAC: +0x304[0] +0x304[1] +0x304[3]
++0x650[26] clear, no command: state all zero; enable bits that raise BT_MAC: none
++0x650[26] clear, +0x004: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x650[26] clear, +0x000: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x650[26] clear, +0x004 then +0x008: state +0x100=1; enable bits that raise BT_MAC: +0x304[0]
++0x650[26] clear, +0x000 then +0x008: state +0x100=1 +0x104=1 +0x10c=1; enable bits that raise BT_MAC: +0x304[0] +0x304[1] +0x304[3]
+AFTER +0x004 with +0x304[0]: +0x304 00000000->00000001 +0x30c 00000000->00000001; BT_MAC 1
+   all ones to +0x308 drops the source; +0x300..+0x33c: 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
++0x650 after reset 00280064
++0x650 bits 24..31, +0x004: 0x0:busy  0x1:busy  0x2:busy  0x3:busy  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
++0x650 bits 24..31, +0x000: 0x0:busy  0x1:busy  0x2:busy  0x3:busy  0x4:busy  0x5:busy  0x6:busy  0x7:busy  0x8:busy  0x10:busy  0x20:busy  0x40:busy  0x80:busy
++0x650 bits 16..23, +0x004: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
++0x650 bits 16..23, +0x000: 0x0:busy  0x1:busy  0x2:busy  0x8:busy  0x28:busy  0x50:busy  0xff:busy
++0x650 bits 0..9, +0x004: 0x0:busy  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
++0x650 bits 0..9, +0x000: 0x0:busy  0x1:busy  0xa:busy  0x64:busy  0xc8:busy  0x3ff:busy
+DONE
+# e213_cmd_bits.py phy (stopped by its time limit after the two start commands)
+M ok
+P returned
+IDLE live: mac [] bb [] t1 ['0x0'] t2 ['0x80', '0x180', '0x280', '0x380']
+CMD +0x000[0]: +0x100 00000000->00000001; +0x550 00000000->0000000a
+CMD +0x004[0]: +0x100 00000000->00000001; +0x550 00000000->00000002
+# e214_start_bits.py 0
+BASELINE start +0x000[0]: +0x100=1 +0x960=100000 +0x964=100000 +0xa38=100 +0xaa8=c000000 +0xadc=fffff
+BIT +0x200[0] set: +0x104 0->1 +0x10c 0->1
+BIT +0x304[0] set: INT 0->10
+BIT +0x800[31] set: +0x104 0->1 +0x10c 0->1 +0x110 0->1 +0x120 0->1 +0xaa8 c000000->c000100
+DONE 2605 bits
+# e214_start_bits.py 4
+BASELINE start +0x004[0]: +0x100=1 +0x960=100000 +0x964=100000 +0xa38=100 +0xaa8=c000000 +0xadc=fffff
+BIT +0x304[0] set: INT 0->10
+DONE 2605 bits
+# e215_latency.py bits 514
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+WORD +0x514 after reset 60800108, writable 67df010f
+BIT +0x514[2] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 84.3 us
+BIT +0x514[3] <- 0: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 72.3 us
+BIT +0x514[8] <- 0: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 72.3 us
+BIT +0x514[24] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 48.4 us, to +0x10c 88.3 us
+BIT +0x514[26] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 55.4 us
+DONE
+# e215_latency.py bits 518
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+WORD +0x518 after reset 000300ff, writable 0307ffff
+BIT +0x518[8] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 88.3 us
+BIT +0x518[9] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 96.3 us
+BIT +0x518[10] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 112.3 us
+BIT +0x518[11] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 144.3 us
+BIT +0x518[12] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 208.3 us
+BIT +0x518[13] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 336.3 us
+BIT +0x518[14] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 592.3 us
+BIT +0x518[15] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 1104.4 us
+BIT +0x518[16] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 32.4 us, to +0x10c 72.3 us
+BIT +0x518[17] <- 0: to +0x100 100.4 us, +0x008[0] to +0x104 24.4 us, to +0x10c 64.3 us
+BIT +0x518[18] <- 1: to +0x100 100.5 us, +0x008[0] to +0x104 72.3 us, to +0x10c 112.3 us
+DONE
+# e215_latency.py bits 534
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+WORD +0x534 after reset 00000103, writable 00000303
+BIT +0x534[0] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 72.3 us
+BIT +0x534[1] <- 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 64.3 us
+DONE
+# e215_latency.py bits 654
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+WORD +0x654 after reset 00000000, writable 00ffffff
+BIT +0x654[9] <- 1: to +0x100 102.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[10] <- 1: to +0x100 104.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[11] <- 1: to +0x100 108.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[12] <- 1: to +0x100 116.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[13] <- 1: to +0x100 132.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+BIT +0x654[14] <- 1: to +0x100 164.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+DONE
+# e215_latency.py bits 800
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+WORD +0x800 after reset 00000000, writable 803ffbff
+BIT +0x800[31] <- 1: to +0x100 100.4 us, +0x008[0] to +0x104 0.1 us, to +0x10c 0.1 us
+DONE
+# e215_latency.py field 518 16 3
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x518[18:16] = 0: to +0x100 100.4 us, +0x008[0] to +0x104 16.4 us, to +0x10c 56.3 us
+FIELD +0x518[18:16] = 1: to +0x100 100.5 us, +0x008[0] to +0x104 24.4 us, to +0x10c 64.3 us
+FIELD +0x518[18:16] = 2: to +0x100 100.4 us, +0x008[0] to +0x104 32.4 us, to +0x10c 72.3 us
+FIELD +0x518[18:16] = 3: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x518[18:16] = 4: to +0x100 100.5 us, +0x008[0] to +0x104 48.4 us, to +0x10c 88.3 us
+FIELD +0x518[18:16] = 5: to +0x100 100.5 us, +0x008[0] to +0x104 56.4 us, to +0x10c 96.3 us
+FIELD +0x518[18:16] = 6: to +0x100 100.5 us, +0x008[0] to +0x104 64.3 us, to +0x10c 104.3 us
+FIELD +0x518[18:16] = 7: to +0x100 100.5 us, +0x008[0] to +0x104 72.3 us, to +0x10c 112.3 us
+DONE
+# e215_latency.py field 514 24 2
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x514[25:24] = 0: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x514[25:24] = 1: to +0x100 100.4 us, +0x008[0] to +0x104 48.4 us, to +0x10c 88.3 us
+FIELD +0x514[25:24] = 2: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x514[25:24] = 3: to +0x100 100.4 us, +0x008[0] to +0x104 42.4 us, to +0x10c 82.3 us
+DONE
+# e215_latency.py field 514 0 4
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x514[3:0] = 0: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 72.3 us
+FIELD +0x514[3:0] = 1: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 73.3 us
+FIELD +0x514[3:0] = 2: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 74.3 us
+FIELD +0x514[3:0] = 3: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 75.3 us
+FIELD +0x514[3:0] = 4: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 76.3 us
+FIELD +0x514[3:0] = 5: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 77.3 us
+FIELD +0x514[3:0] = 6: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 78.3 us
+FIELD +0x514[3:0] = 7: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 79.3 us
+FIELD +0x514[3:0] = 8: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x514[3:0] = 9: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 81.3 us
+FIELD +0x514[3:0] = 10: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 82.3 us
+FIELD +0x514[3:0] = 11: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 83.3 us
+FIELD +0x514[3:0] = 12: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 84.3 us
+FIELD +0x514[3:0] = 13: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 85.3 us
+FIELD +0x514[3:0] = 14: to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 86.3 us
+FIELD +0x514[3:0] = 15: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 87.3 us
+DONE
+# e215_latency.py field 534 0 2
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x534[1:0] = 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 56.3 us
+FIELD +0x534[1:0] = 1: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 64.3 us
+FIELD +0x534[1:0] = 2: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 72.3 us
+FIELD +0x534[1:0] = 3: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+DONE
+# e215_latency.py field 654 10 5
+P returned
+BASELINE to +0x100 100.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 0: to +0x100 100.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 1: to +0x100 104.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 2: to +0x100 108.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 3: to +0x100 112.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 4: to +0x100 116.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 5: to +0x100 120.5 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 6: to +0x100 124.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 7: to +0x100 128.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 8: to +0x100 132.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 9: to +0x100 136.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 10: to +0x100 140.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 11: to +0x100 144.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 12: to +0x100 148.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 13: to +0x100 152.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 14: to +0x100 156.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 15: to +0x100 160.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 16: to +0x100 164.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 17: to +0x100 168.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 18: to +0x100 172.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 19: to +0x100 176.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 20: to +0x100 180.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 21: to +0x100 184.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 22: to +0x100 188.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 23: to +0x100 192.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 24: to +0x100 196.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 25: to +0x100 200.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 26: to +0x100 204.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 27: to +0x100 208.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 28: to +0x100 212.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 29: to +0x100 216.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 30: to +0x100 220.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+FIELD +0x654[14:10] = 31: to +0x100 224.4 us, +0x008[0] to +0x104 40.4 us, to +0x10c 80.3 us
+DONE
+# e258_mode.py 510 3
+   980 us:     1 values: 3
+# e258_mode.py 510 4, +0x514 = 61800108
+   544 us:     1 values: 4
+# e258_mode.py 510 5, +0x514 = 63800108
+  7220 us:     1 values: 5
+# e258_mode.py 510 6, +0x514 = 63800108
+  2162 us:     1 values: 6
+# e214_timer.py
+INT before the module clock: none
+INT after the module clock: none
+COUNT 600ad000 over 100 ms: 00024218 -> 0003c884 = 99948 counts
+COUNT 600ad000 over 1000 ms: 00040ef2 -> 00135114 = 999970 counts
+COUNT 600ad000 over 1000 ms: 00136cb6 -> 0022aeac = 999926 counts
+COUNT 600af480 over 100 ms: 001a947a -> 001bccd0 = 79958 counts
+COUNT 600af480 over 1000 ms: 001bdc9e -> 00281170 = 799954 counts
+COUNT 600af480 over 1000 ms: 00282aac -> 00345f70 = 799940 counts
+RST_BLE_TIMER(30): 600ad000 00432377 -> held 00435645, 0043759b -> released 0043a45a; 600af480 0034883e -> held 0034b0de, 0034c9f0 -> released 0034ef55; INT none
+RST_BTMAC(16): 600ad000 0043e2da -> held 004411ba, 004430fa -> released 00445fda; 600af480 00352155 -> held 003546d5, 00355fd5 -> released 00358559; INT none
+RST_BTMAC_APB(15): 600ad000 00449e5a -> held 0044cd3a, 0044ec7a -> released 00451b5a; 600af480 0035b755 -> held 0035dcd5, 0035f5d5 -> released 00361b55; INT none
+RST_ETM(22): 600ad000 004559da -> held 004588ba, 0045a7fa -> released 0045d6da; 600af480 00364d55 -> held 003672d5, 00368bd5 -> released 0036b159; INT none
+# e214_clocks.py
+CLK_CONF 600a9c04 after the module clock: bit30 1 bit22 1; LPCON CLK_CONF 600af018 bit3 0
+IDLE counting: 600ad000 600ad400 600ad800 600adc00 600af480 600af580 600af680 600af780
+CLK_BLE_TIMER_EN cleared: 600a8000: 14 words, first +0x438 +0x43c +0x4a8 +0x4ac +0x518 +0x51c +0x554 +0x638 +0x63c +0x6a8 +0x6ac +0x718 | 600a9000: 15 words, first +0x844 +0x884 +0x8c4 +0x904 +0x944 +0x984 +0x9c4 +0xa04 +0xa44 +0xa84 +0xac4 +0xb04
+CLK_ETM_EN cleared: 600a8000: 8 words, first +0x8a0 +0x9a0 +0xaa0 +0xba0 +0xca0 +0xda0 +0xea0 +0xfa0 | 600a9000: 15 words, first +0x844 +0x884 +0x8c4 +0x904 +0x944 +0x984 +0x9c4 +0xa04 +0xa44 +0xa84 +0xac4 +0xb04
+CLK_LP_TIMER_EN set: 600ae000: 80 words, first +0x058 +0x05c +0x060 +0x068 +0x06c +0x0d8 +0x0dc +0x0e0 +0x0e8 +0x0ec +0x158 +0x15c | 600af000: 15 words, first +0x058 +0x098 +0x0d8 +0x118 +0x158 +0x198 +0x1d8 +0x218 +0x258 +0x298 +0x2d8 +0x318
+# e214_timer_unit.py 0
+UNIT 0 at 600a8400. After the reset bit: capture 0, 0
++0x000[0]: captures 3f6b, 6691; rate 1249934 per second
++0x004[0] after a start: capture before 8d92, after b4bf, b4bf  (stopped)
+   then +0x000[0] again: c846, ef4f
++0x008[0] after a start: capture before 8d99, after c831, ef41
+   then +0x000[0] again: 129d9, 16e27
++0x00c[0] after a start: capture before 8d8b, after 138e, 3a90  (restarted from zero)
+   then +0x000[0] again: 7528, 9c38
+RATE against +0x028: 0x0: 1322836, 0x1: 1204402, 0x2: 1249936, 0x4: 1249978, 0xfff: 1246386
+RATE against +0x03c: 0x0: 1249936, 0x1: 1249914, 0xf: 1250164, 0x1f: 1211880, 0x2f: 1249958, 0x3f: 1242309, 0xff: 1197090
+RATE against +0x034: 0x0: 1249953, 0x1: 1261805, 0x2: 1280699, 0x3: 1250152
+RATE against +0x038: 0x0: 1223544, 0x1: 1249956, 0x2: 1250004, 0x3: 1249953
+COMPARE channel 0: INT before the match none, after none; words that changed: none
+   all ones to +0x06c: +0x02c 0000001f->00000000; INT none
+COMPARE channel 1: INT before the match none, after none; words that changed: none
+COMPARE channel 2: INT before the match none, after none; words that changed: none
+COMPARE channel 3: INT before the match none, after none; words that changed: none
+COMPARE channel 4: INT before the match none, after none; words that changed: none
+DONE
+# e214_timer_unit.py 1
+UNIT 1 at 600a8470. After the reset bit: capture 0, 0
++0x000[0]: captures 1387, 3a97; rate 1213836 per second
++0x004[0] after a start: capture before 8d84, after b4aa, b4aa  (stopped)
+   then +0x000[0] again: c831, ef41
++0x008[0] after a start: capture before aac9, after e56f, 10c7f
+   then +0x000[0] again: 14710, 16e27
++0x00c[0] after a start: capture before 8d84, after 1387, 7046  (restarted from zero)
+   then +0x000[0] again: f937, 1201c
+RATE against +0x028: 0x0: 1191326, 0x1: 1249956, 0x2: 1249932, 0x4: 1249912, 0xfff: 1191478
+RATE against +0x03c: 0x0: 1249912, 0x1: 1242378, 0xf: 1204262, 0x1f: 1249931, 0x2f: 1305163, 0x3f: 1249934, 0xff: 1249934
+RATE against +0x034: 0x0: 1249956, 0x1: 1249956, 0x2: 1249956, 0x3: 1249956
+RATE against +0x038: 0x0: 1249956, 0x1: 1249956, 0x2: 1249956, 0x3: 1249956
+COMPARE channel 0: INT before the match none, after none; words that changed: none
+   all ones to +0x06c: +0x02c 0000001f->00000000; INT none
+COMPARE channel 1: INT before the match none, after none; words that changed: none
+COMPARE channel 2: INT before the match none, after none; words that changed: none
+COMPARE channel 3: INT before the match none, after none; words that changed: none
+COMPARE channel 4: INT before the match none, after none; words that changed: none
+DONE
+# e214_timer_unit.py 2
+UNIT 2 at 600a84e0. After the reset bit: capture 0, 0
++0x000[0]: captures 1387, 3a97; rate 1249956 per second
++0x004[0] after a start: capture before 8917, after afc8, afc8  (stopped)
+   then +0x000[0] again: c34f, ea5f
++0x008[0] after a start: capture before 8d92, after c831, ef41
+   then +0x000[0] again: 129d9, 150e9
++0x00c[0] after a start: capture before 891e, after 1387, 3a97  (restarted from zero)
+   then +0x000[0] again: 752f, 9c3f
+RATE against +0x028: 0x0: 1245931, 0x1: 1249934, 0x2: 1250090, 0x4: 1249958, 0xfff: 1249914
+RATE against +0x03c: 0x0: 1249956, 0x1: 1249956, 0xf: 1249934, 0x1f: 1249914, 0x2f: 1249956, 0x3f: 1249914, 0xff: 1249914
+RATE against +0x034: 0x0: 1249936, 0x1: 1249956, 0x2: 1249956, 0x3: 1249819
+RATE against +0x038: 0x0: 1249958, 0x1: 1249958, 0x2: 1249958, 0x3: 1249934
+COMPARE channel 0: INT before the match none, after none; words that changed: none
+   all ones to +0x06c: +0x02c 0000001f->00000000; INT none
+COMPARE channel 1: INT before the match none, after none; words that changed: none
+COMPARE channel 2: INT before the match none, after none; words that changed: none
+COMPARE channel 3: INT before the match none, after none; words that changed: none
+COMPARE channel 4: INT before the match none, after none; words that changed: none
+DONE
+# e263_c6_rest.py format
+1M, [20] = 0 / 1, [19:16] = 0: 980.5 / 980.4 us
+1M, [20] = 0 / 1, [19:16] = 1: 980.4 / 981.4 us
+1M, [20] = 0 / 1, [19:16] = 2: 980.4 / 982.4 us
+1M, [20] = 0 / 1, [19:16] = 4: 980.4 / 984.4 us
+1M, [20] = 0 / 1, [19:16] = 8: 980.4 / 988.4 us
+1M, [20] = 0 / 1, [19:16] = 15: 980.4 / 995.4 us
+coded S = 8, [23:22] = 0: 39972.4 us; [30:29] = 0: 72708.5 us
+coded S = 8, [23:22] = 1: 7212.4 us; [30:29] = 1: 7188.4 us
+coded S = 8, [23:22] = 2: 7220.4 us; [30:29] = 2: 7204.4 us
+coded S = 8, [23:22] = 3: 7228.4 us; [30:29] = 3: 7220.4 us
+coded S = 2, [23:22] = 0: 34914.4 us; [30:29] = 0: 43092.4 us
+coded S = 2, [23:22] = 1: 2154.4 us; [30:29] = 1: 2142.4 us
+coded S = 2, [23:22] = 2: 2162.4 us; [30:29] = 2: 2152.4 us
+coded S = 2, [23:22] = 3: 2170.4 us; [30:29] = 3: 2162.4 us
+# e263_c6_rest.py status
+good packet, CRC of the specification c1fdaa: (result, +0x400, +0x40c, +0x860) {('good', '1', 'c1fdaa', '0'): 5}; buffer as sent
+the C5 sends with another CRC start value: (result, +0x400, +0x40c, +0x860) {('bad', '0', '79ceb3', '10'): 5}; buffer as sent
+nobody sends: (result, +0x400, +0x40c, +0x860) {(None, '0', '0', '1'): 5}; buffer as sent
+bits of each byte reversed, +0x518[24] = 0: (result, +0x400, +0x40c, +0x860) {('good', '1', 'a127b3', '0'): 5}; buffer differs
+bits of each byte reversed, +0x518[24] = 1: (result, +0x400, +0x40c, +0x860) {('good', '1', 'a127b3', '0'): 5}; buffer as sent

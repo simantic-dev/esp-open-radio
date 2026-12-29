@@ -6,8 +6,8 @@ all ones written to each word of the block in turn, then two captures of unit 0 
 timer clock is selected and enabled first (MODEM_LPCON_LP_TIMER_CONF, CLK_CONF bit 3). Own firmware fw/poke, PHY off."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
-U, RST, INT = 0x600a8400, 0x600a9c10, 0x60010150
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
+U, RST, INT = 0x600a8400, RST_CONF, INT_STATUS
 f = Fw(sys.argv[1]); f.cmd("m b")
 lp = len(sys.argv) > 2
 if lp: f.w(0x600af004, (1499 << 4) | 4); f.w(0x600af018, f.r(0x600af018)[0] | 8)

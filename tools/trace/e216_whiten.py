@@ -14,10 +14,10 @@ frames are our PDU as written. bits OFFSET: the same for each writable bit of on
 added to every try. Counts only. Own firmware fw/poke, own writes only."""
 import sys, time
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke and sniff
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 from sniff import Sniffer, GO_IDLE, REQ_SCAN_CONT, EVENT_PACKET_ADV_PDU
 
-M, RST = 0x600a1000, 0x600a9c10
+M, RST = 0x600a1000, RST_CONF
 PDU = bytes.fromhex("420f" "15e2c5eeffc0" "020106" "050945323135")
 SETUP = {0x200: 1, 0x50c: 0xf, 0x508: 0, 0x51c: 0x89bed600, 0x524: 0x8e}
 KEEP = set(SETUP) | {0x304, 0x52c, 0x514, 0x518, 0x534, 0x830, 0x844, 0x800, 0x650}   # inverting these whole stops or reshapes the packet

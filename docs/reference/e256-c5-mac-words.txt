@@ -1,0 +1,128 @@
+# e256_mac_words.py esp32c5: receive side, then send side
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3'
++0x200 ones 000000ff (works with 00000001): good 1 bad 11 none 0
++0x200 zeros 00000000 (works with 00000001): good 0 bad 0 none 12
++0x200 inverted 000000fe (works with 00000001): good 0 bad 0 none 12
++0x508 ones 0000017f (works with 00000026): good 0 bad 0 none 12
++0x508 zeros 00000000 (works with 00000026): good 0 bad 0 none 12
++0x508 inverted 00000159 (works with 00000026): good 0 bad 0 none 12
++0x514 ones 67df010f (works with 60800108): good 0 bad 12 none 0
++0x514 zeros 00000000 (works with 60800108): good 0 bad 12 none 0
++0x514 inverted 075f0007 (works with 60800108): good 0 bad 12 none 0
++0x518 ones 0307ffff (works with 020300ff): good 0 bad 0 none 12
++0x518 zeros 00000000 (works with 020300ff): good 0 bad 0 none 12
++0x518 inverted 0104ff00 (works with 020300ff): good 0 bad 0 none 12
++0x51c ones ffffffff (works with 76412900): good 0 bad 0 none 12
++0x51c zeros 00000000 (works with 76412900): good 0 bad 0 none 12
++0x51c inverted 89bed6ff (works with 76412900): good 0 bad 0 none 12
++0x524 ones ffffffff (works with 00000071): good 0 bad 0 none 12
++0x524 zeros 00000000 (works with 00000071): good 0 bad 0 none 12
++0x524 inverted ffffff8e (works with 00000071): good 0 bad 0 none 12
++0x530 ones 000000ff (works with 00000001): good 9 bad 3 none 0
++0x530 zeros 00000000 (works with 00000001): good 0 bad 0 none 12
++0x530 inverted 000000fe (works with 00000001): good 0 bad 2 none 10
++0x534 ones 00000303 (works with 00000103): good 0 bad 12 none 0
++0x534 zeros 00000000 (works with 00000103): good 0 bad 12 none 0
++0x534 inverted 00000200 (works with 00000103): good 0 bad 12 none 0
++0x538 ones 00ffffff (works with 0000065b): good 0 bad 12 none 0
++0x538 inverted 00fff9a4 (works with 0000065b): good 0 bad 12 none 0
++0x53c ones 00ffffff (works with 00123456): good 0 bad 12 none 0
++0x53c zeros 00000000 (works with 00123456): good 0 bad 12 none 0
++0x53c inverted 00edcba9 (works with 00123456): good 0 bad 12 none 0
++0x554 ones 0000007f (works with 00000051): good 0 bad 12 none 0
++0x554 zeros 00000000 (works with 00000051): good 0 bad 12 none 0
++0x554 inverted 0000002e (works with 00000051): good 0 bad 12 none 0
++0x650 zeros 00000000 (works with 06280064): good 0 bad 0 none 12
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3' words 0 to 50 of 148
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3'
++0x728 ones 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021075d950aea4302acbf8c79cdd320060c1b0b1b2b3
++0x728 inverted 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021075d950aea4302acbf8c79cdd320060c1b0b1b2b3
++0x800 ones 803ffbff (works with 00000000): good 0 bad 0 none 12
++0x800 inverted 803ffbff (works with 00000000): good 0 bad 0 none 12
++0x834 ones 000fffff (works with 00015200): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x834 zeros 00000000 (works with 00015200): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x834 inverted 000eadff (works with 00015200): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 ones fff00000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 zeros 00000000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 inverted bf700000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x850 zeros 00000000 (works with 0000000f): good 0 bad 0 none 12
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3' words 50 to 100 of 148
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3'
++0xb20 ones 800fffff (works with 00000000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0xb20 inverted 800fffff (works with 00000000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3' words 100 to 148 of 148
+# send
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3'
++0x200 ones 000000ff (works with 00000001): good 4 bad 8 none 0
++0x200 zeros 00000000 (works with 00000001): good 0 bad 0 none 12
++0x200 inverted 000000fe (works with 00000001): good 0 bad 0 none 12
++0x508 ones 0000017f (works with 00000026): good 0 bad 0 none 12
++0x508 zeros 00000000 (works with 00000026): good 0 bad 0 none 12
++0x508 inverted 00000159 (works with 00000026): good 0 bad 0 none 12
++0x50c ones 000000ff (works with 0000000f): good 7 bad 4 none 1
++0x50c zeros 00000000 (works with 0000000f): good 0 bad 0 none 12
++0x50c inverted 000000f0 (works with 0000000f): good 0 bad 0 none 12
++0x514 ones 67df010f (works with 60800108): good 0 bad 12 none 0
++0x514 zeros 00000000 (works with 60800108): good 0 bad 12 none 0
++0x514 inverted 075f0007 (works with 60800108): good 0 bad 12 none 0
++0x518 ones 0307ffff (works with 020300ff): good 0 bad 0 none 12
++0x518 zeros 00000000 (works with 020300ff): good 0 bad 0 none 12
++0x518 inverted 0104ff00 (works with 020300ff): good 0 bad 12 none 0
++0x51c ones ffffffff (works with 76412900): good 0 bad 0 none 12
++0x51c zeros 00000000 (works with 76412900): good 0 bad 0 none 12
++0x51c inverted 89bed6ff (works with 76412900): good 0 bad 0 none 12
++0x524 ones ffffffff (works with 00000071): good 0 bad 0 none 12
++0x524 zeros 00000000 (works with 00000071): good 0 bad 0 none 12
++0x524 inverted ffffff8e (works with 00000071): good 0 bad 0 none 12
++0x52c ones 00000007 (works with 00000000): good 0 bad 0 none 12
++0x52c inverted 00000007 (works with 00000000): good 0 bad 0 none 12
++0x534 ones 00000303 (works with 00000103): good 0 bad 12 none 0
++0x534 zeros 00000000 (works with 00000103): good 0 bad 12 none 0
++0x534 inverted 00000200 (works with 00000103): good 0 bad 12 none 0
++0x538 ones 00ffffff (works with 0000065b): good 0 bad 12 none 0
++0x538 zeros 00000000 (works with 0000065b): good 0 bad 12 none 0
++0x538 inverted 00fff9a4 (works with 0000065b): good 0 bad 12 none 0
++0x53c ones 00ffffff (works with 00123456): good 0 bad 12 none 0
++0x53c zeros 00000000 (works with 00123456): good 0 bad 12 none 0
++0x53c inverted 00edcba9 (works with 00123456): good 0 bad 12 none 0
++0x554 ones 0000007f (works with 00000051): good 0 bad 12 none 0
++0x554 zeros 00000000 (works with 00000051): good 0 bad 12 none 0
++0x554 inverted 0000002e (works with 00000051): good 0 bad 12 none 0
++0x600 ones ffffffff (works with 00000000): good 10 bad 2 none 0
++0x624 ones 0000ffff (works with 00000000): good 11 bad 1 none 0; bytes 0214a0a1a2a3e4a7b6b5a5a87ab0cfe52cb7229752bb
++0x650 zeros 00000000 (works with 06280064): good 0 bad 0 none 12
++0x700 ones ffffffff (works with 00000000): good 10 bad 2 none 0
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3' words 0 to 50 of 148
+base Counter({'good': 11, 'bad': 1}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3'
++0x710 ones ffffffff (works with 00000000): good 10 bad 2 none 0
++0x710 inverted ffffffff (works with 00000000): good 10 bad 2 none 0
++0x728 ones 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021875d950aea4302acbf8c79cdd320060c1ba9c6e55
++0x728 inverted 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021875d950aea4302acbf8c79cdd320060c1ba9c6e55
++0x730 ones 00000001 (works with 00000000): good 11 bad 1 none 0; bytes 0e4ce4a91aa3e59da6bcbd78a30fadf5ae8cc3277299
++0x800 ones 803ffbff (works with 00000000): good 0 bad 0 none 12
++0x800 inverted 803ffbff (works with 00000000): good 0 bad 0 none 12
++0x810 ones 0000ffff (works with 00000000): good 10 bad 2 none 0
++0x830 ones 000fffff (works with 00014e00): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x830 zeros 00000000 (works with 00014e00): good 12 bad 0 none 0; bytes 6f00000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x830 inverted 000eb1ff (works with 00014e00): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 ones fff00000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 zeros 00000000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 inverted bf700000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x8a0 ones 000fffff (works with 00000000): good 10 bad 2 none 0
++0x8fc ones 000fffff (works with 00000000): good 10 bad 2 none 0
++0x914 ones ffffffff (works with 00000000): good 11 bad 1 none 0; bytes 0214a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b253
++0x918 inverted ffffffff (works with 00000000): good 10 bad 2 none 0
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3' words 50 to 100 of 148
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3'
++0x930 inverted ffffffff (works with 00000000): good 10 bad 2 none 0; bytes 0214a0a1a2a3a4a5a6a7a8d149a2e7db8e87a13521a0
++0x934 ones ffffffff (works with 00000000): good 10 bad 2 none 0
++0x940 inverted 003fffff (works with 00000000): good 10 bad 2 none 0
++0x94c ones 00001f1f (works with 00000202): good 11 bad 1 none 0; bytes 0214a0a1a2a3a4a5fe388d2c224952286fd8141f6353
++0x958 ones ffffffff (works with 00000000): good 11 bad 1 none 0; bytes 0214a0a1a2a3a4a5fea4ad304fd65ada66a19b026b14
++0x98c inverted 000000bb (works with 00000044): good 10 bad 2 none 0
++0x994 inverted 00ffffff (works with 00000000): good 10 bad 2 none 0
++0xb14 zeros 00000000 (works with 00000078): good 10 bad 2 none 0
++0xb14 inverted 00000007 (works with 00000078): good 10 bad 2 none 0
++0xff0 ones 0000000e (works with 00000000): good 10 bad 2 none 0
++0xff0 inverted 0000000e (works with 00000000): good 10 bad 2 none 0; bytes 0214a0a1a2a3a4a5a6a75886598426af9e3e53070a47
+base Counter({'good': 12}) b'\x02\x14\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3' words 100 to 148 of 148

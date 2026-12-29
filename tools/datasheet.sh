@@ -28,7 +28,7 @@ header#title-block-header { display: none; }
 h1 { font: 400 30pt/1.15 "Helvetica Neue", Arial, sans-serif; margin: 38mm 0 4mm; padding-left: 7mm; border-left: 5mm solid #1f4e79; }
 h1 + p { font-size: 15pt; line-height: 1.3; color: #666; padding-left: 12mm; margin: 0 0 6mm; } h1 + p strong { font-weight: 300; }
 h1 + p + p { padding-left: 12mm; color: #444; }
-.stamp { position: absolute; top: 150mm; left: 12mm; right: 0; font-size: 9pt; color: #444; border-top: .6pt solid #999; padding-top: 3mm; }
+.stamp { position: absolute; top: 175mm; left: 12mm; right: 0; font-size: 9pt; color: #444; border-top: .6pt solid #999; padding-top: 3mm; }
 .stamp table { border: 0; font-size: 9pt; } .stamp th { background: none; border: 0; width: 26mm; color: #444; padding-left: 0; } .stamp td { border: 0; } .stamp tr { background: none !important; }
 .stamp img { height: 9mm; display: block; margin: 2mm 0 4mm; }
 /* Only the contents page and the appendices start a page; chapters flow, so short ones do not strand white space. */
@@ -44,7 +44,7 @@ img { max-width: 100%; }
 h1 + p:has(> strong:only-child) { font-size: 15pt; margin: 0 0 6mm; }
 /* Tables of up to 14 rows stay on one page. */
 table:not(:has(tbody tr:nth-child(15))) { break-inside: avoid; }
-pre { break-inside: avoid; font-size: 8pt; }
+pre { break-inside: avoid; font-size: 8pt; } pre.c { break-inside: auto; font-size: 7.5pt; }
 table { display: table; border-collapse: collapse; margin: 0 0 5mm; width: 100%; font-size: 8.5pt; line-height: 1.35; border-top: 1.2pt solid #1f4e79; border-bottom: .8pt solid #1f4e79; }
 thead { display: table-header-group; }
 th, td { border: 0; border-bottom: .4pt solid #c9d1d9; padding: 1.4mm 2.4mm; vertical-align: top; text-align: left; } th { background: #e3ebf3; color: #17385a; border-bottom: .8pt solid #1f4e79; }

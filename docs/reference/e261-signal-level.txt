@@ -1,0 +1,78 @@
+# e261_rssi.py esp32c6, esp32c5
+esp32c6 level 0x9, bit 4 set       good  9 of 12: +0x548 median -79 range -80..-78; +0xad4[31:24] median -79; (+0x11c, +0x13c) {(1, 0): 9}
+esp32c6 level 0xa, bit 4 set       good 11 of 12: +0x548 median -77 range -77..-76; +0xad4[31:24] median -77; (+0x11c, +0x13c) {(1, 0): 11}
+esp32c6 level 0xb, bit 4 set       good 12 of 12: +0x548 median -74 range -75..-74; +0xad4[31:24] median -74; (+0x11c, +0x13c) {(1, 0): 12}
+esp32c6 level 0xc, bit 4 set       good 12 of 12: +0x548 median -71 range -72..-71; +0xad4[31:24] median -71; (+0x11c, +0x13c) {(1, 0): 12}
+esp32c6 level 0xd, bit 4 set       good 12 of 12: +0x548 median -71 range -71..-70; +0xad4[31:24] median -71; (+0x11c, +0x13c) {(1, 0): 12}
+esp32c6 level 0xf, bit 4 set       good 12 of 12: +0x548 median -70 range -71..-70; +0xad4[31:24] median -70; (+0x11c, +0x13c) {(1, 0): 12}
+esp32c6 level 0xd, bit 4 clear     good 12 of 12: +0x548 median 0 range 0..0; +0xad4[31:24] median -70; (+0x11c, +0x13c) {(0, 0): 12}
+esp32c6 nobody sends, bit 4 set    good  0 of 6: +0x548 median 0 range 0..0; +0xad4[31:24] median -70; (+0x11c, +0x13c) {(0, 0): 6}
+esp32c5 level 0x7, bit 4 set       good 12 of 12: +0x548 median 0 range 0..0; +0xad4[31:24] median 0; (+0x11c, +0x13c) {(0, 2): 12}
+esp32c5 level 0x8, bit 4 set       good 12 of 12: +0x548 median 0 range 0..0; +0xad4[31:24] median 0; (+0x11c, +0x13c) {(0, 2): 12}
+esp32c5 level 0x9, bit 4 set       good 12 of 12: +0x548 median 0 range 0..0; +0xad4[31:24] median 0; (+0x11c, +0x13c) {(0, 2): 12}
+esp32c5 level 0xb, bit 4 set       good 12 of 12: +0x548 median 0 range 0..0; +0xad4[31:24] median 0; (+0x11c, +0x13c) {(0, 2): 12}
+esp32c5 level 0xd, bit 4 set       good 12 of 12: +0x548 median 0 range 0..0; +0xad4[31:24] median 0; (+0x11c, +0x13c) {(0, 2): 12}
+esp32c5 level 0xd, bit 4 clear     good 12 of 12: +0x548 median 0 range 0..0; +0xad4[31:24] median 0; (+0x11c, +0x13c) {(0, 0): 12}
+esp32c5 nobody sends, bit 4 set    good  0 of 6: +0x548 median 0 range 0..0; +0xad4[31:24] median 0; (+0x11c, +0x13c) {(0, 0): 6}
+# e261_enable.py (control call; baseband; MAC)
+base [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+after the call [('good', 1, 0, 182), ('good', 1, 0, 182), ('good', 1, 0, 182), ('good', 1, 0, 182)]
+base [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+152 words
+base again [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+base [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+152 words
++0x82c ones: ('good', 1, 0, 166) ('good', 1, 0, 167)
++0x82c inverted: ('good', 1, 0, 167) ('good', 1, 0, 167)
+base again [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+base [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+152 words
+base again [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+base [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+146 words
+base again [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+base [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+146 words
+base again [('good', 0, 2, 0), ('good', 0, 2, 0), ('good', 0, 2, 0)]
+# e261_bits.py
+0: [('good', 0, 2, 0), ('good', 0, 2, 0)]  reset value: [('good', 1, 0, -90), ('good', 1, 0, -89)]
+bit  0: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -89), ('good', 1, 0, -89)]
+bit  1: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit  2: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -89), ('good', 1, 0, -90)]
+bit  3: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit  4: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit  5: alone on 0 [('good', 1, 0, -89), ('good', 1, 0, -89)]
+bit  6: alone on 0 [('good', 1, 0, -89), ('good', 1, 0, -89)]; cleared from the reset value [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit  7: alone on 0 [('good', 1, 0, -89), ('good', 1, 0, -89)]
+bit  8: alone on 0 [('good', 1, 0, -90), ('good', 1, 0, -89)]
+bit  9: alone on 0 [('good', 1, 0, -89), ('good', 1, 0, -89)]
+bit 10: alone on 0 [('good', 1, 0, -90), ('good', 1, 0, -89)]
+bit 11: alone on 0 [('good', 1, 0, -90), ('good', 1, 0, -87)]
+bit 15: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -89), ('good', 1, 0, -90)]
+bit 16: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -90), ('good', 1, 0, -89)]
+bit 17: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -89), ('good', 1, 0, -89)]
+bit 18: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 19: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 20: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 21: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 22: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 23: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 24: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -90), ('good', 1, 0, -90)]
+bit 25: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 26: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 27: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -89), ('good', 1, 0, -90)]
+bit 28: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -89), ('good', 1, 0, -90)]
+bit 29: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+bit 30: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]; cleared from the reset value [('good', 1, 0, -90), ('good', 1, 0, -89)]
+bit 31: alone on 0 [('good', 0, 2, 0), ('good', 0, 2, 0)]
+# e261_levels.py (C5)
+82c reset, thr 0c          good, median +0x548 at level 0x5: 8/8 -113 | 0x6: 8/8 -111 | 0x7: 8/8 -108 | 0x9: 8/8 -102 | 0xb: 8/8 -96 | 0xd: 8/8 -89
+82c reset, thr 0e          good, median +0x548 at level 0x5: 8/8 -113 | 0x6: 8/8 -111 | 0x7: 8/8 -108 | 0x9: 8/8 -102 | 0xb: 8/8 -96 | 0xd: 8/8 -89
+82c = 0                    good, median +0x548 at level 0x5: 8/8 - | 0x6: 8/8 - | 0x7: 8/8 - | 0x9: 8/8 - | 0xb: 8/8 - | 0xd: 8/8 -
+82c[11:0] = 1c             good, median +0x548 at level 0x5: 8/8 - | 0x6: 8/8 - | 0x7: 8/8 - | 0x9: 8/8 - | 0xb: 8/8 - | 0xd: 8/8 -
+82c[11:0] = 20             good, median +0x548 at level 0x5: 0/8 - | 0x6: 0/8 - | 0x7: 0/8 - | 0x9: 0/8 - | 0xb: 8/8 -96 | 0xd: 8/8 -89
+82c[11:0] = 20, thr 0c     good, median +0x548 at level 0x5: 8/8 -113 | 0x6: 8/8 -111 | 0x7: 8/8 -107 | 0x9: 8/8 -102 | 0xb: 8/8 -96 | 0xd: 8/8 -89
+vendor call                good, median +0x548 at level 0x5: 8/8 -98 | 0x6: 8/8 -96 | 0x7: 8/8 -92 | 0x9: 8/8 -87 | 0xb: 8/8 -81 | 0xd: 8/8 -74
+# e261_c6_call.py
+four writes  good, median +0x548 at level 0x9: 8/10 -80 | 0xa: 7/10 -76 | 0xb: 10/10 -74 | 0xc: 9/10 -71 | 0xd: 10/10 -70 | 0xf: 9/10 -70
+vendor call  good, median +0x548 at level 0x9: 8/10 -87 | 0xa: 10/10 -84 | 0xb: 10/10 -82 | 0xc: 10/10 -82 | 0xd: 10/10 -79 | 0xf: 10/10 -74

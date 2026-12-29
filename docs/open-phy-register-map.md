@@ -1105,6 +1105,8 @@ The register list is Table A-7 in Appendix A.
 
 ### 7.6 Bluetooth subsystem: blocks, registers and programming sequences
 
+This section covers E212 to E220. The [ESP32-C5 Bluetooth manual](chips/esp32c5.md) is newer and more complete.
+
 #### 7.6.1 Overview and scope
 
 This section describes the Bluetooth LE register blocks of the ESP32-C5 as far as they have been measured: where

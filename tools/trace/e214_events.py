@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_events.py PORT -- C5 Bluetooth MAC block: which bit of the enable words +0x304, +0x314, +0x320 raises the published BT_MAC
-interrupt source (bit 4 of 0x60010150) after which command sequence, and what +0x650 does to a start. PHY on, timer units running.
+interrupt source (bit 4 of INT_STATUS) after which command sequence, and what +0x650 does to a start. PHY on, timer units running.
 Sequences: no command; +0x004[0]; +0x000[0]; each followed by +0x008[0]; and the same with +0x650[26] cleared.
 Own firmware fw/poke, own writes only; values are printed for MAC words only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-M, T, RST, INT, TICK = 0x600a1000, 0x600a8400, 0x600a9c10, 0x60010150, 0x600ad800
+M, T, RST, INT, TICK = 0x600a1000, 0x600a8400, RST_CONF, INT_STATUS, TICK_ADDR
 MASK = {0x304: 0xf97fffff, 0x314: 0x7ff, 0x320: 0xf7}   # docs/reference/e213-c5-bt-mac-table.txt
 f = Fw(sys.argv[1]); f.cmd("m b"); print(f.cmd("p b", 20), flush=True); rst = f.r(RST)[0]
 for u in range(3): f.w(T + 0x70 * u, 1)

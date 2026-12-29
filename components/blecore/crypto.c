@@ -2,8 +2,14 @@
 /* Copyright 2026 The esp-open-radio contributors */
 /* Randomness and AES-128 for LE_Rand / LE_Encrypt. Public ESP-IDF APIs only. */
 #include "esp_random.h"
+#if __has_include("mbedtls/aes.h")
 #include "mbedtls/aes.h"
 #include "mbedtls/ccm.h"
+#else   /* ESP-IDF 6 (Mbed TLS 4): the same functions, moved */
+#define MBEDTLS_DECLARE_PRIVATE_IDENTIFIERS
+#include "mbedtls/private/aes.h"
+#include "mbedtls/private/ccm.h"
+#endif
 #include "esp_timer.h"
 #include "hci_priv.h"
 

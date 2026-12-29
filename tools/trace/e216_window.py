@@ -6,8 +6,8 @@
 against the +0x000 start. Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke and sniff
-from fw_poke import Fw
-M, RST, TICK = 0x600a1000, 0x600a9c10, 0x600ad800
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
+M, RST, TICK = 0x600a1000, RST_CONF, TICK_ADDR
 f = Fw(sys.argv[1]); f.cmd("m b"); print(f.cmd("p b", 20), flush=True); rst = f.r(RST)[0]; buf = int(f.cmd("b").split()[1], 16)
 def ev(): return " ".join(f"+{0x100 + 4 * i:#05x}={v:x}" for i, v in enumerate(f.r(M + 0x100, 0x10)) if v) or "all zero"
 def t(start, evt, pre):

@@ -1,0 +1,19 @@
+# e257_ccm.py esp32c5
+esp32c5: sent as the specification says 12 of 12; received and decrypted 12 of 12; words that differ when the check is wrong, in every round: ['0x40c']
+# e257_mic.py esp32c5
+esp32c5: 5 right, 10 wrong
+  +0x72c[0]: 1 when right, 0 when wrong
+  +0x860[5]: 0 when right, 1 when wrong
+  +0xaa4[28]: 0 when right, 1 when wrong
+  +0xacc[5]: 0 when right, 1 when wrong
+  +0xad4[5]: 0 when right, 1 when wrong
+# e257_ccm.py esp32c6
+esp32c6: sent as the specification says 12 of 12; received and decrypted 12 of 12; words that differ when the check is wrong, in every round: ['0x40c']
+# e257_mic.py esp32c6
+esp32c6: 5 right, 10 wrong
+  +0x40c[14]: 1 when right, 0 when wrong
+  +0x72c[0]: 1 when right, 0 when wrong
+  +0x860[5]: 0 when right, 1 when wrong
+  +0xaa4[28]: 0 when right, 1 when wrong
+  +0xacc[5]: 0 when right, 1 when wrong
+  +0xad4[5]: 0 when right, 1 when wrong

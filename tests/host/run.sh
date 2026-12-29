@@ -20,6 +20,8 @@ cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test
 "$out/r"
 cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_adv.c -o "$out/a"
 "$out/a"
+cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -fsanitize=address,undefined -I../../fw/openwifi/main -Istub test_sta.c ../../fw/openwifi/main/sta.c ../../fw/openwifi/main/wpa.c -o "$out/w"
+"$out/w"
 # the report tools on a simulator that refuses every scenario: each row must read skip (model), none FAIL or not-reached
 printf '#!/bin/sh\necho "Error: machine dut: the platform has no radio yet"\nexit 1\n' > "$out/sim"; chmod +x "$out/sim"; touch "$out/x.elf"
 for t in "conformance_c5.py --chip esp32c6" "ll_brute.py --quick" "fault_matrix.py --quick"; do

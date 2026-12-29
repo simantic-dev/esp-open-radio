@@ -18,7 +18,7 @@ end event +0x10c to its next setting is taken 200 times on the chip, the largest
 No byte of a received packet is printed. Own firmware fw/poke, own writes only."""
 import sys, time, subprocess, collections
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
 SCAN = '''import asyncio, sys, collections
 from bleak import BleakScanner
@@ -31,7 +31,7 @@ async def main():
     async with BleakScanner(cb, scanning_mode="active"): await asyncio.sleep(float(sys.argv[1]))
     print("   the Mac:", dict(c) or "no report of ours", f"at {min(rssi)} to {max(rssi)} dBm" if rssi else "")
 asyncio.run(main())'''
-M, RST = 0x600a1000, 0x600a9c10
+M, RST = 0x600a1000, RST_CONF
 ADVA = bytes.fromhex("18e2c5eeffc0")
 ADV = bytes([0x46, 12]) + ADVA + bytes.fromhex("0509") + b"E218"
 N = int(sys.argv[3]) if len(sys.argv) > 3 else 60

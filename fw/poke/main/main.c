@@ -14,6 +14,8 @@
  *   p [b]             nvs_flash_init + esp_phy_enable(WIFI), or with b (BT)                 -> "P calling" then "P returned"
  *   e                 esp_btbb_enable(): ESP-IDF's public call that initialises the Bluetooth baseband (vendor library; what it
  *                     writes is not recorded), after p b. Receive on the C5 needs it (E217)      -> "E returned"
+ *   z                 one second of deep sleep: the modem's power domain goes off, so every radio block starts cold (a chip reset
+ *                     leaves what earlier firmware put there). No reply; the port goes away and the banner comes again
  *   k BASE            survey of the 1024 words at BASE, all on the chip: writable bits ("K +off writable mask"), then every word
  *                     zeroed and each written all ones alone ("F +off <- ffffffff: +off before->after; ..."), then "K done"
  *   u WADDR VALUE ADDR MASK   write VALUE to WADDR, then count CPU cycles until (word at ADDR & MASK) is non-zero, at most 100 ms
@@ -23,10 +25,12 @@
  *   a COUNT MS        ESP32-C5 (E219) and ESP32-S31. COUNT scannable advertising events MS apart (plus 0 to 9 ms), each on channels 37, 38
  *                     and 39, all on the chip: the PDU at the buffer of b, a receive after it, and the PDU at buffer + 0x100 as
  *                     the response if and only if what arrived is a SCAN_REQ with a good CRC whose AdvA is ours. The host sets
- *                     up the MAC block first.     -> "A sent S requests Q responses R other O none N late L"
- *   c COUNT MS EVENTS ESP32-C5 (E220) and ESP32-S31 (E234). Up to COUNT connectable advertising events as for a, without the response; after a
+ *                     up the MAC block first.     -> "A sent S requests Q responses R other O none N late L turn MIN..MAX us"
+ *                     (turn: from the end event of the request to the end event of our response, on the chip)
+ *   c COUNT MS EVENTS ESP32-C5 (E220), C6 and ESP32-S31 (E234). Up to COUNT connectable advertising events as for a, without the response; after a
  *                     CONNECT_IND to us up to EVENTS connection events, an empty PDU of ours after each packet of the central.
  *                     -> lines "c ..." (the CONNECT_IND's parameters, new packets by LLID, per channel), then "C advertisements N events E seen S good G replies R"
+ * Built with -DPOKE_AUTO=2 (C5, C6) it runs the set-up of tools/trace/e220_conn.py and command c three times at boot.
  * Built with -DPOKE_AUTO=1 it runs m and k on the chip's Wi-Fi MAC block at boot, for a run with no console input (a simulator).
  * A read of a clock-gated block faults; the chip reboots and prints the banner "POKE ready <target>" again. */
 #include <stdio.h>
@@ -50,6 +54,7 @@
 #include "esp_phy_cert_test.h"
 #include "esp_cpu.h"
 #include "esp_rom_sys.h"
+#include "esp_sleep.h"
 
 #if CONFIG_IDF_TARGET_ESP32S3
 #include "heap_memory_layout.h"
@@ -113,7 +118,7 @@ static void survey(uint32_t base)
     printf("K done\n");
 }
 
-#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32S31
+#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32S31
 #include "esp_random.h"
 #if CONFIG_IDF_TARGET_ESP32S31
 /* the block is at the C5's place in the modem window; its command, event and chain words are elsewhere in it, the format words are not (E234) */
@@ -151,6 +156,7 @@ static void advertise(uint32_t count, uint32_t ms)
 {
     volatile uint8_t *tx = (uint8_t *)buf, *rx = (uint8_t *)buf + 0x400;
     uint32_t sent = 0, req = 0, rsp = 0, other = 0, none = 0, late = 0;
+    uint32_t per = esp_rom_get_cpu_ticks_per_us(), tmin = ~0u, tmax = 0;   /* end event of the request to end event of the response */
     for (uint32_t i = 0; i < count; i++) {
         for (int ch = 0; ch < 3; ch++) {
             portDISABLE_INTERRUPTS();
@@ -160,7 +166,9 @@ static void advertise(uint32_t count, uint32_t ms)
                 int end = until(0x10c, 600), match = end && BM(0x130) && (rx[0] & 0xf) == 3;
                 for (int k = 0; match && k < 6; k++) match = rx[8 + k] == tx[2 + k];
                 if (match) {
-                    BM(0x200) = 3; BM(0x10c) = 0; req++; rsp += until(0x10c, 1000);
+                    uint32_t t0 = esp_cpu_get_cycle_count(), ok; BM(0x200) = 3; BM(0x10c) = 0; req++; rsp += ok = until(0x10c, 1000);
+                    uint32_t dt = (esp_cpu_get_cycle_count() - t0) / per;
+                    if (ok) { if (dt < tmin) tmin = dt; if (dt > tmax) tmax = dt; }
                 } else {
                     BM(0x200) = 1; BM(0x010) = 1; BM(0x104) = 0;
                     if (end) other++; else none++;
@@ -172,7 +180,7 @@ static void advertise(uint32_t count, uint32_t ms)
         }
         vTaskDelay(pdMS_TO_TICKS(ms + esp_random() % 10));
     }
-    printf("A sent %" PRIu32 " requests %" PRIu32 " responses %" PRIu32 " other %" PRIu32 " none %" PRIu32 " late %" PRIu32 "\n", sent, req, rsp, other, none, late);
+    printf("A sent %" PRIu32 " requests %" PRIu32 " responses %" PRIu32 " other %" PRIu32 " none %" PRIu32 " late %" PRIu32 " turn %" PRIu32 "..%" PRIu32 " us\n", sent, req, rsp, other, none, late, rsp ? tmin : 0, tmax);
 }
 
 /* E220: connectable advertising until a CONNECT_IND to us arrives, then connection events as the Core specification lays them
@@ -210,7 +218,11 @@ static void connectable(uint32_t count, uint32_t ms, uint32_t events)
     for (ev = 0; ev < events && nused && missed < (synced ? 50 : 8); ev++) {
         unmapped = (unmapped + hop) % 37;
         uint32_t k = (ll[16 + unmapped / 8] >> (unmapped % 8) & 1) ? unmapped : used[unmapped % nused];
+#if CONFIG_IDF_TARGET_ESP32C6   /* no vTaskDelay here: on the C6 the cycle counter this loop times by loses time while the CPU idles (E267) */
+        while ((int32_t)(next - esp_cpu_get_cycle_count()) > (int32_t)(3000 * per)) esp_rom_delay_us(500);
+#else
         while ((int32_t)(next - esp_cpu_get_cycle_count()) > (int32_t)(3000 * per)) vTaskDelay(1);
+#endif
         portDISABLE_INTERRUPTS();
         BM(0x508) = k < 11 ? 2 + 2 * k : 4 + 2 * k; BM(0x554) = 0x40 | k; BM(0x830) = LOW((uint32_t)(uintptr_t)buf + 0x200);
         d[0] = 1 | nesn << 2 | sn << 3; d[1] = 0;
@@ -311,6 +323,9 @@ static void run(char *line)
         for (uint32_t i = 0; i < n; i++) { uint32_t v = RD(base + 4 * i); if (v != snap[i] && base + 4 * i != a) printf(" %08" PRIx32 " %08" PRIx32 " %08" PRIx32, base + 4 * i, snap[i], v); }
         RD(a) = old; printf("\n"); break; }
     case 'b': printf("B %08" PRIx32 "\n", (uint32_t)(uintptr_t)buf); break;
+#if !CONFIG_IDF_TARGET_ESP32S31   /* there z is the interrupt-time dump */
+    case 'z': esp_deep_sleep(1000000); break;
+#endif
     case 'k': survey(a); break;
     case 'm': CLOCKS(strchr(line, 'b')); printf("M ok\n"); break;
     case 'p': {
@@ -333,7 +348,7 @@ static void run(char *line)
         else if (k == 's') esp_phy_test_start_stop(0);
         else { strlcpy(xl, line, sizeof xl); xTaskCreatePinnedToCore(xtask, "x", 20480, xl, 0, NULL, X_CORE(k))   /* below the command loop: the call spins */; }
         printf("X ok\n"); break; }
-#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32S31
+#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32S31
     case 'a': advertise(a, b); break;
     case 'c': connectable(a, b, strtoul(end, NULL, 16)); break;
 #endif
@@ -347,6 +362,11 @@ static void run(char *line)
         uint32_t t0 = esp_cpu_get_cycle_count(), t1 = t0; RD(a) = b;
         while (!((v = RD(addr)) & mask) && (t1 = esp_cpu_get_cycle_count()) - t0 < 100000 * per) ;
         printf("U %" PRIu32 " %08" PRIx32 " %" PRIu32 "\n", (v & mask) ? esp_cpu_get_cycle_count() - t0 : 0, v, per); break; }
+    case 'f': {   /* f ADDR VALUE WATCH STOPADDR STOPVALUE: write, wait up to 1 s for the word at WATCH to change, then write the stop word at once */
+        uint32_t watch = strtoul(end, &end, 16), sa = strtoul(end, &end, 16), sv = strtoul(end, NULL, 16), per = esp_rom_get_cpu_ticks_per_us();
+        uint32_t was = RD(watch), t0 = esp_cpu_get_cycle_count(); RD(a) = b;
+        while (RD(watch) == was && esp_cpu_get_cycle_count() - t0 < 1000000 * per) ;
+        RD(sa) = sv; printf("F %08" PRIx32 "\n", RD(watch)); break; }
     case 's': {
         uint32_t ad[4] = { b }, va[4], us[4]; int n = 0;
         while (n < 4 && ad[n]) { va[n] = strtoul(end, &end, 16); us[n] = strtoul(end, &end, 16); if (++n < 4) ad[n] = strtoul(end, &end, 16); }
@@ -360,6 +380,21 @@ static void run(char *line)
 static void console(void *arg)
 {
     static char line[96]; size_t n = 0;
+#if POKE_AUTO == 2 && (CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C6)
+    /* What tools/trace/e220_conn.py does from the host, on the chip: for a run with no console input (a simulator). */
+    volatile uint32_t *rst = (volatile uint32_t *)(CONFIG_IDF_TARGET_ESP32C6 ? 0x600a9810u : 0x600a9c10u);   /* MODEM_SYSCON_MODEM_RST_CONF */
+    static const uint8_t adv[] = { 0x40, 15, 0x20, 0xe2, 0xc6, 0xee, 0xff, 0xc0, 2, 1, 6, 5, 9, 'E', '2', '2', '0' };
+    CLOCKS(1); uint32_t r = *rst; *rst = r | 3 << 17; *rst = r;
+    nvs_flash_init(); esp_phy_enable(PHY_MODEM_BT); esp_btbb_enable(); printf("AUTO radio on\n"); fflush(stdout);
+    for (int run = 1; run <= 3; run++) {
+        *rst = r | 3 << 15; *rst = r; memcpy(buf, adv, sizeof adv);
+        BM(0x844) = (uint32_t)(uintptr_t)buf & 0xfff00000; BM(0x834) = ((uint32_t)(uintptr_t)buf + 0x400) & 0xfffff;
+        BM(0x51c) = 0x89bed600; BM(0x524) = 0x8e; BM(0x518) = 0x020300ff; BM(0x50c) = 0xf; BM(0x530) = 1;
+        if (CONFIG_IDF_TARGET_ESP32C6) BM(0x650) = 0x0028008e;   /* E267 */
+        printf("AUTO run %d\n", run); connectable(200, 50, 200); fflush(stdout); vTaskDelay(pdMS_TO_TICKS(500));
+    }
+    printf("AUTO done\n"); fflush(stdout);
+#endif
     for (;;) {   /* stdin, so the same source serves a UART console and a USB serial/JTAG console */
         int c = fgetc(stdin);
         if (c == EOF) { vTaskDelay(1); continue; }
@@ -371,7 +406,7 @@ static void console(void *arg)
 void app_main(void)
 {
     printf("POKE ready %s\n", CONFIG_IDF_TARGET); fflush(stdout);
-#ifdef POKE_AUTO
+#if defined(POKE_AUTO) && POKE_AUTO != 2
     CLOCKS(0); printf("M ok\n"); survey(WIFI_MAC_BASE); fflush(stdout);
 #endif
 #if CONFIG_IDF_TARGET_ESP32S31

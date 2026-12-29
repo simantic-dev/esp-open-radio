@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """e214_timer_unit.py PORT [UNIT] -- one unit of the C5 Bluetooth timer block (0x600a8400 + 0x70 * UNIT, default 0): what the
-write-only words +0x000..+0x00c do to a started counter, the count rate against the tick counter 0x600ad800 (1.2 MHz on this
+write-only words +0x000..+0x00c do to a started counter, the count rate against the tick counter TICK_ADDR (1.2 MHz on this
 board, e214_timer.py), what each configuration word does to the rate, and what a compare match sets. The counter is read by a
 capture: bit 0 of +0x010 copies it into +0x040. Own firmware fw/poke, PHY off, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR, TICK_HZ
 
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-U, RST, INT, TICK = 0x600a8400 + 0x70 * N, 0x600a9c10, 0x60010150, 0x600ad800
+U, RST, INT, TICK = 0x600a8400 + 0x70 * N, RST_CONF, INT_STATUS, TICK_ADDR
 SRC = {4: "BT_MAC", 5: "BT_BB", 6: "BT_BB_NMI", 7: "LP_TIMER", 8: "COEX", 9: "BLE_TIMER", 10: "BLE_SEC"}
 f = Fw(sys.argv[1]); f.cmd("m b")
 def pulse(bit=30): v = f.r(RST)[0]; f.w(RST, v | 1 << bit); f.w(RST, v & ~(1 << bit))
@@ -19,7 +19,7 @@ def ints(): v = f.r(INT)[0]; return " ".join(n for b, n in SRC.items() if v >> b
 def unit(): return f.r(U, 0x1c)
 def rate(ms=300):
     a, t0 = cap(), f.r(TICK)[0]; f.cmd(f"d {TICK:x} 1 {ms}"); b, t1 = cap(), f.r(TICK)[0]
-    return ((b - a) & 0xffffffff) / (((t1 - t0) & 0xffffffff) or 1) * 1.2e6
+    return ((b - a) & 0xffffffff) / (((t1 - t0) & 0xffffffff) or 1) * TICK_HZ
 pulse(); print(f"UNIT {N} at {U:08x}. After the reset bit: capture {cap():x}, {cap():x}")
 f.w(U, 1); print(f"+0x000[0]: captures {cap():x}, {cap():x}; rate {rate():.0f} per second")
 for off in (0x004, 0x008, 0x00c):

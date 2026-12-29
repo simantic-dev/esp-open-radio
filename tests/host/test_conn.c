@@ -39,8 +39,19 @@ static void fresh(blecore_conn_t *c)
     for (unsigned i = 0; i < TXQ_N; i++) { blecore_em_w16(TXD(i), 0x8000u | TXD((i + 1u) % TXQ_N)); }
 }
 
+/* Vol 6 Part B 4.5.8.2, worked by hand: hop 7 from 0, then the same with channels 0 to 8 off (28 used, 9 to 36). */
+static void csa1(void)
+{
+    static const uint8_t ALL[5] = { 0xff, 0xff, 0xff, 0xff, 0x1f }, HIGH[5] = { 0x00, 0xfe, 0xff, 0xff, 0x1f };
+    uint8_t u = 0;
+    assert(ll_csa1(&u, 7, ALL) == 7 && ll_csa1(&u, 7, ALL) == 14 && ll_csa1(&u, 7, ALL) == 21 && ll_csa1(&u, 7, ALL) == 28 && ll_csa1(&u, 7, ALL) == 35 && ll_csa1(&u, 7, ALL) == 5);
+    u = 0;
+    assert(ll_csa1(&u, 7, HIGH) == 16 && ll_csa1(&u, 7, HIGH) == 14);   /* 7 is off: used[7 mod 28] = 16; the unmapped channel goes on from 7 */
+}
+
 int main(void)
 {
+    csa1();
     blecore_conn_t c; uint8_t p[40], n;
 
     /* connection update: applied by the end of the event before the instant, with the transmit window on the instant event */

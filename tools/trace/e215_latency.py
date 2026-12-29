@@ -13,11 +13,11 @@ top 12 bits of the address in +0x844 (which resets to 3fc00000); a word is print
 Own firmware, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR, MAC_TABLE
 
-M, RST, TICK = 0x600a1000, 0x600a9c10, 0x600ad800
+M, RST, TICK = 0x600a1000, RST_CONF, TICK_ADDR
 table = {}
-for l in open(__file__.rsplit("/", 3)[0] + "/docs/reference/e213-c5-bt-mac-table.txt"):
+for l in open(__file__.rsplit("/", 3)[0] + "/docs/reference/" + MAC_TABLE):
     if l.startswith("MACW"): t = l.split(); table[int(t[1], 16)] = (int(t[2], 16), int(t[4], 16))
 f = Fw(sys.argv[1]); f.cmd("m b"); print(f.cmd("p b", 20), flush=True); rst = f.r(RST)[0]
 def reset(): f.w(RST, rst | 3 << 15); f.w(RST, rst)

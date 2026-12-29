@@ -16,7 +16,7 @@ packet, receives that saw none within 600 us, packets that started although take
 No byte of a received packet leaves the chip. Own firmware fw/poke, own writes only."""
 import sys, time, subprocess
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, MAC_SETUP, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
 SCAN = '''import asyncio, sys, collections
 from bleak import BleakScanner
@@ -29,7 +29,7 @@ async def main():
     async with BleakScanner(cb, scanning_mode="active"): await asyncio.sleep(float(sys.argv[1]))
     print("   the Mac:", dict(c) or "no report of ours", f"at {min(rssi)} to {max(rssi)} dBm" if rssi else "")
 asyncio.run(main())'''
-M, RST = 0x600a1000, 0x600a9c10
+M, RST = 0x600a1000, RST_CONF
 ADVA = bytes.fromhex("19e2c5eeffc0")
 COUNT = int(sys.argv[3]) if len(sys.argv) > 3 else 100; MS = int(sys.argv[4]) if len(sys.argv) > 4 else 100
 f = Fw(sys.argv[1]); f.cmd("m b"); rst = f.r(RST)[0]; f.w(RST, rst | 3 << 17); f.w(RST, rst)   # baseband block back to its default (E217)
@@ -41,7 +41,7 @@ for byte, enable in ((0x19, 1), (0x5c, 0), (0xe7, 1)):
     load(buf + 0x100, bytes([0x44, 11]) + ADVA + bytes.fromhex("04ffffff") + bytes([byte]))
     f.w(RST, rst | 3 << 15); f.w(RST, rst)
     for o, v in ((0x844, buf & 0xfff00000), (0x834, (buf + 0x400) & 0xfffff), (0x51c, 0x89bed600), (0x524, 0x8e), (0x518, 0x020300ff),
-                 (0x50c, 0xf), (0x530, enable)): f.w(M + o, v)
+                 (0x50c, 0xf), (0x530, enable)) + MAC_SETUP: f.w(M + o, v)
     p = subprocess.Popen([sys.argv[2], "-c", SCAN, str(COUNT * (MS + 15) / 1000 + 3)]); time.sleep(1.5)
     print(f"response byte {byte:x}, +0x530 = {enable}, {COUNT} events: {f.cmd(f'a {COUNT:x} {MS:x}', COUNT * (MS + 15) / 1000 + 10)}", flush=True); p.wait()
 f.w(RST, rst | 3 << 15); f.w(RST, rst); print("DONE")

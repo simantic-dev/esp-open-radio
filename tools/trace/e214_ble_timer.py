@@ -7,9 +7,9 @@ bits:  after the reset bit, each writable bit set alone: words of the block that
        the published interrupt status word. Own firmware fw/poke, PHY off, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-BASE, N, RST, INT = 0x600a8400, 0x80, 0x600a9c10, 0x60010150
+BASE, N, RST, INT = 0x600a8400, 0x80, RST_CONF, INT_STATUS
 SRC = {4: "BT_MAC", 5: "BT_BB", 6: "BT_BB_NMI", 7: "LP_TIMER", 8: "COEX", 9: "BLE_TIMER", 10: "BLE_SEC"}
 f = Fw(sys.argv[1]); f.cmd("m b")
 def pulse(bit=30): v = f.r(RST)[0]; f.w(RST, v | 1 << bit); f.w(RST, v & ~(1 << bit))

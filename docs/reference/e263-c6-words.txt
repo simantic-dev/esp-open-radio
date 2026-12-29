@@ -1,0 +1,191 @@
+# E263, ESP32-C6 rev v0.2, 2026-12-26, own firmware fw/poke (ESP-IDF v5.4.4), own writes only. Every writable word on a link with the ESP32-C5; 12 windows per value.
+# e263_c6_words.py bb tx 0
+base Counter({'good': 12})
++0x000 ones ffffffff (reset 321e0f00): good 0 bad 0 none 12
++0x000 inverted cde1f0ff (reset 321e0f00): good 0 bad 0 none 12
++0x004 ones ffffffff (reset f5787001): good 0 bad 0 none 12
++0x004 inverted 0a878ffe (reset f5787001): good 0 bad 0 none 12
++0x008 ones ffffffff (reset 1e080000): good 0 bad 0 none 12
++0x008 inverted e1f7ffff (reset 1e080000): good 0 bad 0 none 12
++0x010 ones ffe01ffc (reset 78000b40): good 0 bad 0 none 12
++0x010 inverted 87e014bc (reset 78000b40): good 0 bad 0 none 12
++0x01c ones 00003fe0 (reset 00001100): good 0 bad 0 none 12
++0x01c inverted 00002ee0 (reset 00001100): good 0 bad 0 none 12
+base Counter({'good': 12}) words 0 to 35 of 138
+# e263_c6_words.py bb tx 35
+base Counter({'good': 12})
++0x0b8 ones ffffffff (reset 1ae50188): good 8 bad 0 none 4
++0x0b8 inverted e51afe77 (reset 1ae50188): good 8 bad 1 none 3
++0x0e0 ones fffffffc (reset 0000000c): good 0 bad 0 none 12
++0x0e0 inverted fffffff0 (reset 0000000c): good 0 bad 0 none 12
++0x0e4 ones fffffffc (reset 10192aa8): good 0 bad 0 none 12
++0x0e4 inverted efe6d554 (reset 10192aa8): good 0 bad 0 none 12
++0x0e8 ones fffffc00 (reset aa9cd400): good 0 bad 12 none 0
++0x0ec ones fffffc00 (reset fbdfec00): good 0 bad 11 none 1
++0x0ec zeros 00000000 (reset fbdfec00): good 0 bad 0 none 12
++0x0ec inverted 04201000 (reset fbdfec00): good 0 bad 0 none 12
+base Counter({'good': 12}) words 35 to 70 of 138
+# e263_c6_words.py bb tx 70
+base Counter({'good': 12})
+base Counter({'good': 12}) words 70 to 105 of 138
+# e263_c6_words.py bb tx 105
+base Counter({'good': 12})
+base Counter({'good': 12}) words 105 to 138 of 138
+# e263_c6_words.py bb rx 0
+base Counter({'good': 12})
++0x000 ones ffffffff (reset 321e0f00): good 0 bad 0 none 12
++0x000 inverted cde1f0ff (reset 321e0f00): good 0 bad 0 none 12
++0x004 ones ffffffff (reset f5787001): good 0 bad 0 none 12
++0x004 inverted 0a878ffe (reset f5787001): good 0 bad 0 none 12
++0x008 ones ffffffff (reset 1e080000): good 0 bad 0 none 12
++0x008 zeros 00000000 (reset 1e080000): good 0 bad 0 none 12
++0x008 inverted e1f7ffff (reset 1e080000): good 0 bad 0 none 12
++0x00c ones fffffffc (reset 0199aea8): good 0 bad 0 none 12
++0x00c zeros 00000000 (reset 0199aea8): good 0 bad 0 none 12
++0x020 ones ffffffff (reset 21c15545): good 0 bad 0 none 12
++0x020 zeros 00000000 (reset 21c15545): good 0 bad 0 none 12
++0x020 inverted de3eaaba (reset 21c15545): good 0 bad 0 none 12
++0x02c zeros 00000000 (reset 2f0fdfdc): good 0 bad 0 none 12
++0x02c inverted 10f02022 (reset 2f0fdfdc): good 0 bad 0 none 12
++0x038 ones ffffff80 (reset 01862a80): good 0 bad 0 none 12
++0x038 zeros 00000000 (reset 01862a80): good 0 bad 0 none 12
++0x038 inverted fe79d500 (reset 01862a80): good 0 bad 0 none 12
++0x054 ones ffffffff (reset 81f4fd0a): good 11 bad 1 none 0; bytes 0214a0a1a2a3a4a5a6a7a8a9aaabac356298641851aa
++0x064 ones fffffffc (reset 1030c304): good 0 bad 12 none 0
++0x064 zeros 00000000 (reset 1030c304): good 0 bad 0 none 12
++0x064 inverted efcf3cf8 (reset 1030c304): good 0 bad 12 none 0
++0x09c inverted ffffffff (reset 00000000): good 11 bad 1 none 0; bytes 0214a0a1a2a3e42d3e157648e34b7e6a4025f33e8210
+base Counter({'good': 11, 'bad': 1}) words 0 to 35 of 138
+# e263_c6_words.py bb rx 35
+base Counter({'good': 12})
++0x0bc inverted ef808000 (reset 107f4000): good 8 bad 4 none 0
+base Counter({'good': 12}) words 35 to 70 of 138
+# e263_c6_words.py bb rx 70
+base Counter({'good': 12})
++0x82c zeros 00000000 (reset 0103a045): good 0 bad 0 none 12
++0x840 ones ffbfffff (reset 303a89c2): good 0 bad 0 none 12
++0x840 zeros 00000000 (reset 303a89c2): good 0 bad 0 none 12
++0x850 ones 0fffc000 (reset 00194000): good 4 bad 0 none 8
++0x850 inverted 0fe68000 (reset 00194000): good 8 bad 1 none 3
++0x854 zeros 00000000 (reset 3200010b): good 0 bad 0 none 12
++0x854 inverted 0dfe00f4 (reset 3200010b): good 0 bad 0 none 12
++0x8a0 ones ffffffff (reset 12aa1801): good 0 bad 0 none 12
++0x8a0 zeros 00000000 (reset 12aa1801): good 0 bad 0 none 12
++0x8a0 inverted ed55e7fe (reset 12aa1801): good 0 bad 0 none 12
++0x8a8 ones 007fffff (reset 0043d1b4): good 0 bad 0 none 12
++0x8b8 ones 000fffc0 (reset 000aa740): good 0 bad 0 none 12
+base Counter({'good': 12}) words 70 to 105 of 138
+# e263_c6_words.py bb rx 105
+base Counter({'good': 12})
++0x8c0 zeros 00000000 (reset 9e6aa100): good 0 bad 0 none 12
+base Counter({'good': 12}) words 105 to 138 of 138
+# e263_c6_words.py mac tx 0
+base Counter({'good': 12})
++0x200 ones 000000ff (works with 00000001): good 5 bad 7 none 0
++0x200 zeros 00000000 (works with 00000001): good 0 bad 0 none 12
++0x200 inverted 000000fe (works with 00000001): good 0 bad 0 none 12
++0x508 ones 0000017f (works with 00000026): good 0 bad 0 none 12
++0x508 zeros 00000000 (works with 00000026): good 0 bad 0 none 12
++0x508 inverted 00000159 (works with 00000026): good 0 bad 0 none 12
++0x50c ones 000000ff (works with 0000000d): good 0 bad 0 none 12
++0x50c inverted 000000f2 (works with 0000000d): good 0 bad 0 none 12
++0x514 ones 67df010f (works with 60800108): good 0 bad 12 none 0
++0x514 zeros 00000000 (works with 60800108): good 0 bad 12 none 0
++0x514 inverted 075f0007 (works with 60800108): good 0 bad 12 none 0
++0x518 ones 0307ffff (works with 020300ff): good 0 bad 0 none 12
++0x518 zeros 00000000 (works with 020300ff): good 0 bad 0 none 12
++0x518 inverted 0104ff00 (works with 020300ff): good 0 bad 12 none 0
++0x51c ones ffffffff (works with 76412900): good 0 bad 0 none 12
++0x51c zeros 00000000 (works with 76412900): good 0 bad 0 none 12
++0x51c inverted 89bed6ff (works with 76412900): good 0 bad 0 none 12
++0x524 ones ffffffff (works with 00000071): good 0 bad 0 none 12
++0x524 zeros 00000000 (works with 00000071): good 0 bad 0 none 12
++0x524 inverted ffffff8e (works with 00000071): good 0 bad 0 none 12
++0x52c ones 00000007 (works with 00000000): good 0 bad 0 none 12
++0x52c inverted 00000007 (works with 00000000): good 0 bad 0 none 12
++0x534 ones 00000303 (works with 00000103): good 0 bad 12 none 0
++0x534 zeros 00000000 (works with 00000103): good 0 bad 12 none 0
++0x534 inverted 00000200 (works with 00000103): good 0 bad 12 none 0
++0x538 ones 00ffffff (works with 0000065b): good 0 bad 12 none 0
++0x538 zeros 00000000 (works with 0000065b): good 0 bad 12 none 0
++0x538 inverted 00fff9a4 (works with 0000065b): good 0 bad 12 none 0
++0x53c ones 00ffffff (works with 00123456): good 0 bad 12 none 0
++0x53c zeros 00000000 (works with 00123456): good 0 bad 12 none 0
++0x53c inverted 00edcba9 (works with 00123456): good 0 bad 12 none 0
++0x554 ones 0000007f (works with 00000051): good 0 bad 12 none 0
++0x554 zeros 00000000 (works with 00000051): good 0 bad 12 none 0
++0x554 inverted 0000002e (works with 00000051): good 0 bad 12 none 0
+base Counter({'good': 12}) words 0 to 32 of 126
+# e263_c6_words.py mac tx 32
+base Counter({'good': 12})
++0x650 zeros 00000000 (works with 00280064): good 0 bad 0 none 12
++0x728 ones 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021875d950aea4302acbf8c79cdd320060c1ba9c6e55
++0x728 inverted 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021875d950aea4302acbf8c79cdd320060c1ba9c6e55
++0x800 ones 803ffbff (works with 00000000): good 0 bad 0 none 12
++0x800 inverted 803ffbff (works with 00000000): good 0 bad 0 none 12
+base Counter({'good': 12}) words 32 to 64 of 126
+# e263_c6_words.py mac tx 64
+base Counter({'good': 12})
++0x830 ones 000fffff (works with 0001197c): good 0 bad 12 none 0
++0x830 zeros 00000000 (works with 0001197c): good 12 bad 0 none 0; bytes 6f00000000000000b2b3001db2b3001db2b3001db2b3
++0x830 inverted 000ee683 (works with 0001197c): good 12 bad 0 none 0; bytes 6f00000000000000b2b3001db2b3001db2b3001db2b3
++0x844 ones fff00000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 zeros 00000000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0x844 inverted bf700000 (works with 40800000): good 12 bad 0 none 0; bytes 0000000000000000a6a7a8a9aaabacadaeafb0b1b2b3
+base Counter({'good': 12}) words 64 to 96 of 126
+# e263_c6_words.py mac tx 96
+base Counter({'good': 12})
+base Counter({'good': 12}) words 96 to 126 of 126
+# e263_c6_words.py mac rx 0
+base Counter({'good': 12})
++0x200 ones 000000ff (works with 00000001): good 1 bad 11 none 0
++0x200 zeros 00000000 (works with 00000001): good 0 bad 0 none 12
++0x200 inverted 000000fe (works with 00000001): good 0 bad 0 none 12
++0x508 ones 0000017f (works with 00000026): good 0 bad 0 none 12
++0x508 zeros 00000000 (works with 00000026): good 0 bad 0 none 12
++0x508 inverted 00000159 (works with 00000026): good 0 bad 0 none 12
++0x514 ones 67df010f (works with 60800108): good 0 bad 12 none 0
++0x514 zeros 00000000 (works with 60800108): good 0 bad 12 none 0
++0x514 inverted 075f0007 (works with 60800108): good 0 bad 12 none 0
++0x518 ones 0307ffff (works with 020300ff): good 0 bad 1 none 11
++0x518 zeros 00000000 (works with 020300ff): good 0 bad 0 none 12
++0x518 inverted 0104ff00 (works with 020300ff): good 0 bad 0 none 12
++0x51c ones ffffffff (works with 76412900): good 0 bad 6 none 6
++0x51c zeros 00000000 (works with 76412900): good 0 bad 12 none 0
++0x51c inverted 89bed6ff (works with 76412900): good 0 bad 0 none 12
++0x524 ones ffffffff (works with 00000071): good 0 bad 0 none 12
++0x524 zeros 00000000 (works with 00000071): good 0 bad 0 none 12
++0x524 inverted ffffff8e (works with 00000071): good 0 bad 0 none 12
++0x530 ones 000000ff (works with 00000001): good 2 bad 10 none 0; bytes 196c5d4c0cd2ecaf7563911145836addce73d4ee9dcb
++0x530 zeros 00000000 (works with 00000001): good 0 bad 0 none 12
++0x530 inverted 000000fe (works with 00000001): good 0 bad 12 none 0
++0x534 ones 00000303 (works with 00000103): good 0 bad 12 none 0
++0x534 zeros 00000000 (works with 00000103): good 0 bad 12 none 0
++0x534 inverted 00000200 (works with 00000103): good 0 bad 12 none 0
++0x538 ones 00ffffff (works with 0000065b): good 0 bad 12 none 0
++0x538 inverted 00fff9a4 (works with 0000065b): good 0 bad 12 none 0
++0x53c ones 00ffffff (works with 00123456): good 0 bad 12 none 0
++0x53c zeros 00000000 (works with 00123456): good 0 bad 12 none 0
++0x53c inverted 00edcba9 (works with 00123456): good 0 bad 12 none 0
++0x554 ones 0000007f (works with 00000051): good 0 bad 12 none 0
++0x554 zeros 00000000 (works with 00000051): good 0 bad 12 none 0
++0x554 inverted 0000002e (works with 00000051): good 0 bad 12 none 0
++0x618 inverted ffffffff (works with 00000000): good 10 bad 2 none 0; bytes 0214a0a1a2a3a4d589c8510a33aca4ac0882603af2c1
+base Counter({'good': 12}) words 0 to 32 of 126
+# e263_c6_words.py mac rx 32
+base Counter({'good': 12})
++0x650 zeros 00000000 (works with 00280064): good 0 bad 0 none 12
++0x728 ones 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021075d950aea4302acbf8c79cdd320060c1b0b1b2b3
++0x728 inverted 00000003 (works with 00000000): good 12 bad 0 none 0; bytes 021075d950aea4302acbf8c79cdd320060c1b0b1b2b3
++0x800 ones 803ffbff (works with 00000000): good 0 bad 0 none 12
++0x800 inverted 803ffbff (works with 00000000): good 0 bad 0 none 12
+base Counter({'good': 12}) words 32 to 64 of 126
+# e263_c6_words.py mac rx 64
+base Counter({'good': 12})
++0x850 zeros 00000000 (works with 0000000f): good 0 bad 0 none 12
+base Counter({'good': 12}) words 64 to 96 of 126
+# e263_c6_words.py mac rx 96
+base Counter({'good': 12})
++0xb20 ones 800fffff (works with 00000000): good 12 bad 0 none 0; bytes 0200000000000000a6a7a8a9aaabacadaeafb0b1b2b3
++0xb20 inverted 800fffff (works with 00000000): good 12 bad 0 none 0; bytes 0200000000000000a6a7a8a9aaabacadaeafb0b1b2b3
+base Counter({'good': 12}) words 96 to 126 of 126

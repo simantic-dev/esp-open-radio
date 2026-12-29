@@ -17,7 +17,7 @@ by LLID and the opcodes of the first control PDUs; per channel the events with a
 run, with an address event, with a good CRC, replies sent) and what the Mac says of the connection. No address, access address or payload leaves the chip. Own firmware fw/poke, own writes only."""
 import sys, time, subprocess
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, MAC_SETUP, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
 CENTRAL = '''import asyncio, sys, time
 from bleak import BleakScanner, BleakClient
@@ -33,7 +33,7 @@ async def main():
     print("   the Mac:", "; ".join(ev))
 asyncio.run(main())'''
 S31 = sys.argv[5:] == ["s31"]   # the S31's block: other places for the address words, the packet address in 4-byte words (E234)
-M, RST, TOPW = (0x20101000, 0x20109c10, 0x074) if S31 else (0x600a1000, 0x600a9c10, 0x844)
+M, RST, TOPW = (0x20101000, 0x20109c10, 0x074) if S31 else (0x600a1000, RST_CONF, 0x844)
 top, low = (lambda a: a & 0xffc00000, lambda a: (a & 0x3fffff) >> 2) if S31 else (lambda a: a & 0xfff00000, lambda a: a & 0xfffff)
 ADVA = bytes.fromhex("20e2c5eeffc0")
 EVENTS = int(sys.argv[3]) if len(sys.argv) > 3 else 200; RUNS = int(sys.argv[4]) if len(sys.argv) > 4 else 3
@@ -44,7 +44,7 @@ for i in range(0, len(pdu), 4): f.w(buf + i, int.from_bytes(pdu[i:i + 4].ljust(4
 for run in range(RUNS):
     f.w(RST, rst | 3 << 15); f.w(RST, rst)
     for o, v in ((TOPW, top(buf)), (0x834, low(buf + 0x400)), (0x51c, 0x89bed600), (0x524, 0x8e), (0x518, 0x020300ff),
-                 (0x50c, 0xf), (0x530, 1)): f.w(M + o, v)
+                 (0x50c, 0xf), (0x530, 1)) + (() if S31 else tuple(MAC_SETUP)): f.w(M + o, v)
     p = subprocess.Popen([sys.argv[2], "-c", CENTRAL, "15", "12"]); time.sleep(1.0)
     last = f.cmd(f"c c8 32 {EVENTS:x}", 60)
     print(f"run {run + 1}:\n   " + "\n   ".join([x for x in f.log if x.startswith("c ")] + [last]), flush=True); p.wait()

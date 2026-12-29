@@ -60,5 +60,5 @@
     <text x="392" y="254">frequency, level</text>
     <text x="232" y="344">to radio</text>
   </g>
-  <text x="20" y="385" fill="#555" font-size="10.5">Arrows show control or data direction as measured. No arrow is drawn between BLETMR and BTMAC: no coupling was found (Section 7.6.5.1).</text>
+  <text x="20" y="385" fill="#555" font-size="10.5">Arrows show control or data direction as measured. No arrow is drawn between BLETMR and BTMAC: no coupling was found.</text>
 </svg>

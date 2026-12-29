@@ -5,9 +5,9 @@
 (addresses only). Own firmware fw/poke."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-BASE, RST = 0x600a1000, 0x600a9c10
+BASE, RST = 0x600a1000, RST_CONF
 f = Fw(sys.argv[1]); f.cmd("m b"); print(f.cmd("p b", 20), flush=True)
 def pulse(*bits):
     v = f.r(RST)[0]

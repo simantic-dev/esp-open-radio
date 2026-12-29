@@ -40,6 +40,22 @@ static inline unsigned ll_supervision_events(uint16_t timeout, uint16_t interval
     return n ? n : 1u;
 }
 
+/* Sleep clock accuracy field of the CONNECT_IND (Vol 6 Part B 2.3.3.1), worst case in ppm. */
+static inline uint32_t ll_sca_ppm(uint8_t sca)
+{
+    static const uint16_t PPM[8] = { 500, 250, 150, 100, 75, 50, 30, 20 };
+    return PPM[sca & 7u];
+}
+
+/* Channel selection algorithm #1 (Vol 6 Part B 4.5.8.2): the data channel of the next event; `unmapped` is the state, 0 before the first. */
+static inline uint8_t ll_csa1(uint8_t *unmapped, uint8_t hop, const uint8_t chmap[5])
+{
+    uint8_t used[37], n = 0;
+    *unmapped = (uint8_t)((*unmapped + hop) % 37u);
+    for (uint8_t k = 0; k < 37u; k++) { if (chmap[k / 8u] >> (k % 8u) & 1u) { used[n++] = k; } }
+    return !n || (chmap[*unmapped / 8u] >> (*unmapped % 8u) & 1u) ? *unmapped : used[*unmapped % n];
+}
+
 /* Event-counter instants (16 bit, wrapping; Vol 6 Part B 5.1.1): true if `instant` is the next event or later,
  * given the counter of the event now running. Anything 32768 or more behind counts as passed. */
 static inline bool ll_instant_ahead(uint16_t counter, uint16_t instant) { return (uint16_t)(instant - (uint16_t)(counter + 1u)) < 32768u; }
@@ -55,7 +71,10 @@ static inline bool ll_cpr_valid(uint16_t imin, uint16_t imax, uint16_t lat, uint
     return imin >= 6u && imax >= imin && imax <= 3200u && lat <= 499u && to >= 10u && to <= 3200u && (uint32_t)to * 10u > (1u + lat) * imax * 2u * 5u / 4u;
 }
 
-#ifdef BLECORE_PHY_2M      /* octet 1 bit 0: LE 2M PHY. Off unless the core is shown to run it (E111) */
+#ifdef BLECORE_GEN2         /* gen2.c: no Channel Selection Algorithm #2, 1M only */
+#define BLECORE_LL_FEATURES 0x7fu, 0x00u, 0u, 0u, 0u, 0u, 0u, 0u
+#define BLECORE_PHY_MASK    0x01u
+#elif defined(BLECORE_PHY_2M)      /* octet 1 bit 0: LE 2M PHY. Off unless the core is shown to run it (E111) */
 #define BLECORE_LL_FEATURES 0x7fu, 0x41u, 0u, 0u, 0u, 0u, 0u, 0u
 #define BLECORE_PHY_MASK    0x03u    /* LL PHY bits: 1 = 1M, 2 = 2M, 4 = Coded */
 #else

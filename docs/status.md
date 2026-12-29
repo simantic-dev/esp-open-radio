@@ -98,7 +98,8 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Windows / macOS native | any | macOS discovers and reads GATT (E135) |
 | MacBook Pro (M5), macOS 26.6.2 | ESP32-S3, v0.2 | 23 of 23 connect-and-read cycles, one link held 30 minutes (E222) |
 | Other C3 boards or silicon revisions | any | not tested |
-| ESP32-C5, C6, S31 | any | no controller yet; the C3 build does not run on them |
+| ESP32-C5 and C6 on `gen2.c`, stock ESP32 central | rev v1.0, v0.2 | one full run each: pairing, encryption, reconnect from a private address (E260). No phone, no run over about 2 minutes |
+| ESP32-S31 | any | no controller yet; the C3 build does not run on it |
 
 ## Not implemented
 
@@ -117,7 +118,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Open PHY (replacing `libphy`) | not planned | #44 |
 | Bluetooth Classic | not planned | #47 |
 | Other chips: original ESP32, C2, H2, H4, C61, H21 | not planned | #46 |
-| A controller for the ESP32-C5, C6 and S31 | register references and radio experiments only | #133, #42, #43 |
+| Central role and scanning on the ESP32-C5 and C6; any controller on the S31 | not started | #133, #42, #43 |
 
 ## Help wanted
 
@@ -145,8 +146,8 @@ what this project is short of.
 11. **The unexplained 114 us reply.** After an empty master PDU Espressif's
     controller answers at about 114 us in roughly half the exchanges instead of
     150 (E138, E156); ours always answers at 150.
-12. **The second chip family.** A radio driver for the C5 from its measured sequences
-    (#81 to #84, #88), then the C6 (#76 to #79) and the S31 (#42).
+12. **The second chip family.** `gen2.c` drives the C5 and C6 as a peripheral. Next:
+    repeated runs on boards (#84, #79), then the S31 (#42).
 
 See [`good-first-issues.md`](good-first-issues.md) for smaller items,
 and `CONTRIBUTING.md` for where the code comes from.

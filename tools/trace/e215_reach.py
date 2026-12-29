@@ -10,9 +10,9 @@ values) instead, and how many different outcomes there are. Addresses only: no v
 Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-M, RST = 0x600a1000, 0x600a9c10
+M, RST = 0x600a1000, RST_CONF
 BLOCKS = {"fe": 0x600a0000, "bb": 0x600a2000, "ana": 0x600af000}
 START = int(sys.argv[2], 16)
 table = {}

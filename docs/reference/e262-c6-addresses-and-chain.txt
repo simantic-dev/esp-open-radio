@@ -1,0 +1,37 @@
+# e259_rest.py slots esp32c6
++0x52c = 0: ['+0x51c with byte 0 of +0x524']
++0x52c = 1: ['+0x520 with byte 1 of +0x524']
++0x52c = 2: ['+0x520 with byte 2 of +0x524']
++0x52c = 3: ['+0x520 with byte 3 of +0x524']
++0x52c = 4: ['+0x520 with byte 0 of +0x528']
++0x52c = 5: ['+0x520 with byte 1 of +0x528']
++0x52c = 6: ['+0x520 with byte 2 of +0x528']
++0x52c = 7: ['+0x520 with byte 3 of +0x528']
+peer on address 0: +0x530 = ff: 8 of 8, only bit 0: 8, all but bit 0: 0; after ff: +0x404=0 +0x408=0
+peer on address 1: +0x530 = ff: 8 of 8, only bit 1: 8, all but bit 1: 8; after ff: +0x404=0 +0x408=1
+peer on address 2: +0x530 = ff: 7 of 8, only bit 2: 8, all but bit 2: 8; after ff: +0x404=0 +0x408=1
+peer on address 3: +0x530 = ff: 8 of 8, only bit 3: 7, all but bit 3: 8; after ff: +0x404=0 +0x408=3
+peer on address 4: +0x530 = ff: 7 of 8, only bit 4: 8, all but bit 4: 8; after ff: +0x404=0 +0x408=4
+peer on address 5: +0x530 = ff: 8 of 8, only bit 5: 8, all but bit 5: 8; after ff: +0x404=0 +0x408=1
+peer on address 6: +0x530 = ff: 8 of 8, only bit 6: 8, all but bit 6: 8; after ff: +0x404=0 +0x408=6
+peer on address 7: +0x530 = ff: 8 of 8, only bit 7: 8, all but bit 7: 0; after ff: +0x404=0 +0x408=7
+# e259_rest.py list esp32c6
++0x640 = 0001, our address in entry 0 against one bit off: no difference
++0x640 = 0001, our address in entry 1 against one bit off: no difference
++0x640 = 0101, our address in entry 0 against one bit off: +0x114 1 / 0, +0x118 0 / 1, +0x860 0 / 100, +0xacc 0 / 100, +0xad4 0 / 100
++0x640 = 0101, our address in entry 1 against one bit off: no difference
++0x640 = 0100, our address in entry 0 against one bit off: no difference
++0x640 = 0100, our address in entry 1 against one bit off: no difference
++0x640 = 0002, our address in entry 0 against one bit off: no difference
++0x640 = 0002, our address in entry 1 against one bit off: no difference
++0x640 = 0202, our address in entry 0 against one bit off: no difference
++0x640 = 0202, our address in entry 1 against one bit off: +0x114 1 / 0, +0x118 0 / 1, +0x410 1 / 0, +0x860 0 / 100, +0xacc 0 / 100, +0xad4 0 / 100
+# e259_rest.py chain esp32c6
+receive bit 4: +0x11c 0 -> 1, +0x548 0 -> b9/ba, +0xad4 0 -> b9000000/ba000000
+receive bit 5: +0x40c 96186d -> 0, +0xad4 0 -> ba000000/ba000010
+receive bit 6: +0xad4 0 -> ba000000
+receive bit 7: +0xad4 0 -> ba000000
+send bit 4: no difference
+send bit 5: +0x550 a -> 1b
+send bit 6: no difference
+send bit 7: no difference

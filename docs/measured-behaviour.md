@@ -8897,7 +8897,7 @@ of a received packet is in the repository.
 
   | what receive needs beyond E216 | value |
   |---|---|
-  | the Bluetooth baseband initialised | ESP-IDF's public `esp_btbb_enable()`, once, after `esp_phy_enable(PHY_MODEM_BT)` |
+  | the Bluetooth baseband initialised (**corrected by E250**: needed for weak senders only) | ESP-IDF's public `esp_btbb_enable()`, once, after `esp_phy_enable(PHY_MODEM_BT)` |
   | `+0x530[0]` | receive enable of the address in `+0x51c` / `+0x524` |
   | `+0x834` | low 20 bits of where the packet is written (top 12 bits in `+0x844`, shared with the transmit pointer `+0x830`) |
   | per packet | event words written 0, `+0x004[0]`; after the end event `+0x010[0]` |
@@ -9541,3 +9541,288 @@ cause is not known. That clear is therefore not in the code; the one in `adv.c` 
 **Not measured:** the clear in `adv.c` alone on a board (both boards were off the bus by then); what made run 50 miss an event
 end; whether run 0 of E236 (a link that never heard the central) is the same fault; the S31 central of E236; the C3, which runs
 the same code; the scanner and `master.c`, which start events the same way and were not changed.
+### E250 -- C5: receive works without esp_btbb_enable() from a strong sender; any one of four baseband words brings the weak ones back (2026-12-24)
+
+`MEASURED`, ESP32-C5 rev v1.0, own firmware `fw/poke` (ESP-IDF v6.1.1), own writes only, no sniffer: the detector is the
+chip's own receive (E217) with a good CRC. Script `tools/trace/e250_bb.py`, raw output
+`docs/reference/e250-c5-baseband-probes.txt`.
+
+- **Corrects E217.** With the baseband block at its reset default and no `esp_btbb_enable()`, starts end with good
+  packets, but nearly all from the one strongest sender. After the call many more senders are heard; with the block reset
+  again they are gone. In E217 (0 of 100) there was `INFERRED` no sender strong enough. It is not left-over state: 30 of
+  30 starts also after a deep sleep that switched the radio off (firmware command `z`, one run; not in the raw file).
+- **Four words, each enough alone.** Written by us from the reset default, turns interleaved, 14 sessions of 16 starts each:
+
+  | write | packets from others than the strongest sender | median per second |
+  |---|---|---|
+  | none (default) | 25 of 203 | 4.0 |
+  | `+0x82c` = 0 | 90 of 213 | 15.3 |
+  | `+0x844` = `0x1fffffff` | 83 of 219 | 11.8 |
+  | `+0x8a0` = `0x3fffffff` | 83 of 209 | 14.6 |
+  | `+0x8a8` = `0x0001ffff` | 90 of 213 | 14.7 |
+  | all four | 96 of 216 | 18.8 |
+  | `+0x128` = 0 (a word picked as control) | 32 of 202 | 4.1 |
+  | `esp_btbb_enable()`, no write of ours | 87 of 218 | 11.9 |
+
+  All four are in part B. `INFERRED`: thresholds or gain of the packet detector.
+- **Words that stop receive** when written wrong, seen in two runs: `+0x000`, `+0x004`, `+0x00c`, `+0x020`, `+0x038`,
+  `+0x03c`, `+0x060`, `+0x064`. Seen once: `+0x11c`, `+0x120`, `+0x170`, `+0x820`, `+0x824`, `+0x840`, `+0x84c`,
+  `+0x854`, `+0x880`, `+0x88c`, `+0x8a0`, `+0x8b8`.
+- **Limits.** The room is not controlled: the strongest sender went silent during parts of the word scan, so a word with a
+  small effect can have been missed there. Only all ones, zeros and inverted were tried.
+
+Not measured: sensitivity in dBm; which bits of the four words matter and the best values; false detections; the C6. (A connection without the call: E251.)
+
+### E251 -- C5: a full connection on the open controller, without esp_btbb_enable() (2026-12-24)
+
+`MEASURED`, ESP32-C5 rev v1.0, `examples/nimble-peripheral` on `components/blecore/gen2.c`, ESP-IDF v6.1.1, a Mac (`bleak`)
+as the central next to the board; no sniffer. The board was told apart from others with the same name by its address.
+Counts below are the central's.
+
+- **The answer gap.** With `+0x650[9:0]` at its reset value, 100, the central's packets arrived but it repeated the same
+  one and left after exactly 6 events, 28 links of 28: it never heard us. Address event to our end event was 269 us; at 142 it is 311 us
+  and the link holds. The same value as on the C6 (E267).
+- **In place of the vendor baseband call**, one write of ours after `esp_phy_enable`, `0x600a282c` = 0 (E250):
+
+  | build | connect and read |
+  |---|---|
+  | `esp_btbb_enable()` | 10 of 10 |
+  | neither | 0 of 9 |
+  | `0x600a282c` = 0 | 40 of 40 (30 in trial builds, 10 in the committed code) |
+
+- **The committed code**: writes of 1, 20, 27, 100 and 240 bytes read back equal; 100 notifications of 20 and 100 of 200 bytes, all in
+  order (46.7 kbit/s at 200 bytes); one link held 51 s with 79 reads. The image holds no object of `libbtbb`.
+
+Not measured: range or sensitivity against the vendor call; pairing and encryption; parameter and channel map updates; a phone as the
+central; the C6 without the call (tried, the runs were not valid: the board had not restarted or was not flashed).
+
+### E252 -- C5 with the sniffer: answer gap on air, what sets the output level, and the own write against esp_btbb_enable() (2026-12-24)
+
+`MEASURED`, ESP32-C5 rev v1.0, an nRF Sniffer for Bluetooth LE, own firmware and own writes. Raw output
+`docs/reference/e252-c5-sniffer.txt`; scripts `tools/trace/e252_gap.py`, `e252_level.py`, `e252_rx.py`.
+
+- **Answer gap on air** (SCAN_REQ to SCAN_RSP; the specification asks 150 us +- 2). C5: 148 us with `+0x650[9:0]` = 142, 150 to
+  151 us with 144, which the driver now uses. C6: 149 us with 142.
+- **Output level.** `+0x50c` = `0xf` is the highest value that is decoded: -76 dBm at the sniffer, 2 to 4 dB less per step
+  down, nothing decoded at 0 to 8 and 16 to 31. Enabling the PHY for Wi-Fi as well, or `esp_btbb_enable()`, changes nothing.
+- **No baseband word raises it.** Each of 152 words written ones, zeros and inverted: none is 4 dB or more above the
+  default. Nine stop the packets: `+0x000`, `+0x004`, `+0x010`, `+0x01c`, `+0x0b8`, `+0x0e0`, `+0x0e4`, `+0x0e8`, `+0x0ec`.
+  So the low level of E211 does not come from this block. What is left: the PHY library's set-up or the board (antenna).
+- **Receive, own write against the call.** Median level of each sender at the sniffer, four sessions: at the reset default the
+  C5 receives 2 senders, none weaker than -37 dBm there; with any one of the four writes of E250 9 to 13 senders down to
+  -56 to -59 dBm; after `esp_btbb_enable()` 9 to 13, down to the same. No sender in the room was between -60 and -75 dBm and
+  none weaker was received, so a small difference would not show.
+- **Notifications** ran at 22 to 33 kbit/s this time against 46.7 in E251, the same with 142 and 144; `INFERRED` the
+  weaker link of the moment (-83 to -85 dBm at the Mac).
+
+Not measured: conducted power; a second C5; the antenna; the Wi-Fi level of this board.
+
+### E253 -- C6: full connections without esp_btbb_enable(): four baseband settings of our own (2026-12-24)
+
+`MEASURED`, ESP32-C6 rev v0.2, own firmware and own writes, ESP-IDF v5.4.4, an nRF Sniffer, a Mac as scanner and central. Raw output
+`docs/reference/e253-c6-probes.txt`, table of the block `e253-c6-bt-baseband-table.txt` (138 writable words without the mirrors);
+scripts `tools/trace/e253_c6.py`, `e253_turn.py`, `e253_weak.py` and the C6 modes of `e252_level.py` and `e252_rx.py`.
+
+Without the call the C6 neither sends nor receives (the C5 does both, E250). Each setting below was found alone, by writing every word
+ones, zeros and inverted and watching one thing; offsets are from `0x600a2000`:
+
+| setting | what it is needed for | without it | with it |
+|---|---|---|---|
+| `+0x00c[29:24]` = `0x3e` | receive | 0 of 20 starts | 16 to 19 of 20; of all 64 values of the field only this one, bits 31:30 do not matter |
+| `+0x008[19]` = 0 | send | 0 packets at the sniffer | 506 of 510 at -24 dBm, the level after the call |
+| `+0x050[9]` = 0 | receive right after a send | 0 requests in 120 advertisements | 13 to 22, each answered |
+| `+0x8c8[31:16]` = 0 (or ones) | weak senders | 22 % of packets from senders at -70 dBm or less | 50 %; after the call 58 % |
+
+- **In the driver** (`gen2.c`): with none of the four, 0 of 4 connections; with the first, second and fourth the board advertises and no
+  connection opens; with all four 10 of 10, writes of 1 to 240 bytes read back, 200 of 200 notifications in order (51 kbit/s at 200 bytes), one link held
+  50 s. The answer gap on air is 149 us. The image holds no object of `libbtbb`.
+- **`INFERRED`**, from the effects only: `+0x008[19]` and `+0x050[9]` gate the two directions; the 6-bit field with one working value is a
+  code or a count, not a threshold.
+- **Method note.** `esp_phy_enable` writes in this block too. A scan that put back the reset default after each word found nothing, because it
+  removed those writes; putting back what was there found the first setting in one pass.
+- The C5's write (E250) does nothing for the C6, and `+0x82c`, `+0x8a0`, `+0x8a8` written that way stop its receive.
+
+In the simulator (0.11.11) the same image connects 3 of 3 with a 200-byte write read back.
+
+Not measured: sensitivity in dBm; the remaining difference to the call in weak packets (50 to 53 % against 58 to 61 %); false detections; long
+runs; pairing and encryption; a phone as the central.
+
+### E254 -- examples/bare-radio: sending and receiving from one file of register writes, run on the C6 (2026-12-25)
+
+`MEASURED`, ESP32-C6 rev v0.2, ESP-IDF v5.4.4, an nRF Sniffer next to the board for 12 s. The file is the listing of
+`docs/chips/esp32c5.md` Section 6.6. No Bluetooth stack; the image holds no object of `libbtbb`, `libble_app` or `libbt`.
+
+- **Sent:** 1227 `ADV_NONCONN_IND` heard (582, 385 and 260 on channels 37, 38, 39; the sniffer hops, so the split is its own), none with a bad CRC, median -17 to -18 dBm.
+- **Received:** 14 to 23 good packets per 30 windows of about 20 ms, in the nine rounds printed last of 25.
+- Counts were read from the console and `tools/trace/e252_gap.py` and copied here; there is no raw file. The file was reformatted afterwards;
+  its code and data compile to the same bytes on both chips.
+
+Not measured: the same file on an ESP32-C5 (it builds for it, ESP-IDF v6.1.1; the board was not connected).
+
+On an ESP32-C5 (rev and tools of E250, later the same day, the ESP32-C6 silent): the sniffer heard 209 packets with a good CRC and 3 without, at -69 to -78 dBm; the console counted
+30 sent per round and 6 to 16 good packets per 30 windows. Read from the console; no raw file.
+
+### E255 -- Baseband: the detection threshold of the C5 and what helps the C6, against a sender of known strength (2026-12-25)
+
+`MEASURED`. One board sends one packet per ms on channel 17 at a chosen `+0x50c`, the other opens 10 ms windows; level 0 is the null arm.
+Raw: `docs/reference/e255-c5-detection-threshold.txt`, `e255-c6-detection-threshold.txt`.
+
+- **C5:** `BTBB+0x8a0[21:16]` is a detection threshold: 0x1c at reset (receives nothing at levels to 5), 0x0f 116 of 150 at level 5 with no false packet, 0x0c 131 of 150
+  with 12 false packets of 150. `+0x82c` = 0 gives 109 with 49 false packets; the vendor call 125 with none.
+- **It does not carry over to connections.** In the driver, six resets each, interleaved, a stock central at about -72 dBm: `+0x82c` = 0 connects 6 of 6, threshold 0x0c
+  6 of 6, threshold 0x0f 0 of 6. The driver keeps `+0x82c` = 0. Why 0x0f fails is not measured. These counts were read from the console; no raw file.
+- **`+0x844`** = 1fffffff receives nothing at levels 0 to 8, against E250, which had only the senders in the room.
+- **C6:** with the four writes of E253, level 8 gives 48 good of 150, the vendor call 127; from level 9 both are equal (128 of 150). Bits 5, 6, 7 and 9 of `+0x8c0` make weak packets
+  noticed (level 7: 25 of 25 ended, all with a bad CRC, against 3) and raise level 8 to 61 or 69. 372 other values of the block's words on top of that gave no good packet at level 7. Not put in the driver.
+
+### E256 -- MAC block: every writable word changed on a working link (C5, 2026-12-25)
+
+`MEASURED`. 148 words, each all ones, all zeros and inverted, 12 packets each way with the C6; the unchanged link gave 11 to 12 of 12. Raw: `docs/reference/e256-c5-mac-words.txt`.
+
+- Only the words already in use matter for sending. New for receiving: `+0x850` = 0 receives nothing; `+0xb20` with all bits set sends the received bytes elsewhere.
+- A first run of the send side was invalid (the burst ended before the listener was done) and is not in the raw file.
+
+### E257 -- Link encryption in the MAC block (C5 and C6, 2026-12-25)
+
+`MEASURED`. Compared with AES-CCM as the Core specification (Vol 6 Part E) defines it, computed on the host. Raw: `docs/reference/e257-link-encryption.txt`.
+
+- Key `+0x700..+0x70c`, transmit counter `+0x710/+0x714`, receive counter `+0x718/+0x71c`, IV `+0x720/+0x724`, all little endian; `+0x728` = 1 encrypts, 3 also decrypts; `+0x730[0]` direction bit.
+  Random keys, IVs, counters and directions: 12 of 12 sent and 12 of 12 received right on each chip.
+- Message check: `+0x72c[0]` = 1 when right; `+0x860[5]` = 1 when wrong (5 right and 10 tampered packets on each chip).
+- The block does not count packets. The driver does not use it yet.
+
+### E258 -- 2M and coded PHYs from register writes (C5 and C6, 2026-12-25)
+
+`MEASURED`. Raw: `docs/reference/e258-phy-modes.txt`.
+
+- `+0x510[3:0]` = 3, 4, 5, 6 with `+0x514[25:24]` = 0, 1, 3, 3: 1M, 2M, coded S=8, coded S=2. Time on air of a 100-byte payload equals the Core specification (880, 444, 7120, 2062 us); these times
+  were read from the console, no raw file.
+- C6 to C5 30 of 30 in each; C5 to C6 30, 28, 25, 30 of 30. A receiver set to another PHY gets 0 of 10. S=8 and S=2 receive each other.
+- **Second opinion:** the nRF Sniffer receives 300 of 300 coded packets of the C6 in both codings and names the coded PHY; with the preamble field at 0 it receives none.
+
+### E259 -- MAC block: access addresses, device address filter, chain bits (C5, 2026-12-25)
+
+`MEASURED`. Raw: `docs/reference/e259-addresses-and-chain.txt`.
+
+- Access address 0 is `+0x51c` with byte 0 of `+0x524`; 1 to 7 are `+0x520` with bytes 1 to 3 of `+0x524` and 0 to 3 of `+0x528`. `+0x52c` selects one to send with, `+0x530[n]` enables one to receive, `+0x408` tells which matched.
+  Sending with 7 was not heard. An address two bits off was received too.
+- `+0x600 + 4n`, `+0x620 + 4n` hold a device address, `+0x640[n]` enables it, `+0x640[8+n]` is its type. Events `+0x114` matched, `+0x118` not matched. Entries 0 and 1 tried. This makes E199's `INFERRED` address list a measurement.
+- `+0x200[4]` acts like a write to `+0x018`; `[5]` makes `+0x40c` read 0; `[7:6]` showed nothing.
+- **Negative:** no word of the MAC, baseband or front-end block followed the sender's level between `+0x50c` = 6 and 0xd (three captures each, console only). The signal level is not measured unless chain bit 4 is set: E261.
+
+### E260 -- Pairing, encryption and link procedures with a stock central (C5 and C6, 2026-12-25)
+
+`MEASURED`. `examples/nimble-peripheral` on the chip under test; `tools/bench-central` (Espressif's controller and NimBLE) on the other board. Raw: `docs/reference/e260-pairing.txt`.
+
+- Both chips pass every link stage: 20 reads, connection update procedure and 30 s hold, 240-byte write, 60 notifications (58 and 64 kbit/s), channel map update, LE Secure Connections pairing, the same traffic
+  encrypted, encryption pause and restart, 45 s idle, reconnect with a private address from the stored key. The driver encrypts in software and stays on 1M.
+- Advertising stages, C5 only: eight of nine passed; not reliably non-connectable advertising, which was heard once in one run and not at all in the next. The central hears few of the C5's advertisements in general.
+- One full run of each. Not measured: a phone as the central, a change of interval, more than one packet per event, several runs in a row.
+
+### E261 -- Signal level of a received packet (C5 and C6, 2026-12-25)
+
+`MEASURED`. The other board sends at known `+0x50c` levels. Raw: `docs/reference/e261-signal-level.txt`; scripts `tools/trace/e261_*.py`.
+
+- With `+0x200[4]` = 1 a receive sets `+0x11c` and leaves the level in `+0x548[7:0]`, signed. Null arms: bit 4 clear, or nobody sending, both 0.
+- **C6:** works with the four writes of E253: -80 to -70 for levels 9 to 0xf. After the vendor call the same levels read -87 to -74.
+- **C5:** with the driver's `BTBB+0x82c` = 0 the measurement fails (`+0x13c` = 2, `+0x548` = 0). Of 152 baseband and 146 MAC words only this one matters, as a number in bits 11:0: 0x20 and more
+  measures, 0x1c and less does not. With `+0x82c` at reset and `+0x8a0[21:16]` = 0x0c: -113 to -89 for levels 5 to 0xd, 3 dB per level, 15 below the vendor call at each level.
+- The driver is unchanged and reports no level: with threshold 0x0c it connected 6 of 6 in E255 but with 3 to 6 retries per reset against 0 to 3.
+- Not measured: either scale against a calibrated source.
+
+### E262 -- The C6's MAC block against the C5's (2026-12-25)
+
+`MEASURED`. Raw: `docs/reference/e262-c6-bt-mac-table.txt`, `e262-c6-addresses-and-chain.txt`.
+
+- 126 writable words against 148; 114 have the same reset value and writable bits, 22 exist only on the C5 (`+0x9a0..+0x9d4` and eight others). `RST_BTMAC_APB` restores all of them.
+- E259 repeated on the C6: the same access address slots (7 was heard here), the same address filter, the same chain bit 5; bit 4 led to E261.
+- Written up in `docs/chips/esp32c6.md`.
+
+### E263 -- The C6 on its own: timeline, format, interrupts, resets, timer, output level and every word on a working link (2026-12-26)
+
+`MEASURED`, ESP32-C6 rev v0.2, `fw/poke` with ESP-IDF v5.4.4, the C5 as the second board. Raw: `docs/reference/e263-c6-probes.txt`, `e263-c6-words.txt`, `e263-c6-ble-timer-table.txt`.
+The C5 experiments E213 to E216, E250, E252 and E256 repeated, so that `docs/chips/esp32c6.md` rests on the C6 alone.
+
+- **Same as the C5:** Ready 100.4 us after either start, Address 40.4 and End 80.3 us after go, 8 us per byte; the fields of `+0x514`, `+0x518`, `+0x534`; receive window 0.94 us per count; interrupt words and
+  `BT_MAC`; the timer block's 47 words and commands; resets 15, 17, 18, 30. The received CRC in `+0x40c` equals the Core specification's.
+- **Different:** Disabled comes 5.5 us after the disable command (C5 8.6). The timer counts at 1.25 MHz (40 MHz / 32), `0x600ad000` at 1.0 MHz, `0x600af480` at 0.8 MHz. The low-power timer block is at `0x600ae000`. `+0x654`
+  bit 9 also delays a start, by 2 us (the C5 was tried from bit 10).
+- **`+0x650[9:0]` = 0** ends a start at once only with chain bit 0 set, and not when [24:16] are all ones; no single bit of the word changes a start.
+- **Access address:** one or two wrong bits are forgiven (19 to 20 of 20), three are not (0 of 20).
+- **Output level** at the sniffer: -42 dBm at 0 to 3, then 2 to 4 dB per step to -17 at 0xc and 0xd. 0xe and 0xf not run (USB hub). Every value to 0xd is heard; on the C5 nothing is below 9.
+- **Every word:** 138 baseband and 126 MAC words set to ones, zeros and inverted, both directions, 12 windows each; the unchanged link gave 12 of 12 around all but one part (11 of 12). Not tried on receive: `+0x844` and other
+  values of `+0x834`, because the received bytes overwrite the firmware's memory (it hung once).
+
+Not measured: weak senders in the word pass, a timer start of the MAC, what a chip reset leaves, a second board.
+
+### E264 -- C6 Wi-Fi MAC: a receive ring and a sent frame by our own writes (2026-12-23, entered 2026-12-27)
+
+`MEASURED`, ESP32-C6 rev v0.2, `fw/poke`, Wi-Fi block base `0x600a4000`. The PHY is closed code: ESP-IDF's public RF-test calls hold it in receive on channel 6. The other board is a C5 with stock ESP-IDF (`fw/wifipeer`).
+
+**Receive.** Descriptors of three words (`0x80000400`, buffer, next), the first one's address in `+0x084`, then `+0x080` = `0x80000001`.
+
+| PHY | descriptors completed in 10 s |
+|---|---|
+| RF-test receive on channel 6 | 295, repeated 245 |
+| null arm: no PHY call | 0 |
+| null arm: RF test initialised, no receive call | 0 |
+
+- A completed descriptor holds `0xc0000400` and a stored length in bits 27:14: 104 plus the frame, rounded up to 4. The frame starts at byte 104, without its FCS. Bytes 96 and 97 (low 12 bits) are the frame's length with FCS, in 582 of 582 captures.
+- `+0x080` bit 31 must be set: with `00000001` nothing is stored. All ones stores nothing either, which is why E207 saw no frame.
+- At the end of a list the MAC starts again at the first descriptor and overwrites it.
+
+**Transmit.** Descriptor `0xc0000000 | (8 + length with FCS) << 14 | 0x58`, buffer, 0. Buffer: length with FCS, a zero word, the frame. 15 tries of a 38-byte probe request:
+
+| writes | the C5 heard |
+|---|---|
+| `+0xd6c` = low 20 bits of the descriptor's address, `+0x1488` = length with FCS, then `+0xd6c` bits 31 and 30 | 15, bytes equal, FCS added by the MAC |
+| null arm: without `+0x1488` | 0 |
+| null arm: without bits 31 and 30 | 0 |
+
+- After a send `+0xc44` has bit 7, `+0xcb8` reads 1, and bits 31 and 30 of `+0xd6c` read 0.
+- Heard at -91 to -93 dBm on one bench: the output power is not set up.
+
+Not measured: acknowledgements in either direction, rate and power words, another channel for transmit, what `0x58` is, the other slots.
+
+### E265 -- Our own station MAC joins an open network, in the simulator only (2026-12-27)
+
+`fw/openwifi` (the writes of E264, `sta.c` for the 802.11 part, ESP-IDF's lwIP for IP) on `sim` 0.11.11 with its built-in access point. **No board has run this image yet**: the C6 was not on the bench.
+
+| access point | result |
+|---|---|
+| open, our network name | scan, authentication, association; DHCP address; 20 of 20 pings of the gateway |
+| null arm: another network name | 35 probe requests, never leaves scan |
+
+The simulator differs from the board of E264 in two places, so the image is built with `-DOPENWIFI_SIM=1` for it: it stores 92 bytes before a frame, not 104, and does not set `+0xc44` bit 7 after a send. The default build uses the board's values.
+The access point here acknowledges and is acknowledged by the simulator's rules, so this says nothing about acknowledgements on a board.
+
+**Test equipment, on a real C5:** `fw/wifipeer` command `U` sends 20 unicast frames and counts the acknowledged ones. Null arm, three addresses nobody has: 0 of 20 each. Command `A` starts an open access point (start returned 0; no station has joined it).
+
+### E266 -- WPA2-PSK with encryption in software, in the simulator only (2026-12-27)
+
+`fw/openwifi` with `-DOPENWIFI_PASSWORD`, `sim` 0.11.11 and its built-in access point. **Not run on a board.** The handshake logic is ours (`wpa.c`, IEEE 802.11-2020 clause 12.7); the cryptography is `wpa_supplicant`'s, as shipped with ESP-IDF.
+
+| access point | result |
+|---|---|
+| WPA2, our password | 4-way handshake, DHCP address, 20 of 20 pings of the gateway |
+| null arm: another password | never joins; the access point ends the handshake with reason 15, twice in 9 s |
+| group key changed every 2 s | 3 of 3 changes answered |
+
+- `tools/trace/e266_ccmp_check.py` decrypts the capture with a separate implementation: 52 of 52 protected frames. Null arm, a wrong password: 0 of 52.
+- ESP-IDF's `ccmp_encrypt` reads the body 8 bytes after the header, unlike its prototype suggests. The first version sent frames that passed their integrity check with the first 8 bytes of the body missing.
+
+Not done: protected management frames, WPA3, a key kept across a restart, frames longer than 576 bytes sent, the MAC's own CCMP engine.
+
+### E267 -- C6: the C5's Bluetooth MAC path runs, once the gap word is set (2026-12-23, entered 2026-12-28)
+
+Setup: ESP32-C6 rev v0.2, `fw/poke` commands `a` and `c` (own writes only), `tools/trace/e267_turn.py`; a Mac as the scanner and the
+central. This entry was written from the commit messages of the work; the raw output was not kept in the repository.
+
+**MEASURED.**
+
+- With `+0x650[9:0]` = 142 the Mac's scan requests are answered, and three runs of 200 connection events saw 200, 198 and 200. The Mac
+  stays connected with values from 138 to 146. The reset value, 100, answers about 50 us early.
+- The baseband and MAC resets have to come before the PHY library sets the baseband up. After it, nothing is received.
+- The CPU cycle counter loses time while the C6 idles, so `gen2.c` times events with `esp_timer`.
+
+E253 and E263 measure the gap word again, on air and against another board.

@@ -6,8 +6,8 @@ with the three Bluetooth timer units stopped and running, and with the six words
 that change at once and 800 ms later, and the published interrupt status word. Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
-M, T, RST, INT, TICK = 0x600a1000, 0x600a8400, 0x600a9c10, 0x60010150, 0x600ad800
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
+M, T, RST, INT, TICK = 0x600a1000, 0x600a8400, RST_CONF, INT_STATUS, TICK_ADDR
 f = Fw(sys.argv[1]); f.cmd("m b")
 if "phy" in sys.argv: print(f.cmd("p b", 20), flush=True)
 def pulse(*bits):

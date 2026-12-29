@@ -11,9 +11,9 @@ esp_btbb_enable() (firmware commands p b, e), the words of E216 for channel 37, 
 Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-M, RST = 0x600a1000, 0x600a9c10
+M, RST = 0x600a1000, RST_CONF
 SET = {0x200: 1, 0x508: 0, 0x51c: 0x89bed600, 0x524: 0x8e, 0x518: 0x020300ff, 0x554: 0x65}
 PTR = (0x830, 0x834, 0x838, 0x83c, 0x840)
 table = {}

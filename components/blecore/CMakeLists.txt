@@ -1,7 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
+if(IDF_TARGET MATCHES "^esp32c[56]$")   # second controller generation: another radio layer under the same link layer
+    set(srcs "gen2.c" "conn.c" "hci.c" "crypto.c" "ctrl.c")
+else()
+    set(srcs "bringup.c" "timebase.c" "em.c" "adv.c" "scan.c" "master.c" "conn.c" "core.c" "hci.c" "crypto.c" "ctrl.c")
+endif()
 idf_component_register(
-    SRCS "bringup.c" "timebase.c" "em.c" "adv.c" "scan.c" "master.c" "conn.c" "core.c" "hci.c" "crypto.c" "ctrl.c"
+    SRCS ${srcs}
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "."
     REQUIRES
@@ -15,4 +20,7 @@ if(NOT "$ENV{OPENBLE_KEEP_PARITY}" STREQUAL "0")
 endif()
 if(NOT "$ENV{OPENBLE_DROP_BADRX_LEN}" STREQUAL "0")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE BLECORE_DROP_BADRX=1 BLECORE_DROP_BADRX_LEN=1)
+endif()
+if(IDF_TARGET MATCHES "^esp32c[56]$")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE BLECORE_GEN2=1)
 endif()

@@ -14,10 +14,10 @@ values of +0x508 each. Counts and our own bytes only.
 Own firmware fw/poke, own writes only."""
 import sys, time, statistics
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke and sniff
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 from sniff import Sniffer, GO_IDLE, REQ_SCAN_CONT, EVENT_PACKET_ADV_PDU, PDU_TYPE, parse_adv, decode_ad
 
-M, RST = 0x600a1000, 0x600a9c10
+M, RST = 0x600a1000, RST_CONF
 PDU = bytes.fromhex("4206" "15e2c5eeffc0"); NAMED = bytes.fromhex("420f" "15e2c5eeffc0" "020106" "050945323135")   # flags, name "E215"
 f = Fw(sys.argv[1]); f.cmd("m b"); print(f.cmd("p b", 20), flush=True); rst = f.r(RST)[0]; buf = int(f.cmd("b").split()[1], 16)
 def load(pdu):

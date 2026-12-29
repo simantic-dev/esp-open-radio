@@ -1,0 +1,25 @@
+# e258_phys.py 3
+esp32c6 -> esp32c5 1M          30 good (30 with the right bytes), 0 bad, 0 none, of 30
+esp32c6 -> esp32c5 2M          30 good (30 with the right bytes), 0 bad, 0 none, of 30
+esp32c6 -> esp32c5 coded S=8   30 good (30 with the right bytes), 0 bad, 0 none, of 30
+esp32c6 -> esp32c5 coded S=2   30 good (30 with the right bytes), 0 bad, 0 none, of 30
+esp32c5 -> esp32c6 1M          30 good (30 with the right bytes), 0 bad, 0 none, of 30
+esp32c5 -> esp32c6 2M          28 good (28 with the right bytes), 2 bad, 0 none, of 30
+esp32c5 -> esp32c6 coded S=8   25 good (25 with the right bytes), 5 bad, 0 none, of 30
+esp32c5 -> esp32c6 coded S=2   30 good (30 with the right bytes), 0 bad, 0 none, of 30
+crossed: C6 sends 1M, C5 listens 2M:   0 good (0 with the right bytes), 0 bad, 10 none, of 10
+crossed: C6 sends 2M, C5 listens 1M:   0 good (0 with the right bytes), 0 bad, 10 none, of 10
+crossed: C6 sends coded S=8, C5 listens coded S=2:  10 good (10 with the right bytes), 0 bad, 0 none, of 10
+crossed: C6 sends coded S=2, C5 listens coded S=8:  10 good (10 with the right bytes), 0 bad, 0 none, of 10
+crossed: C6 sends 1M, C5 listens coded S=8:   0 good (0 with the right bytes), 0 bad, 10 none, of 10
+# e258_sniffer.py esp32c6
+esp32c6 sends 1M                                 sniffer listens 1M   : {'PHY field 0': 300} of 300
+esp32c6 sends 1M                                 sniffer listens coded: 0 of 300
+esp32c6 sends 2M                                 sniffer listens 1M   : 0 of 300
+esp32c6 sends 2M                                 sniffer listens coded: 0 of 300
+esp32c6 sends coded S=8                          sniffer listens 1M   : 0 of 300
+esp32c6 sends coded S=8                          sniffer listens coded: {'PHY field 2': 300} of 300
+esp32c6 sends coded S=2                          sniffer listens 1M   : 0 of 300
+esp32c6 sends coded S=2                          sniffer listens coded: {'PHY field 2': 300} of 300
+esp32c6 sends S=8 with the preamble field at 0   sniffer listens 1M   : 0 of 300
+esp32c6 sends S=8 with the preamble field at 0   sniffer listens coded: 0 of 300

@@ -9,9 +9,9 @@ given through +0x844 and +0x830. For each writable word of docs/reference/e213-c
 First of all, which of +0x004[0], +0x000[0] and +0x008[0] sets +0x13c. Own firmware fw/poke, own writes only."""
 import sys
 sys.path.insert(0, __file__.rsplit("/", 2)[0])   # tools/, for fw_poke
-from fw_poke import Fw
+from fw_poke import Fw, RST_CONF, CLK_CONF, INT_STATUS, TICK as TICK_ADDR
 
-M, RST, TICK = 0x600a1000, 0x600a9c10, 0x600ad800
+M, RST, TICK = 0x600a1000, RST_CONF, TICK_ADDR
 table = {}
 for l in open(__file__.rsplit("/", 3)[0] + "/docs/reference/e213-c5-bt-mac-table.txt"):
     if l.startswith("MACW"): t = l.split(); table[int(t[1], 16)] = (int(t[2], 16), int(t[4], 16))

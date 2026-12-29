@@ -18,4 +18,8 @@ Joins an open or WPA2-PSK network, gets an address by DHCP and pings the gateway
 
 ## In the simulator
 
-Add `-DOPENWIFI_SIM=1 -DOPENWIFI_CHANNEL=1`; the differences this covers are listed in E265.
+Add `-DOPENWIFI_SIM=1 -DOPENWIFI_CHANNEL=1`; the differences this covers are listed in E265. The simulator boots the C6 from a merged flash image
+(`esptool merge_bin`), not from the app ELF.
+
+`tools/openwifi_images.sh build/openwifi` builds the open and the WPA2 image that way, and `tools/conformance_wifi.py --chip esp32c6 build/openwifi`
+judges them from the air capture against the 802.11 rows the stock driver is held to: 18 of 30 pass, none fail (`docs/test-coverage-wifi.md`).

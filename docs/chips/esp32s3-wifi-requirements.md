@@ -22,7 +22,7 @@ when the standard or Espressif's datasheet gives the two chips different obligat
 
 | ID | 802.11-2020 | requirement | scenario |
 |---|---|---|---|
-| ACK-1 | 10.3.2.9, 10.3.7 | DUT sends Ack to each individually addressed frame, SIFS 10 us +/- 0.9 us after it | none yet: not on the medium pcap: no ACK/control frames are logged (sim gap W1) |
+| ACK-1 | 10.3.2.9, 10.3.7 | DUT sends Ack to each individually addressed frame, SIFS 10 us +/- 0.9 us after it | none yet: the medium pcap logs Ack frames (sim 0.12.0), but the tool does not time them yet (test gap W1) |
 | ACK-2 | 9.2.4.1.4, 10.3.4.4 | under 20% loss: a DUT retransmission repeats SN with Retry = 1; a new MSDU never has Retry = 1 | loss |
 | ACK-3 | 10.3.4.4, C.3 | no DUT MPDU is sent more than dot11ShortRetryLimit (7) times | loss |
 
@@ -32,7 +32,7 @@ when the standard or Espressif's datasheet gives the two chips different obligat
 |---|---|---|---|
 | SCAN-1 | 9.3.3.10, 11.1.4.3.2 | Probe Request: DA = BSSID field = broadcast (or the target BSSID), SSID element first, Supported Rates present | scan |
 | SCAN-2 | 11.1.4.3.2 | scan app sends at least one wildcard-SSID (length 0) Probe Request | scan |
-| SCAN-3 | 11.1.4.2 | passive scan: DUT learns the BSS from Beacons alone, no Probe Request | none yet: the scripted AP always answers probe requests; no knob to stay silent (sim gap W3) |
+| SCAN-3 | 11.1.4.2 | passive scan: DUT learns the BSS from Beacons alone, no Probe Request | none yet: the scripted AP can stay silent (sim 0.11.6), but the tool does not use it yet (test gap W3) |
 | SCAN-4 | 11.1.4.3.2, 9.3.3.10 | station sends its directed Probe Request with SSID element = the configured SSID | open |
 
 ## R4 Open System authentication and association to an open AP
@@ -71,8 +71,8 @@ when the standard or Espressif's datasheet gives the two chips different obligat
 | AP-1 | 11.1.3.1, 9.4.1.3 | softAP Beacons every Beacon Interval: each gap BI x 1024 us +/- 2 ms (none missed) | softap |
 | AP-2 | 9.3.3.2, 9.4.1.4, 9.4.2.2-4, 9.4.2.24 | softAP Beacon: SSID, Supported Rates, DS Parameter channel 1, ESS 1, IBSS 0, Privacy 1, RSNE pairwise CCMP, AKM PSK (2) or SAE (8) | softap |
 | AP-6 | 9.4.1.10, 11.1.3.1, 11.1.3.10 | softAP Beacon Timestamp is its TSF: strictly increasing and advancing with air time within 100 ppm + 32 us | softap |
-| AP-3 | 11.1.4.3.4, 9.3.3.11 | softAP answers a Probe Request with a Probe Response | none yet: no Python station peer exists (sim gap W2) |
-| AP-4 | 11.3.5.3, 9.3.3.7 | softAP accepts a station: Authentication seq 2 status 0, Association Response status 0, AID 1..2007 | none yet: no Python station peer exists (sim gap W2) |
-| AP-5 | 12.7.6.2, 12.7.6.4 | softAP authenticator sends 4-way messages 1 and 3 with valid MIC | none yet: no Python station peer exists (sim gap W2) |
+| AP-3 | 11.1.4.3.4, 9.3.3.11 | softAP answers a Probe Request with a Probe Response | none yet: the scripted peer can be a station (sim 0.11.6), but the tool does not use it yet (test gap W2) |
+| AP-4 | 11.3.5.3, 9.3.3.7 | softAP accepts a station: Authentication seq 2 status 0, Association Response status 0, AID 1..2007 | none yet: the scripted peer can be a station (sim 0.11.6), but the tool does not use it yet (test gap W2) |
+| AP-5 | 12.7.6.2, 12.7.6.4 | softAP authenticator sends 4-way messages 1 and 3 with valid MIC | none yet: the scripted peer can be a station (sim 0.11.6), but the tool does not use it yet (test gap W2) |
 
 Total: 30 requirement IDs.

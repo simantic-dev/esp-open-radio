@@ -72,6 +72,7 @@ This is an index only: the files sit in one flat folder because they import each
 | `ble_silicon_checks.py` | Silicon facts about the ESP32-C3 Bluetooth LE core (0x60031000) and the block beside it (0x60035000) as simulator tests. |
 | `datasheet.sh` | Render a docs/*.md register document as a stamped PDF. |
 | `fw_poke.py` | Host side of fw/poke. |
+| `openwifi_images.sh` | Build our own Wi-Fi station (fw/openwifi, ESP32-C6) as the images tools/conformance_wifi.py --chip esp32c6 runs. |
 | `phy_poke.py` | Poke the ESP32-C3's radio registers from the host, chip in download mode, no firmware (issue #52). |
 | `wifi_checks/` | Folder of l-t.yaml, uart_driver.py |
 | `wifi_reference_images.sh` | Build the stock Wi-Fi control images tools/conformance_wifi.py judges itself against. |

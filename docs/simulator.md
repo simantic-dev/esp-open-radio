@@ -70,7 +70,8 @@ The fault cases match failures by symptom, not by row, so their open bugs are in
 | ble-checks-esp32s3 | `* power-on` | simulator | The simulator starts with the Bluetooth core already out of reset |
 | ble-checks-esp32s3 | `60008094 *`, `6002600c *`, `60026014 *`, `60026018 *`, `600c002c *` | simulator | Clock and power words differ from the board after bring-up |
 | wifi-checks-esp32c3, wifi-checks-esp32s3 | `SLOT-*`, `RXL-1 *`, `INT-*` | simulator | Wi-Fi MAC transmit slots, receive list and interrupt words do not behave as on the board |
-| wifi-conformance-esp32c3, wifi-conformance-esp32s3 | `ACK-*`, `SCAN-3`, `AP-3`, `AP-4`, `AP-5` | simulator | No acknowledgements on the medium, no silent access point, no scripted station |
+| wifi-conformance-esp32c3, wifi-conformance-esp32s3 | `ACK-2`, `ACK-3` | simulator | No frame is on the capture twice under medium loss |
+| wifi-conformance-esp32c3, wifi-conformance-esp32s3 | `ACK-1`, `SCAN-3`, `AP-3`, `AP-4`, `AP-5` | test | The simulator logs acknowledgements, has a silent access point and a scripted station (0.11.6); the tool does not use them yet |
 <!-- split:end -->
 
 Not in any suite: the ESP32-C5 and C6 (`gen2.c`, no lane yet, #75, #80), the S31 (no controller yet, #42), P7 to P10 of the phone sheet, and

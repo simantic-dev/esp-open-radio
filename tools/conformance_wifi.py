@@ -8,21 +8,23 @@ The images are black boxes. Stimulus: a Python Wireless.ScriptedWiFiPeer access 
 medium's pcap (what was on air), never from the firmware's console or state. Requirements: docs/chips/esp32{c3,s3}-wifi-
 requirements.md, each row citing IEEE 802.11-2020. A model run, NOT evidence about silicon.
 
-usage: conformance_wifi.py --chip esp32c3|esp32s3 [--control DIR] [--out DIR] DIR
-  DIR (and --control DIR) hold station/ station_open/ softap/ scan/, one .elf each (tools/wifi_reference_images.sh layout)
+usage: conformance_wifi.py --chip esp32c3|esp32s3|esp32c6 [--control DIR] [--out DIR] DIR
+  DIR (and --control DIR) hold station/ station_open/ softap/ scan/, one .elf each (tools/wifi_reference_images.sh layout),
+  or one merged.bin each: the simulator boots the ESP32-C6 from a merged flash image only (tools/openwifi_images.sh, our own
+  station). A folder that is missing makes its rows not-reached.
   Verdicts: pass, FAIL, control-fails (the stock control fails it too), not-reached (never seen on air, or the sim cannot
   show it yet; the note says which). Exit 0 always: tools/sim_split.py is the gate. SIM picks the `sim` command.
 """
 import argparse, collections, hashlib, hmac, os, pathlib, struct, subprocess, sys, tempfile
 
-MCU = {"esp32c3": "ESP32-C3", "esp32s3": "ESP32-S3"}
+MCU = {"esp32c3": "ESP32-C3", "esp32s3": "ESP32-S3", "esp32c6": "ESP32-C6"}
 SSID, PASS, AP_SSID = "openradio", "openradio-pass", "openradio-ap"
 DUT = bytes.fromhex("aabbcc000001")  # set as the DUT's eFuse MAC
 BCAST = b"\xff" * 6
 TU = 1024
-NO_ACK = "not on the medium pcap: no ACK/control frames are logged (sim gap W1)"
-NO_STA = "no Python station peer exists (sim gap W2)"
-NO_PASSIVE = "the scripted AP always answers probe requests; no knob to stay silent (sim gap W3)"
+NO_ACK = "the medium pcap logs Ack frames (sim 0.12.0), but this tool does not time them yet (test gap W1)"
+NO_STA = "the scripted peer can be a station (ROLE = \"station\", sim 0.11.6), but this tool does not use it yet (test gap W2)"
+NO_PASSIVE = "the scripted AP can stay silent (ctx.respond_to_probes(False), sim 0.11.6), but this tool does not use it yet (test gap W3)"
 
 # id: (802.11-2020 clause, requirement, scenario)
 REQS = {
@@ -150,7 +152,7 @@ def ipv4_ok(ip):
 
 def run(chip, image_dir, out, name):
     img, sec, pw, body, imp, secs = SCEN[name]
-    elfs = sorted((image_dir / img).glob("*.elf"))
+    elfs = sorted((image_dir / img).glob("merged.bin")) or sorted((image_dir / img).glob("*.elf"))
     if not elfs:
         return None, f"no image in {image_dir / img}"
     d = out / name
@@ -197,7 +199,7 @@ def check(rid, fr):
         for f in dut:
             if f.sn is not None and f.a1 != BCAST: seen[(f.type, f.tid, f.sn, f.a1)].append(f)
         reps = [v for v in seen.values() if len(v) > 1]
-        if not reps: return "not-reached", "no DUT retransmission on air under medium loss (sim gap W4)"
+        if not reps: return "not-reached", "no DUT MPDU is on the pcap twice under medium loss (gap W4)"
         if rid == "ACK-2":
             bad = [v for v in reps if any(not f.retry for f in v[1:])] + [v for v in seen.values() if v[0].retry and len(v) == 1 and False]
             return ("FAIL", f"{len(bad)} retransmissions without Retry") if bad else ("pass", f"{len(reps)} retransmitted MPDUs, Retry set")

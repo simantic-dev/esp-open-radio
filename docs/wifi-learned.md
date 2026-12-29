@@ -35,7 +35,7 @@ S31 `0x20104000`).
 | # | Chip | Observation | Evidence |
 |---|------|-------------|----------|
 | M1 | C3, S3 | stock station/softAP control images: 22 pass, 7 not-reached, 1 FAIL of 30 rows; FAIL = AP-6, beacon Timestamp is 0 | `captures/2026-12-02/wifi-tests/esp32{c3,s3}-control.txt` |
-| M2 | C3, S3 | not-reached rows are sim gaps W1 (no ACK frames in the medium pcap), W2 (no station peer), W3 (no silent AP), W4 (no retransmission under loss) | same files |
+| M2 | C3, S3 | not-reached rows: W1 to W3 are gaps of the tool since sim 0.11.6 and 0.12.0 (Ack frames are logged; the peer can be a station and a silent AP), W4 is open (no frame on the pcap twice under loss) | same files |
 | M3 | C3 | with the open MAC, a slot trigger frees slot 0 and the TX-done path runs (112 "slot 0 is now free" in a 6 s run); C3 sim reset values `+0xc38=0500463f`, `+0xc34=01a879e0` | `openmac/c3/tx-run3.log`, `tx-dbg1.log`, `tx-experiment.patch` |
 | M4 | C3 | open MAC associates and exchanges frames in the sim | `openmac/c3/assoc-run1.log` |
 | M5 | ESP32 | open MAC on the original ESP32: 60 unhandled bus writes (e.g. `0x60033d38`), illegal-instruction panics | `openmac/esp32/main-run.log` |

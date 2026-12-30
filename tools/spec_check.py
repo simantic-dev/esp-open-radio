@@ -8,7 +8,7 @@ A rule is only evaluated when the sniffer heard every frame involved (packet cou
   R1 retransmit  : the master did not acknowledge our PDU (its NESN equals our SN): our next PDU must have the SAME SN and the SAME content
                    (length, and ATT/LL payload where the sniffer can read it; encrypted payloads are compared by length only)
   R2 toggle      : the master acknowledged our PDU (NESN differs from our SN): our next PDU must carry a NEW SN
-  R3 duplicate   : a plain ATT notification must not reach the master twice under two SNs (same handle+value seen with different SN, same connection)
+  R3 duplicate   : a plain ATT notification must not reach the master twice under two SNs within adjacent connection events (same handle+value, different SN, ev_ctr delta <= 2, same connection)
   R4 T_IFS       : slave start minus master end = 150 us (+-3 us at LE 1M); airtime = (1+4+2+len+3) octets * 8 us
 Exit status 1 if any rule has a violation."""
 import json, sys, collections
@@ -26,7 +26,7 @@ def content(e): return (e['len'], e.get('att_data') or e.get('ll_data') or '', e
 
 def check(frames):
     r = collections.defaultdict(lambda: [0, 0, []])   # rule -> [evaluated, violated, examples]
-    seen = {}      # (handle,value) -> sn of first delivery, reset at a new connection
+    seen = {}      # (handle,value) -> (sn, ev_ctr) of last delivery, reset at a new connection
     prev_s = None; prev_m = None
     def note(rule, bad, ex):
         r[rule][0] += 1
@@ -52,11 +52,22 @@ def check(frames):
                          (e['pc'], e['ev_ctr'], 'sn %d->%d' % (prev_s['sn'], e['sn']), 'len %d->%d' % (prev_s['len'], e['len'])))
                 else:
                     note('R2 toggle', e['sn'] == prev_s['sn'], (e['pc'], e['ev_ctr'], 'sn stays %d' % e['sn']))
-        # R3
+        # R3: only flag repeats close enough in connection events to be a link-layer duplicate (E143), not periodic sensor values
         if e.get('att') == 'NOTIFY' and e['len'] > 0:
             k = e.get('att_data', '')[:8] and (e['att_data'][:4], e['att_data'][4:])
-            if k in seen and seen[k] != e['sn']: note('R3 duplicate', True, (e['ev_ctr'], k[1][:8]))
-            elif k not in seen: seen[k] = e['sn']; note('R3 duplicate', False, None)
+            if k:
+                prev = seen.get(k)
+                if prev is None:
+                    seen[k] = (e['sn'], e['ev_ctr'])
+                    note('R3 duplicate', False, None)
+                else:
+                    prev_sn, prev_ev = prev
+                    delta = (e['ev_ctr'] - prev_ev) & 0xffff
+                    if prev_sn != e['sn'] and delta <= 2:
+                        note('R3 duplicate', True, (e['ev_ctr'], k[1][:8]))
+                    elif delta > 2:
+                        seen[k] = (e['sn'], e['ev_ctr'])
+                        note('R3 duplicate', False, None)
         prev_s = e
     return r
 

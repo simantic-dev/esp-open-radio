@@ -5,10 +5,11 @@
 
 usage: sim_split.py SUITE RESULTS   |   --selftest
   SUITE    a name from the table's Suite column
-  RESULTS  cases.csv of fault_matrix.py or ll_brute.py, or the stdout of conformance*.py, *_silicon_checks.py, sim_central_link.py
+  RESULTS  cases.csv of fault_matrix.py or ll_brute.py, or the stdout of conformance*.py, *_silicon_checks.py,
+           sim_central_link.py, sim_faults.py (rows <case>.s<seed>/<check>)
 Exit 1: a row that does not pass and is not listed, a table line that matches no row, or no rows at all.
 A listed row that passes is reported, not failed: CI takes the newest simulator, and a fix there must not turn a pull request red."""
-import collections, csv, fnmatch, os, pathlib, re, sys
+import collections, csv, fnmatch, os, pathlib, re, sys, tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import silicon_vs_sim as V  # noqa: E402
@@ -36,6 +37,7 @@ def rows(path):
     out = {k: v[0] for k, v in (V.parse_conformance(text) | V.parse_checks(text)).items()}
     out.update((m[1], m[2]) for m in re.finditer(r"(?m)^([a-z][a-z ]+?)\s{2,}(pass|FAIL)$", text))  # sim_central_link.py
     out.update(("MASKS", m[1].lower()) for m in re.finditer(r"(?m)^\S+ (PASS|FAIL)\s+console:", text))  # sim_wifi_mac.py
+    out.update((f"{m[1]}/{m[2]}", m[3]) for m in re.finditer(r"(?m)^([\w-]+\.s\d+)\s+([a-z-]+)\s+(pass|KNOWN FAIL|SIM ISSUE|NEW FAIL)", text))  # sim_faults.py
     return out
 
 
@@ -64,6 +66,10 @@ def selftest():
     assert s({"Y": "FAIL"}, "c")[2] and s({})[2] == ["no rows: the suite did not run"]
     assert "matches no row" in s({"Y": "pass"})[2][0]
     assert s({"X-1": "pass"})[2:] == ([], ["X-*, skip (model)"])
+    with tempfile.NamedTemporaryFile("w", suffix=".txt") as f:
+        f.write("C5-LL-1 pass 5.1.5 x -- y\nloss-5.s2            connects   KNOWN FAIL (mic)\nloss-5.s2            ran        pass\n")
+        f.flush()
+        assert rows(pathlib.Path(f.name)) == {"C5-LL-1": "pass", "loss-5.s2/connects": "KNOWN FAIL", "loss-5.s2/ran": "pass"}
     assert table(DOC.read_text())
 
 

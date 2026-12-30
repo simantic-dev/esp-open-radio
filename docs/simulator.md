@@ -20,6 +20,8 @@ Counts from simulator 0.11.11. The current ones are in the summary of each CI ru
 | fault cases (`tools/sim_faults.py`) | our peripheral against a stock central with loss, corruption, clock drift, a silent peer; ESP32-C3 and S3 | 10 cases, 3 seeds each, per chip |
 | phone sheet (`tools/phone/run.sh host`) | the phone test sheet from a host script; ESP32-C3 and S3 | 7 steps per chip |
 | `conformance`, `conformance-s3`, `conformance-trouble` | Bluetooth Core requirements, one row each: C3, S3, and the C3 under the TrouBLE host | 26, 27, 21 |
+| `conformance-esp32c6`, `conformance-esp32c5` | the same requirements plus the C5 and C6 rows, on our second-generation controller (`gen2.c`) | 38, 38 |
+| `faults-esp32c6`, `faults-esp32c5` | the fault cases above with the C6 or C5 as the peripheral | 8 of 10 cases, 3 seeds each, per chip |
 | `fault-matrix` | every link-layer procedure with a fault at each step (quick subset) | 110 of 334 |
 | `ll-brute` | link-layer PDUs enumerated from the specification (quick tier) | 280 of 444 |
 | `central` | our central against a stock peripheral | 4 of 6 |
@@ -52,6 +54,16 @@ The fault cases match failures by symptom, not by row, so their open bugs are in
 | conformance-s3 | `S3-1`, `S3-3`, `S3-4`, `S3-5` | controller | 2M and Coded PHY, extended and periodic advertising are not implemented (#41) |
 | conformance-trouble | `CON-5`, `CON-11` | test | Neither side starts a feature exchange or a data length update with this image |
 | conformance-trouble | `ENC-*` | test | The image does not pair (#60) |
+| conformance-esp32c6, conformance-esp32c5 | `HCI-*` | test | The image has no HCI port. Covered by the host tests (`tests/host`) |
+| conformance-esp32c6, conformance-esp32c5 | `C5-HCI-*` | simulator | The simulator cannot attach a scripted serial host to these two chips |
+| conformance-esp32c6, conformance-esp32c5 | `CON-13`, `CLK-1` | test | The rows are not written, as on the C3 |
+| conformance-esp32c6, conformance-esp32c5 | `SCN-1`, `INI-*` | test | The image is a peripheral: it never scans or connects. Needs a run with a central image |
+| conformance-esp32c6, conformance-esp32c5 | `CON-14`, `C5-FEAT-1` | controller | Our controller does not claim 2M PHY, Coded PHY, channel selection algorithm #2 or periodic advertising sync transfer (#41) |
+| conformance-esp32c6, conformance-esp32c5 | `C5-LL-5`, `C5-LL-6` | controller | It answers LL_PHY_REQ with LL_PHY_RSP although it does not claim 2M or Coded PHY; LL_UNKNOWN_RSP is due (#129, #130) |
+| conformance-esp32c6, conformance-esp32c5 | `ADV-6`, `C5-EXT-*`, `C5-PER-1` | controller | Extended and periodic advertising are not implemented (#131) |
+| conformance-esp32c6, conformance-esp32c5 | `C5-ID-1` | test | The row asks for the version Espressif's controller is qualified to. Ours reports 5.0 |
+| faults-esp32c6, faults-esp32c5 | `ppm-*/ran` | simulator | The simulator models a clock error only on the C3 and S3 radio, so these cases do not start |
+| faults-esp32c6, faults-esp32c5 | `loss-30.*/connects` | simulator | Now and then the stock central does not answer our advertising after a disconnect (#268). Keep this line when a run passes |
 | fault-matrix | `skip (peer: pdu-relative)`, `skip (peer: peer-terminate-retx)`, `skip (peer: event-counter)` | simulator | The scripted central cannot fault the PDU after a matched one, resend LL_TERMINATE_IND, or read its event counter |
 | fault-matrix, ll-brute | `skip (peer: scan-req)` | simulator | No scripted active scanner (simulator issue 5428) |
 | fault-matrix | `skip (model)`, `skip (peer: peer-host)` | simulator | No power off or on during a run (simulator issue 5416) |
@@ -78,5 +90,5 @@ The fault cases match failures by symptom, not by row, so their open bugs are in
 | openwifi-esp32c6 | `AP-6` | test | 4 of 29 beacon timestamps are off by up to 100 us; Espressif's driver on the C6 misses the limit here too (3 of 31) |
 <!-- split:end -->
 
-Not in any suite: the Bluetooth controller of the ESP32-C5 and C6 (`gen2.c`, no lane yet, #75, #80), the S31 (no controller yet, #42), P7 to P10 of the phone sheet, and
+Not in any suite: the S31 (no controller yet, #42), P7 to P10 of the phone sheet, and
 everything `sim_faults.py` prints as `NOT TESTED`.

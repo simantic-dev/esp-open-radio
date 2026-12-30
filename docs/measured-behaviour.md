@@ -10322,3 +10322,45 @@ written). `+0x020` and `+0x220` are one sampled clock. The step between two samp
 
 Not done: one bit at a time in `+0x000` and `+0x200`; the clock's rate; the radio and baseband blocks; any of it with the PHY enabled; a
 comparison with the C3 and S3 layouts (last item of #251).
+
+### E269 -- Original ESP32: radio-side blocks at power-on, the clock counts' rate, and the block against the public RW-BLE map (2026-12-30)
+
+Setup: as E268 (ESP32-D0WD-V3 rev v3.1, `fw/poke` for `esp32`, own writes only, PHY not enabled). Raw output:
+`docs/reference/e269-esp32-radio-blocks-clock.txt`. The overlay below uses E268's raw file and `docs/rw-ble-public-map.md`. Issue #251.
+
+**MEASURED.**
+
+- Power-on reads after the clock command, bases from the published `soc/reg_base.h`:
+
+| block | base | words read | non-zero |
+|---|---|---|---|
+| `DR_REG_BT_BASE` | `0x3ff51000` | 1024 | 200 |
+| `DR_REG_BB_BASE` | `0x3ff5d000` | 1024 | 20 |
+| `DR_REG_NRX_BASE` | `0x3ff5cc00` | 256 | 37 |
+| `DR_REG_FE_BASE` | `0x3ff46000` | 1024 | 256 |
+| `DR_REG_FE2_BASE` | `0x3ff45000` | 1024 | 112 |
+
+  Null arm: a second reset and read, 0 words differ in each of the five.
+- Before the clock command, the first 64 words at `0x3ff51000` already show 23 non-zero and the first 16 of `0x3ff46000` show 5; the
+  first 16 of `0x3ff5d000` and of `0x3ff5cc00` read 0.
+- Clock counts, sampled by writing `80000000` to the count word. `+0x21c` advanced 6428 and 12828 over waits of 4000 and 8000 ms:
+  1600.0 counts per second with the command overhead taken out by the difference (1599.5 from the 2000 and 4000 ms pair). `+0x01c`
+  advanced 12855 over 4000 ms: 3199.75 per second with the same overhead removed. The word after each count read between 0 and 603.
+- Overlay of the public RW-BLE map on E268, counting a word as present when it holds a write or has a non-zero default:
+  at `+0x200` 37 of the map's 54 words are present, at `+0x000` 35 of 54. Absent at `+0x200` and present at `+0x000`: `DEEPSLCNTL`,
+  `DEEPSLWKUP`, `ENBPRESET`, `FINECNTCORR`, `BASETIMECNTCORR` (`+0x030` to `+0x044`). Absent at `+0x000` and present at `+0x200`:
+  `ADVCHMAP`, two key words, `TIMGENCNTL` and the four coexistence words. The remaining absent words on each half are ones the map
+  describes as status, acknowledge or sample words.
+- The two halves side by side, `+0x000..+0x1ff` against `+0x200..+0x3ff`: 40 offsets hold a write in both, 28 only in the first, 21
+  only in the second; 7 masks are identical. The word at offset `0x008` reads `83a2d4b0` in the first half and `8322d4b0` in the second.
+
+**INFERRED.**
+
+- `+0x21c` counts 625 us slots and `+0x01c` counts 312.5 us half slots. The following word is a count within the slot, in 1 us steps if it
+  spans the slot; its direction and exact span were not measured.
+- The second half is the public RW-BLE core's layout at `+0x200`, with the sleep and clock-correction words kept once, in the first
+  half. The first half follows the same skeleton for control, version, configuration, interrupts and time, and differs elsewhere:
+  that is where the Classic and EDR words are.
+
+Not done: the same reads with the PHY enabled; a side-by-side with our own C3 and S3 boards (the last item of #251 is answered here
+against the public map only); what the 68 writable words of the first half do.

@@ -10650,3 +10650,35 @@ E268. The tool now does a row outside the synthesiser three times. The first pul
 bits were run again with one. A first tone pass and a first pulse run were also made with writes that did not land
 and are not kept. The cold sweep was run before the firmware change, with its writes read back. Rerunning block `0x6A` on the S3 as a check gave the cold code `6B` and listed
 `0x6A.0` [1], [2], [7] at four codes, which E269's run, whose rolling reference stood at `6F` there, did not.
+
+### E272 -- S3: every value of blocks 0x61, 0x62, 0x63, 0x6A from the cold start; stopped at 0x61.5, synthesiser left dead (2026-12-30)
+
+**Why:** E270 took twelve registers and the held code only. The owner wants the way to a carrier found from our own
+cold start alone: no register state of the S3 after a vendor PHY call read, kept or compared.
+**Method:** reference Section 5.6.6.11. Tool `tools/trace/e272_cold.py` (parts `control`, `sweep`; `words` and
+`joint` written, not run). Raw output `docs/reference/e272-s3-*.txt`. The ESP32-C6 (default `fw/poke` build, no
+energy meter) counts other people's Wi-Fi packets on channel 11 through ESP-IDF's public receive test; a carrier
+takes the count down. MEASURED unless marked.
+
+- **Control:** count at rest 72 to 425 in half a second; the S3's vendor tone on channels 11, 13, 9: 0 to 15; our
+  cold start: 43 to 268. How weak a carrier still shows: not measured.
+- **Sweep, valid part:** 1552 values (`0x61.0` to `0x61.4`, `0x61.5` = `00` to `0F`, and `0x62.8` in a trial run).
+  No carrier. `0x61.0` with [3] clear and the top bits high: code 4 up, `0x62.6` `04` to `02`; at `95`, `A5`, `C5`
+  block `0x63` reads its power-on values. `0x62.8` [3:0] = `F`: `0x62.6` reads `0F`, `0x62.12` `01`. `0x61.1`,
+  `0x61.2`: nothing. `0x61.3`, `0x61.4`, `0x62.7` change by themselves and are not compared.
+- **The stop:** `0x61.5` = `10` to `1F` stopped the chip sixteen times. Since then the held code is `00` at every
+  target, `0x62.6` and `0x62.7` read `00`, block `0x63` does not hold a write after the cold start, the same in
+  download mode with no firmware, and the vendor's own tone is not seen by the C6. A reset through the enable pin,
+  deep sleep, 90 s with the enable pin low and the power bits off do not bring it back.
+
+**Result:** no carrier; stage 3 not reached; the board's synthesiser is dead until someone takes its power away,
+and whether that recovers it is not known. `0x62.6` and `0x62.7` look like a reading of the oscillator itself
+(INFERRED). **Not measured:** everything after `0x61.5` = `0F` in the full form, the joint sweeps, the front-end
+words against synthesiser settings.
+**Limits:** the first two starts of the sweep were thrown away (a rest level that did not follow the night's
+traffic; two readings that jitter forced a cold start per value). The sweep ran on for three hours after the stop
+without noticing: 7,920 values taken on the dead synthesiser are kept apart in `e272-s3-sweep-dead.txt` and are not
+results. The tool now ends itself when the cold code does not come back after a stop, and does not write `0x61.5`
+with [4] set. `e248_cold.py` already listed `0x61.5` as a register not to sweep; this pass swept it because every
+register was asked for and a single write of [4] had been recovered by a reset before. The control and dead-state
+files were written out by hand from the session's readings.

@@ -673,7 +673,7 @@ with no radio path on, every word it writes is zero. With the vendor receive tes
 
 ### 5.6 Analog side: every analog, front-end and RF register, and what each bit does to a running receiver
 
-This section covers E244, E246, E247, E248, E249, E269 and E270. Sections 5.1 to 5.3 are the earlier host measurements (E181, E208 to E210).
+This section covers E244, E246, E247, E248, E249, E269, E270 and E272. Sections 5.1 to 5.3 are the earlier host measurements (E181, E208 to E210).
 
 **Table 5-8a: The analog side in plain words.** One row per block. MEASURED means the role follows from an effect
 measured on air; PUBLISHED that ESP-IDF names it; GUESS that it is our reading of the evidence and nothing measured
@@ -1231,6 +1231,10 @@ Select bit: `ANA_CONFIG` [22] (MEASURED, E246). It is clear after reset, which i
 The block reads all zeros until the four radio power bits are set (E210). The external code of register 6 reaches
 the synthesiser and the receive chain, so this is a bias that the radio shares (INFERRED). HW QUIRK: three bits of
 this block stop the chip; a reset through the enable pin recovers it each time.
+
+> HW QUIRK, E272: do not write `0x61.5` with [4] set more than the once of the row above. Sixteen such writes in a
+> row (values `10` to `1F`, a reset after each) left this board's synthesiser dead after every reset we can give it
+> (Section 5.6.6.11). `tools/trace/e272_cold.py` leaves these values out.
 
 ##### 5.6.5.2 Block 0x66: system PLL
 
@@ -1832,6 +1836,83 @@ NOT MEASURED: groups of three or more from the cold start; pages not read (the U
 eFuse page, the interrupt and access-control pages); analog block ids `0x60`, `0x68`, `0x6C`, `0x6E`, `0x6F`, which
 do not answer; what `+0x114` to `+0x120` report; the ladder on the ESP32-C6.
 
+##### 5.6.6.11 Every value of blocks 0x61, 0x62, 0x63 and 0x6A from the cold start: stopped at 0x61.5 (E272)
+
+The plan was every value of every register of the four blocks, written alone on our cold start with every stage
+read; then the registers that moved something written together. No register state of this chip after a vendor PHY
+call is read, kept or compared in this experiment. **It did not get there.** The sweep reached `0x61.5`; sixteen
+writes of that register with bit [4] set left the synthesiser dead, and it has stayed dead through every reset
+available without taking the board's power away. Stage 3 is not reached, and until the board is recovered stage 2
+is not either. Raw output `docs/reference/e272-s3-*.txt`, tool `tools/trace/e272_cold.py`. All MEASURED unless marked.
+
+**The observing chain.** The second board carried `fw/poke`'s default build, which has no energy meter (command
+`h` needs the other build, and nothing was flashed). The reading used instead: ESP-IDF's public receive test on
+Wi-Fi channel 11 (2462 MHz) for half a second, then the number of packets of other people's Wi-Fi it saw
+(`esp_phy_get_rx_result`). A carrier in or near the channel takes that number down.
+
+**Table 5-35j: Controls for the packet count** (three rounds, `e272-s3-control.txt`)
+
+| State of this chip | Packets in half a second |
+|---|---|
+| Reset | 72 to 425 (24 readings) |
+| The vendor's test tone on channel 11, 20 dB below full power | 5 to 15 (12 readings) |
+| The same on channel 13, 10 MHz higher | 0 to 8 |
+| The same on channel 9, 10 MHz lower | 3 to 12 |
+| Our cold start, target 2462 MHz, code `77` | 43 to 268 (24 readings) |
+
+So a transmit path shows as a count of a tenth or less, 10 MHz either side of 2462 MHz, and the cold start shows
+nothing: the negative control. A state is flagged when its count is under half the lowest recent count at rest, and
+counts when it is low three times of three and not low three times of three with the write put back. Limits: the
+reading does not give a frequency closer than the 20 MHz around the channel; how weak a carrier it still sees is NOT
+MEASURED (the call's lower tone levels gave 0 packets, not more); it depends on the neighbours' traffic, which fell
+to 50 to 120 packets at night.
+
+**What was read for each value:** the held code at our targets 2475, 2490 and 2462 MHz (`6B`, `5F`, `77` cold;
+"follows" when it falls as the target rises); whether the code reads one value eight times of eight; every register
+of the four blocks against the cold start; the front-end words `+0x110` to `+0x124`; the packet count.
+
+**Table 5-35k: The sweep, as far as it is valid** (`e272-s3-sweep.txt`, `e272-s3-sweep-62.8.txt`; 1552 values)
+
+| Register | Values | What moved |
+|---|---|---|
+| `0x61.0` | 256 | [0] clear stops the chip (128 values; it came back each time). With [3] clear and the top bits high (30 values, `71` to `F7`) the code is 4 higher at 2475 and 2462 MHz and `0x62.6` reads `02` for `04`. At three values (`95`, `A5`, `C5`) block `0x63` reads its power-on values again in place of our target, and `0x62.12` reads `04`. No count low |
+| `0x61.1`, `0x61.2` | 256 each | nothing |
+| `0x61.3`, `0x61.4` | 256 each | do not hold a write; nothing. Both are readings that change by themselves from one search to the next (`0x61.4` read `41` to `4C` over the cold starts of this pass) |
+| `0x61.5` | 16 valid (`00` to `0F`) | `00`, `02` to `08`, `0A` to `0F`: nothing. `01`, `09`: the chip stops and comes back. `10` to `1F`: see below |
+| `0x62.8` (trial run before the sweep) | 256 | as Table 5-35h. New: with [3:0] = `F`, where the code is 12 to 20 lower, `0x62.6` reads `0F` for `04` and `0x62.12` `01` for `00`. No count low |
+
+No value of these gives a carrier by the packet count, and none moves a bit of `+0x110` to `+0x124`.
+
+**New readings.** `0x62.6` moves with two of the fields that move the code (`02`, `04`, `0F`), and `0x62.6` and
+`0x62.7` both read `00` in the dead state below, where `0x62.7` otherwise reads `04`, `05` or `07` from search to
+search. INFERRED: they report the oscillator's swing, and are a reading for stage 2 that does not need the search to
+close. `0x62.7` and `0x61.4` are not steady with nothing written and cannot be compared value by value.
+
+**The dead state** (`e272-s3-dead.txt`). `0x61.5` values `10` to `1F` stopped the chip sixteen times in a row, each
+followed by a reset through the enable pin. From the next value on:
+
+| Reading | Before | Since |
+|---|---|---|
+| Held code, any target | `6B` at 2475 MHz | `00` (eight cold starts of eight) |
+| `0x62.6`, `0x62.7` | `04`; `04` to `07` | `00`; `00` or `01` |
+| Block `0x63` after the cold start | holds our target | reads its power-on values; a write does not read back. `0x62`, `0x64`, `0x65`, `0x6A`, `0x6B` hold |
+| Download mode, no firmware, Section 5.6.7.3 | code `7F`, then `4F` to `5F` | code `00`; every holding register reads its power-on value of Table 5-1 |
+| The vendor's test tone (control) | packet count 5 to 15 | 86 to 98, as with the chip reset: no carrier |
+
+Tried without effect: a reset through the enable pin (a power-on reset for registers: `RTC_CNTL_STORE0` and two
+analog registers of ours read their reset values after it), one second of deep sleep, the enable pin held low for
+90 s, the four power bits off for half a second. After the vendor's tone call and a reset, block `0x63` held our
+write for one cold start and the code stayed `00`. Not tried: taking the board's power away. INFERRED: the cause
+is not a register; an analog supply of the oscillator is latched off, or damaged. One write of [4] alone had
+stopped the firmware before and a reset recovered it (Table 5-29); which of the sixteen values did this, or
+whether it is their number, is NOT MEASURED. Rows of the sweep after that point (`0x61.6` to `0x6A.7`, 7,920 values) were
+measured on the dead synthesiser and are not results; they are kept apart in `e272-s3-sweep-dead.txt`.
+
+NOT MEASURED: `0x61.5` from `20`, `0x61.6` to `0x61.8` and all of blocks `0x62`, `0x63` and `0x6A` in the full
+form (everything read for each value); the registers together, pairs and triples; what `+0x114` to `+0x120` report
+as the synthesiser's settings change (parts `joint` and `words` of the tool are written and have not been run);
+whether the board recovers when its power is taken away.
+
 #### 5.6.7 Programming sequences
 
 Each sequence uses only our own writes. Addresses of `RTC_CNTL_ANA_CONF` and `ANA_CONFIG` are the published ones.
@@ -2075,6 +2156,7 @@ Each entry is in the measurement record (`docs/measured-behaviour.md`) with its 
 | E268 | Counts per block of bits with a known effect (Table 5-8a), from the raw files of E246, E247 and E249 | 5.6 |
 | E269 | The bring-up as a ladder of stages: knock-out with every stage read, steps against levels, the sweeps again from the cold start | 5.6.6.9 |
 | E270 | Towards stage 3: every value of the registers that move the cold code; what differs on eighteen pages around the tone call; pairs from the cold start; the two events against time | 5.6.6.10 |
+| E272 | Every value of blocks `0x61`, `0x62`, `0x63`, `0x6A` from the cold start with every stage read, the second board counting packets: 1552 values valid, no carrier; stopped at `0x61.5`, which left the synthesiser dead | 5.6.6.11 |
 
 #### 5.6.10 Files
 
@@ -2111,6 +2193,7 @@ Paths are relative to the repository, <https://github.com/simantic-dev/esp-open-
 | `docs/reference/e249-s3-climb.txt`, `e249-s3-grid-a.txt` | E249: single bits and one group from the cold start |
 | `docs/reference/e249-s3-rx-port.txt`, `e249-s3-idle-port.txt`, `e249-s3-idle-port14.txt`, `e249-s3-idle-tone-word.txt`, `e249-s3-rx-tone-word.txt`, `e249-s3-tone-port.txt` | E249: the groups on top of the vendor's bring-up |
 | `docs/reference/e249-s3-transplant-rx.txt`, `-idle.txt`, `-cold.txt` | E249: the tone state's contents written into three other states |
+| `tools/trace/e272_cold.py`, `docs/reference/e272-s3-control.txt`, `e272-s3-sweep.txt`, `e272-s3-sweep-62.8.txt`, `e272-s3-dead.txt`, `e272-s3-sweep-dead.txt` | E272: the packet-count control; the sweep as far as it is valid; the state the chip was left in; the rows taken after that, which are not results |
 | `fw/poke` | The firmware; commands `i`, `j`, `g`, and for the cold start `n`, `v` and `y`. On the ESP32-C6, built with `sdkconfig.ed`, command `h` is the energy meter of E249 |
 
 #### 5.6.11 Glossary

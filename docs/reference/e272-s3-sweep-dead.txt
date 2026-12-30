@@ -1,0 +1,285 @@
+## E272, NOT RESULTS OF THE COLD START: the rest of the sweep's output, from 0x61.6 on. It was taken after 0x61.5 was written with bit [4] set (values 10 to 1f),
+## after which the synthesiser's code reads 00 at every target and after every reset (e272-s3-dead.txt). Kept only as a record of what that state reads.
+    61.6 = df: written 28 36 42, put back 37 25 52 packets: does not repeat
+  61.6 (cold value 45); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+     85 values a2-ae b0-de e0-e6 e9-f9 fb: code 00 00 00 (does not follow); status 62.6 00->04, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+     30 values 84-a1: code 00 00 00 (does not follow); status 62.6 00->03, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+     26 values 10 1a 1c-2a 2c-34: code 00 00 00 (does not follow); status 62.12 08->0a; words same
+     25 values 6b-83: code 00 00 00 (does not follow); status 62.6 00->02, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+     23 values 35-4b: code 00 00 00 (does not follow); status same; words same
+     21 values 55-5a 5c-6a: code 00 00 00 (does not follow); status 62.6 00->01, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+     12 values 0e-0f 11-19 1b: code 00 00 00 (does not follow); status 62.12 08->0a, 63.5 00->66; words same
+      5 values 4f-52 5b: code 00 00 00 (does not follow); status 62.6 00->01, 63.5 66->00; words same
+      4 values fc-ff: code 00 00 00 (does not follow); status 62.6 00->06, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      3 values 4c-4e: code 00 00 00 (does not follow); status 63.5 66->00; words same
+      2 values 04-05: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 2a->2f, 63.4 11->7f, 63.5 00->7f; words same
+      2 values 53-54: code 00 00 00 (does not follow); status 62.6 00->01, 63.4 66->11, 63.5 66->00; words same
+      1 values 00: code 00 00 00 (does not follow); status 62.6 01->00, 62.12 08->0a, 63.5 00->66; words same
+      1 values 01: code 00 00 00 (does not follow); status 62.6 01->00, 62.12 08->0a, 63.4 11->7f, 63.5 00->66; words same
+      1 values 02: code 00 00 00 (does not follow); status 62.6 01->00, 63.3 2a->2f, 63.4 11->7f, 63.5 00->7f; words same
+      1 values 03: code 00 00 00 (does not follow); status 62.6 01->00, 62.12 08->0a, 63.3 2a->2b, 63.4 11->7f, 63.5 00->7f; words same
+      1 values 06: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->2f, 63.4 11->7f, 63.5 00->7f; words same
+      1 values 07: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->2f, 63.4 66->7f, 63.5 00->7f; words same
+      1 values 08: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->2b, 63.4 66->7f, 63.5 00->7f; words same
+      1 values 09: code 00 00 00 (does not follow); status 62.12 08->0a, 63.4 66->7f, 63.5 00->67; words same
+      1 values 0a: code 00 00 00 (does not follow); status 62.12 08->0a, 63.4 66->6f, 63.5 00->66; words same
+      1 values 0b: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->2b, 63.4 66->7f, 63.5 00->66; words same
+      1 values 0c: code 00 00 00 (does not follow); status 62.12 08->0a, 63.4 66->7f, 63.5 00->66; words same
+      1 values 0d: code 00 00 00 (does not follow); status 62.12 08->0a, 63.5 00->7f; words same
+      1 values 2b: code 00 00 00 (does not follow); status 62.12 08->04; words same
+      1 values af: code 00 00 00 (does not follow); status 62.6 00->04, 63.0 37->35, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      1 values df: code 00 00 00 (does not follow); status 62.6 00->04, 63.3 29->2a, 63.4 66->11, 63.5 66->00, 6a.5 0b->03; words same
+      1 values e7: code 00 00 00 (does not follow); status 62.6 00->04, 63.1 a3->a2, 63.3 29->22, 63.4 66->11, 63.5 66->00; words same
+      1 values e8: code 00 00 00 (does not follow); status 62.6 00->04, 63.3 29->0a, 63.4 66->11, 63.5 66->00; words same
+      1 values fa: code 00 00 00 (does not follow); status 62.6 00->04, 63.3 29->02, 63.4 66->11, 63.5 66->00; words same
+    61.7 = fa: written 55 45 48, put back 31 48 23 packets: does not repeat
+  61.7 (cold value 0f); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    255 values 00-f9 fb-ff: code 00 00 00 (does not follow); status same; words same
+      1 values fa: code 00 00 00 (does not follow); status 6a.5 0b->03; words same
+  61.8 (cold value 53); reads back 128 of 256 values; the chip stops answering at: 00-01 04-05 08-09 0c-0d 10-11 14-15 18-19 1c-1d 20-21 24-25 28-29 2c-2d 30-31 34-35 38-39 3c-3d 40-41 44-45 48-49 4c-4d 50-51 54-55 58-59 5c-5d 60-61 64-65 68-69 6c-6d 70-71 74-75 78-79 7c-7d 80-81 84-85 88-89 8c-8d 90-91 94-95 98-99 9c-9d a0-a1 a4-a5 a8-a9 ac-ad b0-b1 b4-b5 b8-b9 bc-bd c0-c1 c4-c5 c8-c9 cc-cd d0-d1 d4-d5 d8-d9 dc-dd e0-e1 e4-e5 e8-e9 ec-ed f0-f1 f4-f5 f8-f9 fc-fd; not as before when put back, cold start again, after: 02-03 06-07 0a-0b 0e-0f 12-13 16-17 1a-1b 1e-1f 22-23 26-27 2a-2b 2e-2f 32-33 36-37 3a-3b 3e-3f 42-43 46-47 4a-4b 4e-4f 52-53 56-57 5a-5b 5e-5f 62-63 66-67 6a-6b 6e-6f 72-73 76-77 7a-7b 7e-7f 82-83 86-87 8a-8b 8e-8f 92-93 96-97 9a-9b 9e-9f a2-a3 a6-a7 aa-ab ae-af b2-b3 b6-b7 ba-bb be-bf c2-c3 c6-c7 ca-cb ce-cf d2-d3 d6-d7 da-db de-df e2-e3 e6-e7 ea-eb ee-ef f2-f3 f6-f7 fa-fb fe-ff
+     64 values 02-03 0a-0b 12-13 1a-1b 22-23 2a-2b 32-33 3a-3b 42-43 4a-4b 52-53 5a-5b 62-63 6a-6b 72-73 7a-7b 82-83 8a-8b 92-93 9a-9b a2-a3 aa-ab b2-b3 ba-bb c2-c3 ca-cb d2-d3 da-db e2-e3 ea-eb f2-f3 fa-fb: code 00 00 00 (does not follow); status same; words same
+     59 values 06-07 0f 16-17 1e-1f 26-27 2e-2f 37 3e-3f 46-47 4e-4f 56-57 5e-5f 66-67 6e-6f 76-77 7e-7f 86-87 8f 96-97 9e-9f a6 ae-af b6-b7 be-bf c6-c7 ce-cf d6-d7 de e6-e7 ee-ef f6-f7 fe-ff: code 00 00 00 (does not follow); status 6a.5 0b->00; words same
+      3 values 0e 8e df: code 00 00 00 (does not follow); status 6a.5 03->00; words same
+      2 values 36 a7: code 00 00 00 (does not follow); status 6a.5 01->00; words same
+  62.0 (cold value f0); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    128 values 20-3f 60-7f a0-bf e0-ff: code 00 00 00 (does not follow); status same; words same
+    126 values 00-1f 40-5f 80-9f c0-cf d2-df: code 00 00 00 (does not follow); status 62.6 00->08, 62.12 08->06; words same
+      2 values d0-d1: code 00 00 00 (does not follow); status 62.6 00->08, 62.12 08->0a; words same
+  62.1 (cold value 00); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+  62.2 (cold value 18); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    136 values 00-80 90 a0 b0 c0 d0 e0 f0: code 00 00 00 (does not follow); status same; words same
+      8 values 81 91 a1 b1 c1 d1 e1 f1: code 00 00 00 (does not follow); status 62.6 00->01, 62.12 08->0a; words same
+      8 values 82 92 a2 b2 c2 d2 e2 f2: code 00 00 00 (does not follow); status 62.6 00->02, 62.12 08->0a; words same
+      8 values 83 93 a3 b3 c3 d3 e3 f3: code 00 00 00 (does not follow); status 62.6 00->03, 62.12 08->0a; words same
+      8 values 84 94 a4 b4 c4 d4 e4 f4: code 00 00 00 (does not follow); status 62.6 00->04, 62.12 08->0a; words same
+      8 values 85 95 a5 b5 c5 d5 e5 f5: code 00 00 00 (does not follow); status 62.6 00->05, 62.12 08->0a; words same
+      8 values 86 96 a6 b6 c6 d6 e6 f6: code 00 00 00 (does not follow); status 62.6 00->06, 62.12 08->0a; words same
+      8 values 87 97 a7 b7 c7 d7 e7 f7: code 00 00 00 (does not follow); status 62.6 00->07, 62.12 08->0a; words same
+      8 values 88 98 a8 b8 c8 d8 e8 f8: code 00 00 00 (does not follow); status 62.6 00->08, 62.12 08->0a; words same
+      8 values 8b 9b ab bb cb db eb fb: code 00 00 00 (does not follow); status 62.6 00->0b, 62.12 08->0a; words same
+      8 values 8c 9c ac bc cc dc ec fc: code 00 00 00 (does not follow); status 62.6 00->0c, 62.12 08->0a; words same
+      8 values 8d 9d ad bd cd dd ed fd: code 00 00 00 (does not follow); status 62.6 00->0d, 62.12 08->0a; words same
+      8 values 8e 9e ae be ce de ee fe: code 00 00 00 (does not follow); status 62.6 00->0e, 62.12 08->0a; words same
+      8 values 8f 9f af bf cf df ef ff: code 00 00 00 (does not follow); status 62.6 00->0f, 62.12 08->0a; words same
+      7 values 89 99 b9 c9 d9 e9 f9: code 00 00 00 (does not follow); status 62.6 00->09, 62.12 08->0a; words same
+      7 values 9a aa ba ca da ea fa: code 00 00 00 (does not follow); status 62.6 00->0a, 62.12 08->0a; words same
+      1 values 8a: code 00 00 00 (does not follow); search NOT closed; status 62.6 00->0a, 62.12 08->0a; words same
+      1 values a9: code 00 00 00 (does not follow); search NOT closed; status 62.6 00->09, 62.12 08->0a; words same
+  62.3 (cold value 71); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    128 values 00-1f 40-5f 80-9f c0-df: code 00 00 00 (does not follow); status 62.6 00->08, 62.12 08->00; words same
+    128 values 20-3f 60-7f a0-bf e0-ff: code 00 00 00 (does not follow); status same; words same
+    62.4 = 34: written 3 17 1, put back 4 3 0 packets: does not repeat
+  62.4 (cold value 2c); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    128 values 00-1f 40-5f 80-9f c0-df: code 00 00 00 (does not follow); status 62.12 08->0a; words same
+     64 values 20-2f 60-6f a0-af e0-ef: code 00 00 00 (does not follow); status same; words same
+     64 values 30-3f 70-7f b0-bf f0-ff: code 00 00 00 (does not follow); status 62.6 00->02; words same
+    62.5 = f7: written 10 31 86, put back 21 93 91 packets: does not repeat
+  62.5 (cold value 00); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+    62.6 = 68: written 6 18 101, put back 19 8 3 packets: does not repeat
+  62.6 (cold value 00); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    255 values 00-67 69-ff: code 00 00 00 (does not follow); status same; words same
+      1 values 68: code 00 00 00 (does not follow); status 6a.5 03->0b; words same
+  62.7 (cold value 01); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+    62.8 = 1a: written 1 8 39, put back 9 54 44 packets: does not repeat
+  62.8 (cold value 80); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    224 values 00-0b 0e 10-1b 1e 20-2b 2e 30-3b 3e 40-4e 50-5e 60-6e 70-7e 80-8b 8e 90-9b 9e a0-ab ae b0-bb be c0-ce d0-de e0-ee f0-fe: code 00 00 00 (does not follow); status same; words same
+     16 values 0f 1f 2f 3f 4f 5f 6f 7f 8f 9f af bf cf df ef ff: code 00 00 00 (does not follow); status 62.6 00->0f, 62.12 08->09; words same
+      8 values 0c 1c 2c 3c 8c 9c ac bc: code 00 00 00 (does not follow); status 62.12 08->0a; words same
+      4 values 0d 2d 8d 9d: code 00 00 00 (does not follow); search NOT closed; status 62.6 00->02, 62.12 08->00; words same
+      4 values 1d 3d ad bd: code 00 00 00 (does not follow); status 62.6 00->02, 62.12 08->00; words same
+  62.9 (cold value f0); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+  62.10 (cold value a0); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+  62.11 (cold value 24); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    128 values 00-3f 80-bf: code 00 00 00 (does not follow); status same; words same
+    128 values 40-7f c0-ff: code 00 00 00 (does not follow); status 62.12 08->04; words same
+  62.12 (cold value 08); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+  63.0 (cold value 37); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+  63.1 (cold value a3); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+  63.2 (cold value 00); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+  63.3 (cold value 29); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00 00 00 (does not follow); status same; words same
+    63.4 = da: written 97 80 98, put back 105 94 92 packets: does not repeat
+  63.4 (cold value 66); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00; status same; words same
+  63.5 (cold value 66); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    256 values 00-ff: code 00; status same; words same
+  6a.0 (cold value 77); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+     88 values 02-06 12-16 22-26 32-36 42-46 52-56 62-66 71-76 81-86 92-96 a1-a6 b1-b6 c1-c6 d1-d6 e1-e6 f1-f6: code 00 00 00 (does not follow); status 62.12 08->0a; words same
+     42 values 19 2a 3a 4a-4b 5a-5b 6a-6c 7b-7c 8a-8c 9a-9c aa-ad ba-bd ca-cd da-dd ea-ed fa-fd: code 00 00 00 (does not follow); status 62.6 00->02; words same
+     24 values 08 18 28-29 39 49 59 69 79-7a 89 99 a8-a9 b8-b9 c8-c9 d8-d9 e8-e9 f8-f9: code 00 00 00 (does not follow); status 62.6 00->01; words same
+     23 values 07 17 27 37-38 47-48 57-58 67-68 77-78 87-88 97-98 a7 b7 c7 d7 e7 f7: code 00 00 00 (does not follow); status same; words same
+     22 values 09 1a 3b 4c 5c-5d 6d-6e 7d-7e 8d-8e 9d-9e ae be-bf ce de-df ee fe: code 00 00 00 (does not follow); status 62.6 00->03; words same
+     11 values 0b-0d 1c-1e 2d-2e 3e-3f 5f: code 00 00 00 (does not follow); status 62.6 00->08; words same
+      7 values 01 11 21 31 51 80 c0: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->2f, 63.4 66->7f, 63.5 66->7f; words same
+      7 values 0a 2b 3c 4d 5e 6f 7f: code 00 00 00 (does not follow); status 62.6 00->04; words same
+      6 values 8f 9f af cf ef ff: code 00 00 00 (does not follow); status 62.6 00->03, 63.5 66->00; words same
+      3 values 0e-0f 1f: code 00 00 00 (does not follow); status 62.6 00->0f, 62.12 08->09; words same
+      3 values d0 e0 f0: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->2b, 63.4 66->7f, 63.5 66->7f; words same
+      2 values 10 30: code 00 00 00 (does not follow); status 62.12 08->0a, 63.1 a3->bf, 63.2 00->7f, 63.3 29->3f, 63.4 66->ff, 63.5 66->ff; words same
+      2 values 1b 2c: code 00 00 00 (does not follow); status 62.6 00->05; words same
+      2 values 40 50: code 00 00 00 (does not follow); status 62.12 08->0a, 63.1 a3->bf, 63.2 00->3f, 63.3 29->3f, 63.4 66->ff, 63.5 66->ff; words same
+      2 values 61 91: code 00 00 00 (does not follow); status 62.12 08->0a, 63.4 66->7f; words same
+      2 values a0 b0: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->3f, 63.4 66->7f, 63.5 66->7f; words same
+      1 values 00: code 00 00 00 (does not follow); status 62.12 08->0a, 63.0 37->3f, 63.1 a3->bf, 63.2 00->ff, 63.3 29->7f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 20: code 00 00 00 (does not follow); status 62.12 08->0a, 63.0 37->3f, 63.1 a3->bf, 63.2 00->7f, 63.3 29->3f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 2f: code 00 00 00 (does not follow); status 62.6 00->0c, 63.5 66->00; words same
+      1 values 3d: code 00 00 00 (does not follow); status 62.6 00->07; words same
+      1 values 41: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->2f, 63.4 66->7f; words same
+      1 values 4e: code 00 00 00 (does not follow); status 62.6 00->06; words same
+      1 values 4f: code 00 00 00 (does not follow); status 62.6 00->08, 63.5 66->00; words same
+      1 values 60: code 00 00 00 (does not follow); status 62.12 08->0a, 63.1 a3->af, 63.3 29->3f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 70: code 00 00 00 (does not follow); status 62.12 08->0a, 63.1 a3->a7, 63.3 29->3f, 63.4 66->ff, 63.5 66->7f; words same
+      1 values 90: code 00 00 00 (does not follow); status 62.12 08->0a, 63.3 29->3f, 63.4 66->ff, 63.5 66->7f; words same
+  6a.1 (cold value 77); reads back 194 of 256 values; the chip stops answering at: 00-03 10-13 20-23 30-33 40-43 50-53 60-63 70-73 80-83 90-93 a0-a3 b0-b2 c0-c2 d0-d3 e0-e3 f0-f3; not as before when put back, cold start again, after: 04-0f 14-1f 24-2f 34-3f 44-4f 54-5f 64-6f 74-7f 84-8f 94-9f a4-af b3-bf c3-cf d4-df e4-ef f4-ff
+     81 values 28-2c 38-3c 48-4c 58-5d 68-6d 78-7d 88-8d 98-9d a8-ad b8-bd c8-cd d8-dd e8-ed f8-fd: code 00 00 00 (does not follow); status 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+     19 values 3d-3f 4e-4f 5e-5f 6e-6f 7e-7f 8e-8f 9e-9f ae-af be-bf: code 6f 5f 7b (follows); status 62.6 00->02, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+     18 values 34-35 45 55 65 75 85 95 a5 b6 c5-c6 d4-d6 e6 f4 f6: code 00 00 00 (does not follow); status 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+     14 values 27 37 47 57 67 77 87 97 a7 b7 c7 d7 e7 f7: code 00 00 00 (does not follow); status same; words same
+     10 values 08-0c 18-1c: code 00 00 00 (does not follow); status 62.6 00->01, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      8 values 44 54 64 74 84 94 a4 c4: code 00 7f 7f (does not follow); status 62.6 00->02, 62.12 08->04, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      6 values ce-cf de-df ee-ef: code 6f 5f 79 (follows); status 62.6 00->02, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      3 values 0e-0f 1d: code 6f 5f 7b (follows); status 62.6 00->04, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      3 values 15 24-25: code 00 00 00 (does not follow); status 62.6 00->01, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      2 values 04 14: code 00 7f 7f (does not follow); status 62.6 00->04, 62.12 08->04, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      2 values 1e-1f: code 6f 5f 79 (follows); status 62.6 00->04, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      2 values 26 36: code 00 00 00 (does not follow); status 63.3 29->3f, 63.4 66->7f, 63.5 66->7f; words same
+      2 values 2e-2f: code 6f 63 7b (follows); status 62.6 00->02, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      2 values 96 a6: code 00 00 00 (does not follow); status 63.0 37->7f, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      2 values fe-ff: code 6f 5f 78 (follows); status 62.6 00->02, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      1 values 05: code 00 00 00 (does not follow); status 62.6 00->02, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 06: code 00 00 00 (does not follow); status 62.6 00->02, 63.3 29->2f, 63.4 66->7f, 63.5 66->7f; words same
+      1 values 07: code 00 00 00 (does not follow); status 62.6 00->02; words same
+      1 values 0d: code 6f 63 7b (follows); status 62.6 00->04, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      1 values 16: code 00 00 00 (does not follow); status 62.6 00->01, 63.3 29->2f, 63.4 66->7f, 63.5 66->7f; words same
+      1 values 17: code 00 00 00 (does not follow); status 62.6 00->01; words same
+      1 values 2d: code 6f 63 7f (follows); status 62.6 00->02, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      1 values 46: code 00 00 00 (does not follow); status 63.1 a3->af, 63.3 29->3f, 63.4 66->ff, 63.5 66->7f; words same
+      1 values 4d: code 6f 00 7b (follows); status 62.6 00->02, 62.12 08->00, 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+      1 values 56: code 00 00 00 (does not follow); status 63.1 a3->bf, 63.3 29->3f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 66: code 00 00 00 (does not follow); status 63.0 37->3f, 63.1 a3->bf, 63.2 00->7f, 63.3 29->7f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 76: code 00 00 00 (does not follow); status 63.0 37->3f, 63.1 a3->ff, 63.2 00->7f, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 86: code 00 00 00 (does not follow); status 63.0 37->3f, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values b3: code 00 7f 7f (does not follow); search NOT closed; status 62.6 00->02, 62.12 08->04, 63.0 37->a4, 63.1 a3->b4, 63.3 29->b6, 63.4 66->b4, 63.5 66->b2; words same
+      1 values b4: code 00 7f 7f (does not follow); search NOT closed; status 62.6 00->02, 62.12 08->04, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values b5: code 00 00 00 (does not follow); status 62.12 08->04, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values c3: code 00 7f 7f (does not follow); status 62.6 00->02, 62.12 08->04, 63.0 37->12, 63.1 a3->24, 63.2 00->b0, 63.3 29->02, 63.4 66->04, 63.5 66->90; words same
+      1 values e4: code 00 00 7f (does not follow); search NOT closed; status 62.6 00->02, 62.12 08->04, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values e5: code 00 7f 00 (does not follow); search NOT closed; status 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values f5: code 00 00 7f (does not follow); status 62.6 00->02, 62.12 08->04, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+  6a.2 (cold value 58); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    255 values 00-c8 ca-ff: code 00 00 00 (does not follow); status same; words same
+      1 values c9: code 00 00 00 (does not follow); status 63.3 29->2b; words same
+  6a.3 (cold value 82); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    130 values 00 02 04 06 08 0a 0c 0e 10 12 14 16 18 1a 1c 1e 20 22 24 26 28 2a 2c-30 32 34 36 38 3a 3c 3e 40 42 44 46 48 4a 4c 4e 50 52 54 56 58 5a 5c 5e 60 62 64 66 68 6a 6c 6e 70 72 74 76 78 7a 7c 7e 80 82 84 86 88 8a 8c 8e 90 92 94 96 98 9a 9c 9e a0 a2 a4 a6 a8 aa ac ae b0 b2 b4 b6 b8 ba bc be c0 c2 c4 c6 c8 ca cc ce d0 d2 d4 d6 d8 da dc de e0 e2 e4 e6 e8 ea ec ee f0 f2 f4 f6 f8 fa fc fe: code 00 00 00 (does not follow); status same; words same
+      2 values 01 03: code 00 00 00 (does not follow); status 6a.5 0b->00; words same
+      2 values 05 07: code 00 00 00 (does not follow); status 6a.5 0b->01; words same
+      2 values 09 0b: code 00 00 00 (does not follow); status 6a.5 0b->02; words same
+      2 values 0d 0f: code 00 00 00 (does not follow); status 6a.5 0b->03; words same
+      2 values 11 13: code 00 00 00 (does not follow); status 6a.5 0b->04; words same
+      2 values 15 17: code 00 00 00 (does not follow); status 6a.5 0b->05; words same
+      2 values 1d 1f: code 00 00 00 (does not follow); status 6a.5 0b->07; words same
+      2 values 21 23: code 00 00 00 (does not follow); status 6a.5 0b->08; words same
+      2 values 25 27: code 00 00 00 (does not follow); status 6a.5 0b->09; words same
+      2 values 29 2b: code 00 00 00 (does not follow); status 6a.5 0b->0a; words same
+      2 values 31 33: code 00 00 00 (does not follow); status 6a.5 0b->0c; words same
+      2 values 35 37: code 00 00 00 (does not follow); status 6a.5 0b->0d; words same
+      2 values 39 3b: code 00 00 00 (does not follow); status 6a.5 0b->0e; words same
+      2 values 3d 3f: code 00 00 00 (does not follow); status 6a.5 0b->0f; words same
+      2 values 41 43: code 00 00 00 (does not follow); status 6a.5 0b->10; words same
+      2 values 45 47: code 00 00 00 (does not follow); status 6a.5 0b->11; words same
+      2 values 49 4b: code 00 00 00 (does not follow); status 6a.5 0b->12; words same
+      2 values 4d 4f: code 00 00 00 (does not follow); status 6a.5 0b->13; words same
+      2 values 51 53: code 00 00 00 (does not follow); status 6a.5 0b->14; words same
+      2 values 59 5b: code 00 00 00 (does not follow); status 6a.5 0b->16; words same
+      2 values 5d 5f: code 00 00 00 (does not follow); status 6a.5 0b->17; words same
+      2 values 61 63: code 00 00 00 (does not follow); status 6a.5 0b->18; words same
+      2 values 65 67: code 00 00 00 (does not follow); status 6a.5 0b->19; words same
+      2 values 6d 6f: code 00 00 00 (does not follow); status 6a.5 0b->1b; words same
+      2 values 75 77: code 00 00 00 (does not follow); status 6a.5 0b->1d; words same
+      2 values 79 7b: code 00 00 00 (does not follow); status 6a.5 0b->1e; words same
+      2 values 7d 7f: code 00 00 00 (does not follow); status 6a.5 0b->1f; words same
+      2 values 81 83: code 00 00 00 (does not follow); status 6a.5 0b->20; words same
+      2 values 85 87: code 00 00 00 (does not follow); status 6a.5 0b->21; words same
+      2 values 89 8b: code 00 00 00 (does not follow); status 6a.5 0b->22; words same
+      2 values 8d 8f: code 00 00 00 (does not follow); status 6a.5 0b->23; words same
+      2 values 91 93: code 00 00 00 (does not follow); status 6a.5 0b->24; words same
+      2 values 95 97: code 00 00 00 (does not follow); status 6a.5 0b->25; words same
+      2 values 99 9b: code 00 00 00 (does not follow); status 6a.5 0b->26; words same
+      2 values 9d 9f: code 00 00 00 (does not follow); status 6a.5 0b->27; words same
+      2 values a9 ab: code 00 00 00 (does not follow); status 6a.5 0b->2a; words same
+      2 values ad af: code 00 00 00 (does not follow); status 6a.5 0b->2b; words same
+      2 values b1 b3: code 00 00 00 (does not follow); status 6a.5 0b->2c; words same
+      2 values b5 b7: code 00 00 00 (does not follow); status 6a.5 0b->2d; words same
+      2 values b9 bb: code 00 00 00 (does not follow); status 6a.5 0b->2e; words same
+      2 values bd bf: code 00 00 00 (does not follow); status 6a.5 0b->2f; words same
+      2 values c1 c3: code 00 00 00 (does not follow); status 6a.5 0b->30; words same
+      2 values c9 cb: code 00 00 00 (does not follow); status 6a.5 0b->32; words same
+      2 values cd cf: code 00 00 00 (does not follow); status 6a.5 0b->33; words same
+      2 values d1 d3: code 00 00 00 (does not follow); status 6a.5 0b->34; words same
+      2 values d5 d7: code 00 00 00 (does not follow); status 6a.5 0b->35; words same
+      2 values d9 db: code 00 00 00 (does not follow); status 6a.5 0b->36; words same
+      2 values dd df: code 00 00 00 (does not follow); status 6a.5 0b->37; words same
+      2 values e1 e3: code 00 00 00 (does not follow); status 6a.5 0b->38; words same
+      2 values e9 eb: code 00 00 00 (does not follow); status 6a.5 0b->3a; words same
+      2 values ed ef: code 00 00 00 (does not follow); status 6a.5 0b->3b; words same
+      2 values f5 f7: code 00 00 00 (does not follow); status 6a.5 0b->3d; words same
+      2 values f9 fb: code 00 00 00 (does not follow); status 6a.5 0b->3e; words same
+      2 values fd ff: code 00 00 00 (does not follow); status 6a.5 0b->3f; words same
+      1 values 19: code 00 00 00 (does not follow); status 6a.5 09->06; words same
+      1 values 1b: code 00 00 00 (does not follow); status 6a.5 0b->06; words same
+      1 values 55: code 00 00 00 (does not follow); status 6a.5 09->15; words same
+      1 values 57: code 00 00 00 (does not follow); status 6a.5 0b->15; words same
+      1 values 69: code 00 00 00 (does not follow); status 6a.5 09->1a; words same
+      1 values 6b: code 00 00 00 (does not follow); status 6a.5 0b->1a; words same
+      1 values 71: code 00 00 00 (does not follow); status 6a.5 03->1c; words same
+      1 values 73: code 00 00 00 (does not follow); status 6a.5 0b->1c; words same
+      1 values a1: code 00 00 00 (does not follow); status 6a.5 0b->28; words same
+      1 values a3: code 00 00 00 (does not follow); status 6a.5 03->28; words same
+      1 values a5: code 00 00 00 (does not follow); status 6a.5 0b->29; words same
+      1 values a7: code 00 00 00 (does not follow); status 6a.5 01->29; words same
+      1 values c5: code 00 00 00 (does not follow); status 6a.5 09->31; words same
+      1 values c7: code 00 00 00 (does not follow); status 6a.5 0b->31; words same
+      1 values e5: code 00 00 00 (does not follow); status 6a.5 0b->39; words same
+      1 values e7: code 00 00 00 (does not follow); status 6a.5 09->39; words same
+      1 values f1: code 00 00 00 (does not follow); status 6a.5 0b->3c; words same
+      1 values f3: code 00 00 00 (does not follow); status 6a.5 09->3c; words same
+  6a.4 (cold value 1c); reads back 128 of 256 values; the chip stops answering at: 00-03 08-0b 10-13 18-1b 20-23 28-2b 30-33 38-3b 40-43 48-4b 50-53 58-5b 60-63 68-6b 70-73 78-7b 80-83 88-8b 90-93 98-9b a0-a3 a8-ab b0-b3 b8-bb c0-c3 c8-cb d0-d3 d8-db e0-e3 e8-eb f0-f3 f8-fb; not as before when put back, cold start again, after: 04-07 0c-0f 14-17 1c-1f 24-27 2c-2f 34-37 3c-3f 44-47 4c-4f 54-57 5c-5f 64-67 6c-6f 74-77 7c-7f 84-87 8c-8f 94-97 9c-9f a4-a7 ac-af b4-b7 bc-bf c4-c7 cc-cf d4-d7 dc-df e4-e7 ec-ef f4-f7 fc-ff
+    126 values 04-07 0c-0f 14-15 17 1c-1d 1f 24-27 2c-2f 34-37 3c-3f 44-47 4c-4f 54-57 5c-5f 64-67 6c-6f 74-77 7c-7f 84-87 8c-8f 94-97 9c-9f a4-a7 ac-af b4-b7 bc-bf c4-c7 cc-cf d4-d7 dc-df e4-e7 ec-ef f4-f7 fc-ff: code 00 00 00 (does not follow); status same; words same
+      1 values 16: code 00 00 00 (does not follow); status 62.12 08->0a; words same
+      1 values 1e: code 00 00 00 (does not follow); status 62.12 0a->08; words same
+  6a.5 (cold value 0b); reads back 1 of 256 values; not as before when put back, cold start again, after: 00-ff
+    246 values 00-11 17 19-1a 1d-1e 20 22-ff: code 00 00 00 (does not follow); status same; words same
+      6 values 13 15 18 1b-1c 1f: code 00 00 00 (does not follow); status 62.12 08->0a; words same
+      4 values 12 14 16 21: code 00 00 00 (does not follow); status 62.12 0a->08; words same
+  6a.6 (cold value 10); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    235 values 00-23 25-30 33-3e 40-6a 6c-87 89-93 95-ad af b1 b5-bb bd-c3 c5-ca cd-ce d0-da dc-ec ee f0-fe: code 00 00 00 (does not follow); status same; words same
+     15 values 24 31-32 3f 6b ae b0 b2 bc cb-cc db ed ef ff: code 00 00 00 (does not follow); status 63.5 66->00; words same
+      6 values 88 94 b3-b4 c4 cf: code 00 00 00 (does not follow); status 63.5 00->66; words same
+  6a.7 (cold value 73); reads back 128 of 256 values; the chip stops answering at: 00 02 04 06 08 0a 0c 0e 10 12 14 16 18 1a 1c 1e 20 22 24 26 28 2a 2c 2e 30 32 34 36 38 3a 3c 3e 40 42 44 46 48 4a 4c 4e 50 52 54 56 58 5a 5c 5e 60 62 64 66 68 6a 6c 6e 70 72 74 76 78 7a 7c 7e 80 82 84 86 88 8a 8c 8e 90 92 94 96 98 9a 9c 9e a0 a2 a4 a6 a8 aa ac ae b0 b2 b4 b6 b8 ba bc be c0 c2 c4 c6 c8 ca cc ce d0 d2 d4 d6 d8 da dc de e0 e2 e4 e6 e8 ea ec ee f0 f2 f4 f6 f8 fa fc fe; not as before when put back, cold start again, after: 01 03 05 07 09 0b 0d 0f 11 13 15 17 19 1b 1d 1f 21 23 25 27 29 2b 2d 2f 31 33 35 37 39 3b 3d 3f 41 43 45 47 49 4b 4d 4f 51 53 55 57 59 5b 5d 5f 61 63 65 67 69 6b 6d 6f 71 73 75 77 79 7b 7d 7f 81 83 85 87 89 8b 8d 8f 91 93 95 97 99 9b 9d 9f a1 a3 a5 a7 a9 ab ad af b1 b3 b5 b7 b9 bb bd bf c1 c3 c5 c7 c9 cb cd cf d1 d3 d5 d7 d9 db dd df e1 e3 e5 e7 e9 eb ed ef f1 f3 f5 f7 f9 fb fd ff
+     65 values 21 23 25 27 29 2b 2d 2f 31 33 35 37 39 3b 3d 3f 41 43 45 47 49 4b 4d 4f 51 53 55 57 59 5b 5d 5f 61 63 65 67 69 6b 6d 6f 71 73 75 77 79 7b 7d 7f 81 83 85 87 89 8b 8d 8f 91 93 95 97 99 9b 9d 9f af: code 00 00 00 (does not follow); status same; words same
+     36 values b1 b5 b9 bd c1 c3 c5 c7 c9 cb cd cf d1 d3 d5 d7 d9 db dd df e1 e3 e5 e7 e9 eb ed ef f1 f3 f5 f7 f9 fb fd ff: code 00 00 00 (does not follow); status 63.3 29->2a, 63.4 66->11, 63.5 66->00; words same
+     29 values 24 2a 38 3c 40 42 44 4a 4c 4e 50 64 6c 6e 78 7c 84 8a 8e 94 ac b2 b6 cc ce de e6 f2 f6: code 00 00 00 (does not follow); status 62.6 00->0f, 62.12 0a->09, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      7 values 13 15 17 19 1b 1d 1f: code 00 00 00 (does not follow); status 63.3 29->2f, 63.4 66->7f, 63.5 66->7f; words same
+      7 values a1 a3 a5 a7 a9 ab ad: code 00 00 00 (does not follow); status 63.5 66->00; words same
+      4 values b3 b7 bb bf: code 00 00 00 (does not follow); status 63.4 66->11, 63.5 66->00; words same
+      3 values a6 b4 e2: code 00 00 00 (does not follow); status 62.6 00->0f, 62.12 0a->08, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      2 values 04 10: code 00 00 00 (does not follow); status 62.6 00->0f, 62.12 08->09, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      2 values 07 09: code 00 00 00 (does not follow); status 63.0 37->3f, 63.1 a3->bf, 63.2 00->7f, 63.3 29->7f, 63.4 66->ff, 63.5 66->ff; words same
+      2 values 0d 0f: code 00 00 00 (does not follow); status 63.0 37->3f, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 01: code 00 00 00 (does not follow); status 63.1 a3->af, 63.3 29->3f, 63.4 66->ff, 63.5 66->7f; words same
+      1 values 03: code 00 00 00 (does not follow); status 63.0 37->3f, 63.1 a3->bf, 63.2 00->7f, 63.3 29->3f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 05: code 00 00 00 (does not follow); status 63.1 a3->bf, 63.2 00->3f, 63.3 29->3f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 08: code 00 00 00 (does not follow); status 62.6 00->0f, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 0b: code 00 00 00 (does not follow); status 63.0 37->3f, 63.1 a3->bf, 63.2 00->ff, 63.3 29->7f, 63.4 66->ff, 63.5 66->ff; words same
+      1 values 11: code 00 00 00 (does not follow); status 63.3 29->2b, 63.4 66->7f, 63.5 66->7f; words same
+      1 values d6: code 00 00 00 (does not follow); status 62.6 00->0e, 62.12 0a->08, 63.0 37->ff, 63.1 a3->ff, 63.2 00->ff, 63.3 29->ff, 63.4 66->ff, 63.5 66->ff; words same
+## 9216 values; 0 with the C6's count low three times of three; C6 at rest over the run 0..141

@@ -1,0 +1,61 @@
+## C6: vendor test tone on Wi-Fi channel 5, backoff 50; S3 receive test on channel 6 measures it; baseline offset   +5029.5 kHz (spread    0.1)  rho1 0.943  tone  45.4 dB  power  47.0 dB  gain  44.2  railed 402; 23 bits
+  6a.2[4]: the C6 stops answering (TimeoutError); boards restarted
+  61.5[6]: tone moves 0.1 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  61.6[7]: tone moves 0.5 kHz, level +1.0 dB, gain index -3.1 (three times: level +1.0 dB, gain index -3.1; level +0.5 dB, gain index -3.7; level +0.6 dB, gain index -3.6); synthesiser status CHANGES; put back: tone returns, status as before
+  61.7[1]: tone moves 1.4 kHz, level -0.4 dB, gain index -0.7; synthesiser status same; put back: tone returns, status as before
+  61.7[2]: tone moves 3.5 kHz, level +0.2 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  66.5[1]: tone moves 0.0 kHz, level +0.2 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  66.5[5]: tone moves 0.0 kHz, level -0.3 dB, gain index -0.4; synthesiser status same; put back: tone returns, status as before
+  66.5[6]: tone moves 0.0 kHz, level -0.2 dB, gain index -0.3; synthesiser status same; put back: tone returns, status as before
+  66.5[7]: tone moves 0.0 kHz, level +0.3 dB, gain index +0.4; synthesiser status same; put back: tone returns, status as before
+  66.6[0]: tone moves 0.0 kHz, level -0.2 dB, gain index -0.3; synthesiser status same; put back: tone returns, status as before
+  66.6[1]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.2; synthesiser status same; put back: tone returns, status as before
+  66.6[2]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  66.6[5]: tone moves 0.0 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  66.9[6]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  66.10[2]: tone moves 0.0 kHz, level -0.4 dB, gain index +0.3; synthesiser status same; put back: tone returns, status as before
+  66.10[4]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  69.0[3]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  69.0[7]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  69.1[0]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  69.1[3]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  69.2[2]: tone moves 0.0 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  69.2[3]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  6a.1[6]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status CHANGES; put back: tone returns, status as before
+## the rows of blocks 0x61 and 0x6A again, three runs, each from a new start
+## C6: vendor test tone on Wi-Fi channel 5, backoff 50; S3 receive test on channel 6 measures it; baseline offset   +5032.5 kHz (spread    0.2)  rho1 0.921  tone  44.9 dB  power  47.2 dB  gain  52.3  railed 501; 11 bits
+  61.5[6]: tone moves 0.0 kHz, level +0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  61.6[7]: tone moves 0.5 kHz, level -1.2 dB, gain index -3.2 (three times: level -1.2 dB, gain index -3.2; level -6.7 dB, gain index -8.3; level -7.0 dB, gain index -8.6); synthesiser status CHANGES; put back: tone returns, status as before
+  61.6[6]: tone moves 0.2 kHz, level -0.4 dB, gain index +1.3; synthesiser status same; put back: tone returns, status as before
+  61.7[0]: tone moves 0.6 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  61.7[1]: tone moves 1.4 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  61.7[2]: tone moves 3.5 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  61.7[3]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.2; synthesiser status same; put back: tone returns, status as before
+  61.8[0]: tone moves 0.7 kHz, level -0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  61.8[5]: tone LOST (three times); synthesiser status CHANGES; put back: tone returns, status as before
+  6a.2[3]: tone LOST (three times); synthesiser status CHANGES; put back: tone returns, status as before
+  6a.1[6]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status CHANGES; put back: tone returns, status as before
+## C6: vendor test tone on Wi-Fi channel 5, backoff 50; S3 receive test on channel 6 measures it; baseline offset   +5032.1 kHz (spread    0.2)  rho1 0.926  tone  45.2 dB  power  47.2 dB  gain  53.0  railed 483; 11 bits
+  61.5[6]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  61.6[7]: tone moves 0.5 kHz, level +0.4 dB, gain index -3.1 (three times: level +0.4 dB, gain index -3.1; level +0.6 dB, gain index -3.0; level +0.5 dB, gain index -3.1); synthesiser status CHANGES; put back: tone returns, status as before
+  61.6[6]: tone moves 0.2 kHz, level -0.2 dB, gain index +1.6; synthesiser status same; put back: tone returns, status as before
+  61.7[0]: tone moves 0.6 kHz, level +1.6 dB, gain index +1.9; synthesiser status same; put back: tone returns, status as before
+  61.7[1]: tone moves 1.4 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  61.7[2]: tone moves 3.5 kHz, level +0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  61.7[3]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  61.8[0]: tone moves 0.6 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  61.8[5]: tone LOST (three times); synthesiser status CHANGES; put back: tone returns, status as before
+  6a.2[3]: tone LOST (three times); synthesiser status CHANGES; put back: tone returns, status as before
+  6a.1[6]: tone moves 0.1 kHz, level -0.1 dB, gain index +0.0; synthesiser status CHANGES; put back: tone returns, status as before
+## C6: vendor test tone on Wi-Fi channel 5, backoff 50; S3 receive test on channel 6 measures it; baseline offset   +5031.8 kHz (spread    0.3)  rho1 0.927  tone  45.3 dB  power  47.3 dB  gain  52.9  railed 490; 11 bits
+  61.5[6]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0 (does not repeat: level -10.2 dB, gain index -7.9; level +0.2 dB, gain index +0.2; level -0.1 dB, gain index +0.0); synthesiser status same; put back: tone returns, status as before
+  61.6[7]: tone moves 0.5 kHz, level -6.4 dB, gain index -7.9 (three times: level -6.4 dB, gain index -7.9; level -0.5 dB, gain index -3.5; level +0.3 dB, gain index -3.2); synthesiser status CHANGES; put back: tone returns, status as before
+  61.6[6]: tone moves 0.2 kHz, level -0.2 dB, gain index +1.5; synthesiser status same; put back: tone returns, status as before
+  61.7[0]: tone moves 0.6 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  61.7[1]: tone moves 1.4 kHz, level +0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  61.7[2]: tone moves 3.5 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  61.7[3]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  61.8[0]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0 (does not repeat: level +9.5 dB, gain index +7.0; level +0.0 dB, gain index -0.0; level -0.0 dB, gain index -0.0); synthesiser status same; put back: tone returns, status as before
+  61.8[5]: tone LOST (three times); synthesiser status CHANGES; put back: tone returns, status as before
+  6a.2[3]: tone LOST (three times); synthesiser status CHANGES; put back: tone returns, status as before
+  6a.1[6]: tone moves 0.1 kHz, level +0.5 dB, gain index +0.7; synthesiser status CHANGES; put back: tone returns, status as before

@@ -1,0 +1,2 @@
+## S3: idle 63.3-1 63.3|0 63.4=80 63.5=00 62.1=c0 60006104^0; axes: 60006110~30000 60006040~81461f8; C6 on 2445 MHz (-101 dBm with the S3 reset)
+## 8192 combinations, 0 raise a channel by 8 dB or more and follow our writes twice more

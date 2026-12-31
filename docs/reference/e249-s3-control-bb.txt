@@ -1,0 +1,2 @@
+## S3: vendor test tone, our word 8000; C6 on 2445 MHz reads -47 dBm; targets: bb
+## 703 holding bits tested, 0 move the level by 6 dB or more

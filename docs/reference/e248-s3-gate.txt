@@ -1,0 +1,61 @@
+## cold start, then our writes: none; targets: 6002600c:2
+## baseline, 12 captures of 2048 words: small 0..0, e.g. changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  6002600c[1] inverted: changed    33 small     0  I  -507..  +34 mean  -388.9  Q  -507..  +56 mean  -387.9  gain index 0..67
+  6002600c[2] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[3] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[4] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[5] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[6] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[7] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[8] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[9] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[10] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[11] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[12] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[13] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[14] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[15] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[16] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[17] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[18] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[19] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[20] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[21] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[22] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[23] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[24] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[25] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[26] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[27] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[28] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[29] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[30] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c[31] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43
+  6002600c: the capture does not return after the register is restored (changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 43..43); cold start again
+## 64 holding bits tested, 31 change the capture
+## cold start, then our writes: none
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+## cold start, then our writes: gate
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+  changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..17
+## cold start, then our writes: none; lanes with more than one value in 256 words (lane:values)
+  23:2
+## cold start, then our writes: gate; lanes with more than one value in 256 words (lane:values)
+  0:2 1:3 2:5 3:9 4:2 5:5 23:2

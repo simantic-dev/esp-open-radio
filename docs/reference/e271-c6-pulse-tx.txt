@@ -1,0 +1,56 @@
+## C6, its tone in the S3 capture: 1 bits after which the signal did not return
+  67.2[5], run 1: inverted: level +0.3 dB, gain index +1.1; put back: level -6.8 dB, gain index -14.6; 0.5 s: level -6.8 dB, gain index -14.5; 2 s: level -6.8 dB, gain index -14.5; inverted again: level +0.3 dB, gain index +1.1; put back again: level -6.3 dB, gain index -15.7
+  67.2[5], run 2: inverted: level +0.0 dB, gain index +1.2; put back: level -6.0 dB, gain index -15.2; 0.5 s: level -6.0 dB, gain index -15.2; 2 s: level -6.0 dB, gain index -15.2; inverted again: level +0.1 dB, gain index +1.3; put back again: level -7.2 dB, gain index -13.9
+  67.2[5], run 3: inverted: level +0.1 dB, gain index +1.3; put back: level -7.1 dB, gain index -13.9; 0.5 s: level -7.0 dB, gain index -13.9; 2 s: level -6.9 dB, gain index -13.8; inverted again: level +0.0 dB, gain index +1.2; put back again: level -6.4 dB, gain index -15.5
+  61.0[0]: the C6 stops answering (TimeoutError)
+  67.2[5] gone, then 62.1[0] inverted and put back: the signal is back (level -6.8 dB, gain index -13.8)
+  67.2[5] gone, then 62.3[7] inverted and put back: the signal is back (level +0.4 dB, gain index -0.8)
+  67.2[5] gone, then 62.4[0] inverted and put back: the signal is back (level +0.2 dB, gain index -0.8)
+  67.2[5] gone, then 66.1[3] inverted and put back: the signal is back (level -6.5 dB, gain index -14.6)
+  67.2[5] gone, then 66.2[3] inverted and put back: the signal is back (level +1.1 dB, gain index -2.3)
+  67.2[5] gone, then 67.31[0] inverted and put back: the signal is back (level +0.5 dB, gain index -0.8)
+  67.2[5] gone, then 67.31[1] inverted and put back: the signal is back (level +0.2 dB, gain index +1.9)
+  67.2[5] gone, then 69.2[3] inverted and put back: the signal is back (level +0.3 dB, gain index +1.2)
+  67.2[5] gone, then 69.2[4] inverted and put back: the signal is back (level +1.1 dB, gain index -2.3)
+  67.2[5] gone, then 6b.3[0] inverted and put back: the signal is back (level +1.1 dB, gain index -2.4)
+  67.2[5] gone, then 6b.3[1] inverted and put back: the signal is back (level +0.9 dB, gain index -1.6)
+  67.2[5] gone, then 6b.3[2] inverted and put back: the signal is back (level +0.3 dB, gain index +1.1)
+  67.2[5] gone, then 6b.3[4] inverted and put back: the signal is back (level -0.8 dB, gain index +4.6)
+  67.2[5] gone, then 6b.4[6] inverted and put back: the signal is back (level -0.6 dB, gain index +5.2)
+  67.2[5] gone, then 6b.6[0] inverted and put back: the signal is back (level -0.9 dB, gain index +5.0)
+  67.2[5] gone, then 6b.6[1] inverted and put back: the signal is back (level +0.6 dB, gain index -0.7)
+  67.2[5] gone, then 6b.6[2] inverted and put back: the signal is back (level +0.0 dB, gain index +1.2)
+  67.2[5] gone, then 6b.7[0] inverted and put back: the signal is back (level -0.6 dB, gain index +5.1)
+  67.2[5] gone, then 6b.8[0] inverted and put back: the signal is back (level -3.6 dB, gain index +2.7)
+  67.2[5] gone, then 6b.8[1] inverted and put back: the signal is back (level +0.1 dB, gain index +1.3)
+  67.2[5] gone, then 6b.8[2] inverted and put back: the signal is back (level +0.0 dB, gain index +1.3)
+  67.2[5] gone, then 6b.8[3] inverted and put back: the signal is back (level -0.0 dB, gain index +1.2)
+  67.2[5] gone, then 6b.8[4] inverted and put back: the signal is back (level +0.1 dB, gain index +1.1)
+  67.2[5] gone, then 6b.8[5] inverted and put back: the signal is back (level +0.2 dB, gain index +1.3)
+  67.2[5] gone, then 6b.8[6] inverted and put back: the signal is back (level -0.1 dB, gain index +1.2)
+  67.2[5] gone, then 6b.8[7] inverted and put back: the signal is back (level +0.2 dB, gain index +1.2)
+  67.2[5] gone, then 6b.10[0] inverted and put back: the signal is back (level +0.1 dB, gain index +1.2)
+  67.2[5] gone, then 6b.10[1] inverted and put back: the signal is back (level -6.3 dB, gain index -0.3)
+  67.2[5] gone, then 6b.10[2] inverted and put back: the signal is back (level +0.1 dB, gain index +1.2)
+  67.2[5] gone, then 6b.11[1] inverted and put back: the signal is back (level -0.8 dB, gain index +5.0)
+  67.2[5] gone, then 6b.11[2] inverted and put back: the signal is back (level +0.0 dB, gain index +1.2)
+  67.2[5] gone, then 6b.13[2] inverted and put back: the signal is back (level -1.0 dB, gain index +5.1)
+  67.2[5] gone, then 6b.15[5] inverted and put back: the signal is back (level -0.8 dB, gain index +4.2)
+  67.2[5] gone, then 6b.15[6] inverted and put back: the signal is back (level +0.2 dB, gain index +1.9)
+  67.2[5] gone, then 6d.0[1] inverted and put back: the signal is back (level -0.6 dB, gain index +5.2)
+  67.2[5] gone, then 6d.3[0] inverted and put back: the signal is back (level -0.7 dB, gain index +4.4)
+  67.2[5] gone, then 6d.3[7] inverted and put back: the signal is back (level -0.5 dB, gain index +5.1)
+  67.2[5] gone, then 6d.4[5] inverted and put back: the signal is back (level +0.0 dB, gain index +1.5)
+  67.2[5] gone, then 6d.4[6] inverted and put back: the signal is back (level +0.2 dB, gain index +1.7)
+  67.2[5] gone, then 6d.8[0] inverted and put back: the signal is back (level -5.3 dB, gain index +0.7)
+  67.2[5] gone, then 6d.8[1] inverted and put back: the signal is back (level -0.1 dB, gain index +1.3)
+  67.2[5] gone, then 6d.8[2] inverted and put back: the signal is back (level -5.2 dB, gain index +0.7)
+  67.2[5] gone, then 6d.8[5] inverted and put back: the signal is back (level -0.9 dB, gain index +4.2)
+  67.2[5] gone, then 6d.9[0] inverted and put back: the signal is back (level -0.9 dB, gain index +4.9)
+## 67.2[5]: 797 holding bits pulsed from the state without the signal, 44 bring it back
+## the 44 bits again, each pulsed a second time from a new start (a row is printed only when the signal is back the first time)
+## C6, its tone in the S3 capture: 1 bits after which the signal did not return
+  67.2[5], run 1: inverted: level -0.3 dB, gain index +1.1; put back: level +0.0 dB, gain index -8.6; 0.5 s: level -0.1 dB, gain index -8.6; 2 s: level -0.0 dB, gain index -8.6; inverted again: level -0.1 dB, gain index +1.2; put back again: level +0.1 dB, gain index -7.8
+  67.2[5], run 2: inverted: level -0.5 dB, gain index +0.7; put back: level -0.1 dB, gain index -8.6; 0.5 s: level -0.2 dB, gain index -8.6; 2 s: level -0.1 dB, gain index -8.6; inverted again: level -0.3 dB, gain index +1.0; put back again: level -6.1 dB, gain index -10.0
+  67.2[5], run 3: inverted: level -4.1 dB, gain index -3.0; put back: level -1.1 dB, gain index -5.4; 0.5 s: level -0.9 dB, gain index -5.1; 2 s: level -0.7 dB, gain index -4.9; inverted again: level -0.4 dB, gain index +0.7; put back again: level -0.8 dB, gain index -5.4
+## 67.2[5]: 44 holding bits pulsed from the state without the signal, 0 bring it back twice of twice

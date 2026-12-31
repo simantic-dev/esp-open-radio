@@ -1,0 +1,21 @@
+## S3: cold start, then our writes: none; 0x63.5 = 00; 24 reads of 0x62.5 each, as value x count
+  0x63.3 = 28, 0x63.4 = 00 (30 MHz x 80.000 =  2400.0 MHz if the word means here what it means under the vendor's bring-up): 7fx20 00x4; held: 7fx24
+  0x63.3 = 28, 0x63.4 = 40 (30 MHz x 80.250 =  2407.5 MHz if the word means here what it means under the vendor's bring-up): 7fx19 00x5; held: 7fx24
+  0x63.3 = 28, 0x63.4 = 80 (30 MHz x 80.500 =  2415.0 MHz if the word means here what it means under the vendor's bring-up): 7fx23 00x1; held: 7fx24
+  0x63.3 = 28, 0x63.4 = c0 (30 MHz x 80.750 =  2422.5 MHz if the word means here what it means under the vendor's bring-up): 7fx21 00x3; held: 7fx24
+  0x63.3 = 28, 0x63.4 = ff (30 MHz x 80.996 =  2429.9 MHz if the word means here what it means under the vendor's bring-up): 7fx18 00x6; held: 7fx24
+  0x63.3 = 29, 0x63.4 = 00 (30 MHz x 81.000 =  2430.0 MHz if the word means here what it means under the vendor's bring-up): 7fx20 00x4; held: 7fx24
+  0x63.3 = 29, 0x63.4 = 40 (30 MHz x 81.250 =  2437.5 MHz if the word means here what it means under the vendor's bring-up): 7fx21 00x3; held: 7fx24
+  0x63.3 = 29, 0x63.4 = 80 (30 MHz x 81.500 =  2445.0 MHz if the word means here what it means under the vendor's bring-up): 7fx22 00x2; held: 7fx24
+  0x63.3 = 29, 0x63.4 = c0 (30 MHz x 81.750 =  2452.5 MHz if the word means here what it means under the vendor's bring-up): 7fx16 00x8; held: 7fx24
+  0x63.3 = 29, 0x63.4 = ff (30 MHz x 81.996 =  2459.9 MHz if the word means here what it means under the vendor's bring-up): 77x12 00x6 7fx3 5fx2 6fx1; held: 77x24
+  0x63.3 = 2a, 0x63.4 = 00 (30 MHz x 82.000 =  2460.0 MHz if the word means here what it means under the vendor's bring-up): 77x11 5fx6 00x3 7fx2 6fx2; held: 77x24
+  0x63.3 = 2a, 0x63.4 = 40 (30 MHz x 82.250 =  2467.5 MHz if the word means here what it means under the vendor's bring-up): 6fx13 5fx5 7fx4 00x2; held: 6fx24
+  0x63.3 = 2a, 0x63.4 = 80 (30 MHz x 82.500 =  2475.0 MHz if the word means here what it means under the vendor's bring-up): 00x9 5fx5 6bx4 7fx2 67x2 6fx2; held: 6bx24
+  0x63.3 = 2a, 0x63.4 = c0 (30 MHz x 82.750 =  2482.5 MHz if the word means here what it means under the vendor's bring-up): 67x12 6fx5 7fx5 00x2; held: 67x24
+  0x63.3 = 2a, 0x63.4 = ff (30 MHz x 82.996 =  2489.9 MHz if the word means here what it means under the vendor's bring-up): 5fx15 00x5 7fx4; held: 5fx24
+  0x63.3 = 2b, 0x63.4 = 00 (30 MHz x 83.000 =  2490.0 MHz if the word means here what it means under the vendor's bring-up): 5fx17 00x5 7fx2; held: 5fx24
+  0x63.3 = 2b, 0x63.4 = 40 (30 MHz x 83.250 =  2497.5 MHz if the word means here what it means under the vendor's bring-up): 57x8 4fx6 00x4 5fx3 7fx3; held: 57x24
+  0x63.3 = 2b, 0x63.4 = 80 (30 MHz x 83.500 =  2505.0 MHz if the word means here what it means under the vendor's bring-up): 4fx10 5fx6 00x5 7fx3; held: 4fx24
+  0x63.3 = 2b, 0x63.4 = c0 (30 MHz x 83.750 =  2512.5 MHz if the word means here what it means under the vendor's bring-up): 47x9 4fx6 00x5 7fx3 5fx1; held: 47x24
+  0x63.3 = 2b, 0x63.4 = ff (30 MHz x 83.996 =  2519.9 MHz if the word means here what it means under the vendor's bring-up): 43x6 47x5 7fx4 5fx4 00x3 4fx2; held: 43x24

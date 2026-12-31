@@ -1,0 +1,4 @@
+## S3: vendor test tone (-43 dBm on 2445 MHz); front end +0x104 [0] inverted and put back (-97 dBm); targets: fe ana rf bb
+  600061fc[27]: -87 dBm while inverted, -97 dBm put back; then +0x104 [0] inverted -95 dBm, put back -97 dBm (second time, from a new start)
+  6001d00c[16]: -96 dBm while inverted, -96 dBm put back; then +0x104 [0] inverted -95 dBm, put back -66 dBm (second time, from a new start)
+## 6723 holding bits, 2 listed

@@ -1,0 +1,193 @@
+## S3: cold start, target 2475 MHz, held code 6b; C6: sixteen channels at rest -105..-55 dBm; 27 bits alone, then every pair
+  62.2[4] alone: held code 00
+  62.2[7] alone: held code 63
+  62.3[5] alone: held code 00
+  62.4[5] alone: held code 6f
+  62.8[6] alone: held code 67
+  62.9[4] alone: held code 6c
+  62.9[5] alone: held code 6f
+  62.11[6] alone: held code 00
+  63.0[3] alone: held code 77
+  63.0[4] alone: held code 7f
+  63.1[0] alone: held code 7f
+  63.1[1] alone: held code 00
+  63.2[0] alone: held code 00
+  63.3[0] alone: held code 4f
+  63.3[1] alone: held code 7f
+  63.3[2] alone: held code 09
+  63.3[3] alone: held code 7f
+  63.3[4] alone: held code 00
+  63.3[6] alone: held code 00
+  63.3[7] alone: held code 00
+  63.4[6] alone: held code 67
+  63.4[7] alone: held code 77
+  65.0[4] alone: held code 6b
+  65.0[5] alone: held code 6b
+  65.0[6] alone: held code 6b
+  60006104[0] alone: held code 6b
+  67.2[5] alone: held code 6b
+## 351 pairs, 242 end on a rail (00 or 7f); 162 go to the second pass
+  62.2[4] and 62.3[5]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.2[4] and 62.8[6]: held code nothing 6b, first 00, second 67, both 00; energy three times of three: none
+  62.2[4] and 62.11[6]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.2[4] and 63.2[0]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.2[4] and 63.3[0]: held code nothing 6b, first 00, second 4f, both 00; energy three times of three: none
+  62.2[4] and 63.3[1]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: none
+  62.2[4] and 63.3[4]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.2[4] and 63.4[6]: held code nothing 6b, first 00, second 67, both 00; energy three times of three: none
+  62.2[4] and 63.4[7]: held code nothing 6b, first 00, second 77, both 00; energy three times of three: none
+  62.2[4] and 65.0[4]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.2[4] and 65.0[5]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.2[4] and 60006104[0]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.2[7] and 62.8[6]: held code nothing 6b, first 63, second 67, both 5f; energy three times of three: none
+  62.2[7] and 63.0[3]: held code nothing 6b, first 63, second 77, both 73; energy three times of three: none
+  62.2[7] and 63.0[4]: held code nothing 6b, first 63, second 7f, both 7f; energy three times of three: none
+  62.2[7] and 63.2[0]: held code nothing 6b, first 63, second 00, both 00; energy three times of three: none
+  62.2[7] and 63.3[0]: held code nothing 6b, first 63, second 4f, both 47; energy three times of three: none
+  62.2[7] and 63.3[1]: held code nothing 6b, first 63, second 7f, both 7f; energy three times of three: none
+  62.2[7] and 63.3[4]: held code nothing 6b, first 63, second 00, both 00; energy three times of three: none
+  62.2[7] and 63.3[7]: held code nothing 6b, first 63, second 00, both 00; energy three times of three: none
+  62.2[7] and 63.4[6]: held code nothing 6b, first 63, second 67, both 5f; energy three times of three: none
+  62.2[7] and 63.4[7]: held code nothing 6b, first 63, second 77, both 73; energy three times of three: none
+  62.2[7] and 65.0[6]: held code nothing 6b, first 63, second 6b, both 67; energy three times of three: none
+  62.2[7] and 67.2[5]: held code nothing 6b, first 63, second 6b, both 63; energy three times of three: none
+  62.3[5] and 62.8[6]: held code nothing 6b, first 00, second 67, both 00; energy three times of three: none
+  62.3[5] and 62.9[4]: held code nothing 6b, first 00, second 6d, both 00; energy three times of three: none
+  62.3[5] and 62.9[5]: held code nothing 6b, first 00, second 6f, both 00; energy three times of three: none
+  62.3[5] and 62.11[6]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.3[5] and 63.0[3]: held code nothing 6b, first 00, second 77, both 00; energy three times of three: none
+  62.3[5] and 63.0[4]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: none
+  62.3[5] and 63.1[1]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.3[5] and 63.2[0]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.3[5] and 63.3[2]: held code nothing 6b, first 00, second 09, both 00; energy three times of three: none
+  62.3[5] and 63.3[3]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: none
+  62.3[5] and 63.3[4]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.3[5] and 63.3[6]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.3[5] and 63.4[6]: held code nothing 6b, first 00, second 67, both 00; energy three times of three: none
+  62.3[5] and 63.4[7]: held code nothing 6b, first 00, second 77, both 00; energy three times of three: none
+  62.3[5] and 65.0[4]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.3[5] and 65.0[6]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.3[5] and 60006104[0]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.3[5] and 67.2[5]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.4[5] and 62.9[4]: held code nothing 6b, first 6f, second 6c, both 6f; energy three times of three: none
+  62.4[5] and 63.0[4]: held code nothing 6b, first 6f, second 7f, both 7f; energy three times of three: none
+  62.4[5] and 63.1[1]: held code nothing 6b, first 6f, second 00, both 00; energy three times of three: none
+  62.4[5] and 63.2[0]: held code nothing 6b, first 6f, second 00, both 00; energy three times of three: none
+  62.4[5] and 63.3[0]: held code nothing 6b, first 6f, second 4f, both 57; energy three times of three: none
+  62.4[5] and 63.3[2]: held code nothing 6b, first 6f, second 09, both 0f; energy three times of three: none
+  62.4[5] and 63.3[4]: held code nothing 6b, first 6f, second 00, both 00; energy three times of three: none
+  62.4[5] and 63.3[6]: held code nothing 6b, first 6f, second 00, both 00; energy three times of three: none
+  62.4[5] and 63.3[7]: held code nothing 6b, first 6f, second 00, both 00; energy three times of three: none
+  62.4[5] and 63.4[6]: held code nothing 6b, first 6f, second 67, both 6b; energy three times of three: none
+  62.4[5] and 65.0[6]: held code nothing 6b, first 6f, second 6b, both 6f; energy three times of three: none
+  62.4[5] and 60006104[0]: held code nothing 6b, first 6f, second 6b, both 6f; energy three times of three: none
+  62.8[6] and 62.9[4]: held code nothing 6b, first 67, second 6c, both 6a; energy three times of three: none
+  62.8[6] and 62.9[5]: held code nothing 6b, first 67, second 6f, both 68; energy three times of three: none
+  62.8[6] and 63.0[3]: held code nothing 6b, first 67, second 77, both 77; energy three times of three: none
+  62.8[6] and 63.3[0]: held code nothing 6b, first 67, second 4f, both 4f; energy three times of three: none
+  62.8[6] and 63.3[1]: held code nothing 6b, first 67, second 7f, both 7f; energy three times of three: none
+  62.8[6] and 63.3[2]: held code nothing 6b, first 67, second 09, both 06; energy three times of three: none
+  62.8[6] and 63.4[6]: held code nothing 6b, first 67, second 67, both 5f  MORE THAN THE TWO ALONE; energy three times of three: none
+  62.8[6] and 60006104[0]: held code nothing 6b, first 67, second 6b, both 67; energy three times of three: none
+  62.9[4] and 62.9[5]: held code nothing 6b, first 6d, second 6f, both 6c; energy three times of three: none
+  62.9[4] and 63.0[3]: held code nothing 6b, first 6c, second 77, both 7a; energy three times of three: none
+  62.9[4] and 63.1[0]: held code nothing 6b, first 6d, second 7f, both 7f; energy three times of three: none
+  62.9[4] and 63.1[1]: held code nothing 6b, first 6d, second 00, both 00; energy three times of three: none
+  62.9[4] and 63.2[0]: held code nothing 6b, first 6c, second 00, both 00; energy three times of three: none
+  62.9[4] and 63.3[0]: held code nothing 6b, first 6c, second 4f, both 53; energy three times of three: none
+  62.9[4] and 63.3[2]: held code nothing 6b, first 6d, second 09, both 0d; energy three times of three: none
+  62.9[4] and 63.3[3]: held code nothing 6b, first 6d, second 7f, both 7f; energy three times of three: none
+  62.9[4] and 63.3[6]: held code nothing 6b, first 6c, second 00, both 00; energy three times of three: none
+  62.9[4] and 63.3[7]: held code nothing 6b, first 6c, second 00, both 00; energy three times of three: none
+  62.9[4] and 63.4[7]: held code nothing 6b, first 6d, second 77, both 7a; energy three times of three: none
+  62.9[4] and 65.0[5]: held code nothing 6b, first 6c, second 6b, both 6c; energy three times of three: none
+  62.9[4] and 67.2[5]: held code nothing 6b, first 6d, second 6b, both 6d; energy three times of three: none
+  62.9[5] and 62.11[6]: held code nothing 6b, first 6f, second 00, both 00; energy three times of three: none
+  62.9[5] and 63.0[3]: held code nothing 6b, first 6f, second 77, both 7b; energy three times of three: none
+  62.9[5] and 63.0[4]: held code nothing 6b, first 6f, second 7f, both 7f; energy three times of three: none
+  62.9[5] and 63.1[0]: held code nothing 6b, first 6f, second 7f, both 7f; energy three times of three: none
+  62.9[5] and 63.3[1]: held code nothing 6b, first 6f, second 7f, both 7f; energy three times of three: none
+  62.9[5] and 63.3[2]: held code nothing 6b, first 6f, second 09, both 0a; energy three times of three: none
+  62.9[5] and 63.3[4]: held code nothing 6b, first 6f, second 00, both 00; energy three times of three: none
+  62.9[5] and 63.4[6]: held code nothing 6b, first 6f, second 67, both 67; energy three times of three: none
+  62.9[5] and 63.4[7]: held code nothing 6b, first 6f, second 77, both 7b; energy three times of three: none
+  62.11[6] and 63.1[0]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: none
+  62.11[6] and 63.1[1]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.11[6] and 63.2[0]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.11[6] and 63.3[1]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: 2420 MHz
+  62.11[6] and 63.3[2]: held code nothing 6b, first 00, second 09, both 00; energy three times of three: none
+  62.11[6] and 63.3[4]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.11[6] and 63.3[6]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  62.11[6] and 63.4[6]: held code nothing 6b, first 00, second 67, both 00; energy three times of three: none
+  62.11[6] and 63.4[7]: held code nothing 6b, first 00, second 77, both 00; energy three times of three: none
+  62.11[6] and 65.0[6]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.11[6] and 60006104[0]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  62.11[6] and 67.2[5]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.0[3] and 63.2[0]: held code nothing 6b, first 77, second 00, both 77; energy three times of three: none
+  63.0[3] and 63.3[1]: held code nothing 6b, first 77, second 7f, both 77; energy three times of three: none
+  63.0[3] and 65.0[4]: held code nothing 6b, first 77, second 6b, both 77; energy three times of three: none
+  63.0[3] and 65.0[5]: held code nothing 6b, first 77, second 6b, both 77; energy three times of three: none
+  63.0[3] and 65.0[6]: held code nothing 6b, first 77, second 6b, both 77; energy three times of three: none
+  63.0[3] and 60006104[0]: held code nothing 6b, first 77, second 6b, both 77; energy three times of three: none
+  63.0[3] and 67.2[5]: held code nothing 6b, first 77, second 6b, both 77; energy three times of three: none
+  63.0[4] and 63.3[0]: held code nothing 6b, first 7f, second 4f, both 7f; energy three times of three: none
+  63.0[4] and 63.3[3]: held code nothing 6b, first 7f, second 7f, both 7f; energy three times of three: none
+  63.0[4] and 63.3[7]: held code nothing 6b, first 7f, second 00, both 7f; energy three times of three: none
+  63.0[4] and 63.4[6]: held code nothing 6b, first 7f, second 67, both 7f; energy three times of three: none
+  63.0[4] and 65.0[4]: held code nothing 6b, first 7f, second 6b, both 7f; energy three times of three: none
+  63.0[4] and 65.0[6]: held code nothing 6b, first 7f, second 6b, both 7f; energy three times of three: none
+  63.0[4] and 67.2[5]: held code nothing 6b, first 7f, second 6b, both 7f; energy three times of three: none
+  63.1[0] and 63.1[1]: held code nothing 6b, first 7f, second 00, both 7f; energy three times of three: none
+  63.1[0] and 63.3[1]: held code nothing 6b, first 7f, second 7f, both 7f; energy three times of three: none
+  63.1[0] and 63.3[2]: held code nothing 6b, first 7f, second 09, both 7f; energy three times of three: none
+  63.1[0] and 63.3[3]: held code nothing 6b, first 7f, second 7f, both 7f; energy three times of three: none
+  63.1[0] and 63.3[4]: held code nothing 6b, first 7f, second 00, both 7f; energy three times of three: none
+  63.1[0] and 63.4[6]: held code nothing 6b, first 7f, second 67, both 7f; energy three times of three: none
+  63.1[0] and 65.0[5]: held code nothing 6b, first 7f, second 6b, both 7f; energy three times of three: none
+  63.1[0] and 67.2[5]: held code nothing 6b, first 7f, second 6b, both 7f; energy three times of three: none
+  63.1[1] and 63.2[0]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  63.1[1] and 63.3[0]: held code nothing 6b, first 00, second 4f, both 00; energy three times of three: none
+  63.1[1] and 63.3[1]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: none
+  63.1[1] and 63.3[3]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: none
+  63.1[1] and 65.0[6]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.1[1] and 67.2[5]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.2[0] and 63.3[1]: held code nothing 6b, first 00, second 7f, both 00; energy three times of three: none
+  63.2[0] and 63.4[6]: held code nothing 6b, first 00, second 67, both 00; energy three times of three: none
+  63.2[0] and 65.0[5]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.3[0] and 63.3[1]: held code nothing 6b, first 4f, second 7f, both 7f; energy three times of three: none
+  63.3[0] and 63.3[2]: held code nothing 6b, first 4f, second 09, both ef  MORE THAN THE TWO ALONE; energy three times of three: none
+  63.3[0] and 63.3[7]: held code nothing 6b, first 4f, second 00, both 00; energy three times of three: none
+  63.3[0] and 63.4[6]: held code nothing 6b, first 4f, second 67, both 47  MORE THAN THE TWO ALONE; energy three times of three: none
+  63.3[0] and 63.4[7]: held code nothing 6b, first 4f, second 77, both 5f; energy three times of three: none
+  63.3[0] and 65.0[4]: held code nothing 6b, first 4f, second 6b, both 4f; energy three times of three: none
+  63.3[1] and 63.3[2]: held code nothing 6b, first 7f, second 09, both 39; energy three times of three: none
+  63.3[1] and 63.3[7]: held code nothing 6b, first 7f, second 00, both 00; energy three times of three: none
+  63.3[1] and 65.0[6]: held code nothing 6b, first 7f, second 6b, both 7f; energy three times of three: none
+  63.3[2] and 63.3[4]: held code nothing 6b, first 09, second 00, both 00; energy three times of three: none
+  63.3[2] and 63.3[7]: held code nothing 6b, first 09, second 00, both 00; energy three times of three: none
+  63.3[2] and 63.4[6]: held code nothing 6b, first 09, second 67, both 00; energy three times of three: none
+  63.3[2] and 63.4[7]: held code nothing 6b, first 09, second 77, both 15; energy three times of three: none
+  63.3[2] and 60006104[0]: held code nothing 6b, first 09, second 6b, both 09; energy three times of three: none
+  63.3[2] and 67.2[5]: held code nothing 6b, first 09, second 6b, both 09; energy three times of three: none
+  63.3[3] and 63.3[4]: held code nothing 6b, first 7f, second 00, both af; energy three times of three: none
+  63.3[3] and 63.3[7]: held code nothing 6b, first 7f, second 00, both 00; energy three times of three: none
+  63.3[3] and 65.0[4]: held code nothing 6b, first 7f, second 6b, both 7f; energy three times of three: none
+  63.3[4] and 63.3[6]: held code nothing 6b, first 00, second 00, both 00; energy three times of three: none
+  63.3[4] and 65.0[4]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.3[4] and 65.0[5]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.3[6] and 63.4[7]: held code nothing 6b, first 00, second 77, both 00; energy three times of three: none
+  63.3[7] and 63.4[6]: held code nothing 6b, first 00, second 67, both 00; energy three times of three: none
+  63.3[7] and 65.0[4]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.3[7] and 65.0[5]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.3[7] and 65.0[6]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.3[7] and 60006104[0]: held code nothing 6b, first 00, second 6b, both 00; energy three times of three: none
+  63.4[6] and 63.4[7]: held code nothing 6b, first 67, second 77, both 6f; energy three times of three: none
+  63.4[6] and 65.0[6]: held code nothing 6b, first 67, second 6b, both 67; energy three times of three: none
+  63.4[7] and 65.0[4]: held code nothing 6b, first 77, second 6b, both 77; energy three times of three: none
+  63.4[7] and 65.0[5]: held code nothing 6b, first 77, second 6b, both 77; energy three times of three: none
+  65.0[4] and 67.2[5]: held code nothing 6b, first 6b, second 6b, both 6b; energy three times of three: none
+  65.0[5] and 67.2[5]: held code nothing 6b, first 6b, second 6b, both 6b; energy three times of three: none
+  65.0[6] and 60006104[0]: held code nothing 6b, first 6b, second 6b, both 6b; energy three times of three: none
+  65.0[6] and 67.2[5]: held code nothing 6b, first 6b, second 6b, both 6b; energy three times of three: none
+## second pass, 162 pairs: 1 with energy on a channel three times of three; 3 move the code by more than the two alone and 2
+## the one pair with energy, again by hand: 62.11[6] and 63.3[1], 2420 MHz, ten rounds, lowest of sixteen readings put back/inverted, dBm: -105/-104 -105/-105 -105/-103 -104/-105 -105/-105 -105/-105 -105/-105 -105/-105 -105/-105 -105/-105

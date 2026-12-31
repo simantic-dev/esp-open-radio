@@ -1,0 +1,23 @@
+## E272: the state the S3 was left in. Every line is a reading taken by hand after the sweep; values are the chip's own after a reset through the enable pin.
+## When: part sweep, register 0x61.5. Values 00, 02 to 08 and 0a to 0f read "code as cold". 01 and 09 stop the chip and it comes back as before.
+## 10 to 1f (bit [4] set) stop the chip sixteen times in a row; from the next value on the code reads 00 (e272-s3-sweep.txt).
+eight cold starts in a row (tools/trace/e269_ladder.cold_up, target 2475 MHz, held):
+  code 00, 0x62.0 70, 0x63.3 29, 0x63.4 66 (the target we write does not read back), 0x61.3 49, 0x61.4 43..48, 0x62.6 00, 0x62.7 00 or 01, 0x62.12 08: eight of eight
+  the search let go, 0x62.5 read sixteen times: 00 fifteen times, 7f once
+the same cold start before the sweep: code 6b, 0x63.3 2a, 0x63.4 80, 0x62.6 04, 0x62.7 04, 05 or 07, 0x62.12 00
+blocks that hold a write of ours in this state (one bit inverted, read, put back): 0x62 yes, 0x64 yes, 0x65 yes, 0x6A yes, 0x6B yes; 0x63 no (registers 0, 3, 4)
+tried, the cold start read again after each:
+  deep sleep for one second (fw/poke command z)                         code 00
+  enable pin held low for 90 s                                           code 00
+  the power bits of RTC_CNTL_ANA_CONF cleared for 0.5 s and set          code 00, 0x63.4 does not hold
+  the vendor's tone call on the S3 (control, carrier yes or no):         C6 reads 98 91 86 90 packets against 120 95 100 85 with the S3 reset: NO carrier
+  the cold start after that call and a reset                             code 00; 0x63.4 holds our write this once (80); the next cold start it does not
+is the reset a power-on reset? RTC_CNTL_STORE0 written 12345678, 0x61.1 written 03, 0x6A.6 written 11; after the reset: 00000000, 02, 10. Yes for registers.
+download mode, no firmware (tools/phy_poke.py: pu none, pu pll ckgen rfrx txrf, dump; then Section 5.6.7.3):
+  block 61: 0f 02 08 49 43 00 80 0f 53      (recorded power-on values, Table 5-1: 0f 02 08 49 52 00 80 0f 53)
+  block 62: 70 00 18 71 2c 00 00 01 80 f0 a0 24 0a      (Table 5-1: 70 00 18 71 2c 7f 04 05 80 f0 a0 24 04)
+  block 63: 37 a3 00 29 66 66      (as Table 5-1)
+  block 6a: 77 77 58 82 1c 0b 10 73      (as Table 5-1 for this board)
+  0x63.3 = 2b: reads back 2b; block 62 twice: code 0x62.5 00 both times (Section 5.6.7.3: leaves 7f and settles in 4f..5f)
+  0x62.0 = f0: code 00
+not tried: taking the board's power away.

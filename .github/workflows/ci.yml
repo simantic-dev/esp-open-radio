@@ -85,8 +85,8 @@ jobs:
             -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c \
             'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf \
             && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
-          [ "$HAVE_STOCK" = true ] || tar -C build -czf sim-stock.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/cent sim/cent.sdkconfig sim/ctl sim/ctl.sdkconfig
-          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig sim/cent-open sim/cent-open.sdkconfig
+          [ "$HAVE_STOCK" = true ] || tar -C build -czf sim-stock.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/cent sim/cent.sdkconfig sim/reader sim/reader.sdkconfig sim/ctl sim/ctl.sdkconfig
+          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/protected sim/protected.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig sim/cent-open sim/cent-open.sdkconfig
 
       - name: Pack them without the object files
         run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
@@ -136,12 +136,21 @@ jobs:
           PERIPH_MCU: ${{ matrix.mcu }}
         run: tools/sim_faults.py build/sim/${{ matrix.dir }}/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
 
+      - name: Check encrypted GATT reads against the public control
+        if: matrix.mcu == 'ESP32-C3'
+        run: python3 tools/gatt_access.py build/sim sim-consoles/gatt
+
       - name: Run the phone sheet from the host surface
         if: always()
         env:
           MCU: ${{ matrix.mcu }}
           PHONE_IDLE_S: ${{ matrix.idle }}
         run: tools/phone/run.sh host build/sim/${{ matrix.dir }}/nimble-peripheral.elf sim-consoles/phone
+
+      - name: Our central to our peripheral
+        if: always()
+        env: {PERIPH_MCU: "${{ matrix.mcu }}", OUT: sim-consoles/central}
+        run: tools/sim_central_link.py build/sim/cent-open/sim_central_exerciser.elf build/sim/${{ matrix.dir }}/nimble-peripheral.elf
 
       - name: Keep the consoles
         if: always()
@@ -361,6 +370,118 @@ jobs:
             wifi-checks-${{ matrix.chip }}/
             ble-checks-${{ matrix.chip }}/
             wifi-conformance-${{ matrix.chip }}/
+
+  # Our controller on the ESP32-C5 and C6 (components/blecore/gen2.c). What does not work yet is listed in docs/simulator.md.
+  gen2-images:  # needs no secret, so forks get at least the build
+    name: Bluetooth images (${{ matrix.chip }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {chip: esp32c6, idf: v5.4.4}
+          - {chip: esp32c5, idf: v6.1.1}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-gen2-${{ matrix.chip }}-${{ hashFiles('components/**', 'examples/nimble-peripheral/**', 'tools/gen2_images.sh') }}
+          restore-keys: ccache-gen2-${{ matrix.chip }}-
+
+      - name: Build
+        run: |
+          mkdir -p build
+          docker run --rm -e IDF_CCACHE_ENABLE=1 -e CCACHE_DIR=/project/.ccache -e CCACHE_MAXSIZE=200M \
+            -v "$PWD:/project" -w /project espressif/idf:${{ matrix.idf }} tools/gen2_images.sh build/gen2 ${{ matrix.chip }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gen2-images-${{ matrix.chip }}
+          path: build/gen2/${{ matrix.chip }}/*.bin
+          retention-days: 3
+
+  gen2:
+    name: Bluetooth ${{ matrix.key }} (${{ matrix.chip }})
+    needs: [images, gen2-images]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        chip: [esp32c6, esp32c5]
+        key: [conformance, faults]
+        include:
+          - {chip: esp32c6, mcu: ESP32-C6, ext: bin}
+          - {chip: esp32c5, mcu: ESP32-C5, ext: elf}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: gen2-images-${{ matrix.chip }}
+          path: gen2
+
+      - uses: actions/download-artifact@v4  # the stock central of the fault cases
+        with:
+          name: sim-images
+
+      - name: Install the simulator
+        env:
+          SIM_EMAIL: ${{ secrets.SIM_EMAIL }}
+          SIM_API_KEY: ${{ secrets.SIM_API_KEY }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+          curl -fsSL https://simantic.com/install | sh -s -- --no-login
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          umask 077
+          printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+          "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }
+
+      - name: Join the boot ROM to the C5 images  # Espressif's file: fetched here, never uploaded
+        if: matrix.chip == 'esp32c5'
+        run: |
+          curl -fsSL -o rom.tgz https://github.com/espressif/esp-rom-elfs/releases/download/20260528/esp-rom-elfs-20260528.tar.gz
+          echo "caa463d3cbef2430a5a35847c1d9f2f152403b17a802050927ff60c8da54fe46  rom.tgz" | sha256sum -c
+          mkdir -p rom && tar -C rom -xzf rom.tgz
+          for i in open ctl; do tools/c5_sim_image.py "$(find rom -name esp32c5_rev100_rom.elf)" gen2/$i.bin gen2/$i.elf; done
+
+      - name: Bluetooth Core requirements
+        if: matrix.key == 'conformance'
+        run: |
+          set -o pipefail
+          tools/conformance_c5.py --chip ${{ matrix.chip }} --out report --control gen2/ctl.${{ matrix.ext }} gen2/open.${{ matrix.ext }} | tee rows.txt
+
+      - name: Fault cases
+        if: matrix.key == 'faults'
+        env: {SEEDS: "3", OUT: report, PERIPH_MCU: "${{ matrix.mcu }}"}
+        run: |
+          mkdir -p build && tar -C build -xzf sim-images.tgz
+          tools/sim_faults.py gen2/open.${{ matrix.ext }} build/sim/cent/sim_central_exerciser.elf | tee rows.txt || true   # judged below
+
+      - name: Every row passes or is listed in docs/simulator.md
+        run: tools/sim_split.py ${{ matrix.key }}-${{ matrix.chip }} rows.txt
+
+      - name: Phone sheet from the host surface
+        if: always() && matrix.key == 'faults'
+        env: {MCU: "${{ matrix.mcu }}"}
+        run: tools/phone/run.sh host gen2/open.${{ matrix.ext }} report/phone
+
+      - name: Our central to our peripheral
+        if: always() && matrix.key == 'faults'
+        env: {PERIPH_MCU: "${{ matrix.mcu }}", OUT: report/central}
+        run: tools/sim_central_link.py build/sim/cent-open/sim_central_exerciser.elf gen2/open.${{ matrix.ext }}
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gen2-${{ matrix.key }}-${{ matrix.chip }}
+          path: report/
 
   # Our own Wi-Fi station (fw/openwifi) against 802.11. The images need no secret, so forks build them too; for a fork,
   # fork-wifi.yml then runs main's tests on them.

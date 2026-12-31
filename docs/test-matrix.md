@@ -40,7 +40,7 @@ line names the simulator version that produced them.
 | Encryption start, encrypted link held | ENC-1, 2 | pass | pass | pass |
 | Encrypted link under 5% loss | ENC-3 | pass (fails at 30% loss, known bug) | n/o | n/o |
 | Clock drift, 50 and 500 ppm | CLK-1, 2 | pass / no test peer | n/o | n/o |
-| Scanner and initiator timing (our central) | SCN-1, INI-1 to 5 | **not reached**: the image is a peripheral. Our central runs in the simulator without encryption (#19) | not run with this tool; see below | not run |
+| Scanner and initiator timing (our central) | SCN-1, INI-1 to 5 | **not reached**: the image is a peripheral. Our central runs in the simulator with `tools/sim_central_link.py` | not run with this tool; see below | not run |
 | HCI commands | HCI-1 to 21 | not run (no HCI access); covered by host tests | n/o | n/o |
 
 Totals over every compared row, including register read-backs: C3 55 agree, 12 pass on the board but not in the
@@ -53,8 +53,7 @@ What this says:
 - **The simulator is ahead of boards on faults.** Loss, corruption, clock drift and malformed PDUs are easy there and
   hard on a bench. The quick fault matrix on `395e2af`: 111 pass, 8 fail, 11 not reached; link-layer brute force:
   280 pass, 6 fail.
-- **Boards are ahead of the simulator on the encrypted central and on phones.** Our central connects and reads in the simulator, but its encrypted link stalls (#19).
-  A phone's link layer does not either: the simulator runs the phone sheet from a host script, the iOS Simulator or the
+- **Boards are ahead of the simulator on phones.** No phone's link layer runs there: the simulator runs the phone sheet from a host script, the iOS Simulator or the
   Android Emulator, over its scripted central (see below).
 - **Three rows fail on boards and pass in the simulator** (CON-3, CON-9, CON-18), and on the S3 a fourth, CON-1 (#94). Those are the most useful places to
   work: either our firmware is wrong in a way the model does not show, or the test is.

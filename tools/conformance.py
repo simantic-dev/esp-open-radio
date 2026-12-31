@@ -795,7 +795,8 @@ def run_one(name, elf, mcu, out, seed):
     (d / "peer.py").write_text(f"PLAN = {plan!r}\n" + (HERE / "conformance_peer.py").read_text())
     (d / "dut.board").write_text(f'peer: Wireless.ScriptedBlePeer @ sysbus 0x21000000\n    file: "{d}/peer.py"\n'
                                  '')
-    m = f"  dut: {{mcu: {mcu}, elf: {elf}, overlay: {d}/dut.board" + "}\n"
+    kind = "flash" if elf.suffix == ".bin" else "elf"  # the C5 and C6 boot from a merged flash image
+    m = f"  dut: {{mcu: {mcu}, {kind}: {elf}, overlay: {d}/dut.board" + "}\n"
     (d / "s.yaml").write_text(f"machines:\n{m}media:\n  - type: ble\n    connect: [dut.radio, dut.peer]\n{imp}seed: {seed}\n")
     return sim(d, ["run", "--scenario", d / "s.yaml", "--timeout", str(secs), "--frames", d / "frames.txt", "--frames-only", "ble"])
 

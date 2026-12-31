@@ -36,12 +36,14 @@ This is an index only: the files sit in one flat folder because they import each
 | `reference_images.sh` | Build the stock Espressif reference images tools/ll_brute.py judges itself against. |
 | `silicon_vs_sim.py` | Show where the simulator differs from recorded silicon, per chip and per requirement. |
 | `sim_central.sh` | Our central on the simulator. |
-| `sim_central_link.py` | Our controller as central against stock bleprph: connect, read, pair, disconnect. |
+| `sim_central_link.py` | Our controller as central against stock bleprph or our own peripheral: connect, read, change the timing, pair, reconnect with the bond. |
 | `sim_central_exerciser/` | Simulator central exerciser |
 | `sim_faults.py` | The simulator findings of E173 as regression cases. |
 | `sim_frames_to_capture.py` | usage: sim_frames_to_capture.py REC_DIR/frame.jsonl OUT.jsonl [MASTER_MACHINE] Turns the BLE frames of a simulator `--record` run into the capture format of too |
 | `phone/run.sh` | The phone test sheet against an image in the simulator, from a surface: `host` (a script), `ios` (CoreBluetooth in the iOS Simulator) or `android` (the Android Emulator's Bluetooth stack). |
 | `phone/mac_sheet.py` | The same sheet over the air against a real board, from this Mac's Bluetooth (needs bleak). |
+| `c5_sim_image.py` | Join the ESP32-C5's boot ROM to a flash image, so that the simulator can boot it. |
+| `gen2_images.sh` | Build the ESP32-C5 and C6 images tools/conformance_c5.py and tools/sim_faults.py run: ours and Espressif's. |
 | `sim_images.sh` | Build the images tools/sim_faults.py and tools/conformance.py run. |
 | `sim_regress.sh` | The sim gate: our default nimble-peripheral image against the stock ESP32-S3 central (tools/bench-central) on the simulator, as the simulator's fixture repository fixture tes |
 | `sim_smoke_test.sh` | Pre-flight for the hardware lane. |

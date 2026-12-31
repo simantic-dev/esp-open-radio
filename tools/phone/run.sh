@@ -29,6 +29,7 @@ case "${1:-}" in host|ios|android) surface=$1; shift ;; *) sed -n '4,28p' "$0"; 
 [ $# -ge 1 ] || { sed -n '4,28p' "$0"; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 elf="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+kind=elf; [ "${elf##*.}" != bin ] || kind=flash   # the C6 boots from a merged flash image (tools/gen2_images.sh)
 out="${2:-$(mktemp -d)}"; mkdir -p "$out"; out="$(cd "$out" && pwd)"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/esp-open-radio-phone"
 IMPOSSIBLE_REV=79f7b576cf3c9af511236f427c27326817aaff87   # 3.1.0: the shim and the provider speak this version's messages
@@ -77,7 +78,7 @@ cat >"$out/scenario.yaml" <<Y
 machines:
   dut:
     mcu: ${MCU:-ESP32-C3}
-    elf: $elf
+    $kind: $elf
     overlay: $out/dut.board
 media:
   - type: ble

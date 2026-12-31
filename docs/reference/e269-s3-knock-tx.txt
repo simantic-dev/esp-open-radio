@@ -1,0 +1,80 @@
+## S3: vendor test tone, our word 8000; C6 on 2445 MHz reads -43 dBm; 79 bits from e249-s3-control-fe.txt e249-s3-control-ana.txt
+  60006040[3]: tone -9 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006040[4]: tone -21 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006040[5]: tone -22 dB; synthesiser status same; elsewhere: 2440 MHz -64 dBm, 2450 MHz -43 dBm; put back: tone returns, status as before
+  60006040[6]: tone -22 dB; synthesiser status same; elsewhere: 2410 MHz -61 dBm, 2435 MHz -65 dBm, 2455 MHz -46 dBm; put back: tone returns, status as before
+  60006040[7]: tone -23 dB; synthesiser status same; elsewhere: 2415 MHz -57 dBm; put back: tone returns, status as before
+  60006040[8]: tone -26 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006040[15]: tone +10 dB; synthesiser status same; put back: tone returns, status as before
+  60006040[16]: tone +17 dB; synthesiser status same; put back: tone returns, status as before
+  60006040[17]: tone +27 dB; synthesiser status same; put back: tone returns, status as before
+  60006040[18]: tone -36 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006040[20]: tone -26 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006040[27]: tone -29 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006044[18]: tone +27 dB; synthesiser status same; put back: tone returns, status as before
+  6000606c[3]: tone -8 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  6000606c[15]: tone +0 dB; synthesiser status same; put back: tone returns, status as before
+  6000606c[16]: tone +0 dB; synthesiser status same; put back: tone returns, status as before
+  6000606c[17]: tone +0 dB; synthesiser status same; put back: tone returns, status as before
+  6000606c[18]: tone +0 dB; synthesiser status same; put back: tone returns, status as before
+  6000606c[19]: tone +0 dB; synthesiser status same; put back: tone returns, status as before
+  6000606c[23]: tone -33 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006070[4]: tone +6 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[5]: tone +11 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[6]: tone +15 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[7]: tone +20 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[8]: tone +25 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[9]: tone +26 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[15]: tone +7 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[16]: tone +14 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[17]: tone +19 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[18]: tone +24 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[19]: tone +26 dB; synthesiser status same; put back: tone returns, status as before
+  60006070[30]: tone -31 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006078[26]: tone +28 dB; synthesiser status CHANGES; put back: tone returns, status as before
+  60006088[13]: tone +8 dB; synthesiser status same; put back: tone returns, status as before
+  60006088[14]: tone +16 dB; synthesiser status same; put back: tone returns, status as before
+  60006088[15]: tone -31 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  6000608c[25]: tone -29 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  6000608c[27]: tone -32 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006104[0]: tone +18 dB; synthesiser status same; put back: tone does not return; comes back after the vendor's tone call again, status as before
+  60006110[16]: tone -26 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  60006110[17]: tone -31 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  62.0[0]: tone +0 dB; synthesiser status same; put back: tone returns, status as before
+  62.0[5]: tone -47 dB; synthesiser status CHANGES; elsewhere: not found; put back: tone returns, status as before
+  62.1[3]: tone +0 dB; synthesiser status CHANGES; put back: tone returns, status as before
+  62.1[4]: tone -46 dB; synthesiser status CHANGES; elsewhere: 2425 MHz -66 dBm; put back: tone returns, status as before
+  62.1[5]: tone -47 dB; synthesiser status CHANGES; elsewhere: 2405 MHz -42 dBm; put back: tone returns, status as before
+  62.1[6]: tone -47 dB; synthesiser status CHANGES; elsewhere: not found; put back: tone returns, status as before
+  62.1[7]: tone -47 dB; synthesiser status CHANGES; elsewhere: not found; put back: tone returns, status as before
+  62.2[3]: tone -44 dB; synthesiser status CHANGES; elsewhere: 2430 MHz -72 dBm; put back: tone returns, status as before
+  62.2[4]: tone -46 dB; synthesiser status CHANGES; elsewhere: not found; put back: tone returns, status as before
+  62.3[5]: tone -41 dB; synthesiser status CHANGES; elsewhere: not found; put back: tone returns, status as before
+  63.0[1]: tone -48 dB; synthesiser status CHANGES; elsewhere: 2415 MHz -42 dBm; put back: tone returns, status as before
+  63.0[3]: tone -45 dB; synthesiser status CHANGES; elsewhere: 2430 MHz -43 dBm; put back: tone returns, status as before
+  63.0[4]: tone -48 dB; synthesiser status CHANGES; elsewhere: 2415 MHz -70 dBm; put back: tone returns, status as before
+  63.1[1]: tone -38 dB; synthesiser status same; elsewhere: 2415 MHz -65 dBm; put back: tone returns, status as before
+  63.2[0]: tone -36 dB; synthesiser status same; elsewhere: 2450 MHz -43 dBm; put back: tone returns, status as before
+  63.3[0]: tone -47 dB; synthesiser status CHANGES; elsewhere: 2415 MHz -42 dBm; put back: tone returns, status as before
+  63.3[1]: tone -31 dB; synthesiser status same; elsewhere: 2405 MHz -66 dBm, 2450 MHz -43 dBm; put back: tone returns, status as before
+  63.3[2]: tone -33 dB; synthesiser status same; elsewhere: 2450 MHz -44 dBm; put back: tone returns, status as before
+  63.3[3]: tone -33 dB; synthesiser status same; elsewhere: 2430 MHz -67 dBm, 2450 MHz -43 dBm; put back: tone returns, status as before
+  63.3[4]: tone -48 dB; synthesiser status CHANGES; elsewhere: 2415 MHz -68 dBm; put back: tone returns, status as before
+  63.3[5]: tone -47 dB; synthesiser status CHANGES; elsewhere: 2415 MHz -69 dBm; put back: tone returns, status as before
+  63.3[6]: tone -34 dB; synthesiser status same; elsewhere: 2450 MHz -43 dBm; put back: tone returns, status as before
+  63.3[7]: tone -35 dB; synthesiser status same; elsewhere: 2450 MHz -43 dBm; put back: tone returns, status as before
+  63.4[4]: tone -38 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  63.4[5]: tone -37 dB; synthesiser status same; elsewhere: 2450 MHz -54 dBm; put back: tone returns, status as before
+  63.4[6]: tone -36 dB; synthesiser status same; elsewhere: 2450 MHz -44 dBm; put back: tone returns, status as before
+  63.4[7]: tone -45 dB; synthesiser status CHANGES; elsewhere: 2415 MHz -57 dBm, 2430 MHz -43 dBm; put back: tone returns, status as before
+  65.0[1]: tone -51 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  65.0[3]: tone -51 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  65.0[4]: tone -45 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  65.0[5]: tone -58 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  65.0[6]: tone -52 dB; synthesiser status same; elsewhere: 2410 MHz -68 dBm; put back: tone returns, status as before
+  67.0[6]: tone -7 dB; synthesiser status same; elsewhere: 2410 MHz -61 dBm; put back: tone returns, status as before
+  67.2[5]: tone +12 dB; synthesiser status same; put back: tone does not return; comes back after the vendor's tone call again, status as before
+  67.40[2]: tone -6 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  6a.1[2]: tone -11 dB; synthesiser status same; elsewhere: not found; put back: tone returns, status as before
+  6a.1[3]: tone -54 dB; synthesiser status CHANGES; elsewhere: not found; put back: tone returns, status as before
+  6b.4[2]: tone -5 dB; synthesiser status same; put back: tone returns, status as before

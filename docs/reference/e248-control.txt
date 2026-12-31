@@ -1,0 +1,5 @@
+## S3 receive test on Wi-Fi channel 6 (2437 MHz); C6 Wi-Fi test tone (x o CHAN 0); 10 captures of 16380 samples at 80 MS/s each; offset = S3 carrier - C6 tone
+  no tone (C6 idle): offset median    -935.30 kHz, min  -11033.01, max   +9882.90; rho1 0.874; tone  -0.4 dB; power  21.4 dB; gain index 76.0; railed 0
+  C6 tone on channel 5 (2432 MHz, expected +5 MHz): offset median   +5036.16 kHz, min   +5035.40, max   +5113.79; rho1 0.902; tone  38.8 dB; power  48.1 dB; gain index 11.9; railed 855
+  C6 tone on channel 7 (2442 MHz, expected -5 MHz): offset median   -4827.13 kHz, min   -4827.43, max   -4826.35; rho1 0.907; tone  35.8 dB; power  48.1 dB; gain index 11.9; railed 1244
+  no tone (C6 reset): offset median   -9498.77 kHz, min  -11000.43, max   +2362.89; rho1 0.876; tone   2.1 dB; power  21.1 dB; gain index 76.0; railed 0

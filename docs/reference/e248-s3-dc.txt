@@ -1,0 +1,6 @@
+## cold start, then our writes: gate 6001c02c=2fc04ffe 6001c02c=30c04ffe; then the search. A mean is the median of 5 captures of 2048 words
+  start 1: before I   -56.4 Q   +66.1; I code 092 -> 085 (-2.19 counts a step, 8 captures); Q code 092 -> 0a5 (-3.46 counts a step, 3 captures); second round: I code 085 -> 085; Q code 0a5 -> 0a5; after, five means: I -1.0..-0.6  Q +0.4..+0.7
+  start 2: before I   -56.3 Q   +47.0; I code 092 -> 085 (-2.19 counts a step, 8 captures); Q code 092 -> 0a0 (-3.51 counts a step, 8 captures); second round: I code 085 -> 085; Q code 0a0 -> 0a0; after, five means: I -1.1..-0.8  Q -1.9..-1.6
+  start 3: before I   -61.7 Q   +56.8; I code 092 -> 085 (-2.07 counts a step, 8 captures); Q code 092 -> 0a2 (-3.45 counts a step, 3 captures); second round: I code 085 -> 083; Q code 0a2 -> 0a2; after, five means: I +0.7..+1.8  Q +1.6..+2.1
+  start 4: before I   -56.2 Q   +46.8; I code 092 -> 085 (-2.17 counts a step, 8 captures); Q code 092 -> 0a0 (-3.54 counts a step, 4 captures); second round: I code 085 -> 085; Q code 0a0 -> 0a0; after, five means: I -1.0..-0.8  Q -1.7..-1.4
+  start 5: before I   -56.3 Q   +65.9; I code 092 -> 082 (-3.34 counts a step, 4 captures); Q code 092 -> 0a5 (-3.48 counts a step, 3 captures); second round: I code 082 -> 082; Q code 0a5 -> 0a5; after, five means: I -0.3..-0.0  Q +0.5..+0.9

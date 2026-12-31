@@ -1,0 +1,36 @@
+## C6 receiving on 2445 MHz; S3 sends the tone: the C6 reads -38 dBm; a change of 4 dB or more, three times of three
+  62.0[5] inverted: -52, -53, -52 dB
+  62.3[6] inverted: -71, -71, -72 dB
+  62.16[0] inverted: -66, -68, -68 dB
+  62.16[1] inverted: -71, -72, -71 dB
+  62.16[3] inverted: -57, -57, -57 dB
+  63.1[1] inverted: -51, -51, -51 dB
+  63.2[0] inverted: -51, -52, -50 dB
+  67.2[5] inverted: -90, -91, -90 dB
+  67.24[5] inverted: -22, -10, -10 dB
+  67.25[5] inverted: -8, -9, -8 dB
+## block 61, tone: 0 bits change the reading, 61 do not, 0 stop the firmware
+## block 62, tone: 5 bits change the reading, 91 do not, 0 stop the firmware
+## block 63, tone: 2 bits change the reading, 54 do not, 0 stop the firmware
+## block 66, tone: 0 bits change the reading, 72 do not, 0 stop the firmware
+## block 67, tone: 3 bits change the reading, 253 do not, 0 stop the firmware
+## block 69, tone: 0 bits change the reading, 64 do not, 0 stop the firmware
+## block 6a, tone: 0 bits change the reading, 28 do not, 0 stop the firmware
+## block 6b, tone: 0 bits change the reading, 104 do not, 0 stop the firmware
+## block 6d, tone: 0 bits change the reading, 70 do not, 0 stop the firmware
+## C6 receiving on 2445 MHz; S3 silent: the C6 reads -104 dBm; a change of 4 dB or more, three times of three
+  67.1[7]: the reading does not return with the bit put back; C6 started again
+  67.2[5] inverted: -24, -24, -23 dB
+  69.0[7]: the reading does not return with the bit put back; C6 started again
+  6b.5[2]: the reading does not return with the bit put back; C6 started again
+  6d.1[4]: the reading does not return with the bit put back; C6 started again
+  6d.1[5]: the reading does not return with the bit put back; C6 started again
+## block 61, silent: 0 bits change the reading, 61 do not, 0 stop the firmware
+## block 62, silent: 0 bits change the reading, 96 do not, 0 stop the firmware
+## block 63, silent: 0 bits change the reading, 56 do not, 0 stop the firmware
+## block 66, silent: 0 bits change the reading, 72 do not, 0 stop the firmware
+## block 67, silent: 1 bits change the reading, 255 do not, 0 stop the firmware
+## block 69, silent: 0 bits change the reading, 64 do not, 0 stop the firmware
+## block 6a, silent: 0 bits change the reading, 28 do not, 0 stop the firmware
+## block 6b, silent: 0 bits change the reading, 104 do not, 0 stop the firmware
+## block 6d, silent: 0 bits change the reading, 70 do not, 0 stop the firmware

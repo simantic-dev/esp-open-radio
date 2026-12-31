@@ -1,0 +1,102 @@
+## cold start, then our writes: gate 6001c02c=2fc04ffe 6001c02c=30c04ffe; 5 captures of 16380 words per row; the tone is the C6 Wi-Fi test tone at full power
+  C6 silent: power   4.0 dB  lag-1 correlation 0.056  offset   -1132.3 kHz (lowest to highest  2129.4)  mean I  -35.5 Q  +43.2  gain index 48.0  railed 0
+  C6 tone on channel  1 (2412 MHz): power   3.5 dB  lag-1 correlation 0.044  offset   -1084.7 kHz (lowest to highest  5924.4)  mean I  -35.5 Q  +43.2  gain index 48.0  railed 0
+  C6 tone on channel  2 (2417 MHz): power   3.9 dB  lag-1 correlation 0.056  offset   -1011.1 kHz (lowest to highest  5110.6)  mean I  -35.6 Q  +43.4  gain index 48.0  railed 0
+  C6 tone on channel  3 (2422 MHz): power   3.7 dB  lag-1 correlation 0.051  offset    -499.5 kHz (lowest to highest  3574.1)  mean I  -35.7 Q  +43.3  gain index 48.0  railed 0
+  C6 tone on channel  4 (2427 MHz): power   3.8 dB  lag-1 correlation 0.050  offset     -16.9 kHz (lowest to highest  3938.5)  mean I  -35.4 Q  +43.2  gain index 48.0  railed 0
+  C6 tone on channel  5 (2432 MHz): power   3.7 dB  lag-1 correlation 0.049  offset   -1675.5 kHz (lowest to highest  3806.1)  mean I  -35.5 Q  +43.2  gain index 48.0  railed 0
+  C6 tone on channel  6 (2437 MHz): power   4.0 dB  lag-1 correlation 0.064  offset     -16.3 kHz (lowest to highest   995.7)  mean I  -35.4 Q  +43.3  gain index 48.0  railed 0
+  C6 tone on channel  7 (2442 MHz): power   3.4 dB  lag-1 correlation 0.037  offset   -2018.5 kHz (lowest to highest  3044.8)  mean I  -35.4 Q  +42.8  gain index 48.0  railed 0
+  C6 tone on channel  8 (2447 MHz): power   3.8 dB  lag-1 correlation 0.056  offset   -1440.9 kHz (lowest to highest  2377.1)  mean I  -35.4 Q  +43.2  gain index 48.0  railed 0
+  C6 tone on channel  9 (2452 MHz): power   3.8 dB  lag-1 correlation 0.048  offset   -2430.9 kHz (lowest to highest  5961.5)  mean I  -35.4 Q  +43.1  gain index 48.0  railed 0
+  C6 tone on channel 10 (2457 MHz): power   3.6 dB  lag-1 correlation 0.040  offset    -493.7 kHz (lowest to highest  3504.7)  mean I  -35.4 Q  +43.0  gain index 48.0  railed 0
+  C6 tone on channel 11 (2462 MHz): power   3.6 dB  lag-1 correlation 0.051  offset    -723.3 kHz (lowest to highest  3218.8)  mean I  -35.3 Q  +42.9  gain index 48.0  railed 0
+  C6 tone on channel 12 (2467 MHz): power   3.7 dB  lag-1 correlation 0.053  offset   -1103.3 kHz (lowest to highest  4317.6)  mean I  -35.4 Q  +43.0  gain index 48.0  railed 0
+  C6 tone on channel 13 (2472 MHz): power   2.9 dB  lag-1 correlation 0.027  offset   -6440.5 kHz (lowest to highest  7895.4)  mean I  -35.4 Q  +42.6  gain index 48.0  railed 0
+  C6 tone on channel 14 (2484 MHz): power   3.4 dB  lag-1 correlation 0.038  offset    -555.1 kHz (lowest to highest  5950.3)  mean I  -35.2 Q  +42.8  gain index 48.0  railed 0
+  C6 silent: power   3.6 dB  lag-1 correlation 0.047  offset    -851.5 kHz (lowest to highest  5813.7)  mean I  -35.5 Q  +43.1  gain index 48.0  railed 0
+## cold start, then our writes: gate 6001c02c=2fc04ffe 6001c02c=30c04ffe 63.3^1; 5 captures of 16380 words per row; the tone is the C6 Wi-Fi test tone at full power
+  C6 silent: power   6.7 dB  lag-1 correlation 0.024  offset   +1434.4 kHz (lowest to highest 26365.7)  mean I  -46.0 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel  1 (2412 MHz): power   6.8 dB  lag-1 correlation 0.026  offset   -2602.7 kHz (lowest to highest 11832.4)  mean I  -46.1 Q  +66.6  gain index 48.0  railed 0
+  C6 tone on channel  2 (2417 MHz): power   7.1 dB  lag-1 correlation 0.041  offset   -3149.9 kHz (lowest to highest 11474.2)  mean I  -46.4 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel  3 (2422 MHz): power   7.3 dB  lag-1 correlation 0.044  offset   -2615.7 kHz (lowest to highest  2095.5)  mean I  -45.8 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel  4 (2427 MHz): power   7.7 dB  lag-1 correlation 0.044  offset     +51.9 kHz (lowest to highest  2991.3)  mean I  -46.0 Q  +66.2  gain index 48.0  railed 0
+  C6 tone on channel  5 (2432 MHz): power   6.4 dB  lag-1 correlation 0.016  offset   -4117.0 kHz (lowest to highest  6304.9)  mean I  -46.2 Q  +66.7  gain index 48.0  railed 0
+  C6 tone on channel  6 (2437 MHz): power   6.8 dB  lag-1 correlation 0.032  offset    +479.5 kHz (lowest to highest 12279.6)  mean I  -46.2 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel  7 (2442 MHz): power   7.2 dB  lag-1 correlation 0.042  offset   -2850.0 kHz (lowest to highest  4506.8)  mean I  -46.1 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel  8 (2447 MHz): power   7.3 dB  lag-1 correlation 0.040  offset   -2368.1 kHz (lowest to highest 19477.5)  mean I  -45.9 Q  +66.3  gain index 48.0  railed 0
+  C6 tone on channel  9 (2452 MHz): power   6.7 dB  lag-1 correlation 0.025  offset   -1266.5 kHz (lowest to highest 21636.2)  mean I  -45.9 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel 10 (2457 MHz): power   6.3 dB  lag-1 correlation 0.019  offset   -2136.9 kHz (lowest to highest 28643.3)  mean I  -45.9 Q  +66.7  gain index 48.0  railed 0
+  C6 tone on channel 11 (2462 MHz): power   5.7 dB  lag-1 correlation 0.012  offset  -27078.2 kHz (lowest to highest 34802.5)  mean I  -45.9 Q  +66.9  gain index 48.0  railed 0
+  C6 tone on channel 12 (2467 MHz): power   6.6 dB  lag-1 correlation 0.028  offset   -2784.3 kHz (lowest to highest 37685.1)  mean I  -46.2 Q  +66.6  gain index 48.0  railed 0
+  C6 tone on channel 13 (2472 MHz): power   7.1 dB  lag-1 correlation 0.029  offset   -2824.7 kHz (lowest to highest  7001.0)  mean I  -46.2 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel 14 (2484 MHz): power   6.0 dB  lag-1 correlation 0.009  offset   -5806.3 kHz (lowest to highest 39364.8)  mean I  -46.0 Q  +66.7  gain index 48.0  railed 0
+  C6 silent: power   6.3 dB  lag-1 correlation 0.019  offset   -9672.0 kHz (lowest to highest 20788.2)  mean I  -46.0 Q  +66.7  gain index 48.0  railed 0
+## cold start, then our writes: gate 6001c02c=2fc04ffe 6001c02c=30c04ffe 63.3^1 62.0|7; 5 captures of 16380 words per row; the tone is the C6 Wi-Fi test tone at full power
+  C6 silent: power   6.8 dB  lag-1 correlation 0.022  offset   -1124.9 kHz (lowest to highest 19112.1)  mean I  -46.3 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel  1 (2412 MHz): power   6.5 dB  lag-1 correlation 0.020  offset   -6688.9 kHz (lowest to highest  4241.1)  mean I  -46.4 Q  +66.6  gain index 48.0  railed 0
+  C6 tone on channel  2 (2417 MHz): power   5.9 dB  lag-1 correlation 0.015  offset   -3742.9 kHz (lowest to highest 16423.1)  mean I  -46.2 Q  +66.8  gain index 48.0  railed 0
+  C6 tone on channel  3 (2422 MHz): power   8.4 dB  lag-1 correlation 0.046  offset   -2322.3 kHz (lowest to highest  2081.7)  mean I  -46.4 Q  +65.7  gain index 48.0  railed 0
+  C6 tone on channel  4 (2427 MHz): power   6.8 dB  lag-1 correlation 0.026  offset    -203.1 kHz (lowest to highest  9521.8)  mean I  -46.0 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel  5 (2432 MHz): power   6.9 dB  lag-1 correlation 0.030  offset   -5662.9 kHz (lowest to highest 16588.1)  mean I  -46.1 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel  6 (2437 MHz): power   7.2 dB  lag-1 correlation 0.036  offset    -462.8 kHz (lowest to highest  6866.1)  mean I  -46.2 Q  +66.3  gain index 48.0  railed 0
+  C6 tone on channel  7 (2442 MHz): power   7.2 dB  lag-1 correlation 0.038  offset   -1992.3 kHz (lowest to highest  4889.3)  mean I  -46.0 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel  8 (2447 MHz): power   7.1 dB  lag-1 correlation 0.040  offset   -1184.2 kHz (lowest to highest 17861.0)  mean I  -46.2 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel  9 (2452 MHz): power   6.8 dB  lag-1 correlation 0.023  offset   -2951.1 kHz (lowest to highest 30866.2)  mean I  -46.0 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel 10 (2457 MHz): power   7.7 dB  lag-1 correlation 0.047  offset    -664.9 kHz (lowest to highest  7670.7)  mean I  -46.4 Q  +66.2  gain index 48.0  railed 0
+  C6 tone on channel 11 (2462 MHz): power   6.3 dB  lag-1 correlation 0.025  offset   -3437.5 kHz (lowest to highest 27554.3)  mean I  -46.2 Q  +66.7  gain index 48.0  railed 0
+  C6 tone on channel 12 (2467 MHz): power   6.9 dB  lag-1 correlation 0.024  offset   -3926.9 kHz (lowest to highest  6349.1)  mean I  -46.0 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel 13 (2472 MHz): power   7.3 dB  lag-1 correlation 0.028  offset   -1551.1 kHz (lowest to highest  8425.9)  mean I  -46.1 Q  +66.3  gain index 48.0  railed 0
+  C6 tone on channel 14 (2484 MHz): power   7.5 dB  lag-1 correlation 0.036  offset    -651.7 kHz (lowest to highest  4122.6)  mean I  -46.3 Q  +66.2  gain index 48.0  railed 0
+  C6 silent: power   6.2 dB  lag-1 correlation 0.026  offset   -2274.7 kHz (lowest to highest 26201.7)  mean I  -46.0 Q  +66.7  gain index 48.0  railed 0
+## cold start, then our writes: gate 6001c02c=2fc04ffe 6001c02c=30c04ffe 62.1=c2; 5 captures of 16380 words per row; the tone is the C6 Wi-Fi test tone at full power
+  C6 silent: power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  1 (2412 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  2 (2417 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  3 (2422 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  4 (2427 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  5 (2432 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  6 (2437 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  7 (2442 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  8 (2447 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel  9 (2452 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel 10 (2457 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel 11 (2462 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel 12 (2467 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel 13 (2472 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 tone on channel 14 (2484 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+  C6 silent: power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q +506.0  gain index 48.0  railed 0
+## cold start, then our writes: gate 6001c02c=2fc04ffe 6001c02c=30c04ffe 6001c000|22 6001c000|19 6001c000|17; 5 captures of 16380 words per row; the tone is the C6 Wi-Fi test tone at full power
+  C6 silent: power   7.0 dB  lag-1 correlation 0.039  offset    -167.1 kHz (lowest to highest 11309.7)  mean I  -46.3 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel  1 (2412 MHz): power   6.8 dB  lag-1 correlation 0.037  offset    -454.3 kHz (lowest to highest 10506.7)  mean I  -46.1 Q  +66.5  gain index 48.0  railed 0
+  C6 tone on channel  2 (2417 MHz): power   5.8 dB  lag-1 correlation 0.013  offset   -8838.7 kHz (lowest to highest 33238.0)  mean I  -46.0 Q  +66.8  gain index 48.0  railed 0
+  C6 tone on channel  3 (2422 MHz): power   6.2 dB  lag-1 correlation 0.021  offset   -2033.8 kHz (lowest to highest 28088.7)  mean I  -45.9 Q  +66.7  gain index 48.0  railed 0
+  C6 tone on channel  4 (2427 MHz): power   6.2 dB  lag-1 correlation 0.014  offset   -2436.8 kHz (lowest to highest 14546.4)  mean I  -46.4 Q  +66.7  gain index 48.0  railed 0
+  C6 tone on channel  5 (2432 MHz): power   5.9 dB  lag-1 correlation 0.013  offset   -7246.0 kHz (lowest to highest 43500.3)  mean I  -46.5 Q  +66.7  gain index 48.0  railed 0
+  C6 tone on channel  6 (2437 MHz): power   6.9 dB  lag-1 correlation 0.027  offset   -1054.2 kHz (lowest to highest 11051.7)  mean I  -46.5 Q  +66.4  gain index 48.0  railed 0
+  C6 tone on channel  7 (2442 MHz): power   7.8 dB  lag-1 correlation 0.047  offset   -1115.3 kHz (lowest to highest  4570.0)  mean I  -46.3 Q  +66.0  gain index 48.0  railed 0
+  C6 tone on channel  8 (2447 MHz): power   7.6 dB  lag-1 correlation 0.032  offset    +181.0 kHz (lowest to highest  8602.7)  mean I  -46.2 Q  +66.2  gain index 48.0  railed 0
+  C6 tone on channel  9 (2452 MHz): power   8.1 dB  lag-1 correlation 0.056  offset   -1126.9 kHz (lowest to highest  2481.1)  mean I  -46.5 Q  +65.9  gain index 48.0  railed 0
+  C6 tone on channel 10 (2457 MHz): power   7.5 dB  lag-1 correlation 0.042  offset   -3214.7 kHz (lowest to highest  3730.3)  mean I  -46.5 Q  +66.2  gain index 48.0  railed 0
+  C6 tone on channel 11 (2462 MHz): power   7.4 dB  lag-1 correlation 0.038  offset   -1042.6 kHz (lowest to highest  5226.1)  mean I  -46.4 Q  +66.2  gain index 48.0  railed 0
+  C6 tone on channel 12 (2467 MHz): power   7.5 dB  lag-1 correlation 0.035  offset    -643.9 kHz (lowest to highest  4387.6)  mean I  -46.6 Q  +66.2  gain index 48.0  railed 0
+  C6 tone on channel 13 (2472 MHz): power   8.2 dB  lag-1 correlation 0.059  offset    -669.1 kHz (lowest to highest  5807.4)  mean I  -46.5 Q  +65.8  gain index 48.0  railed 0
+  C6 tone on channel 14 (2484 MHz): power   7.5 dB  lag-1 correlation 0.044  offset   -2554.7 kHz (lowest to highest  3806.4)  mean I  -46.2 Q  +66.2  gain index 48.0  railed 0
+  C6 silent: power   7.6 dB  lag-1 correlation 0.050  offset   -2257.3 kHz (lowest to highest 22442.4)  mean I  -46.4 Q  +66.1  gain index 48.0  railed 0
+## cold start, then our writes: gate; 5 captures of 16380 words per row; the tone is the C6 Wi-Fi test tone at full power
+  C6 silent: power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  1 (2412 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  2 (2417 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  3 (2422 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  4 (2427 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  5 (2432 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  6 (2437 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  7 (2442 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  8 (2447 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel  9 (2452 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel 10 (2457 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel 11 (2462 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel 12 (2467 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel 13 (2472 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 tone on channel 14 (2484 MHz): power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0
+  C6 silent: power -99.0 dB  lag-1 correlation 0.000  offset      +0.0 kHz (lowest to highest     0.0)  mean I -507.0 Q -507.0  gain index  4.5  railed 0

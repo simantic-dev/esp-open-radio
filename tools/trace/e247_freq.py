@@ -125,7 +125,7 @@ def part_bits(s3p, c6p, a):
                     b0 = med(rig.s, 3)
                     if lost(b0, base): print(f"  {b:02x}.{r}[{k}]: no tone before the write; boards restarted", flush=True); rig.up(); b0 = med(rig.s, 3)
                     got = rig.ana(b, r, was ^ 1 << k); first = shot(rig.s); m = med(rig.s, 5); held = rig.ana(b, r); far = ""
-                    if lost(m, b0):
+                    if lost(m, b0) and SCAN:   # E247_SCAN=0: a second pass that only asks whether each row repeats (E248)
                         sc = rig.scan(); far = "; on the other channels: " + (f"carrier {abs(statistics.median(sc) - x0):.3f} MHz from where it was (seen on {len(sc)} channels, which agree within {(max(sc) - min(sc)) * 1e3:.1f} kHz)" if sc else "not found within 2400 to 2496 MHz")
                     rig.ana(b, r, was); time.sleep(0.05); back = med(rig.s, 3)
                     def d(x): return "tone lost" if lost(x, b0) else f"{abs(x['f'] - b0['f']) / 1e3:8.1f} kHz"

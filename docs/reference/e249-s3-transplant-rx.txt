@@ -1,0 +1,11 @@
+## vendor tone: -41 dBm on 2445 MHz; S3 then put in the state: rx: -105 dBm; 3668 words and registers remembered
+  written: analog registers (148): -104 dBm
+  written: front-end words (128): -104 dBm
+  written: RF words +0x000 to +0x3FC (256): -104 dBm
+  written: RF words +0x400 to +0xFFC (768): -104 dBm
+  written: words at 0x6001D000 (256): -104 dBm
+  written: SYSCON words 0x60026000 (64): -104 dBm
+  written: Wi-Fi MAC page 0x60033000 (1024): -105 dBm
+  written: page 0x60035000 (1024): -104 dBm
+  written: front-end words, again (128): -105 dBm
+## the tone is not there: the contents of these pages are not enough

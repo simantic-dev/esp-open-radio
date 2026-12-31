@@ -1,0 +1,19 @@
+## E272 part control (tools/trace/e272_cold.py), before the sweep.
+## C6: ESP-IDF's public receive test on Wi-Fi channel 11 (2462 MHz), half a second a reading: packets seen / their mean level, dBm
+  round 1, S3 reset:                                 99/-75 72/-73 96/-68 119/-84 90/-76 78/-72 105/-80 77/-78
+  round 1, S3 sends the vendor's tone on channel 11:  12/-56 11/-55 15/-55 6/-55
+  round 1, S3 sends the vendor's tone on channel 13:  5/-51 8/-48 3/-81 7/-80
+  round 1, S3 sends the vendor's tone on channel  9:  4/-80 6/-64 3/-78 7/-77
+  round 1, S3 our cold start, target 2462 MHz (code 77): 49/-64 68/-74 85/-73 102/-76 83/-76 76/-77 90/-78 71/-82
+  round 2, S3 reset:                                 79/-77 114/-79 123/-77 131/-81 110/-69 98/-86 104/-84 112/-83
+  round 2, S3 sends the vendor's tone on channel 11:  8/-56 10/-54 13/-55 13/-54
+  round 2, S3 sends the vendor's tone on channel 13:  2/-74 1/-90 1/-56 1/-55
+  round 2, S3 sends the vendor's tone on channel  9:  6/-70 9/-66 12/-52 7/-65
+  round 2, S3 our cold start, target 2462 MHz (code 77): 75/-77 110/-78 71/-68 81/-69 70/-77 120/-69 105/-76 96/-81
+  round 3, S3 reset:                                 425/-71 156/-79 119/-76 119/-85 207/-75 140/-84 104/-75 123/-77
+  round 3, S3 sends the vendor's tone on channel 11:  12/-54 5/-55 5/-54 10/-55
+  round 3, S3 sends the vendor's tone on channel 13:  0/0 4/-68 3/-43 0/0
+  round 3, S3 sends the vendor's tone on channel  9:  6/-76 7/-69 7/-78 4/-73
+  round 3, S3 our cold start, target 2462 MHz (code 77): 100/-81 43/-72 80/-81 73/-74 93/-79 108/-84 268/-81 193/-74
+## by hand before that, same reading: the C6 on fw/poke's default build has no command h (the energy meter of E249: "? h b 8 8").
+## the vendor's tone on channel 11 at three more levels of the call's backoff (a0, f0, 0): 0 packets in each of four readings; on channel 12: 0.

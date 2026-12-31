@@ -1,0 +1,33 @@
+## S3: cold start; codes at 2475, 2490, 2462 MHz: 6b 5f 77; C6 at rest 74..123 packets in half a second; every value of 36 registers, each alone
+    (61.4 does not read steady with nothing written: left out of the status from here)
+    (61.3 does not read steady with nothing written: left out of the status from here)
+  61.0 (cold value 0f); reads back 128 of 256 values; the chip stops answering at: 00 02 04 06 08 0a 0c 0e 10 12 14 16 18 1a 1c 1e 20 22 24 26 28 2a 2c 2e 30 32 34 36 38 3a 3c 3e 40 42 44 46 48 4a 4c 4e 50 52 54 56 58 5a 5c 5e 60 62 64 66 68 6a 6c 6e 70 72 74 76 78 7a 7c 7e 80 82 84 86 88 8a 8c 8e 90 92 94 96 98 9a 9c 9e a0 a2 a4 a6 a8 aa ac ae b0 b2 b4 b6 b8 ba bc be c0 c2 c4 c6 c8 ca cc ce d0 d2 d4 d6 d8 da dc de e0 e2 e4 e6 e8 ea ec ee f0 f2 f4 f6 f8 fa fc fe; not as before when put back, cold start again, after: 01 05 0d 15 19 1d 25 2d 45
+     88 values 01 03 05 07 09 0b 0d 0f 11 13 15 17 19 1b 1d 1f 21 23 25 27 29 2b 2d 2f 31 33 35 37 39 3b 3d 3f 41 43 45 47 49 4b 4d 4f 51 55 59 5b 5d 5f 61 63 69 6b 6d 6f 79 7b 7d 7f 89 8b 8d 8f 99 9b 9d 9f a9 ab ad af b9 bb bd bf c9 cb cd cf d9 db dd df e9 eb ed ef f9 fb fd ff: code as cold; status same; words same
+     30 values 71 77 81 83 85 87 91 93 97 a1 a3 a7 b1 b3 b5 b7 c1 c3 c7 d3 d5 d7 e1 e3 e5 e7 f1 f3 f5 f7: code 6f 5f 7b (follows); status 62.6 04->02; words same
+      4 values 53 57 73 75: code 6f 5f 77 (follows); status same; words same
+      3 values 95 a5 c5: code 6f 5f 7f (follows); status 62.6 04->02, 62.12 00->04, 63.3 2a->29, 63.4 11->66, 63.5 00->66; words same
+      1 values 65: code 6f 5f 77 (follows); status 62.6 04->03; words same
+      1 values 67: code 6b 5f 7b (follows); status 62.6 04->02; words same
+      1 values d1: code 7f 5f 7b (does not follow); status 62.6 04->02; words same
+    61.1 = 37: written 52 73 65, put back 56 59 62 packets: does not repeat
+  61.1 (cold value 02); reads back 256 of 256 values
+    256 values 00-ff: code as cold; status same; words same
+  61.2 (cold value 08); reads back 256 of 256 values
+    256 values 00-ff: code as cold; status same; words same
+  61.3 (cold value 49); reads back 1 of 256 values
+    256 values 00-ff: code as cold; status same; words same
+  61.4 (cold value 44); reads back 1 of 256 values
+    256 values 00-ff: code as cold; status same; words same
+    61.5 = ad: written 20 16 20, put back 17 17 11 packets: does not repeat
+  61.5 (cold value 47); reads back 112 of 256 values; the chip stops answering at: 01 09 10-1f 21 29 30-3f 41 49 50-5f 61 69 70-7f 81 89 90-9f a1 a9 b0-bf c1 c9 d0-df e1 e9 f0-ff; not as before when put back, cold start again, after: 20 22-28 2a-2f 40 42-48 4a-4f 60 62-68 6a-6f 80 82-88 8a-8f a0 a2-a8 aa-af c0 c2-c8 ca-cf e0 e2-e8 ea-ef
+     61 values 20 22-28 2a-2f 40 42-47 60 62-67 80 82-88 8a-8f a2-a8 ab-ae e0 e2-e7 ea: code 00 00 00 (does not follow); status same; words same
+     14 values 00 02-08 0a-0f: code as cold; status same; words same
+     14 values 48 4a-4f 68 6a-6f: code 00 00 00 (does not follow); status 62.6 02->01; words same
+     10 values aa af c8 ca-cb e8 ec-ef: code 00 00 00 (does not follow); status 62.6 01->00; words same
+      9 values c0 c2-c3 c6-c7 cc-cf: code 7f 7f 7f (does not follow); status 62.6 01->02, 62.12 08->04; words same
+      1 values a0: code 00 00 00 (does not follow); status 62.6 01->02; words same
+      1 values c4: code 7f 7f 7f (does not follow); status same; words same
+      1 values c5: code 7f 00 00 (does not follow); status same; words same
+      1 values eb: code 00 00 00 (does not follow); status 62.6 01->00, 62.12 0a->08; words same
+## the sweep went on through 0x61.6 to 0x6A.7, but from 0x61.5 = 10 on the synthesiser was dead: the 61.5 rows with code 00 or 7f above and everything after them are not results of the cold start; the rows after them are not kept.
+## valid: 0x61.0 to 0x61.4, 1280 values, and 0x61.5 = 00 to 0f.

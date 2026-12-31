@@ -4,3 +4,5 @@ CONFIG_ESP_INT_WDT=n
 CONFIG_FREERTOS_HZ=1000
 CONFIG_ESP_PHY_ENABLE_CERT_TEST=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+# The 802.15.4 driver and the RF test library define the same names: the driver is in only in the build of sdkconfig.ed (E249)
+CONFIG_IEEE802154_ENABLED=n

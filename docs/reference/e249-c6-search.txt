@@ -1,0 +1,2 @@
+## C6: cold start, then our writes: search. S3: vendor receive test; a bin is 78.125 kHz, the lowest of 3 captures; 11 MHz either side of each channel
+  channel  1 (2412 MHz): floor  -5.3 dB, 2 bins stand out, 0 of them only with our writes

@@ -1,0 +1,2 @@
+## S3: tone 60006104^0; axes: 60006110~30000 60006104~1a249; C6 on 2445 MHz (-93 dBm with the S3 reset)
+## 512 combinations, 0 raise a channel by 8 dB or more, three readings of three

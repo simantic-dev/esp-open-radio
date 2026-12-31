@@ -1,0 +1,109 @@
+## E269: the sweep of e248_cold.py in the state our cold start reaches at stage 2: baseband switch, gain index 48, the synthesiser set by us for 2472 MHz and held; the C6 sends its test tone on Wi-Fi channel 13 (2472 MHz) throughout
+## cold start, then our writes: gate 6001c02c|23 6001c02c|28 6001c02c|29 63.3=2a 63.4=66 63.5=00 62.0|7; targets: ana fe rf
+## baseline, 12 captures of 2048 words: small 1147..1464, e.g. changed  1147 small  1147  I   -58..  -55 mean   -56.3  Q   +62..  +68 mean   +66.5  gain index 48..48
+  66.4[0] inverted: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +62..  +62 mean   +62.0  gain index 48..48
+  66.9[7] inverted: changed  1048 small   807  I   -63..  -63 mean   -63.0  Q   +81.. +103 mean   +82.9  gain index 48..48
+  66.10[2] inverted: changed  2047 small    96  I   -36..   -1 mean   -19.3  Q  -167..  +22 mean   -17.8  gain index 48..48
+  67.2[5] inverted: changed  1098 small  1098  I    +6..  +15 mean    +8.0  Q   +32..  +35 mean   +33.8  gain index 48..48
+  67.2[6] inverted: changed  1293 small  1293  I   +49..  +53 mean   +50.5  Q   +77..  +82 mean   +80.8  gain index 48..48
+  67.2[7] inverted: changed  1270 small  1270  I   +49..  +53 mean   +50.5  Q   +77..  +82 mean   +80.8  gain index 48..48
+  67.2: the capture does not return after the register is restored (changed  1357 small  1357  I   +49..  +53 mean   +51.0  Q   +77..  +82 mean   +80.7  gain index 48..48); cold start again
+  67.3[0] inverted: changed  1349 small  1349  I   -58..  -55 mean   -56.7  Q   +44..  +49 mean   +46.9  gain index 48..48
+  67.3[1] inverted: changed  1384 small  1384  I   -58..  -55 mean   -56.6  Q   +46..  +49 mean   +47.2  gain index 48..48
+  67.3[2] inverted: changed  1378 small  1378  I   -58..  -55 mean   -56.6  Q   +46..  +49 mean   +47.3  gain index 48..48
+  67.3[3] inverted: changed  1348 small  1348  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +47.0  gain index 48..48
+  67.3[4] inverted: changed  1319 small  1319  I   -58..  -55 mean   -56.5  Q   +46..  +49 mean   +46.9  gain index 48..48
+  67.3[5] inverted: changed  1235 small  1235  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +46.8  gain index 48..48
+  67.3[6] inverted: changed  1339 small  1339  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +47.2  gain index 48..48
+  67.3[7] inverted: changed  1293 small  1293  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +47.2  gain index 48..48
+  67.3: the capture does not return after the register is restored (changed  1581 small  1581  I   -48..  -44 mean   -46.2  Q   +46..  +49 mean   +47.3  gain index 48..48); cold start again
+  67.4[0] inverted: changed  1189 small  1189  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +48.7  gain index 48..48
+  67.4[1] inverted: changed  1318 small  1318  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +48.5  gain index 48..48
+  67.4[2] inverted: changed  1259 small  1259  I   -58..  -55 mean   -56.4  Q   +46..  +51 mean   +48.6  gain index 48..48
+  67.4[3] inverted: changed  1289 small  1289  I   -58..  -55 mean   -56.4  Q   +46..  +51 mean   +48.6  gain index 48..48
+  67.4[4] inverted: changed  1229 small  1229  I   -58..  -55 mean   -56.5  Q   +46..  +49 mean   +48.7  gain index 48..48
+  67.4[5] inverted: changed   948 small   948  I   -58..  -55 mean   -56.3  Q   +48..  +51 mean   +48.9  gain index 48..48
+  67.4[6] inverted: changed  1371 small  1371  I   -58..  -55 mean   -56.6  Q   +46..  +49 mean   +48.5  gain index 48..48
+  67.4[7] inverted: changed  1279 small  1279  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +48.6  gain index 48..48
+  67.4: the capture does not return after the register is restored (changed  1552 small  1552  I   -48..  -44 mean   -46.1  Q   +46..  +49 mean   +48.6  gain index 48..48); cold start again
+  67.32[0] inverted: changed  1282 small  1278  I   -58..   +0 mean   -55.6  Q    +0..  +70 mean   +67.5  gain index 48..48
+  67.40[0] inverted: changed   924 small   924  I  -160.. -160 mean  -160.0  Q  +140.. +143 mean  +140.4  gain index 48..48
+  67.40[1] inverted: changed   441 small   441  I   -60..  -56 mean   -57.7  Q   +62..  +62 mean   +62.0  gain index 48..48
+  6a.0[6] inverted: changed   514 small   514  I   -55..  -49 mean   -51.1  Q   +58..  +62 mean   +60.1  gain index 48..48
+  6a.0[7] inverted: changed  1473 small  1473  I   -69..  -65 mean   -66.2  Q   +88..  +91 mean   +89.2  gain index 48..48
+  6a.7[0] inverted: changed  1998 small  1738  I   -15..   +6 mean    -4.6  Q  -147.. -119 mean  -132.7  gain index 48..48
+  60006058[0] inverted: changed   485 small   485  I  +449.. +450 mean  +450.0  Q  -449.. -442 mean  -442.9  gain index 48..48
+  60006070[20] inverted: changed  1267 small  1267  I   -67..  -63 mean   -64.0  Q   +77..  +81 mean   +78.7  gain index 48..48
+  60006070[28] inverted: changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 48..48
+  60006074[6] inverted: changed  1146 small  1146  I   -58..  -53 mean   -55.3  Q   +11..  +15 mean   +12.7  gain index 48..48
+  60006074[13] inverted: changed  1364 small   439  I   -72..  -55 mean   -61.5  Q   +62..  +70 mean   +67.7  gain index 48..48
+  60006074[14] inverted: changed  1313 small   430  I   -86..  -55 mean   -70.5  Q   +62..  +70 mean   +67.7  gain index 48..48
+  60006074[15] inverted: changed  1386 small   459  I  -110..  -56 mean   -84.1  Q   +62..  +70 mean   +67.6  gain index 48..48
+  60006074[16] inverted: changed  1352 small  1352  I  -169.. -166 mean  -166.6  Q   +62..  +70 mean   +67.7  gain index 48..48
+  60006074[17] inverted: changed  1328 small  1328  I  +164.. +167 mean  +166.5  Q   +62..  +70 mean   +67.8  gain index 48..48
+  60006078[3] inverted: changed  1288 small  1288  I   -58..  -55 mean   -55.5  Q   +74..  +77 mean   +74.8  gain index 48..48
+  60006078[4] inverted: changed  1252 small  1252  I   -58..  -55 mean   -55.6  Q   +53..  +56 mean   +54.7  gain index 48..48
+  60006078[5] inverted: changed  1285 small  1285  I   -56..  -55 mean   -55.5  Q   +34..  +42 mean   +40.6  gain index 48..48
+  60006078[6] inverted: changed  1211 small  1211  I   -58..  -55 mean   -55.4  Q  +122.. +126 mean  +123.7  gain index 48..48
+  60006078[7] inverted: changed  1237 small  1237  I   -58..  -53 mean   -55.5  Q   -44..  -41 mean   -43.2  gain index 48..48
+  60006078[8] inverted: changed  1190 small  1190  I   -56..  -55 mean   -55.5  Q  -160.. -152 mean  -154.1  gain index 48..48
+  60006078[9] inverted: changed   946 small   946  I   -58..  -55 mean   -55.5  Q  +511.. +511 mean  +511.0  gain index 48..48
+  60006078[10] inverted: changed   899 small   899  I   -58..  -55 mean   -55.6  Q  -512.. -512 mean  -512.0  gain index 48..48
+  60006078[15] inverted: changed  1350 small  1350  I   -70..  -69 mean   -69.4  Q   +62..  +70 mean   +67.7  gain index 48..48
+  60006078[16] inverted: changed  1290 small  1290  I   -86..  -82 mean   -82.9  Q   +67..  +70 mean   +67.8  gain index 48..48
+  60006078[17] inverted: changed  1189 small  1189  I    -1..   +1 mean    +0.2  Q   +62..  +70 mean   +67.8  gain index 48..48
+  60006078[18] inverted: changed  1278 small  1278  I  -167.. -166 mean  -166.5  Q   +67..  +70 mean   +67.8  gain index 48..48
+  60006078[19] inverted: changed  1308 small  1308  I  -280.. -277 mean  -277.4  Q   +62..  +70 mean   +67.8  gain index 48..48
+  60006078[20] inverted: changed  1336 small  1336  I  +386.. +389 mean  +388.4  Q   +62..  +70 mean   +67.7  gain index 48..48
+  60006078[21] inverted: changed   650 small   650  I  -512.. -512 mean  -512.0  Q   +62..  +70 mean   +67.8  gain index 48..48
+  60006078[28] inverted: changed  1322 small  1322  I   -58..  -55 mean   -55.6  Q   -71..  -63 mean   -68.7  gain index 48..48
+  60006078[29] inverted: changed  1354 small  1354  I   +54..  +57 mean   +54.6  Q   +62..  +70 mean   +67.7  gain index 48..48
+  60006078[30] inverted: changed  1299 small  1299  I   +62..  +70 mean   +67.8  Q   -58..  -55 mean   -55.5  gain index 48..48
+  60006088[18] inverted: changed  1353 small  1353  I   -65..  -61 mean   -62.3  Q   +69..  +78 mean   +76.3  gain index 48..48
+  60006088[19] inverted: changed  1363 small  1363  I   -46..  -43 mean   -44.1  Q   +49..  +56 mean   +53.7  gain index 48..48
+  60006088[20] inverted: changed  1433 small  1433  I   -37..  -35 mean   -35.5  Q   +39..  +44 mean   +42.6  gain index 48..48
+  60006088[21] inverted: changed  1361 small  1361  I   -23..  -22 mean   -22.6  Q   +24..  +28 mean   +26.7  gain index 48..48
+  60006088[22] inverted: changed    52 small    52  I   -10..   -9 mean    -9.0  Q    +9..  +10 mean   +10.0  gain index 48..48
+  60006088[23] inverted: changed     0 small     0  I  -512.. -512 mean  -512.0  Q  +511.. +511 mean  +511.0  gain index 48..48
+  6000608c[26] inverted: changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 48..48
+  60006094[2] inverted: changed  1329 small  1329  I   -65..  -62 mean   -62.6  Q   +70..  +79 mean   +76.4  gain index 48..48
+  60006094[3] inverted: changed  1263 small  1263  I   -73..  -70 mean   -70.5  Q   +85..  +89 mean   +85.8  gain index 48..48
+  60006094[4] inverted: changed  1260 small  1260  I   -92..  -87 mean   -87.6  Q   +98.. +110 mean  +106.8  gain index 48..48
+  60006094[5] inverted: changed  1277 small  1275  I  -147.. -139 mean  -140.8  Q  +157.. +177 mean  +171.5  gain index 48..48
+  60006094[6] inverted: changed  1303 small  1283  I  -366.. -347 mean  -350.3  Q  +391.. +442 mean  +427.5  gain index 48..48
+  60006094[7] inverted: changed     0 small     0  I    -1..   -1 mean    -1.0  Q    +2..   +2 mean    +2.0  gain index 48..48
+  60006110[9] inverted: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +68..  +68 mean   +68.0  gain index 48..48
+  60006110[15] inverted: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +68..  +68 mean   +68.0  gain index 48..48
+  6001c02c[23] inverted: changed    31 small     0  I  -507..  +34 mean  -383.2  Q  -507..  +56 mean  -381.9  gain index 0..67
+  6001c02c[24] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 49..49
+  6001c02c[25] inverted: changed   838 small   838  I    +4..   +6 mean    +4.5  Q   -15..  -13 mean   -14.9  gain index 50..50
+  6001c02c[26] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 52..52
+  6001c02c[27] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 56..56
+  6001c02c[28] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 32..32
+  6001c02c[29] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 16..16
+  6001c02c[30] inverted: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 112..112
+  6001c0b8[0] inverted: changed  1389 small  1389  I   -58..  -55 mean   -55.7  Q   +62..  +70 mean   +67.6  gain index 0..0
+  6001c0b8[2] inverted: changed     0 small     0  I  +290.. +290 mean  +290.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+## 6222 holding bits tested, 80 change the capture
+## the same with the C6 silent, analog blocks only, to tell a bit that acts on the samples from one that lets the tone in
+## cold start, then our writes: gate 6001c02c|23 6001c02c|28 6001c02c|29 63.3=2a 63.4=66 63.5=00 62.0|7; targets: ana
+## baseline, 12 captures of 2048 words: small 1066..1584, e.g. changed  1082 small  1082  I   -49..  -44 mean   -47.9  Q   +46..  +49 mean   +47.2  gain index 48..48
+  66.4[0] inverted: changed     0 small     0  I   -46..  -46 mean   -46.0  Q   +46..  +46 mean   +46.0  gain index 48..48
+  66.9[7] inverted: changed  1268 small  1268  I   -58..  -53 mean   -55.6  Q   +55..  +60 mean   +56.4  gain index 48..48
+  66.10[2] inverted: changed  2047 small    55  I   -34..   +1 mean   -18.1  Q  -160..  +29 mean   -25.1  gain index 48..48
+  67.2[5] inverted: changed  1170 small  1170  I    +6..  +15 mean    +8.5  Q   +30..  +35 mean   +33.0  gain index 48..48
+  67.2[6] inverted: changed   611 small   611  I   +58..  +62 mean   +60.3  Q   +56..  +62 mean   +60.1  gain index 48..48
+  67.2[7] inverted: changed   494 small   494  I   +58..  +62 mean   +60.1  Q   +58..  +62 mean   +59.9  gain index 48..48
+  67.2: the capture does not return after the register is restored (changed   576 small   576  I   +58..  +62 mean   +60.2  Q   +58..  +62 mean   +59.9  gain index 48..48); cold start again
+  67.3[0] inverted: changed  1210 small  1210  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +46.9  gain index 48..48
+  67.3[1] inverted: changed  1253 small  1253  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.0  gain index 48..48
+  67.3[2] inverted: changed  1204 small  1204  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +46.7  gain index 48..48
+  67.3[3] inverted: changed  1312 small  1312  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.0  gain index 48..48
+  67.3[4] inverted: changed  1256 small  1256  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.0  gain index 48..48
+  67.3[5] inverted: changed  1167 small  1167  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +46.7  gain index 48..48
+  67.3[6] inverted: changed  1279 small  1279  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.1  gain index 48..48
+  67.3[7] inverted: changed  1180 small  1180  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +47.0  gain index 48..48
+  67.40[0] inverted: changed  1318 small  1318  I  -148.. -145 mean  -147.0  Q  +117.. +122 mean  +119.3  gain index 48..48
+  6a.0[7] inverted: changed  1319 small  1319  I   -56..  -51 mean   -54.4  Q   +60..  +62 mean   +61.3  gain index 48..48
+  6a.7[0] inverted: changed  2003 small  1772  I   -15..   +9 mean    -3.4  Q  -147.. -119 mean  -133.4  gain index 48..48
+## 1192 holding bits tested, 17 change the capture

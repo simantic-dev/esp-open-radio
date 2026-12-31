@@ -1,0 +1,43 @@
+## S3: vendor test tone, our word 8000; C6 on 2445 MHz reads -46 dBm; targets: fe
+  60006040[3] inverted: -10, -11, -11 dB
+  60006040[4] inverted: -23, -24, -22 dB
+  60006040[5] inverted: -21, -27, -23 dB
+  60006040[6] inverted: -25, -20, -23 dB
+  60006040[7] inverted: -22, -26, -21 dB
+  60006040[8] inverted: -31, -27, -28 dB
+  60006040[15] inverted: +8, +9, +9 dB
+  60006040[16] inverted: +17, +18, +18 dB
+  60006040[17] inverted: +28, +29, +29 dB
+  60006040[18] inverted: -34, -35, -33 dB
+  60006040[20] inverted: -33, -34, -35 dB
+  60006040[27] inverted: -36, -33, -33 dB
+  60006044[18] inverted: +27, +27, +27 dB
+  6000606c[3] inverted: -7, -6, -6 dB
+  6000606c[15] inverted: +8, +10, +10 dB
+  6000606c[16] inverted: +15, +16, +16 dB
+  6000606c[17] inverted: +20, +21, +21 dB
+  6000606c[18] inverted: +25, +26, +26 dB
+  6000606c[19] inverted: +27, +28, +28 dB
+  6000606c[23] inverted: -33, -35, -34 dB
+  60006070[4] inverted: +6, +7, +7 dB
+  60006070[5] inverted: +9, +10, +10 dB
+  60006070[6] inverted: +15, +16, +16 dB
+  60006070[7] inverted: +20, +21, +21 dB
+  60006070[8] inverted: +25, +26, +26 dB
+  60006070[9] inverted: +27, +28, +28 dB
+  60006070[15] inverted: +6, +7, +7 dB
+  60006070[16] inverted: +13, +14, +14 dB
+  60006070[17] inverted: +19, +20, +20 dB
+  60006070[18] inverted: +25, +26, +26 dB
+  60006070[19] inverted: +27, +28, +28 dB
+  60006070[30] inverted: -31, -33, -34 dB
+  60006078[26] inverted: +28, +29, +29 dB
+  60006088[13] inverted: +9, +8, +8 dB
+  60006088[14] inverted: +16, +18, +17 dB
+  60006088[15] inverted: -31, -31, -33 dB
+  6000608c[25] inverted: -38, -36, -35 dB
+  6000608c[27] inverted: -32, -31, -34 dB
+  60006104[0]: the level does not return with the bit put back; tone started again
+  60006110[16] inverted: -30, -26, -27 dB
+  60006110[17] inverted: -27, -30, -31 dB
+## 2440 holding bits tested, 40 move the level by 6 dB or more

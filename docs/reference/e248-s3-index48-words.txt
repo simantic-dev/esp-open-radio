@@ -1,0 +1,113 @@
+## cold start, then our writes: gate 6001c02c=2fc04ffe 6001c02c=30c04ffe; targets: fe 6001c000:1024 bb 60033000:1024 60035000:256; each word all ones, then all zeros, then restored
+## baseline: changed  1123 small  1123  I   -58..  -55 mean   -56.2  Q   +62..  +68 mean   +65.9  gain index 48..48
+  60006000 = ffffffff: changed  1532 small  1532  I   -48..  -44 mean   -45.9  Q   +62..  +68 mean   +65.5  gain index 48..48
+  60006000 = 00000000: changed  1556 small  1556  I   -48..  -44 mean   -46.1  Q   +62..  +68 mean   +65.6  gain index 48..48
+  60006000: the capture does not return after the word is restored; cold start again
+  60006004 = ffffffff: changed  1232 small  1232  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +47.4  gain index 48..48
+  60006004 = 00000000: changed  1166 small  1166  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +47.5  gain index 48..48
+  60006004: the capture does not return after the word is restored; cold start again
+  60006058 = ffffffff: changed   505 small   505  I  +449.. +450 mean  +450.0  Q  -449.. -442 mean  -443.8  gain index 48..48
+  60006070 = ffffffff: changed  1722 small  1722  I   -65..  -62 mean   -63.5  Q   +72..  +80 mean   +76.9  gain index 48..48
+  60006074 = 00000000: changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 48..48
+  60006078 = ffffffff: changed     0 small     0  I  +511.. +511 mean  +511.0  Q  +511.. +511 mean  +511.0  gain index 48..48
+  60006078 = 00000000: changed   939 small   939  I  +449.. +453 mean  +452.1  Q  +511.. +511 mean  +511.0  gain index 48..48
+  6000607c = ffffffff: changed  1347 small  1347  I   -45..  -42 mean   -42.5  Q   +73..  +80 mean   +77.8  gain index 48..48
+  60006088 = ffffffff: changed  1384 small  1384  I   -65..  -61 mean   -62.1  Q   +69..  +77 mean   +74.7  gain index 48..48
+  60006088 = 00000000: changed  1292 small  1292  I   -65..  -61 mean   -63.9  Q   +71..  +79 mean   +76.9  gain index 48..48
+  6000608c = 00000000: changed     0 small     0  I    +0..   +0 mean    +0.0  Q    +0..   +0 mean    +0.0  gain index 48..48
+  600060c0 = ffffffff: changed     0 small     0  I    -1..   -1 mean    -1.0  Q    -1..   -1 mean    -1.0  gain index 48..48
+  600060c0 = 00000000: changed     0 small     0  I   -54..  -54 mean   -54.0  Q   +62..  +62 mean   +62.0  gain index 48..48
+  60006110 = ffffffff: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 48..48
+  60006110 = 00000000: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 48..48
+  60006110: the capture does not return after the word is restored; cold start again
+  60006114 = ffffffff: changed  1172 small  1172  I   -58..  -55 mean   -56.1  Q   +46..  +49 mean   +47.4  gain index 48..48
+  60006114 = 00000000: changed  1183 small  1183  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +47.2  gain index 48..48
+  60006114: the capture does not return after the word is restored; cold start again
+  6000611c = 00000000: changed  1515 small  1515  I   -48..  -44 mean   -45.7  Q   +62..  +68 mean   +66.8  gain index 48..48
+  6000611c: the capture does not return after the word is restored; cold start again
+  60006120 = ffffffff: changed   928 small   928  I   -49..  -44 mean   -47.9  Q   +62..  +68 mean   +66.4  gain index 48..48
+  60006120 = 00000000: changed  1157 small  1157  I   -49..  -44 mean   -47.6  Q   +62..  +68 mean   +66.3  gain index 48..48
+  60006120: the capture does not return after the word is restored; cold start again
+  60006124 = ffffffff: changed  1114 small  1114  I   -49..  -44 mean   -47.7  Q   +62..  +68 mean   +66.8  gain index 48..48
+  60006124 = 00000000: changed  1001 small  1001  I   -49..  -44 mean   -47.8  Q   +62..  +68 mean   +66.9  gain index 48..48
+  60006124: the capture does not return after the word is restored; cold start again
+  6000612c = 00000000: changed  1464 small  1464  I   -48..  -44 mean   -46.0  Q   +62..  +68 mean   +66.6  gain index 48..48
+  6000612c: the capture does not return after the word is restored; cold start again
+  60006134 = 00000000: changed  1472 small  1472  I   -48..  -44 mean   -45.5  Q   +62..  +68 mean   +66.8  gain index 48..48
+  60006134: the capture does not return after the word is restored; cold start again
+  6001c02c = ffffffff: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 127..127
+  6001c02c = 00000000: changed    25 small     0  I  -507..  +58 mean  -388.8  Q  -507..  +62 mean  -389.2  gain index 0..67
+  6001c080 = ffffffff: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  6001c0b8 = ffffffff: changed     0 small     0  I  +290.. +290 mean  +290.0  Q    +0..   +0 mean    +0.0  gain index 0..0
+  6001c0b8 = 00000000: changed  1271 small  1271  I   -58..  -55 mean   -55.6  Q   +62..  +68 mean   +66.6  gain index 0..0
+  6001d000 = 00000000: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 48..48
+  6001d000: the capture does not return after the word is restored; cold start again
+  6001d004 = ffffffff: changed  1183 small  1183  I   -69..  -56 mean   -61.9  Q   +56..  +62 mean   +60.1  gain index 48..48
+  6001d004 = 00000000: changed  1312 small  1312  I   -69..  -58 mean   -61.7  Q   +56..  +62 mean   +60.0  gain index 48..48
+  6001d004: the capture does not return after the word is restored; cold start again
+  6001d008 = ffffffff: changed   827 small   827  I  -108.. -105 mean  -106.3  Q  +103.. +103 mean  +103.0  gain index 48..48
+  6001d008 = 00000000: changed   775 small   775  I  -108.. -105 mean  -106.4  Q  +103.. +103 mean  +103.0  gain index 48..48
+  6001d008: the capture does not return after the word is restored; cold start again
+  6001d00c = 00000000: changed  1103 small  1103  I   -58..  -55 mean   -56.3  Q   +62..  +68 mean   +66.6  gain index 48..176
+  6001d028 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +68..  +68 mean   +68.0  gain index 0..0
+  6001d028 = 00000000: changed     0 small     0  I  -507.. -507 mean  -507.0  Q  -507.. -507 mean  -507.0  gain index 0..21
+  6001d028: the capture does not return after the word is restored; cold start again
+  6001d02c = ffffffff: changed  1206 small  1206  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.1  gain index 48..48
+  6001d02c = 00000000: changed  1230 small  1230  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +47.2  gain index 48..48
+  6001d02c: the capture does not return after the word is restored; cold start again
+  60033444 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  60033444 = 00000000: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  60033444: the capture does not return after the word is restored; cold start again
+  60033448 = ffffffff: changed  1334 small  1334  I   -69..  -56 mean   -62.3  Q   +56..  +62 mean   +60.3  gain index 48..48
+  60033448 = 00000000: changed  1321 small  1321  I   -69..  -56 mean   -63.0  Q   +56..  +62 mean   +60.4  gain index 48..48
+  60033448: the capture does not return after the word is restored; cold start again
+  6003344c = ffffffff: changed   916 small   916  I   -49..  -44 mean   -48.0  Q   +62..  +68 mean   +66.8  gain index 48..48
+  6003344c = 00000000: changed  1004 small  1004  I   -49..  -44 mean   -47.9  Q   +62..  +68 mean   +67.0  gain index 48..48
+  6003344c: the capture does not return after the word is restored; cold start again
+  60033450 = ffffffff: changed  1270 small  1270  I   -58..  -55 mean   -56.5  Q   +46..  +49 mean   +47.7  gain index 48..48
+  60033450 = 00000000: changed  1233 small  1233  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +47.6  gain index 48..48
+  60033450: the capture does not return after the word is restored; cold start again
+  60033454 = ffffffff: changed  1235 small  1235  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.5  gain index 48..48
+  60033454 = 00000000: changed  1281 small  1281  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +47.4  gain index 48..48
+  60033454: the capture does not return after the word is restored; cold start again
+  6003345c = 00000000: changed  1331 small  1331  I   -51..  -48 mean   -48.9  Q   +62..  +68 mean   +67.1  gain index 48..48
+  6003345c: the capture does not return after the word is restored; cold start again
+  60033460 = ffffffff: changed  1167 small  1167  I   -58..  -55 mean   -56.1  Q   +46..  +49 mean   +47.5  gain index 48..48
+  60033460 = 00000000: changed  1178 small  1178  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +47.6  gain index 48..48
+  60033460: the capture does not return after the word is restored; cold start again
+  60033464 = ffffffff: changed  1297 small  1297  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +47.4  gain index 48..48
+  60033464 = 00000000: changed  1195 small  1195  I   -58..  -55 mean   -56.2  Q   +46..  +49 mean   +47.6  gain index 48..48
+  60033464: the capture does not return after the word is restored; cold start again
+  60033cb8 = ffffffff: changed   977 small   977  I   -58..  -55 mean   -55.6  Q   +49..  +55 mean   +53.0  gain index 48..48
+  60033cb8 = 00000000: changed   986 small   986  I   -56..  -55 mean   -55.5  Q   +51..  +55 mean   +53.0  gain index 48..48
+  60033cb8: the capture does not return after the word is restored; cold start again
+  60033cc0 = ffffffff: changed  1483 small  1483  I   -48..  -44 mean   -45.8  Q   -23..  -20 mean   -21.6  gain index 48..48
+  60033cc0 = 00000000: changed  1467 small  1467  I   -48..  -44 mean   -45.5  Q   -23..  -20 mean   -21.7  gain index 48..48
+  60033cc0: the capture does not return after the word is restored; cold start again
+  60033cc4 = ffffffff: changed  1155 small  1155  I   -58..  -55 mean   -56.3  Q   +44..  +49 mean   +46.6  gain index 48..48
+  60033cc4 = 00000000: changed  1282 small  1282  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.2  gain index 48..48
+  60033cc4: the capture does not return after the word is restored; cold start again
+  60033cc8 = ffffffff: changed  1524 small  1524  I   -48..  -44 mean   -46.0  Q   +48..  +53 mean   +49.7  gain index 48..48
+  60033cc8 = 00000000: changed  1467 small  1467  I   -48..  -44 mean   -45.8  Q   +48..  +53 mean   +49.6  gain index 48..48
+  60033cc8: the capture does not return after the word is restored; cold start again
+  60033ccc = ffffffff: changed  1230 small  1230  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.6  gain index 48..48
+  60033ccc = 00000000: changed  1165 small  1165  I   -58..  -55 mean   -56.3  Q   +46..  +49 mean   +47.8  gain index 48..48
+  60033ccc: the capture does not return after the word is restored; cold start again
+  60033cd0 = ffffffff: changed  1101 small  1101  I   -58..  -55 mean   -56.1  Q   +46..  +49 mean   +47.8  gain index 48..48
+  60033cd0 = 00000000: changed  1245 small  1245  I   -58..  -55 mean   -56.4  Q   +46..  +49 mean   +47.7  gain index 48..48
+  60033cd0: the capture does not return after the word is restored; cold start again
+  60035084 = ffffffff: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350a8 = ffffffff: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350b0 = ffffffff: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350b8 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350c0 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +62..  +62 mean   +62.0  gain index 48..48
+  600350c8 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350d0 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350d8 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350e0 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350e8 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350f0 = ffffffff: changed     0 small     0  I   -56..  -56 mean   -56.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  600350f8 = ffffffff: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+  60035100 = ffffffff: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +62..  +62 mean   +62.0  gain index 48..48
+  60035120 = ffffffff: changed     0 small     0  I   -55..  -55 mean   -55.0  Q   +67..  +67 mean   +67.0  gain index 48..48
+## 2494 words tested

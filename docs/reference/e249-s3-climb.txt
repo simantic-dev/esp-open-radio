@@ -1,0 +1,3 @@
+## S3: cold start, then our writes: gate 63.3=2a 63.4=80 63.5=00 62.0^7; targets: fe 65 6a 6b 67 64; C6 on 2475 MHz reads -106 dBm with the S3 reset
+## round 1: kept nothing; level -106 dBm
+## round 1: 3122 holding bits tested; none raises the level

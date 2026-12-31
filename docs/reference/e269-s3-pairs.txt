@@ -1,0 +1,2 @@
+## S3: vendor test tone; C6 on 2445 MHz reads -42 dBm; 46 bits that take 20 dB or more and give it back; every pair, put back in both orders
+## 2070 ordered pairs, 0 where the tone does not return

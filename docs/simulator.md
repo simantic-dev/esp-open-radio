@@ -18,6 +18,7 @@ Counts from simulator 0.11.11. The current ones are in the summary of each CI ru
 | Suite | What it runs | Rows that must pass |
 |---|---|---|
 | fault cases (`tools/sim_faults.py`) | our peripheral against a stock central with loss, corruption, clock drift, a silent peer; ESP32-C3 and S3 | 10 cases, 3 seeds each, per chip |
+| [GATT read access](gatt-access.md) | C3 NimBLE peripheral, same reader against public and encryption-required builds | 3 connections per build, 2 reads per connection |
 | phone sheet (`tools/phone/run.sh host`) | the phone test sheet from a host script; ESP32-C3, S3, C5 and C6 | 7 steps per chip |
 | `conformance`, `conformance-s3`, `conformance-trouble` | Bluetooth Core requirements, one row each: C3, S3, and the C3 under the TrouBLE host | 26, 27, 21 |
 | `conformance-esp32c6`, `conformance-esp32c5` | the same requirements plus the C5 and C6 rows, on our second-generation controller (`gen2.c`) | 38, 38 |

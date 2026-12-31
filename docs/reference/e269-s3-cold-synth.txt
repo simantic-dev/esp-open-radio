@@ -1,0 +1,30 @@
+## S3: cold start, our writes: none; target 30 MHz x 82.500; the held code reads 6b..6b over eight searches; targets: ana fe rf bb
+  61.6[6] cleared: held code 00, again 00; put back 7f
+  61.6[6]: the code does not return with the bit put back (7f, before 6b); cold start again
+  61.6[7] set: held code 67, again 67; put back 6b
+  62.2[4] cleared: held code 00, again 00; put back 6b
+  62.2[7] set: held code 67, again 67; put back 6b
+  62.3[5] cleared: held code 00, again 00; put back 6b
+  62.4[5] cleared: held code 6f, again 6f; put back 6b
+  62.8[6] set: held code 67, again 67; put back 6b
+  62.9[4] cleared: held code 6e, again 6e; put back 6b
+  62.9[5] cleared: held code 6f, again 6f; put back 6b
+  62.11[6] set: held code 00, again 00; put back 6b
+  63.0[3] set: held code 77, again 77; put back 6b
+  63.0[4] cleared: held code 7f, again 7f; put back 6b
+  63.1[0] cleared: held code 7f, again 7f; put back 6b
+  63.1[1] cleared: held code 00, again 00; put back 6b
+  63.2[0] set: held code 00, again 00; put back 6b
+  63.3[0] set: held code 4f, again 4f; put back 6b
+  63.3[1] cleared: held code 7f, again 7f; put back 6b
+  63.3[2] set: held code 09, again 09; put back 6b
+  63.3[3] cleared: held code 7f, again 7f; put back 6b
+  63.3[4] set: held code 00, again 00; put back 6b
+  63.3[6] set: held code 00, again 00; put back 6f
+  63.3[7] set: held code 00, again 00; put back 6f
+  63.4[6] cleared: held code 77, again 77; put back 6f
+  63.4[7] set: held code 5f, again 5f; put back 6f
+  6a.1[0]: the code does not return with the bit put back (7f, before 6f); cold start again
+  6a.1[1] cleared: held code 00, again 00; put back 6b
+  6a.1[2] cleared: held code 00, again 00; put back 6b
+## 6787 holding bits tested, 26 move the held code by 2 or more, twice of twice

@@ -1,0 +1,13 @@
+## E272 trial of part sweep, one register, before the full run (the synthesiser alive). Status here is blocks 0x62 and 0x63 only; the put-back check of this version compared at the wrong target, so every value is listed as "not as before" and was followed by a cold start: read that as a cold start before each value.
+## S3: cold start; codes at 2475, 2490, 2462 MHz: 6b 5f 77; C6 at rest 72..358 packets in half a second; every value of 1 registers, each alone
+  62.8 (cold value 80); reads back 256 of 256 values; not as before when put back, cold start again, after: 00-ff
+    112 values 00-0c 0e 10-1c 1e 20-2c 2e 30-3c 3e 80-8c 8e 90-9c 9e a0-ac ae b0-bc be: code as cold; status same; words same
+    104 values 40-4b 4e 50-5b 5e 60-6b 6e 70-7b 7e c0-cb ce d0-db de e0-eb ee f0-fb fe: code 67 5b 77 (follows); status same; words same
+      8 values 0d 1d 2d 3d 8d 9d ad bd: code 7f 7f 7f (does not follow); status same; words same
+      8 values 4c 5c 6c 7c cc dc ec fc: code 67 5b 73 (follows); status same; words same
+      8 values 4d 5d 6d 7d cd dd ed fd: code 67 5f 77 (follows); status same; words same
+      7 values 1f 2f 3f 8f 9f af bf: code 5f 4f 67 (follows); status 62.6 04->0f, 62.12 00->01; words same
+      5 values 4f 5f cf df ff: code 57 4f 67 (follows); status 62.6 04->0f, 62.12 00->01; words same
+      3 values 6f 7f ef: code 57 4b 67 (follows); status 62.6 04->0f, 62.12 00->01; words same
+      1 values 0f: code 5b 4f 67 (follows); status 62.6 04->0f, 62.12 00->01; words same
+## 256 values; 0 with the C6's count low three times of three; C6 at rest over the run 72..358

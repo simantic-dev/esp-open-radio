@@ -20,7 +20,7 @@ Every claim below cites an entry in [`measured-behaviour.md`](measured-behaviour
 | Advertising restart after a disconnect | worked after each of the 8 recorded phone disconnects (3 + 3 on our test image, 2 on `blehr`) | E160, E161 |
 | Long runs | one unencrypted, idle link held 30 minutes, S3 against a Mac; encrypted or busy long links and bonded reconnect cycles **not tested** | E222 |
 | Duplicate-PDU bug (same data sent under two SNs) | fixed by `OPENBLE_KEEP_PARITY` (now default on): 0 of 20 runs with a duplicate, was 6 of 20 | E143 |
-| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI it also changes the connection parameters and reconnects to a bonded peripheral that uses a private address ([`simulator.md`](simulator.md)); both work on an S3 board, against our C5 and C6 and a stock C6 (E270). Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169, E270 |
+| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI it also changes the connection parameters and reconnects to a bonded peripheral that uses a private address ([`simulator.md`](simulator.md)); both work on an S3 board, against our C5 and C6 and a stock C6 (E279). Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169, E279 |
 | 2M and Coded PHY, extended/periodic advertising, multiple links, ISO | not implemented | |
 | Phone interop | one iPhone 17 (iOS 26.6): connect, read and reconnect worked, 6 of 6 cycles on our test image (built without the DROP_BADRX_LEN default, repeat pending) and 2 sniffed links on Espressif's `blehr` showing the Heart Rate service; one earlier second-connect failure, cause not established | E160, E161 |
 | Bluedroid/VHCI glue | not written; `components/blecore_nimble` is NimBLE-transport-only | |
@@ -242,6 +242,12 @@ exploration in `docs/open-phy-register-map.md`, which took esp32-open-mac's publ
 for the original ESP32 as claims to test, and lists a function only where our own board showed it.
 The same document took the register addresses of the sample capture engine on the S3 and S31 from the
 ESP-SDR project's documentation (ESPARGOS/esp-sdr), again as claims to test (E223, E224).
+Jonathan Muller's [NoModem](https://github.com/jonathanmuller/NoModem) uses the S3 capture engine
+for cellular radio. Its driver builds on ESPARGOS's ESP-SDR via
+[esp-sdr-zephyr](https://github.com/cyber-murmel/esp-sdr-zephyr). We thank the NoModem team for documenting how
+their driver switches SRAM banks during capture. Their receive helpers use the opposite field order
+to our `g` command (see [sample order and frequency sign](open-phy-register-map.md#557-sample-order-and-frequency-sign)).
+
 As far as we know there is no other open link layer for the C3's RW-BLE core, but we have not proven
 that none exists. Apache NimBLE's own controller targets Nordic chips only.
 

@@ -1,0 +1,183 @@
+## S3: vendor receive test on Wi-Fi channel 6; C6 test tone on channel 5; baseline offset   +5024.0 kHz (spread    0.3)  rho1 0.943  tone  45.4 dB  power  47.1 dB  gain  42.5  railed 384; 182 bits
+  60006040[3]: tone moves 0.2 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006040[4]: tone moves 0.1 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006040[5]: tone moves 0.1 kHz, level +0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006040[6]: tone moves 0.1 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006040[7]: tone moves 0.1 kHz, level +0.1 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  60006040[8]: tone moves 0.1 kHz, level +0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006040[15]: tone moves 0.0 kHz, level -0.2 dB, gain index -0.2; synthesiser status same; put back: tone returns, status as before
+  60006040[16]: tone moves 0.1 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006040[17]: tone moves 0.1 kHz, level +0.3 dB, gain index +0.4; synthesiser status same; put back: tone returns, status as before
+  60006040[18]: tone moves 0.1 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006040[20]: tone moves 0.1 kHz, level +0.2 dB, gain index +0.3; synthesiser status same; put back: tone returns, status as before
+  60006040[27]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006044[18]: tone moves 0.1 kHz, level +0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  6000606c[3]: tone moves 0.1 kHz, level +0.1 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  6000606c[15]: tone moves 0.1 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  6000606c[16]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  6000606c[17]: tone moves 0.1 kHz, level +0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  6000606c[18]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  6000606c[19]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  6000606c[23]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006070[4]: tone moves 0.1 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[5]: tone moves 0.1 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[6]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006070[7]: tone moves 0.1 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[8]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[9]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006070[15]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006070[16]: tone moves 0.1 kHz, level +0.1 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[17]: tone moves 0.0 kHz, level +0.1 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[18]: tone moves 0.1 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[19]: tone moves 0.0 kHz, level +0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006070[30]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006078[26]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006088[13]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006088[14]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006088[15]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  6000608c[25]: tone moves 0.0 kHz, level -0.2 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  6000608c[27]: tone moves 0.0 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006104[0]: tone moves 0.0 kHz, level +9.4 dB, gain index -37.2; synthesiser status same; put back: tone returns, status as before
+  60006110[16]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006110[17]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  62.0[0]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  62.0[5]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  62.1[3]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0; synthesiser status CHANGES; put back: tone returns, status as before
+  62.1[4]: tone moves 10072.0 kHz, level -5.6 dB, gain index -2.3; synthesiser status CHANGES; put back: tone returns, status as before
+  62.1[5]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  62.1[6]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  62.1[7]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  62.2[3]: tone moves 4480.4 kHz, level -2.7 dB, gain index -0.3; synthesiser status CHANGES; put back: tone returns, status as before
+  62.2[4]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  62.3[5]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  63.0[1]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.0[3]: tone moves 6999.6 kHz, level +0.2 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  63.0[4]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.1[1]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.2[0]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[0]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[1]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[2]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[3]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[4]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[5]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[6]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.3[7]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.4[4]: tone moves 1875.0 kHz, level -0.5 dB, gain index -0.6; synthesiser status same; put back: tone returns, status as before
+  63.4[5]: tone moves 3750.0 kHz, level +0.5 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  63.4[6]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  63.4[7]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  65.0[1]: tone moves 0.0 kHz, level +0.1 dB, gain index -0.8; synthesiser status same; put back: tone returns, status as before
+  65.0[3]: tone moves 0.0 kHz, level +0.2 dB, gain index -0.7; synthesiser status same; put back: tone returns, status as before
+  65.0[4]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  65.0[5]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  65.0[6]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  67.0[6]: tone moves 0.0 kHz, level +0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  67.2[5]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  67.40[2]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  6a.1[2]: tone moves 10063.7 kHz, level -0.6 dB, gain index +1.7; synthesiser status same; put back: tone returns, status as before
+  6a.1[3]: tone LOST; synthesiser status CHANGES; put back: tone returns, status as before
+  6b.4[2]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  64.4[2]: tone moves 0.0 kHz, level -0.1 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  64.4[3]: tone moves 0.0 kHz, level -0.4 dB, gain index +2.6; synthesiser status same; put back: tone returns, status as before
+  64.5[0]: tone moves 0.0 kHz, level +0.1 dB, gain index -1.7; synthesiser status same; put back: tone returns, status as before
+  64.5[1]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  64.5[4]: tone moves 0.0 kHz, level -15.9 dB, gain index -39.2; synthesiser status same; put back: tone returns, status as before
+  64.8[2]: tone moves 0.0 kHz, level -16.9 dB, gain index -40.2; synthesiser status same; put back: tone returns, status as before
+  64.9[7]: tone moves 0.0 kHz, level -0.5 dB, gain index +2.4; synthesiser status same; put back: tone returns, status as before
+  65.0[2]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  65.1[7]: tone moves 0.0 kHz, level -0.5 dB, gain index +0.8; synthesiser status same; put back: tone returns, status as before
+  66.3[1]: tone moves 718.9 kHz, level +0.1 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  66.3[2]: tone moves 970.0 kHz, level +0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  66.3[4]: tone moves 975.3 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  66.3[5]: tone moves 976.8 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  66.3[6]: tone moves 977.8 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  66.3[7]: tone moves 978.1 kHz, level +0.1 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  66.4[0]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  66.4[5]: the S3 stops answering (IndexError); boards restarted
+  67.4[4]: tone moves 0.0 kHz, level -0.2 dB, gain index +0.8; synthesiser status same; put back: tone returns, status as before
+  67.36[0]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  67.36[1]: tone moves 0.0 kHz, level -0.1 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  67.36[2]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  6a.0[1]: tone moves 0.1 kHz, level +0.1 dB, gain index -0.7; synthesiser status same; put back: tone returns, status as before
+  6a.0[2]: tone moves 0.0 kHz, level -0.4 dB, gain index +1.6; synthesiser status same; put back: tone returns, status as before
+  6a.0[3]: tone moves 0.0 kHz, level -0.4 dB, gain index +4.0; synthesiser status same; put back: tone returns, status as before
+  6a.0[6]: tone moves 0.1 kHz, level -0.2 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  6a.0[7]: tone moves 0.1 kHz, level -0.1 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  6a.1[0]: tone moves 0.0 kHz, level +0.5 dB, gain index -1.7; synthesiser status same; put back: tone returns, status as before
+  6a.1[1]: tone moves 71.3 kHz, level -6.9 dB, gain index -13.8; synthesiser status same; put back: tone returns, status as before
+  6a.2[4]: tone moves 0.0 kHz, level -0.1 dB, gain index +0.8; synthesiser status same; put back: tone returns, status as before
+  6a.7[0]: the S3 stops answering (TimeoutError); boards restarted
+  6a.7[1]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  6a.7[6]: tone moves 0.0 kHz, level -0.3 dB, gain index +1.7; synthesiser status same; put back: tone returns, status as before
+  6a.7[7]: tone moves 0.0 kHz, level +0.5 dB, gain index -2.2; synthesiser status same; put back: tone returns, status as before
+  61.0[3]: tone moves 0.0 kHz, level -0.3 dB, gain index +0.8; synthesiser status same; put back: tone returns, status as before
+  61.6[4]: tone moves 72.1 kHz, level -7.0 dB, gain index -14.1; synthesiser status CHANGES; put back: tone does not return, status NOT as before
+  61.6[5]: tone moves 0.1 kHz, level -0.1 dB, gain index +0.3; synthesiser status same; put back: tone returns, status as before
+  61.6[6]: tone moves 0.3 kHz, level -0.4 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  61.6[7]: tone moves 72.0 kHz, level +7.7 dB, gain index +11.7; synthesiser status CHANGES; put back: tone returns, status as before
+  60006058[0]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  60006070[20]: tone moves 0.2 kHz, level -1.1 dB, gain index +2.5; synthesiser status same; put back: tone returns, status as before
+  60006070[28]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  60006074[3]: tone moves 0.1 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006074[4]: tone moves 0.1 kHz, level +0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006074[5]: tone moves 0.0 kHz, level +0.0 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006074[6]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  60006074[7]: tone moves 15.6 kHz, level -1.9 dB, gain index -2.2; synthesiser status same; put back: tone returns, status as before
+  60006074[8]: tone moves 10136.2 kHz, level +5.9 dB, gain index +13.4; synthesiser status same; put back: tone returns, status as before
+  60006074[12]: tone moves 0.0 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006074[13]: tone moves 0.0 kHz, level +0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006074[14]: tone moves 0.0 kHz, level +0.1 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006074[15]: tone moves 0.0 kHz, level +0.2 dB, gain index +0.4; synthesiser status same; put back: tone returns, status as before
+  60006074[16]: tone moves 1.5 kHz, level +0.1 dB, gain index -0.7; synthesiser status same; put back: tone returns, status as before
+  60006074[17]: tone moves 10135.6 kHz, level +4.7 dB, gain index +8.8; synthesiser status same; put back: tone returns, status as before
+  60006078[2]: tone moves 0.0 kHz, level -0.3 dB, gain index -0.2; synthesiser status same; put back: tone returns, status as before
+  60006078[3]: tone moves 0.0 kHz, level +0.0 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  60006078[4]: tone moves 0.0 kHz, level +0.2 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  60006078[5]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006078[6]: tone moves 0.0 kHz, level -0.1 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006078[7]: tone moves 0.0 kHz, level -0.3 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006078[8]: tone moves 0.1 kHz, level -0.8 dB, gain index +0.7; synthesiser status same; put back: tone returns, status as before
+  60006078[9]: tone moves 71.5 kHz, level +6.8 dB, gain index +9.0; synthesiser status same; put back: tone returns, status as before
+  60006078[10]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  60006078[14]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006078[15]: tone moves 0.1 kHz, level +0.5 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  60006078[16]: tone moves 0.0 kHz, level -0.1 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006078[17]: tone moves 0.0 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006078[18]: tone moves 0.1 kHz, level +0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006078[19]: tone moves 0.1 kHz, level -0.1 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  60006078[20]: tone moves 0.1 kHz, level -1.2 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  60006078[21]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  60006078[28]: tone moves 10206.2 kHz, level +0.0 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  60006078[29]: tone moves 10206.3 kHz, level -0.0 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  60006078[30]: tone moves 10206.3 kHz, level +0.2 dB, gain index +0.2; synthesiser status same; put back: tone returns, status as before
+  6000607c[27]: tone moves 71.6 kHz, level +4.9 dB, gain index +3.4; synthesiser status same; put back: tone returns, status as before
+  60006088[21]: tone moves 71.5 kHz, level +6.6 dB, gain index +16.3; synthesiser status same; put back: tone returns, status as before
+  60006088[22]: tone moves 71.6 kHz, level -0.5 dB, gain index +18.8; synthesiser status same; put back: tone returns, status as before
+  60006088[23]: tone moves 1.9 kHz, level -0.8 dB, gain index -23.4; synthesiser status same; put back: tone returns, status as before
+  6000608c[26]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  60006100[20]: tone moves 71.4 kHz, level -5.3 dB, gain index +0.3; synthesiser status same; put back: tone returns, status as before
+  60006100[21]: tone moves 71.4 kHz, level -5.8 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006104[28]: tone moves 0.0 kHz, level -0.3 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  60006110[9]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  60006110[15]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  60006110[22]: tone moves 0.1 kHz, level -0.0 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006110[23]: tone moves 0.0 kHz, level -0.2 dB, gain index +0.1; synthesiser status same; put back: tone returns, status as before
+  60006110[26]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  6001c028[25]: tone moves 0.0 kHz, level +0.0 dB, gain index -0.4; synthesiser status same; put back: tone returns, status as before
+  6001c02c[23]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  6001c038[11]: tone moves 71.6 kHz, level +15.6 dB, gain index +17.7; synthesiser status same; put back: tone returns, status as before
+  6001c038[15]: tone moves 71.5 kHz, level +15.6 dB, gain index +17.3; synthesiser status same; put back: tone returns, status as before
+  6001c038[16]: tone moves 71.5 kHz, level +15.6 dB, gain index +17.3; synthesiser status same; put back: tone returns, status as before
+  6001c05c[21]: tone moves 74.5 kHz, level -1.0 dB, gain index -21.2; synthesiser status same; put back: tone returns, status as before
+  6001c05c[22]: tone moves 77.3 kHz, level -7.4 dB, gain index -24.6; synthesiser status same; put back: tone returns, status as before
+  6001c0b4[25]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  6001c0b8[0]: tone moves 0.0 kHz, level +0.0 dB, gain index -28.4; synthesiser status same; put back: tone returns, status as before
+  6001c0b8[2]: tone LOST; synthesiser status same; put back: tone returns, status as before
+  6001c0f8[25]: tone moves 0.0 kHz, level -0.0 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  6001c13c[19]: tone moves 0.2 kHz, level -0.5 dB, gain index -0.3; synthesiser status same; put back: tone returns, status as before
+  6001c13c[20]: tone moves 0.1 kHz, level +0.1 dB, gain index -0.0; synthesiser status same; put back: tone returns, status as before
+  6001c13c[21]: tone moves 0.1 kHz, level -0.1 dB, gain index -0.1; synthesiser status same; put back: tone returns, status as before
+  6001c13c[22]: tone moves 0.0 kHz, level -0.0 dB, gain index +0.0; synthesiser status same; put back: tone returns, status as before
+  6001c13c[24]: tone moves 71.5 kHz, level +1.3 dB, gain index -1.1; synthesiser status same; put back: tone returns, status as before
+  6001c1b0[26]: tone moves 71.6 kHz, level -7.9 dB, gain index -6.7; synthesiser status same; put back: tone returns, status as before

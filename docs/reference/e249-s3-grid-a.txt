@@ -1,0 +1,2 @@
+## S3: cold start, then our writes: gate 63.3=2a 63.4=80 63.5=00 62.1=ac; axes: 6a.1~c 60006110~30000 65.0~7a; C6 on 2470 MHz (-95 dBm with the S3 reset), 2475 MHz (-106 dBm with the S3 reset), 2480 MHz (-99 dBm with the S3 reset)
+## 512 combinations, 0 raise a channel by 8 dB or more, three readings of three

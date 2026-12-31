@@ -1,0 +1,2 @@
+## S3: rx 60006104^0; axes: 60006110~30000 60006040~81461f8; C6 on 2445 MHz (-104 dBm with the S3 reset)
+## 8192 combinations, 0 raise a channel by 8 dB or more and follow our writes twice more

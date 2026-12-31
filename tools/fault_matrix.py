@@ -575,7 +575,7 @@ def run1(c, elf, d):
     (d / "s.yaml").write_text(f"machines:\n  dut: {{mcu: {MCU}, elf: {elf}, overlay: {d}/dut.board"
                               + (f", clockPpm: {ppm}" if ppm else "") + "}\nmedia:\n"
                               f"  - type: ble\n    connect: [dut.radio, {PE}]\n{c['imp']}" + (f"power:\n{pw}" if pw else "")
-                              + f"seed: {c['seed']}\n")
+                              + f"quantum: {C.QUANTUM}\nseed: {c['seed']}\n")
     return C.sim(d, ["run", "--scenario", d / "s.yaml", "--timeout", str(c["secs"]), "--frames", d / "frames.txt",
                      "--frames-only", "ble"])
 
@@ -583,7 +583,7 @@ def run1(c, elf, d):
 def evaluate(cases, elf, out):
     runnable = [c for c in cases if not c["hook"]]
     res = {}
-    with concurrent.futures.ThreadPoolExecutor(2) as ex:  # at most two simulators at a time
+    with concurrent.futures.ThreadPoolExecutor(C.JOBS) as ex:
         futs = {ex.submit(run_case, c, elf, out): c["id"] for c in runnable}
         for i, f in enumerate(concurrent.futures.as_completed(futs), 1):
             res[futs[f]] = f.result()

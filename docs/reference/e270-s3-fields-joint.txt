@@ -1,0 +1,18 @@
+## S3: cold start, target 2475 MHz; held code 6b; every value of 3 registers, each alone; a value is counted when the register reads it back
+  61.6 (cold value 45), 256 values held: code 00: 00-1b; code 67: 7d-f8; code 68: 77-7c; code 6b: 26-76; code 6f: 1c-25; code 5f: f9-ff; the code does not return after: 01-04 06 08 0a 0c 0e 10 13 15 17
+  62.2 (cold value 18), 256 values held: code 00: 00-0f 20-2f 40-4f 60-6f 80-8f a0-af c0-cf e0-ef; code 67: 95-98 b5-b8 d5-d8 f5-f8; code 6b: 10-1f 30-3f 50-5f 70-7f 94 b4 d4 f4; code 6f: 90-93 b0-b3 d0-d3 f0-f3; code 5f: 9a-9f ba-bf da-df fa-ff; code 63: 99 b9 d9 f9
+  62.8 (cold value 80), 256 values held: code 67: 40-4e 50-5e 60-6e 70-7e c0-ce d0-de e0-ee f0-fe; code 6b: 00-0c 0e 10-1c 1e 20-2c 2e 30-3c 3e 80-8c 8e 90-9c 9e a0-ac ae b0-bc be; code 7f: 0d 1d 2d 3d 8d 9d ad bd; code 57: 4f 5f 6f 7f cf df ef ff; code 5f: 0f 1f 2f 3f 8f 9f af bf
+## together: 62.8, 61.6, 62.2; one value for each code a register reaches off the rails
+  100 combinations; held codes reached: 00x5 57x6 5bx2 5fx30 63x14 67x22 68x1 69x2 6bx1 6fx17
+  62.8 = 0f, 61.6 = 77, 62.2 = 10: held code 57; at 2467.5, 2475, 2490 MHz: 5f 57 4f  (follows the target)
+  62.8 = 0f, 61.6 = 7d, 62.2 = 10: held code 57; at 2467.5, 2475, 2490 MHz: 5f 57 4f  (follows the target)
+  62.8 = 0f, 61.6 = f9, 62.2 = 10: held code 57; at 2467.5, 2475, 2490 MHz: 5f 57 47  (follows the target)
+  62.8 = 4f, 61.6 = 77, 62.2 = 10: held code 57; at 2467.5, 2475, 2490 MHz: 5f 57 47  (follows the target)
+  62.8 = 4f, 61.6 = 7d, 62.2 = 10: held code 57; at 2467.5, 2475, 2490 MHz: 5f 57 47  (follows the target)
+  62.8 = 4f, 61.6 = f9, 62.2 = 10: held code 57; at 2467.5, 2475, 2490 MHz: 5f 57 7f  (does not follow the target)
+  62.8 = 4f, 61.6 = 1c, 62.2 = 10: held code 5b; at 2467.5, 2475, 2490 MHz: 63 5b 4f  (follows the target)
+  62.8 = 4f, 61.6 = 26, 62.2 = 10: held code 5b; at 2467.5, 2475, 2490 MHz: 5f 5b 4f  (follows the target)
+  62.8 = 00, 61.6 = 1c, 62.2 = 90: held code 00; at 2467.5, 2475, 2490 MHz: 00 00 00  (does not follow the target)
+  62.8 = 0f, 61.6 = 1c, 62.2 = 90: held code 00; at 2467.5, 2475, 2490 MHz: 00 00 00  (does not follow the target)
+  62.8 = 40, 61.6 = 1c, 62.2 = 10: held code 00; at 2467.5, 2475, 2490 MHz: 73 6f 5f  (follows the target)
+  nothing written: at 2467.5, 2475, 2490 MHz: 6f 6b 5f

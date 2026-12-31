@@ -1,0 +1,21 @@
+## C6: cold start; sixteen searches give the codes 82 84 88, status 0x62.12 04
+  61.0[0]: the C6 stops answering (TimeoutError); cold start again
+  61.8[5] cleared: code 5f, again 5f, status 0x62.12 04; put back: 84
+  62.3[1] set: code 7d, again 7d, status 0x62.12 04; put back: 82
+  62.3[6] cleared: code 00, again 00, status 0x62.12 00; put back: 84
+  62.11[6] set: code 00, again 00, status 0x62.12 09; put back: 82
+  62.15[5] cleared: code a5, again a4, status 0x62.12 00; put back: 84
+  63.0[1] cleared: code 00, again 00, status 0x62.12 05; put back: 82
+  63.0[3] cleared: code be, again be, status 0x62.12 00; put back: 84
+  63.1[0] cleared: code 5f, again 5f, status 0x62.12 04; put back: 84
+  63.1[1] cleared: code 00, again 00, status 0x62.12 08; put back: 82
+  63.2[0] set: code 00, again 00, status 0x62.12 08; put back: 84
+  63.3[1] set: code 6f, again 6f, status 0x62.12 00; put back: 82
+  63.3[2] set: code 40, again 40, status 0x62.12 00; put back: 88
+  63.3[3] cleared: code 00, again 00, status 0x62.12 08; put back: 84
+  63.3[4] set: code 00, again 00, status 0x62.12 08; put back: 84
+  63.3[5] set: code 00, again 00, status 0x62.12 08; put back: 82
+  63.3[6] set: code 00, again 00, status 0x62.12 08; put back: 82
+  63.3[7] set: code 00, again 00, status 0x62.12 08; put back: 82
+  6a.2[3]: the C6 stops answering (TimeoutError); cold start again
+## 797 holding bits tested, 17 move the code or stop a block, twice of twice

@@ -1,0 +1,24 @@
+## C6 sends the vendor's test tone on Wi-Fi channel 5, backoff 50; S3 receive test on channel 6; baseline offset   +5092.7 kHz (spread    0.4)  rho1 0.928  tone  38.3 dB  power  46.5 dB  gain  28.7  railed 451
+  61.5[6] inverted: shift 0.0 kHz, tone level +2.1 dB, gain index +5.3
+  61.6[4] inverted: shift 0.0 kHz, tone level +8.5 dB, gain index +6.9
+  61.6[5] inverted: shift 0.1 kHz, tone level +6.1 dB, gain index -0.0
+  61.6[7] inverted: shift 0.0 kHz, tone level +8.5 dB, gain index +6.7
+  61.7[4] inverted: shift 0.0 kHz, tone level +4.4 dB, gain index +3.2
+  61.8[0] inverted: shift 0.0 kHz, tone level +6.8 dB, gain index +5.0
+  61.8[5] inverted: shift 0.0 kHz, tone level -1.4 dB, gain index -3.1
+  61.8[7] inverted: shift 0.1 kHz, tone level +1.5 dB, gain index +3.2
+  61.10[1] inverted: shift 0.0 kHz, tone level +7.9 dB, gain index +4.0
+  61.10[3] inverted: shift 0.0 kHz, tone level +2.0 dB, gain index +2.7
+  66.0[0] inverted: shift 0.0 kHz, tone level +6.8 dB, gain index +4.9
+    does not return with the bit put back; boards started again
+  66.1[1] inverted: shift 0.0 kHz, tone level -3.4 dB, gain index -3.2
+  66.1[6] inverted: shift 0.0 kHz, tone level +5.2 dB, gain index +4.9
+  66.2[2] inverted: shift 0.0 kHz, tone level +5.3 dB, gain index +5.2
+  66.9[5] inverted: shift 0.0 kHz, tone level -0.7 dB, gain index +3.1
+  69.1[5] inverted: shift 0.0 kHz, tone level +1.5 dB, gain index -4.6
+  6d.1[0] inverted: shift 0.0 kHz, tone level -0.5 dB, gain index +2.2
+## block 61: 10 bits change the tone, 51 do not, 0 stop the firmware
+## block 66: 5 bits change the tone, 67 do not, 0 stop the firmware
+## block 69: 1 bits change the tone, 63 do not, 0 stop the firmware
+## block 6a: 0 bits change the tone, 28 do not, 0 stop the firmware
+## block 6d: 1 bits change the tone, 69 do not, 0 stop the firmware

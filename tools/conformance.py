@@ -788,6 +788,11 @@ def judge_hci(log):
 
 
 # ---------------------------------------------------------------- running
+# Lock-step of the scripted peer and the DUT, in seconds: the BLE medium's own lookahead, so nothing arrives late. The default, 10 us, is up to a third slower.
+QUANTUM = "0.000024"
+JOBS = int(os.environ.get("JOBS") or 2)  # simulators at a time; each is one busy thread
+
+
 def run_one(name, elf, mcu, out, seed):
     plan, imp, secs = SCEN[name]
     d = out / f"{name}.s{seed}"
@@ -797,7 +802,7 @@ def run_one(name, elf, mcu, out, seed):
                                  '')
     kind = "flash" if elf.suffix == ".bin" else "elf"  # the C5 and C6 boot from a merged flash image
     m = f"  dut: {{mcu: {mcu}, {kind}: {elf}, overlay: {d}/dut.board" + "}\n"
-    (d / "s.yaml").write_text(f"machines:\n{m}media:\n  - type: ble\n    connect: [dut.radio, dut.peer]\n{imp}seed: {seed}\n")
+    (d / "s.yaml").write_text(f"machines:\n{m}media:\n  - type: ble\n    connect: [dut.radio, dut.peer]\n{imp}quantum: {QUANTUM}\nseed: {seed}\n")
     return sim(d, ["run", "--scenario", d / "s.yaml", "--timeout", str(secs), "--frames", d / "frames.txt", "--frames-only", "ble"])
 
 
@@ -851,7 +856,7 @@ def model_gap(log, rc, console):
 def evaluate(elf, chip, out, seeds):
     mcu = MCU[chip]
     jobs = {(n, 1 + 100 * k): None for n in SCEN for k in range(seeds if n.endswith("loss") else 1)}
-    with concurrent.futures.ThreadPoolExecutor(2) as ex:  # at most two simulators at a time
+    with concurrent.futures.ThreadPoolExecutor(JOBS) as ex:
         futs = {ex.submit(run_one, n, elf, mcu, out, s): (n, s) for n, s in jobs}
         hci = ex.submit(run_hci, elf, mcu, out)
         for f in futs:

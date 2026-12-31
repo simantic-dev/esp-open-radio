@@ -388,7 +388,11 @@ static size_t handle(const uint8_t *cmd, uint8_t *evt)
     case 0x200d: {                                  /* LE Create Connection: public or random peer, public own address, no accept list; Command Status, LE Connection Complete when the link is up */
         if (n != 25u) { return cmd_status(evt, op, 0x12); }
         if (p[4] != 0 || p[5] > 1u || p[12] != 0) { return cmd_status(evt, op, 0x11); }
-        return cmd_status(evt, op, ctrl_create_conn(p + 6, p[5], (uint16_t)(p[13] | p[14] << 8), (uint16_t)(p[17] | p[18] << 8), (uint16_t)(p[19] | p[20] << 8)));
+        uint16_t itv = (uint16_t)(p[0] | p[1] << 8), win = (uint16_t)(p[2] | p[3] << 8);    /* LE_Scan_Interval, LE_Scan_Window */
+        if (win < 0x0004u || itv > 0x4000u || win > itv) { return cmd_status(evt, op, 0x12); }
+        uint16_t v[4]; for (int i = 0; i < 4; i++) { v[i] = (uint16_t)(p[13 + 2 * i] | p[14 + 2 * i] << 8); }
+        if (!ll_cpr_valid(v[0], v[1], v[2], v[3])) { return cmd_status(evt, op, 0x12); }
+        return cmd_status(evt, op, ctrl_create_conn(p + 6, p[5], v[0], v[2], v[3]));
     }
     case 0x2019:                                    /* LE Enable Encryption (central): Command Status, then Encryption Change */
         if (n != 28u) { return cmd_status(evt, op, 0x12); }

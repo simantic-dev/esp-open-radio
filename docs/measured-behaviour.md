@@ -8064,6 +8064,22 @@ silicon, block 0x64 before the write test (only registers 0 to 3 were read, all 
 
 Not measured: what brings up selects 5 and 12, defaults after a power cycle of a block, writable bits, any memory-mapped page.
 
+**E182 follow-up, 2026-12-31.** `MEASURED` on the same C5 rev v1.0 (48 MHz crystal, core revision
+unknown). Three USB Serial/JTAG connections to the ROM loader using esptool 4.12.0.
+Run `python3 tools/trace/c5_analog.py PORT` once per connection. [Serial results](reference/c5-analog-readback.txt).
+No application ran during the measurements. No analog register writes, flash writes or RF test calls.
+
+- `PMU_RF_PWC` read `FF800000` on entry. The sequence was `04000000`, `84000000`, `14000000`,
+  `05000000`, `FF800000`, `04000000`. The tool restored the select and power words before resetting.
+- On command word 1, 0x63, 0x6B and 0x6E gave six powered rows each (own power bit alone and all
+  eight set, three runs). All 36 unpowered rows were zero. All 54 rows on word 0 were `FF`.
+- In the six powered rows for 0x63, registers 9, 10, 11 and 13 varied. Registers 0 to 31 were
+  identical across the six powered readings of each of 0x6B and 0x6E. These are sequence-specific
+  readings, not cold-start defaults.
+- With all eight power bits on, offsets 32 through 224 in steps of 32 repeated the first 32 bytes
+  in 63/63 comparisons (seven offsets, three blocks, three connections). For IDs 0x60 through 0x6F,
+  register 1 read zero on selects 5 and 12 and `FF` on select 13. No synthesiser function inferred.
+
 ### E183 -- Open PHY: the S31's analog bus from the host; synthesiser block reached, power bits found (2026-12-01)
 
 `MEASURED`, ESP32-S31 rev v0.0 (MAC 1c:29:04:d0:54:7e, Korvo-1 V1.1), download mode over the UART bridge,

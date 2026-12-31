@@ -46,7 +46,7 @@ what a library does with it.
 | ESP32-C3 | QFN32 devkit | v0.4 | analog bus, power controls, defaults, writable bits, memory-mapped radio pages, Bluetooth LE baseband core |
 | ESP32-S3 | QFN56 devkit | v0.2 | Bluetooth LE baseband, sample capture, analog blocks, synthesiser and receiver corrections (5.6) |
 | ESP32-C6 | QFN40 devkit | v0.2 | nine analog blocks, reset values and synthesiser (6.6), Bluetooth registers and Wi-Fi MAC |
-| ESP32-C5 | devkit | v1.0 | analog bus and power controls (synthesiser blocks not reached), Bluetooth register block, Wi-Fi MAC block. Bluetooth MAC, baseband and timer with programming sequences (Section 7.6) |
+| ESP32-C5 | devkit | v1.0 | analog bus, power controls and readback of three RF blocks (7.2.1), Wi-Fi MAC, Bluetooth MAC, baseband and timer (7.6) |
 | ESP32-S31 | Korvo-1 V1.1 | v0.0 | analog bus, power controls, writable bits, modem window layout, Bluetooth MAC (link layer core), Wi-Fi MAC block |
 
 The tables describe specific boards and silicon revisions. Individual experiments list their test conditions. Results can vary across boards.
@@ -4405,7 +4405,9 @@ connection. `0x63.3` [0] set gave one of the three usual codes here and `81` fro
 
 ## 7. ESP32-C5
 
-Measured from the host only (E182, raw output `docs/reference/e182-c5-host.txt`). The ESP32-C5 is a dual-band chip. The application on the board had not left the radio powered (`PMU_RF_PWC` read `0x0C000000`). Subsections that rest on later measurements state their own conditions.
+The ESP32-C5 is a dual-band chip. The original host measurements (E182,
+`docs/reference/e182-c5-host.txt`) started with `PMU_RF_PWC` at `0x0C000000`.
+Section 7.2.1 repeats the power test from a different initial state on the same board.
 
 ### 7.1 Access and power conditions
 
@@ -4418,11 +4420,11 @@ The chip has two analog bus masters.
 | Master | Access condition | Blocks reached | Confidence |
 |---|---|---|---|
 | Published `LP_I2C_ANA_MST`, `0x600B2400` | `LPPERI_CLK_EN` bit [29] set (clear in download mode: without it the busy bit never clears). One `DEVICE_EN` bit set per block, `ANA_CONF1` bit [8] clear, byte read in `I2C0_DATA` | 0x67 (bit [0]), 0x66 ([5]), 0x61 ([6]), 0x69 ([7]), 0x6D ([8]). No RF block under any power bit | MEASURED |
-| Modem-side master `0x600AF800` (`DR_REG_I2C_ANA_MST_BASE` in the published modem `reg_base.h`; its registers are not described) | `MODEM_LPCON` clock enable and force-on bit [2]; `ANA_CONF1` `0x600AF81C` with one bit clear; command to `0x600AF804` | All of the above and the RF blocks | MEASURED |
+| Modem-side master `0x600AF800` (`DR_REG_I2C_ANA_MST_BASE`, ESP-IDF v6.1.1 modem headers) | `MODEM_LPCON` clock enable and force-on bit [2]; `ANA_CONF1` `0x600AF81C` with one bit clear; command to `0x600AF804` | All of the above and the RF blocks | MEASURED |
 
 #### 7.1.2 Board state after the analog bus measurements
 
-The board was left with `LPPERI_CLK_EN` bit [29] set. `PMU_RF_PWC` was written back to `0x0C000000`.
+The original E182 test left the board with `LPPERI_CLK_EN` bit [29] set. `PMU_RF_PWC` was written back to `0x0C000000`.
 
 ### 7.2 Analog bus blocks
 
@@ -4431,7 +4433,7 @@ The board was left with `LPPERI_CLK_EN` bit [29] set. `PMU_RF_PWC` was written b
 | Block | Select bit (C5) | Select bit (C6) | Power bit of `PMU_RF_PWC` (`0x600B0158`) required to answer | Register bytes when first powered by the test |
 |---|---|---|---|---|
 | 0x61 | 8 | 8 | none needed | Not listed: read after an application had run |
-| 0x63 | 4 | 4 | `XPD_PLL_I2C` ([31]) | Not listed: it may have been left powered by the application |
+| 0x63 | 4 | 4 | `XPD_PLL_I2C` ([31]) | See the power sequence and readings in Section 7.2.1 |
 | 0x66 BBPLL | 7 | 7 | none needed | Not listed: read after an application had run |
 | 0x67 | 2 | 2 | none needed | Not listed: read after an application had run |
 | 0x69 | 9 | 9 | none needed | Not listed: read after an application had run |
@@ -4443,9 +4445,46 @@ The board was left with `LPPERI_CLK_EN` bit [29] set. `PMU_RF_PWC` was written b
 Every select bit that the C5 shares with the C6 is the same. Block 0x6E is new. By its power bit it belongs to the 5 GHz side.
 
 > [!WARNING]
-> No block id answers as 0x62 (the synthesiser on the other chips; select bit [5] on the C6). With all power bits on, select bits [5] and [12] read `0x00` for every block id where an empty select reads `0xFF`. Something is on those two selects and is not responding.
+> No block id answers as 0x62 (the synthesiser on the other chips; select bit [5] on the C6). With all power bits on, select bits [5] and [12] read `0x00` for every block id where an empty select reads `0xFF`. A zero by itself cannot identify a block.
 > `GUESS`: the 2.4 GHz and 5 GHz synthesisers, waiting for a power or reset control not yet found.
 > `XPD_CKGEN_I2C`, `XPD_RFRX_PBUS`, `XPD_RX5G_I2C` and `XPD_CKGEN5G` made no new block answer.
+
+#### 7.2.1 Readback after switching power
+
+**MEASURED, E182 follow-up.** One ESP32-C5 rev v1.0, three entries into the ROM loader.
+Read through `I2C1_CTRL` at `0x600AF804`. Clear the select bit in `0x00FFFFFF` at
+`0x600AF81C`. Register numbers below are decimal. Bytes are hexadecimal.
+
+**Table 7-2a: Power controls and first four bytes**
+
+| Block | Select bit | Power bit | Power on | Power off |
+|---|---|---|---|---|
+| `0x63` | 4 | 31 | `1B AB 01 96` | `00 00 00 00` |
+| `0x6B` | 3 | 28 | `00 02 36 BB` | `00 00 00 00` |
+| `0x6E` | 11 | 24 | `03 35 77 57` | `00 00 00 00` |
+
+Clear `PMU_RF_PWC` bits [31:27] and [25:23], leaving
+`PERIF_I2C_RSTB` [26] set. Turn on each listed bit alone, then all eight, then clear them again.
+With power off, even a different block ID (`0x60`, register 1) returned zero on the same select.
+With power on, that control returned `FF`. The other command word, `I2C0_CTRL` at
+`0x600AF800`, returned `FF` throughout registers 0 to 31 in all six states.
+
+**Table 7-2b: Block 0x63, six powered readings**
+
+| Registers | Bytes in order |
+|---|---|
+| 0 to 7 | `1B AB 01 96 66 67 00 00` |
+| 8 to 15 | `11 xx xx xx 80 xx 00 20` |
+| 16 to 23 | `10 0A 80 10 00 90 48 F2` |
+| 24 to 31 | `CD C8 14 20 00 00 00 00` |
+
+`xx` marks a byte that varied across those readings. The other bytes are observations under
+this sequence. Do not use the row as initialisation values.
+
+With all eight power bits set, each block returned the same 32 bytes at offsets 32, 64, 96,
+128, 160, 192 and 224 as at offset 0. All 63 comparisons matched. This establishes the
+read pattern only. Write aliasing and the effect of each bit on a running receiver remain open.
+See `tools/trace/c5_analog.py` and `docs/reference/c5-analog-readback.txt`.
 
 ### 7.3 Memory-mapped blocks: free-running counters
 
@@ -5240,7 +5279,7 @@ Paths are relative to the repository, <https://github.com/simantic-dev/esp-open-
 The following are listed as open:
 
 - The synthesiser blocks (Section 7.2).
-- Defaults versus first-powered values (the blocks were powered once, not cycled).
+- Cold power-on defaults versus the readings after switching power in Section 7.2.1.
 - Writable bits.
 - Every memory-mapped radio block (addresses not published).
 
@@ -5904,6 +5943,7 @@ The receive tuning test in Section 5.6.3.1 used Jonathan Muller's NoModem `cell_
 | Date | Change |
 |---|---|
 | 2026-12-31 | S3 sample order and frequency sign (5.5.7, E247), receive tuning and capture checks (5.6.3.1 and 5.6.7.4) |
+| 2026-12-31 | C5 analog power controls and 32-byte readback pattern (Section 7.2.1, E182 follow-up) |
 | 2026-12-31 | v0.2.0. Updated C5 and C6 controller results, C6 Wi-Fi and the role of libphy. |
 | 2026-12-29 | Analog side of the ESP32-S3 (Section 5.6) and the ESP32-C6 (Section 6.6): every analog register, receive corrections, synthesiser frequency word, transmit level (E243 to E247) |
 | 2026-12-29 | ESP32-S3 from our own cold start with no vendor PHY call (Section 5.6.6.7, E248): baseband switch, gain index held, DC codes by our own search; no signal received yet |

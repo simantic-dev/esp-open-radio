@@ -80,6 +80,8 @@ and [S31](docs/open-phy-register-map.md#8-esp32-s31).
   reports tuning status and capture completion separately. Neither establishes carrier lock.
 - **C6 analog registers.** [See which bits changed a live receiver or a transmitted tone](docs/open-phy-register-map.md#6612-every-writable-bit-against-a-running-receiver-and-a-transmitted-tone-e268).
   These tests used Espressif's PHY for startup.
+- **C5 analog registers.** [Read three blocks after switching power](docs/open-phy-register-map.md#721-readback-after-switching-power).
+  On one C5 rev v1.0, each block repeated its first 32 bytes across the full 256-address read.
 - **C5 and C6 Bluetooth.** The [C5](docs/chips/esp32c5.md) and [C6](docs/chips/esp32c6.md) manuals describe
   how the peripheral sets up the baseband and exchanges packets.
 

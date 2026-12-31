@@ -1,0 +1,321 @@
+NoModem receive-only test 2026-12-31. ESP-IDF 6.1.1. S3 rev v0.2 x 2, 8 MB flash each.
+b7e23ed0ab570c2bb4b9e8731a8740d953518689
+https://github.com/jonathanmuller/NoModem/tree/b7e23ed0ab570c2bb4b9e8731a8740d953518689/apps/cell_scan
+Console labels identify two different boards, not a controlled test of the interface.
+USB = native USB Serial/JTAG. UART = CP2102 (CONSOLE_UART=1). No TX.
+Scanner summaries and selected serial lines. Host times include console waits.
+The stock receiver source was unchanged through the "repeat" runs. The build stamp
+also hashes untracked build-usb/ and sdkconfig.usb. Both boards used internal RAM.
+The default UART image reset during startup. Subsequent UART tests used CONFIG_SPIRAM=n.
+For probe and order runs both builds used CONFIG_SPIRAM=n. Two diagnostic prints:
+- pll_in_window in components/common/esp_sdr/src/esp_sdr.c: after each existing status read,
+  print the requested MHz and (status >> 2) & 3 as status32. Two reads per tune here.
+- scan_tune in apps/cell_scan/main/scan.c: print the return code from esp_sdr_set_freq.
+No tuning checks changed. Each "diag" command below addresses one frequency in MHz.
+Burst counts and medians are computed from the scanner's "diag burst: power" lines.
+Selftest uses synthetic data. No external frequency or power reference.
+
+Merged flash image SHA256 before diagnostic prints (UART defaults, UART internal, USB defaults)
+fdf2756b28f5e16dab431ef7668ca6f8ef48e04f2428dba2ee0ce9a64e0f2d92  uart-original.bin
+2767b54bc7d9f4a13e38109bdde77c06edfe8fcf23d04bdf98530e1561a474c8  uart-noprobe.bin
+85246219f950a1cfe3ddff24c1bf23d12cc34f9852ade33fc5e96d23e1a297f8  usb-noprobe.bin
+UART initial build, selected boot lines
+W (161) octal_psram: PSRAM ID read error: 0x0000001c, fallback to use default driver pattern
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (219) esp_psram: Found 16MB PSRAM device
+I (225) cpu_start: Multicore app
+rst:0x10 (RTCWDT_RTC_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+W (161) octal_psram: PSRAM ID read error: 0x0000001c, fallback to use default driver pattern
+W MSPI Timing: tuning fail, best point is fallen back to index 5
+I (219) esp_psram: Found 16MB PSRAM device
+I (226) cpu_start: Multicore app
+rst:0x10 (RTCWDT_RTC_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+usb: scanner selftest and band 2 (USB defaults, UART no PSRAM), repeat and diagnostics
+== usb-test.log
+usb sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-5f699d07 idf v6.1.1 reset=11 (receive only)
+I (195) esp_sdr: receiver ready, bank 0x3fcd0000
+usb heap 0.4 s prompt True
+heap int_free=38728 int_min=36804 int_largest=11264 psram_free=0 stack_unused=14380
+usb selftest 42.4 s prompt True
+selftest: 30 cells, 0 wrong; noise only: 0 phantoms of 10; per burst: search 15 ms, identify 532 ms
+usb scan 2 84.6 s prompt True
+scan: 601 points (0 not tunable), 0 cells, 84 s
+== usb-diag.log
+usb sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-5f699d07 idf v6.1.1 reset=11 (receive only)
+I (180) esp_sdr: receiver ready, bank 0x3fcd0000
+usb gain 40 0.2 s prompt True
+gain 40: 0
+usb diag 2437 1.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 1 s
+bursts 12 median dBFS -38.2 capture errors 0
+usb gain 34 0.3 s prompt True
+gain 34: 0
+usb diag 2437 0.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -40.9 capture errors 0
+usb gain 40 0.2 s prompt True
+gain 40: 0
+usb diag 2437 0.5 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -38.15 capture errors 0
+usb diag 2110 0.5 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -47.8 capture errors 0
+usb diag 1930 0.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -45.85 capture errors 0
+== usb-repeat.log
+usb sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-5f699d07 idf v6.1.1 reset=11 (receive only)
+I (179) esp_sdr: receiver ready, bank 0x3fcd0000
+usb diag 2412 0.3 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -37.75 capture errors 0
+usb diag 2437 0.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -37.9 capture errors 0
+usb diag 2462 0.5 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -41.6 capture errors 0
+usb gain 40 0.3 s prompt True
+gain 40: 0
+usb diag 1930 0.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -45.0 capture errors 0
+usb gain 34 0.2 s prompt True
+gain 34: 0
+usb diag 1930 0.5 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -47.7 capture errors 0
+usb gain 40 0.2 s prompt True
+gain 40: 0
+usb diag 1930 0.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -45.4 capture errors 0
+usb scan 4 60.3 s prompt True
+scan: 451 points (0 not tunable), 0 cells, 60 s
+== usb-probe.log
+usb sync 0.4 s prompt True
+cell_scan b7e23ed0ab57-dirty-a4c6500c idf v6.1.1 reset=11 (receive only)
+I (174) esp_sdr: receiver ready, bank 0x3fcd0000
+usb heap 0.3 s prompt True
+heap int_free=44920 int_min=42996 int_largest=19456 psram_free=0 stack_unused=14348
+usb diag 1930 0.5 s prompt True
+window MHz=1930 status32=0
+window MHz=1930 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -45.95 capture errors 0
+usb diag 2110 0.4 s prompt True
+window MHz=2110 status32=0
+window MHz=2110 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -48.55 capture errors 0
+usb diag 2412 0.4 s prompt True
+window MHz=2412 status32=0
+window MHz=2412 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -37.65 capture errors 0
+usb diag 2437 0.3 s prompt True
+window MHz=2437 status32=0
+window MHz=2437 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -38.2 capture errors 0
+usb diag 2462 0.5 s prompt True
+window MHz=2462 status32=0
+window MHz=2462 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -41.6 capture errors 0
+usb diag 1930 0.5 s prompt True
+window MHz=1930 status32=0
+window MHz=1930 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -45.35 capture errors 0
+usb diag 2437 0.8 s prompt True
+window MHz=2437 status32=0
+window MHz=2437 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 1 s
+bursts 12 median dBFS -38.1 capture errors 0
+== usb-order.log
+usb sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-a4c6500c idf v6.1.1 reset=11 (receive only)
+I (168) esp_sdr: receiver ready, bank 0x3fcd0000
+usb diag 2437 0.4 s prompt True
+window MHz=2437 status32=0
+window MHz=2437 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -38.0 capture errors 0
+usb diag 1930 0.4 s prompt True
+window MHz=1930 status32=0
+window MHz=1930 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -45.6 capture errors 0
+usb diag 2437 0.4 s prompt True
+window MHz=2437 status32=0
+window MHz=2437 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -38.15 capture errors 0
+uart: scanner selftest and band 2 (USB defaults, UART no PSRAM), repeat and diagnostics
+== uart-test.log
+uart sync 0.2 s prompt True
+cell_scan b7e23ed0ab57-dirty-65db5355 idf v6.1.1 reset=1 (receive only)
+I (374) esp_sdr: receiver ready, bank 0x3fcd0000
+uart heap 0.3 s prompt True
+heap int_free=44876 int_min=42952 int_largest=19456 psram_free=0 stack_unused=14348
+uart scan 2110 2112 0.4 s prompt True
+scan: 21 points (21 not tunable), 0 cells, 0 s
+uart selftest 42.3 s prompt True
+selftest: 30 cells, 0 wrong; noise only: 0 phantoms of 10; per burst: search 15 ms, identify 532 ms
+== uart-band.log
+uart sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-65db5355 idf v6.1.1 reset=1 (receive only)
+I (375) esp_sdr: receiver ready, bank 0x3fcd0000
+uart scan 2 56.1 s prompt True
+scan: 601 points (193 not tunable), 0 cells, 56 s
+uart scan 2437 2437 0.3 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+== uart-diag.log
+uart sync 0.2 s prompt True
+cell_scan b7e23ed0ab57-dirty-65db5355 idf v6.1.1 reset=1 (receive only)
+I (374) esp_sdr: receiver ready, bank 0x3fcd0000
+uart gain 40 0.2 s prompt True
+gain 40: 0
+uart diag 2437 0.3 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart gain 34 0.3 s prompt True
+gain 34: 0
+uart diag 2437 0.3 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart gain 40 0.3 s prompt True
+gain 40: 0
+uart diag 2437 0.3 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 2110 0.3 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 1930 0.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -25.2 capture errors 0
+== uart-repeat.log
+uart sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-65db5355 idf v6.1.1 reset=1 (receive only)
+I (371) esp_sdr: receiver ready, bank 0x3fcd0000
+uart diag 2412 0.2 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 2437 0.3 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 2462 0.3 s prompt True
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart gain 40 0.3 s prompt True
+gain 40: 0
+uart diag 1930 0.5 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -25.1 capture errors 0
+uart gain 34 0.2 s prompt True
+gain 34: 0
+uart diag 1930 0.4 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -26.9 capture errors 0
+uart gain 40 0.3 s prompt True
+gain 40: 0
+uart diag 1930 0.5 s prompt True
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -25.15 capture errors 0
+uart scan 4 3.9 s prompt True
+scan: 451 points (451 not tunable), 0 cells, 4 s
+== uart-probe.log
+uart sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-325f3231 idf v6.1.1 reset=1 (receive only)
+I (376) esp_sdr: receiver ready, bank 0x3fcd0000
+uart heap 0.3 s prompt True
+heap int_free=44876 int_min=42952 int_largest=19456 psram_free=0 stack_unused=14140
+uart diag 1930 0.5 s prompt True
+window MHz=1930 status32=0
+window MHz=1930 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -25.0 capture errors 0
+uart diag 2110 0.3 s prompt True
+window MHz=2110 status32=2
+window MHz=2110 status32=2
+tune rc=-34
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 2412 0.3 s prompt True
+window MHz=2412 status32=2
+window MHz=2412 status32=2
+tune rc=-34
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 2437 0.3 s prompt True
+window MHz=2437 status32=2
+window MHz=2437 status32=2
+tune rc=-34
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 2462 0.3 s prompt True
+window MHz=2462 status32=2
+window MHz=2462 status32=2
+tune rc=-34
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 1930 0.4 s prompt True
+window MHz=1930 status32=0
+window MHz=1930 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -25.0 capture errors 0
+uart diag 2437 0.3 s prompt True
+window MHz=2437 status32=2
+window MHz=2437 status32=2
+tune rc=-34
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+== uart-order.log
+uart sync 0.3 s prompt True
+cell_scan b7e23ed0ab57-dirty-325f3231 idf v6.1.1 reset=1 (receive only)
+I (371) esp_sdr: receiver ready, bank 0x3fcd0000
+uart diag 2437 0.3 s prompt True
+window MHz=2437 status32=2
+window MHz=2437 status32=2
+tune rc=-34
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+uart diag 1930 0.5 s prompt True
+window MHz=1930 status32=0
+window MHz=1930 status32=0
+tune rc=0
+scan: 1 points (0 not tunable), 0 cells, 0 s
+bursts 6 median dBFS -24.4 capture errors 0
+uart diag 2437 0.2 s prompt True
+window MHz=2437 status32=2
+window MHz=2437 status32=2
+tune rc=-34
+scan: 1 points (1 not tunable), 0 cells, 0 s
+bursts 0 median dBFS n/a capture errors 0
+Merged flash image SHA256 with diagnostic prints, internal RAM on both boards
+1d063585a67e2723e9bdb9a19142396e17c9359af156a2cf9b073cc68a69b68a  uart-scanner.bin
+b5e7bf825386b7f46f6b89b4704961f7a2253fcbd67e4a533cce04f4253a188a  usb-scanner.bin
+Original flash [0, 0x70000) restored and verified. UART verified before normal reboot.
+usb-verified.log
+Verification successful (digest matched).
+uart-verified.log
+Verification successful (digest matched).
+Original UART NVS (start, end exclusive) 0x9000 0xf000

@@ -11,12 +11,13 @@ usage: e246_s3.py PORT PART [ARG...]
     couple [BLOCK...]     each analog bit inverted alone: which other analog register, front-end word or RF word reads differently
     fecouple              each front-end word inverted (then each bit of a word that had an effect): the same observers
   fw/poke with the vendor receive test live (m, x i, x r CHAN 0; CHAN from E246_CHAN, default 14), samples by command g:
+    rx                    read 0x62.12 [3:2] twice, then check one capture regardless of the readings
     live ana [BLOCK...] | live fe [OFFSET...] | live rf [OFFSET...]    each bit inverted alone against the received samples
     bits TARGET...        fe:OFFSET, rf:OFFSET or BLOCK.REG: every holding bit, the change printed whatever its size
     recheck FILE [OFFSET BIT]   the HIT lines of an earlier output again (another channel; or with one front-end bit held inverted)
     chans CH...           which bits differ between receive channels (positions only)
     states                which analog and front-end bits differ between idle, receive and a transmitted tone (positions only)
-Every value written is ours. What a register held while vendor code ran is kept in memory to restore it and never printed:
+Every value written is ours. Only rx prints the read-only status field. Settings are kept in memory for restoration:
 a bit test prints "inverted", not the direction, and the states part prints bit positions only."""
 import sys, os, time, math, statistics
 sys.path.insert(0, __file__.rsplit("/", 2)[0]); sys.path.insert(0, __file__.rsplit("/", 1)[0])
@@ -272,6 +273,19 @@ def part_states(port, a):
             if d: print(f"  {k}: bits {bits(d)}")
     for n in snaps:
         print(f"## moves by itself in {n}: " + "  ".join(f"{k}[{bits(v)}]" for k, v in mv[n].items() if v))
+
+def part_rx(port, a):
+    """The two status reads are observations, not a lock test. Only the capture engine can report completion."""
+    if a or HOLD: sys.exit("usage: E246_CHAN=6 e246_s3.py PORT rx (unset E246_HOLD)")
+    rig = Rig(port)
+    try:
+        first, second = [(rig.ana(0x62, 12) >> 2) & 3 for _ in range(2)]
+        print(f"channel {CHAN}  0x62.12 [3:2] {first} {second}", flush=True)
+        m = rig.shot()
+        if not m["done"]: sys.exit("capture incomplete (g done=0)")
+        print("capture complete  " + e244_cal.fmt(m))
+    finally:
+        rig.f.cmd("x s", 20)
 
 def part_chans(port, a):
     """chans CH...: the receive test on each channel in turn in one boot (stopped in between); which bits read differently between

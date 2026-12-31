@@ -9173,7 +9173,7 @@ Setup: ESP32-S3 rev v0.2 (MAC e8:3d:c1:xx:xx:xx), `fw/poke` built with ESP-IDF v
 
 **INFERRED.** [9:0] is I and [19:10] is Q after the 20 MHz channel filter; [27:20] is the receiver's gain index.
 
-**Not measured:** a signal of known frequency (so the sign of the frequency axis and the tuning are open), the receiver
+**Not measured in E225:** a signal of known frequency (see E247 for the frequency sign and tuning), the receiver
 without the vendor receive test, the other 59 lanes, bits [31:20] of the control word, dB per gain step.
 
 ### E226 -- S3 peripheral against an S31 central on the vendor controller: 28% and 52% of connection attempts fail to establish (2026-12-24)
@@ -9901,6 +9901,23 @@ but 76, so entries 1 to 15 of the `0x67` tables; bit combinations and field valu
 imbalance correction are stored; what `+0x074` is; a second pass over the RF page, its 137 holding words above `+0x3FC`,
 and `0x6001D000` against the receiver; `0x6A.4` and `0x6D.6` with the receiver live (one bit of each stops the
 firmware); the direction of any effect; another silicon revision; the core revision of this board.
+
+**Follow-up, 2026-12-31. Receive tuning on two S3 boards.** `MEASURED` with the vendor PHY,
+ESP-IDF 6.1.1 and [NoModem cell_scan](https://github.com/jonathanmuller/NoModem/tree/b7e23ed0ab570c2bb4b9e8731a8740d953518689/apps/cell_scan).
+Both boards were ESP32-S3 rev v0.2 with 8 MB flash. Core revision unknown. With PSRAM disabled,
+we printed both existing reads of block `0x62`, register 12 (decimal), bits [3:2], and the tune
+return code. The two reads agreed on every request. After reset, in this order:
+
+| Requested MHz | Native USB board: field, return, bursts | UART board: field, return, bursts |
+|---|---|---|
+| 2437 | 0, 0, 6 | 2, -34, 0 |
+| 1930 | 0, 0, 6 | 0, 0, 6 |
+| 2437 | 0, 0, 6 | 2, -34, 0 |
+
+On a separate boot, 2110, 2412 and 2462 MHz gave the same split as 2437 MHz. The console labels
+identify boards. We did not isolate the interface as a cause. The scanner rejected 2 before capture.
+We did not measure carrier lock. See [the serial log](reference/s3-rx-tuning.txt). The `rx` command in
+`tools/trace/e246_s3.py` uses the ESP-IDF Wi-Fi receive test and reports capture completion separately.
 
 ### E247 -- Two boards: the synthesiser's frequency word, whole part and coarse code on the S3 and the C6; which blocks set the transmit level (2026-12-29)
 

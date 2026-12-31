@@ -665,11 +665,25 @@ with no radio path on, every word it writes is zero. With the vendor receive tes
 | | [2] | Hands `0x3FCD0000` to the capture. Stops the ROM loader | MEASURED |
 | | [3] | Stops the ROM loader. Bank `0x3FCE0000` | INFERRED |
 | Wi-Fi MAC `+0xD90` | [5:0], [11:6], [17:12], [23:18] | Byte lane written to byte 0, 1, 2, 3 of each word, one of 64 each | MEASURED |
-| Sample word, lanes 0, 1, 2, 3 | [9:0], [19:10] | Signed 10-bit pair after the 20 MHz channel filter: I and Q | MEASURED (values); I and Q INFERRED |
+| Sample word, lanes 0, 1, 2, 3 | [9:0], [19:10] | Two signed 10-bit fields. Our tools call them I and Q in that order (Section 5.5.7) | MEASURED (values), names by convention |
 | | [27:20] | Steps with the signal level: the gain index | INFERRED |
 
 > [!WARNING]
 > **HW QUIRK.** While a bank is handed over, the CPU does not read that RAM. Clear the bit before reading the capture.
+
+#### 5.5.7 Sample order and frequency sign
+
+With `0x60033D90` set to `0x000C2040`, sign-extend bits [9:0] and [19:10] separately. Call them
+`lo` and `hi`. The `g` command treats `lo` as I and `hi` as Q. Its complex sample is `z = lo + j*hi`.
+
+With this convention, a tone below the receiver centre gives a positive offset. In E247 the S3
+on channel 6 measured a channel 5 tone at +5019.78 kHz and a channel 7 tone at -4979.46 kHz
+(medians of ten captures each, Table 5-39). The difference from 5 MHz includes crystal error.
+
+Swapping the fields gives `hi + j*lo = j*conj(z)`. Power is unchanged. Frequency offsets and
+phase differences reverse sign. The measurements establish the sign for this decoding order.
+They do not identify which physical mixer drives each field. The placement of the capture tap
+after the 20 MHz channel filter is inferred (E225).
 
 ### 5.6 Analog side: every analog, front-end and RF register, and what each bit does to a running receiver
 
@@ -878,6 +892,13 @@ runs from download mode with no firmware (E208).
 | 12 | `04`, moves alone | status | result of a loop step: three levels (`00`, `04`, `08`) while the loop runs | MEASURED |
 
 Power-on values are equal on two boards (E208 and E246) and equal to the ESP32-C3's in every writable register (E181).
+
+**Receive tuning, register 12 [3:2] (MEASURED).** Two S3 boards, revision v0.2, ran a receive-only
+test with the vendor PHY and ESP-IDF 6.1.1. At a requested 1930 MHz, both returned field value 0.
+At 2110, 2412, 2437 and 2462 MHz, one returned 0 and the other 2. Repeating 2437, 1930, 2437 MHz
+after reset gave 0, 0, 0 on the first board and 2, 0, 2 on the second. The test software rejected
+2 before sampling. No independent carrier measurement established whether the synthesiser locked.
+See `docs/reference/s3-rx-tuning.txt` for the firmware revision, settings and readings.
 
 ##### 5.6.3.2 Block 0x63
 
@@ -1455,14 +1476,19 @@ Works from download mode with no firmware (E208). The frequency it settles on is
 
 The capture engine is in the Wi-Fi MAC block (E223, E225). With a receiver running:
 
-1. `0x600C101C` = 4: the RAM bank at `0x3FCD0000` is given to the engine (reserve it from the heap first).
+1. Select lanes 0 to 3 with `0x60033D90` = `0x000C2040`. Reserve the bank at `0x3FCD0000` from the heap before handing it to the engine with `0x600C101C` = 4.
 2. `0x60033D5C` = `0x80000000 | n`, then the same with bit [19] set: n words are captured, at 80 per microsecond.
 3. Wait for bit [18]. Clear the word and `0x600C101C`.
-4. Each word: I in [9:0] and Q in [19:10], both signed, gain index in [27:20].
+4. Decode [9:0] and [19:10] as signed values in the order used by `g` (Section 5.5.7). The inferred gain index is in [27:20].
 
-`fw/poke` command `g N` does this and prints the sums; `tools/trace/e246_s3.py` turns them into mean, deviation,
+`tools/trace/e246_s3.py` selects the lanes before calling `fw/poke` command `g N`. The script converts its sums to mean, deviation,
 I-Q correlation and lag-1 correlation. With a third argument, `g N DIV STEP`, it also measures a narrow signal near a
 given frequency (Section 5.6.8.5).
+
+For one receive check on an S3 running `fw/poke`, run `E246_CHAN=6 python3 tools/trace/e246_s3.py PORT rx`.
+It starts the vendor receive test on channel 6, reads `0x62.12` [3:2] twice and attempts one capture
+for any pair of readings. Only a completed capture produces sample statistics. Completion confirms
+that the engine filled the buffer. It does not establish the receiver frequency.
 
 ##### 5.6.7.5 Reach block 0x61 while the vendor receive test runs
 
@@ -5063,10 +5089,14 @@ captures under `docs/reference/`. The C3's memory-mapped pages are listed word b
 Third-party source, used only for claims that were then tested on the chip: the esp32-open-mac project's `esp-pacs` and
 `esp-wifi-hal` repositories (register names for the original ESP32's Wi-Fi MAC).
 
+The receive tuning test in Section 5.6.3.1 used Jonathan Muller's NoModem `cell_scan` at
+`b7e23ed0` with two diagnostic prints. The setup and results are in the E246 follow-up.
+
 **Table 10-1: Revision history**
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | S3 sample order and frequency sign (5.5.7, E247), receive tuning and capture checks (5.6.3.1 and 5.6.7.4) |
 | 2026-12-29 | Analog side of the ESP32-S3 (Section 5.6) and the ESP32-C6 (Section 6.6): every analog register, receive corrections, synthesiser frequency word, transmit level (E243 to E247) |
 | 2026-12-28 | v0.1.0. The ESP32-C5 Bluetooth reference, until now a separate document, is Section 7.6; contents grouped by radio |
 | 2026-12-01 | First issue: ESP32-C3, ESP32-S3, ESP32-C6, ESP32-C5, ESP32-S31 |

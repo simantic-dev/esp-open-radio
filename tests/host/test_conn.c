@@ -232,5 +232,9 @@ int main(void)
     /* #94: the receive window stays wide until the first anchor, whatever the event number, and is narrow after it */
     fresh(&c); c.cs = 0x200; c.synced = false; c.counter = 3; blecore_conn_fire(&c);   /* a control structure clear of the entry table */ assert(blecore_em_r16(c.cs + 0x1au) == 0x0787u);
     c.synced = true; blecore_conn_fire(&c); assert(blecore_em_r16(c.cs + 0x1au) == 0x0045u || blecore_em_r16(c.cs + 0x1au) == 0x0046u);
+    /* as central: algorithm #2 only if the advertiser has it too (ChSel in its ADV_IND), else #1 with our Hop; room for 251 octets and the MIC */
+    { static const uint8_t LL[22] = { 1, 2, 3, 4, 5, 6, 7, 2, 0, 0, 24, 0, 0, 0, 144, 1, 0xff, 0xff, 0xff, 0xff, 0x1f, 7 };
+    assert(blecore_conn_start_central(&c, LL, 100, 0, 0x0c00u) && c.csa1 && blecore_em_r16(c.cs + 0x16u) == 0x8700u && blecore_em_r16(c.cs + 0x28u) == 255u);
+    assert(blecore_conn_start_central(&c, LL, 100, 0, 0x0c20u) && !c.csa1 && blecore_em_r16(c.cs + 0x16u) == 0xca00u); }
     puts("conn host tests passed"); return 0;
 }

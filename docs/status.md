@@ -20,7 +20,7 @@ Every claim below cites an entry in [`measured-behaviour.md`](measured-behaviour
 | Advertising restart after a disconnect | worked after each of the 8 recorded phone disconnects (3 + 3 on our test image, 2 on `blehr`) | E160, E161 |
 | Long runs | one unencrypted, idle link held 30 minutes, S3 against a Mac; encrypted or busy long links and bonded reconnect cycles **not tested** | E222 |
 | Duplicate-PDU bug (same data sent under two SNs) | fixed by `OPENBLE_KEEP_PARITY` (now default on): 0 of 20 runs with a duplicate, was 6 of 20 | E143 |
-| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI it also changes the connection parameters and reconnects to a bonded peripheral that uses a private address ([`simulator.md`](simulator.md)); neither has run on a board. Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169 |
+| Central role (link layer only) | initiates and holds an empty-PDU link at 30 ms, 6 of 6 runs C3 to a stock S3 peripheral; also between two of our boards (C3 to S3 6 runs, S3 to C3 12 runs). Since PR #106 (2026-12-15) also from a host on the C3: `LE Create Connection`, data both ways, `LE Start Encryption`; 56 of 56 links connected, read, paired, read encrypted and disconnected against a stock S3 peripheral. In the simulator CI it also changes the connection parameters and reconnects to a bonded peripheral that uses a private address ([`simulator.md`](simulator.md)); both work on an S3 board, against our C5 and C6 and a stock C6 (E270). Spec check: R2 violations only on data channel 17 when this S3 is the peripheral (0 of 6211 checks with channel 17 left out of the map), physical cause not established | E164 to E166, E169, E270 |
 | 2M and Coded PHY, extended/periodic advertising, multiple links, ISO | not implemented | |
 | Phone interop | one iPhone 17 (iOS 26.6): connect, read and reconnect worked, 6 of 6 cycles on our test image (built without the DROP_BADRX_LEN default, repeat pending) and 2 sniffed links on Espressif's `blehr` showing the Heart Rate service; one earlier second-connect failure, cause not established | E160, E161 |
 | Bluedroid/VHCI glue | not written; `components/blecore_nimble` is NimBLE-transport-only | |
@@ -109,7 +109,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Extended and periodic advertising | not implemented | #131 |
 | More than one connection | not implemented | #132 |
 | Isochronous channels (LE Audio), direction finding, channel sounding | not planned | |
-| Central: connection updates, channel map updates, accept list | not implemented | #19 |
+| Central: channel map updates, accept list | not implemented | #19 |
 | HCI: LE Set Host Channel Classification, Read RSSI, LE Read Supported States | answer Unknown HCI Command | #23 to #25 |
 | Bluedroid (VHCI) host glue | not written | #136 |
 | Sleep between events, RF off when idle | not implemented | #15 to #17 |

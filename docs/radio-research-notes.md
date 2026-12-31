@@ -2,7 +2,7 @@
 
 **Experiments, hypotheses and corrections for the C3, S3, C6, C5 and S31**
 
-Companion to the [radio register reference](https://github.com/simantic-dev/esp-open-radio/blob/ddcae4fb1c9d8024b303c06ab7952f1e58924a51/docs/open-phy-register-map.md). The first five sections summarise open questions. Parts A to I preserve the experiment record. Part J indexes the full measurement log.
+Companion to the [radio register reference](https://github.com/simantic-dev/esp-open-radio/blob/ddcae4fb1c9d8024b303c06ab7952f1e58924a51/docs/open-phy-register-map.md). The first five sections summarise open questions. Parts A to I preserve the experiment record. Part J indexes the merged measurement log. Part K adds six S3 and C6 board studies.
 
 ## Guide to the experiment record
 
@@ -20,6 +20,7 @@ Start with a chip below for detailed experiments. Part J links to the full measu
 | [H. S31 analog and MAC tests](#h-s31-analog-and-mac-tests) | Forced codes, thresholds, address windows, transmit slots, reception, register couplings and sample capture. |
 | [I. Tools and sources](#i-tools-and-sources) | Host and firmware commands, examples, reading a result, attribution and revision history. |
 | [J. Measurement log index](#j-measurement-log-index) | 322 linked passages in the merged lab notebook, including corrections and unnumbered work. |
+| [K. S3 and C6 board studies](#k-s3-and-c6-board-studies) | Receiver phase, capture history, trigger modes, synthesiser search, RAM startup and write clock. |
 
 ### Reading historical results
 
@@ -4801,3 +4802,181 @@ This index follows the [merged notebook](https://github.com/simantic-dev/esp-ope
 | [10590–10622](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L10590-L10622) | E270 -- S3: from stage 2 towards stage 3: fields, the pages around the tone call, pairs from the cold start (2026-12-29) |
 | [10623–10661](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L10623-L10661) | E271 -- C6: the analog bring-up as a ladder of stages; five blocks that were never written under the bring-up (2026-12-29) |
 | [10662–10718](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L10662-L10718) | E272 -- S3: every value of blocks 0x61, 0x62, 0x63, 0x6A from the cold start; stopped at 0x61.5, synthesiser left dead (2026-12-30) |
+
+## K. S3 and C6 board studies
+
+These six studies follow two questions. How much timing information survives in an S3 capture? Which analog writes survive a change of startup code or clock? Each study links to its board readouts. Start with **K2** to read a frozen capture or **K6** to diagnose an S3 write that appears to have no effect.
+
+| Study | Original label | Question and result |
+|---|---|---|
+| [K1. Phase](#k1-receiver-phase) | E270 | How does a later frequency return affect phase? The mean shifted by about 36° at −11 MHz. The external reference failed its control. |
+| [K2. History](#k2-capture-history) | E271 | Where does a full ring start? The frozen index pointed to the oldest word. Toggling the trigger alone left the capture frozen. |
+| [K3. Modes](#k3-trigger-modes) | E274 | Can capture finish with the software trigger low? Mode 2 completed on arm in ROM download mode. |
+| [K4. Search](#k4-synthesiser-search) | E275 | Do the same analog commands give the same readback from RAM and ROM? The S3 control byte differed. On C6 the late search code varied even when the command held. |
+| [K5. Startup](#k5-standalone-ram) | E276 | Must the ROM loader execute the S3 write? Standalone code in SRAM retained the byte after handoff. |
+| [K6. Clock](#k6-write-clock) | E277 | Which clock selection mattered on S3? Switching to XTAL for the writes alone was sufficient in this setup. |
+
+**How to cite the records.** Use K1–K6 for these studies. The original labels identify the bench notes and appear in some log headers. The merged log already uses [E270](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L10590-L10622) for the S3 cold start and [E271](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L10623-L10661) for C6 analog bring-up. Part J keeps that numbering intact.
+
+**Evidence and scope.** The eight text files contain the per-shot estimates, marker and index checks, or register reads used below. The phase record contains derived values. The original sample buffers, bench builds and custom probe sources are outside this archive. The procedures describe the setup used to collect the data. Image hashes identify builds where available.
+
+**Reading the tables.** Register bytes and masks are hexadecimal. Counts, times and sample indices are decimal. An address such as `0x63.4` means analog block `0x63`, register 4. A control readback, a search code and a measured RF carrier are different observations. K4 and K5 recorded control and search bytes. K6 checked control and frequency word readback. None measured a carrier.
+
+### K1. Receiver phase
+
+**30 December 2026 · ESP32-S3 rev v0.2 · [Per-shot estimates](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k1-s3-phase.txt)**
+
+Two S3 boards used 40 MHz crystals and `fw/poke` on ESP-IDF v5.4.4. The receiver used USB Serial/JTAG (ELF prefix `a45b5e03e`) and the transmitter used UART (`9b151c146`). ESPARGOS/esp-sdr supplied the candidate addresses tested in [E223](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9090-L9120). The setup follows [E225](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9151-L9178), [E228](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9248-L9287), [E246](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9805-L9904) and [E247](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9905-L10014). Espressif’s RF test library started the receiver and handled the tone request.
+
+**Method.** On Wi-Fi channel 6, each shot captured 16,380 sample pairs at 80 MS/s without stopping the clock. The receiver recorded the write index and CPU cycle count near 55 and 135 µs. Arm 0 skipped the writes. Arm 1 wrote the same byte twice. Arm 2 inverted `0x63.4[4]` then restored it. Arm 3 delayed the return to 136 µs. Only arms 2 and 3 changed the first readback. All final readbacks matched.
+
+**Failed control.** The second S3 requested a 2432 MHz tone with 26 dB backoff. Across 20 attempts, the weakest of three windows put at most 2.25% of its power in the candidate +5 MHz bin. The replay required a majority in every window. No independent instrument verified the transmitter output.
+
+**Measured with the transmitter idle.** We followed the unexplained line from [E231](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9329-L9351) and a second line near −3 MHz. A receiver reset separated the runs. Each result gives the circular mean phase change over all 20 shots and the number whose strongest bin matched the expected one.
+
+| Arm | −11 MHz first | −11 MHz repeat | −3 MHz first | −3 MHz repeat |
+|---|---|---|---|---|
+| 0, no write | −16.3°, 20 | −38.2°, 12 | −18.0°, 14 | −28.3°, 9 |
+| 1, same byte | −16.3°, 20 | −19.9°, 11 | −7.5°, 16 | −8.2°, 11 |
+| 2, step and return | −8.5°, 19 | −9.4°, 16 | −10.3°, 18 | +5.5°, 17 |
+| 3, later return | +27.5°, 20 | +25.9°, 15 | +36.2°, 18 | +41.9°, 15 |
+
+Phase is the angle of the 152–192 µs complex sum times the conjugate of the 8–48 µs sum. During 80–120 µs, the centre bin should win for arms 0 and 1, either side bin at ±1.875 MHz for arms 2 and 3.
+
+**Reading the log.** Rows ending in `-rx` give phase, centre amplitude and the stronger side amplitude for −11 MHz, then the same three values for −3 MHz. A second header marks the receiver reset. The first 22 records cover the attempted reference, bracketed by idle shots.
+
+**Inferred.** The two step intervals were 12,800 and 12,962 cycles at 160 MHz. If the step length changed by that 1.0125 µs, a 1.875 MHz offset predicts a wrapped shift of magnitude 36.56°. The −11 MHz differences were 36.0° and 35.3°. Timestamps preceded the writes. The switching instants, source of the lines and phase across transmit/receive turnaround remain unknown.
+
+### K2. Capture history
+
+**30 December 2026 · ESP32-S3 rev v0.2 · [Bank and trigger log](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k2-s3-capture.txt)**
+
+The UART board from [E225](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9151-L9178) ran the bank checks in ROM download mode with the clocks from [E223](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9090-L9120). Trigger checks used `fw/poke` on ESP-IDF v5.4.4 (ELF prefix `9b151c146`), with bank 2 reserved. Only the final nine trials used the receive test on channel 6. No transmitter was used.
+
+**Bank limit.** We marked words 0, 1, 15, 16, 16382 and 16383 in banks 0 and 1. Repeating lane 6 in each byte gives `01010101`. With a count of 16 and no trigger all markers survived. Owner masks 1 and 2 selected their respective banks. Mask 3 changed the first three probes in both banks and left both word 16 markers intact.
+
+| Count (mask 3) | What the probes showed |
+|---|---|
+| 16,383 | Both banks kept their last marker. |
+| 16,384 | Both last words changed and completion asserted. |
+| 16,385, 32,767 or 0 | Completion stayed clear. Index reads 10 ms apart differed. |
+
+The two banks showed the same pattern at the sampled positions. This configuration gave no evidence of a contiguous 128 KiB buffer.
+
+**Pre-trigger history.** With Wi-Fi MAC `+0xD5C[17]` set, enabling capture started the writer. After at least 36 µs to fill a 257-word ring, the board switched `+0xD90` from repeated lane 6 to lane 11 (`08080808`), waited, then set bit 19. The writer stopped and bit 18 asserted. Word 257 kept its marker. Requested delays exclude loop and bus overhead.
+
+- Clearing bit 17 gave 257 new words. Omitting the lane change gave 257 old words. Omitting the trigger left a moving index, bit 18 clear and 257 new words by readout.
+- Starting at the frozen `+0xD60` index and wrapping at the end gave old words followed by new words in all 13 marker trials. Increasing the delay from 1 to 2 µs added 80, 40, 17 and 16 new words for divider codes 0 to 3 respectively.
+- All nine receiver trials showed the same order. The test changed from repeated byte 3 to sample lanes and counted unequal bytes. It can miss samples with four identical bytes.
+
+**Reading a full ring.** At divider 1 and 4 µs both tests froze at 77 with 170 new words. Read slots 77–256, then 0–76. Slot 77 is oldest and 76 newest. Ordering before the first complete lap remains open.
+
+**Rearm.** Toggling bit 19 alone left completion set, index 18 fixed and 257 old words intact. Lowering enable [31] with the trigger low before re-enabling, or clearing the whole control word, gave a moving index and 257 new words on the next stop. Readout leaves a gap in the history.
+
+### K3. Trigger modes
+
+**30 December 2026 · ESP32-S3 rev v0.2 · [160 mode trials](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k3-s3-modes.txt)**
+
+The UART board ran in ROM download mode with esptool 4.14. The probe used scratch SRAM in bank 0. There was no stub, application load, PHY initialisation or RF test.
+
+[E228](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9248-L9287) tested individual bits after pulsing the trigger. Here we also read completion and the write index **before** raising the software trigger. Mode denotes the numeric value of Wi-Fi MAC `+0xD5C[30:28]`. The experiment leaves open whether those bits form one field.
+
+**Reading the log.** Each row starts fresh. Enable [31] stays high throughout. Each stage selects a different constant byte before the control write. Lanes 6, 11 and 24 repeat `01`, `08` and `80` in every byte, printed as `1`, `8` and `H`. The ring has time for many laps between serial commands.
+
+| Test | Sequence |
+|---|---|
+| `arm` | Set enable, count, mode and optional pre-trigger [17]. Leave [19] clear. |
+| `raise` | Arm, then set [19] in a second write. |
+| `return` | Arm, raise [19], then clear [30:28] while keeping [19] high. |
+| `late` | Start in mode 0, switch to the test mode, then change lanes alone. Keep [19] low. |
+
+Each triple gives completion and two index reads. After clearing control and releasing SRAM, the probe read all 17 slots in the short test or slots 0, 1, 2, 8190, 16378 and 16379 in the 16,380-word test. A dot denotes an untouched marker. The last column checks the guard at the programmed count.
+
+**Measured.** The strongest distinction was visible before the software trigger.
+
+| Mode on arm | Ordinary capture | Pre-trigger ring |
+|---|---|---|
+| 0 | Waited for [19]. | Ran until [19] went high. |
+| 2, bit 29 alone | Completed at arm with the index equal to the count. | Stopped at index 1. Only slot 0 changed among the probes. |
+| 1, 3, 4, 5, 6 or 7 | No data appeared even with [19] high. | Completion stayed clear and the ring followed lane changes. |
+
+Changing a running 17-word ring from mode 0 to 2 froze the second lane pattern across all 17 slots. The third lane change left that pattern intact. For modes other than 0 and 2, returning to 0 with [19] high started ordinary capture or froze the ring without another rising edge.
+
+**Open.** The ROM trials leave the hardware inputs and live receiver behaviour unresolved. They establish no packet detection or signal-level trigger.
+
+### K4. Synthesiser search
+
+**30 December 2026 · [C6 trials](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k4-c6-loop.txt) · [S3 trials](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k4-s3-loop.txt) · [RAM repeat](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k4-blecore-loop.txt)**
+
+One C6 and one S3, both rev v0.2 with 40 MHz crystals, ran two resets per path. The C6 used native USB Serial/JTAG and the S3 used UART. The ROM path used esptool 4.14 without a stub. The RAM path used direct register access from an ESP-IDF v5.4.4 application at 160 MHz. Neither path started an RF test.
+
+**Controls.** Power down the four radio bus blocks and check that `0x62.0` no longer reads `70`. Enable PLL_I2C alone, with CKGEN, with RFRX, or with both. Leave TXRF clear and C6 peripheral I2C bits [27:26] unchanged. Check the reset values of `0x62.0` and `0x63.3`. The log’s `write=00` means the final write was omitted.
+
+Read `0x62.5` once over ROM or 16 times from RAM, then read the control byte. After at least 1 ms, read `0x62.5` eight times, the control again and `0x62.12`. RAM times include bus transactions from command return to the end of each read. ROM reads include serial overhead.
+
+After each trial restore `0x62.0` to `70` on C6, then on both chips write `85` to `0x62.2` and check for `85` there and `5` in `0x62.6[3:0]`. All 160 checks passed. This verifies access to block `0x62` only.
+
+**C6.** Each trial started by writing and verifying `10` at `0x62.0`. Each set of eight late reads was constant. Counts pool the four power settings.
+
+| Final write | RAM first two reads | RAM late code (24 trials) | ROM late code (8 trials) |
+|---|---|---|---|
+| Omitted | 00, 00 | 00 × 24 | 00 × 8 |
+| E0 | C0, 90 | 84 × 13, 88 × 3, B6 × 1, BC × 6, BD × 1 | 84 × 3, 88 × 2, BC × 2, BD × 1 |
+| E1 | 00, 00 | BC × 24 | BC × 8 |
+
+For E0 the first reads ended at 188 and 380 cycles (1.175 and 2.375 µs). All 13 third reads of `84` stayed there. Of eight third reads of `88` only three stayed there. E1 gave four zeros, then `C0` at 950 cycles. Both commands read back as issued. [E245](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L9705-L9804) used a different board and power sequence.
+
+**S3.** Writing `2B` to `0x63.3` gave `2B` twice in 8/8 ROM trials and `29` twice in 24/24 RAM trials. Omitting the write gave `29` on both paths. Late codes were `00` or `7F`, outside the `4F`–`5F` range seen in [E208](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L8502-L8539).
+
+**RAM repeat.** Using the blecore synthesiser helper reproduced the control and marker checks in 72 C6 and 48 S3 trials. C6 E0 gave `C0` and `90` at 187 and 377 cycles in 24/24 trials. Late codes were `84` × 12, `BC` × 7, `88` × 4 and `BD` × 1. S3 again returned `29` for all 24 writes of `2B`.
+
+### K5. Standalone RAM
+
+**31 December 2026 · S3 and C6 rev v0.2 · [Runs and image hashes](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k5-bare.txt)**
+
+**Question.** Does the S3 need the ROM loader to execute the write to `0x63.3`? K4 used different environments for the ROM and RAM transactions. Here the loader handed control to standalone code before the first analog write.
+
+**Setup.** One S3 used UART and one C6 used native USB. Each reset started the loader, which downloaded a program to SRAM and jumped to it. The standalone probe used `-nostdlib` and called no ROM function. The S3 image had 700 bytes in its allocated section and the C6 image had 974. Each inherited the loader’s stack and console setup and reported by direct UART or USB writes. The test began after ROM handoff. Flash programming was unnecessary.
+
+**Method.** Both builds used the K4 bus operations. Power down the blocks, then request PLL_I2C alone. First omit the final write, power down again and repeat with the write. On C6 both arms include the disable step. Read `0x62.5` followed by the control byte. Wait 250,000 loop iterations and read both again. Check the marker and echo in block `0x62`.
+
+On the same S3, the same trial function also ran as an ESP-IDF v5.4.4 RAM application without the K4 task delay or formatted printing. The two builds differed in startup and compiler options. The delay was a loop count, so equal elapsed times cannot be assumed.
+
+| Target and build | Omitted control | Requested → both control reads | First → late code with write |
+|---|---|---|---|
+| S3 standalone | 29 | 2B → 2B in 3/3 | 00 → 00 |
+| S3 IDF | 29 | 2B → 29 in 2/2 | 00 → 00 |
+| C6 standalone | 10 | E0 → E0 in 3/3 | C0 → 84, 88, 84 respectively |
+
+**Measured.** All eight omitted trials gave `00` twice at `0x62.5`. All 16 trials passed the bus checks. The standalone S3 retained `2B` after the handoff. The IDF build read `29` both times. Neither build reproduced the earlier [E208](https://github.com/simantic-dev/esp-open-radio/blob/465e3e490eeeec8af639c091b5e06678eab24ae6/docs/measured-behaviour.md?plain=1#L8502-L8539) code range.
+
+**Reading the log.** Each `B` row starts with the requested write, the power-off and power-on reads, the initial coarse byte and a check flag. The next four bytes are the first search code, first control readback, late search code and late control readback. The final two are the marker and echo.
+
+**Limit.** Standalone code can retain the S3 write. This comparison alone leaves the cause open. K6 changes the clock in the IDF build separately for writes and reads.
+
+### K6. Write clock
+
+**31 December 2026 · S3 and C6 · [Register triples and image hashes](https://github.com/simantic-dev/esp-open-radio/blob/bd3c38129ad94d65e5249dafcd53763baf4047d6/docs/reference/k6-words.txt)**
+
+**Question.** Did the S3 write fail to change the bytes, or did the read hide the change? In this setup, selecting XTAL during the writes alone was sufficient to retain all three requested bytes. Changing the clock only for the first read left all three at their reset values.
+
+**Setup.** One UART S3 and one native USB C6 ran two loader resets per build. The standalone images ran in SRAM after ROM handoff. The ESP-IDF v5.4.4 RAM builds started at 160 MHz. The probes used direct register access without an RF transmission.
+
+**Method.** Reset the analog blocks, request PLL_I2C alone and verify that `0x62.0` changes from absent to `70`. Check the initial three bytes. On S3 write `2B` to `0x63.3`. On C6 write `10` then `E0` to `0x62.0`. Write `55 AA` or `AA 55` to `0x63.4` and `0x63.5`. Read the control and the two word bytes immediately and again after the K5 delay. Check marker `85` and echo `5` in block `0x62`, then power down.
+
+Mode 4 omitted the trigger and word writes while keeping the C6 disable step. All 24 omitted trials stayed at `29 66 66` on S3 and `10 DD DD` on C6. All 56 trials passed the power, initial value and marker checks.
+
+**S3 clock selection.** The single-core IDF probe changed `SYSTEM_SOC_CLK_SEL` at `0x600C0060[11:10]` inside a critical section. It checked for PLL and an XTAL divider of one, verified each selection and restored the original clock before leaving the section. The second read always used PLL. Each pattern ran in order 0, 1, 2, 3, 0 with omitted trials around it.
+
+| Mode | Clock during writes | First read | All three bytes held on both reads |
+|---|---|---|---|
+| 0 | PLL, 160 MHz CPU | PLL | 0/8 |
+| 1 | XTAL, 40 MHz | PLL | 4/4 |
+| 2 | PLL, 160 MHz CPU | XTAL | 0/4 |
+| 3 | XTAL, 40 MHz | XTAL | 4/4 |
+
+The twelve unsuccessful trials returned `29 66 66` on both reads. In the log, compare the `F` rows under `idf-s3`. The requested word follows the mode. The three groups after the check flag give initial, immediate and late bytes.
+
+**Other builds.** The standalone S3 and C6 each retained all three requested bytes in 4/4 trials with the inherited clock. The C6 IDF build retained them in 4/4 at 160 MHz. The C6 clock was never switched during these trials.
+
+> **Bench limit.** Do not switch the system clock this way in a live stack. Clock selection also changes bus timing. These trials leave the internal clock and minimum pulse width unresolved. Readback alone cannot establish carrier frequency, lock or packet reception.

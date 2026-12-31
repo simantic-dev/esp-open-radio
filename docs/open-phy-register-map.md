@@ -781,7 +781,7 @@ word. MEASURED (E178, E246).
 | command, master A | `0x6000E004` | reaches a block whose routing bit is clear |
 | command, master B | `0x6000E000` | reaches a block whose routing bit is set |
 | `I2C_MST_ANA_CONF0` | `0x6000E040` | PUBLISHED: [2] and [3] force the system PLL's stop signal, [24] its calibration done |
-| `ANA_CONFIG` | `0x6000E044` | select bits [18:8], one per block (Table 5-12): cleared to select, a transaction with the block's bit set reads `0xFF` |
+| `ANA_CONFIG` | `0x6000E044` | select bits [18:8] and [22] (Table 5-12): cleared to select, a transaction with the block's bit set reads `0xFF` |
 | `ANA_CONFIG2` | `0x6000E048` | routing bits [16:4] (Table 5-12): clear for master A, set for master B. Bits [31:24] do not hold |
 
 **Table 5-14: Command word**
@@ -1159,11 +1159,12 @@ Select bit: `ANA_CONFIG` [22] (MEASURED, E246). It is clear after reset, which i
 | 8 | `53` | see right | | [0] holds; [1] inverted: the loader stops answering, and so does the firmware |
 
 The block reads all zeros until the four radio power bits are set (E210). The external code of register 6 reaches
-the synthesiser and the receive chain. HW QUIRK: three bits of
-this block stop the chip; a reset through the enable pin recovers it each time.
+the synthesiser and the receive chain.
 
-> **Warning.** Avoid setting `0x61.5` [4]. After repeated writes with this bit set, the synthesiser
-> stopped responding on one board. Cycling the enable pin did not restore operation (E272).
+> [!WARNING]
+> **Avoid setting `0x61.5` [4].** After repeated writes with this bit set on one S3, the synthesiser
+> code stayed at `00` and block `0x63` no longer held writes. Cycling the enable pin did not restore
+> operation. Recovery after removing board power was not measured ([E272](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/measured-behaviour.md#L10702-L10709)).
 
 ##### 5.6.5.2 Block 0x66: system PLL
 
@@ -1428,20 +1429,26 @@ Each sequence uses only our own writes. Addresses of `RTC_CNTL_ANA_CONF` and `AN
 ```c
 #define REG(a) (*(volatile uint32_t *)(a))
 /* sel: the block's select bit (Table 5-12; 22 for block 0x61). data < 0 reads. */
-static uint8_t ana(uint8_t block, uint8_t reg, int sel, int data)
+static int ana(uint8_t block, uint8_t reg, int sel, int data)
 {
     uint32_t conf = REG(0x6000E044), conf2 = REG(0x6000E048), v;
     REG(0x6000E044) = (conf | 0x7FFu << 8) & ~(1u << sel);
     REG(0x6000E048) = conf2 & ~0x1FFF0u;              /* every block on the command word 0x6000E004 */
     REG(0x6000E004) = block | reg << 8 | (data < 0 ? 1u << 26 : (uint32_t)data << 16 | 1u << 24);
-    while ((v = REG(0x6000E004)) & 1u << 25) { }      /* busy */
+    for (unsigned i = 0; i < 100000; ++i) {
+        v = REG(0x6000E004);
+        if (!(v & (1u << 25))) break;
+    }
     REG(0x6000E048) = conf2; REG(0x6000E044) = conf;
-    return v >> 16;
+    if (v & (1u << 25)) return -1;
+    return data < 0 ? (int)((v >> 16) & 0xffu) : 0;
 }
 ```
 
-This is `fw/poke`'s command `i` and, without the routing word, `tools/phy_poke.py`'s transaction. Run it with
-interrupts off if other code uses the bus.
+Use exclusive access to the bus. This example returns the byte on a read, 0 on a completed write and
+−1 if the busy bit remains set. Stop the sequence on timeout. The 100,000 polls follow the limit in
+[`fw/poke`](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/fw/poke/main/main.c#L322-L338).
+The maximum hardware transaction time is NOT MEASURED.
 
 ##### 5.6.7.2 Cold start of the radio blocks
 
@@ -1532,7 +1539,7 @@ ESP32-S3 rev v0.2. Values apply under the following conditions (E246).
 | 2 | `08` | `FF` |  |  |  |
 | 3 | `49` | `00` | [3] `ULP_BG_O_DONE_FLAG`; [0] `ULP_O_DONE_FLAG` |  |  |
 | 4 | `7C`, differs from reset to reset | `00` |  |  |  |
-| 5 | `00` (E210) | `00` below bit 0; the loader stops answering when bit [0] is inverted | [6] `ULP_IR_FORCE_CODE`; [2:0] `BOD_THRESHOLD` | [4] firmware stops | [4] firmware stops |
+| 5 | `00` (E210) | Mask undetermined. Inverting [0] stops the loader. Avoid setting [4] (Section 5.6.5.1, E272) | [6] `ULP_IR_FORCE_CODE`; [2:0] `BOD_THRESHOLD` | [4] firmware stops | [4] firmware stops |
 | 6 | `80` | `FF` | [7:0] `ULP_EXT_CODE` | [6] moves 62.6, 63.0, 63.1, 63.10, 63.11, 63.12, 63.13, 63.14, 63.15, 63.2, 63.3, 63.4, 63.5, 63.6, 63.7, 63.8, 63.9 | [4] noise -1.0 dB; [5] noise +2.2 dB; [6] DC I +27 Q -12, I-Q correlation +0.11, I/Q balance 0.94 to 0.75; [7] noise +6.8 dB, DC I -51 Q -22, I-Q correlation -0.09 |
 | 7 | `0F` | `FF` |  |  |  |
 | 8 | `53` (E210) | `01` below bit 1; the loader stops answering when bit [1] is inverted |  | [1] firmware stops | [1] firmware stops |
@@ -2135,7 +2142,7 @@ except writes to the clock and select words of the analog-I2C master, which were
 | Item | Register | Condition | Confidence |
 |---|---|---|---|
 | Analog-I2C master clock | `0x600AF800` (master), `0x600AF01C` (`MODEM_LPCON_CLK_CONF_FORCE_ON`) | `MODEM_LPCON_CLK_CONF` bit [2] (set already in download mode) is not sufficient. The master words read zero until `MODEM_LPCON_CLK_CONF_FORCE_ON` bit [2] (`0x600AF01C`) is set | MEASURED |
-| Analog block access | `I2C_ANA_MST_ANA_CONF1` (`0x600AF81C`), `I2C1_CTRL` (`0x600AF804`) | `I2C_ANA_MST_ANA_CONF1` is written as `0x00FFFFFF` with the bit of the target block clear. The command goes to **`I2C1_CTRL`**, with the same word layout as the published code and no read flag. Nothing answers on `I2C0_CTRL` | MEASURED |
+| Analog block access | `I2C_ANA_MST_ANA_CONF1` (`0x600AF81C`), `I2C1_CTRL` (`0x600AF804`) | In download mode, clear the target bit in `0x00FFFFFF` and issue the command on `I2C1_CTRL`. For firmware routing see Section 6.6.2.4. | MEASURED |
 
 > [!WARNING]
 > **HW QUIRK.** The clock enable bit in `MODEM_LPCON_CLK_CONF` alone leaves the master words reading zero. The force-on
@@ -2356,10 +2363,9 @@ internal bus that reaches the analog blocks, the power bits that switch them, ev
 answer, and the search that tunes the radio's synthesiser. The vendor publishes names for five of the nine blocks and
 for a part of their registers. It publishes nothing for the four blocks of the radio (0x62, 0x63, 0x67, 0x6B).
 
-All but two sections were done from a host computer with the chip in download mode: no firmware ran, and nothing was
-written to flash. That is also their limit: they say what each register holds and what follows it inside the chip,
-not what it does to a carrier. Sections 6.6.4.8 and 6.6.5 add that for the synthesiser and for block 0x6B. For those the
-chip ran firmware with the vendor's bring-up, sent a tone, and a second board measured its frequency and level (E247).
+The host measurements use download mode. Sections 6.6.4.8, 6.6.5, 6.6.12 and 6.6.13 also include
+firmware measurements. The carrier and receiver measurements use the vendor PHY. Section 6.6.2.4
+distinguishes the bus routing in firmware from the download-mode observations.
 
 Section 6.6.6 gives the programming sequences. Section 6.6.11 lists the register values and masks.
 
@@ -2465,11 +2471,11 @@ only `00` or `ff` (MEASURED, 3072 transactions per block).
 | `0x600AF018` | `MODEM_LPCON_CLK_CONF` | [2] `CLK_I2C_MST_EN`, the master's clock enable | PUBLISHED; effect MEASURED |
 | `0x600AF01C` | `MODEM_LPCON_CLK_CONF_FORCE_ON` | [2] `CLK_I2C_MST_FO`, the master's clock forced on | PUBLISHED; effect MEASURED |
 | `0x600AF024` | `MODEM_LPCON_RST_CONF` | [2] `RST_I2C_MST`, the master's reset | PUBLISHED; effect MEASURED |
-| `0x600AF800` | `I2C_ANA_MST_I2C0_CTRL` | Command word of the first master. Nothing answers on it | MEASURED |
-| `0x600AF804` | `I2C_ANA_MST_I2C1_CTRL` | Command word of the second master. Every block answers here | MEASURED |
+| `0x600AF800` | `I2C_ANA_MST_I2C0_CTRL` | Master 0. No block answered here in the download-mode test | MEASURED |
+| `0x600AF804` | `I2C_ANA_MST_I2C1_CTRL` | Master 1. All nine blocks answered here in the download-mode test | MEASURED |
 | `0x600AF818` | `I2C_ANA_MST_ANA_CONF0` | [23:0] hold a write; [31:24] read only, status (Table 6-15) | MEASURED |
 | `0x600AF81C` | `I2C_ANA_MST_ANA_CONF1` | Block select: all ones in [23:0] with the block's bit clear | PUBLISHED; MEASURED |
-| `0x600AF820` | `I2C_ANA_MST_ANA_CONF2` | Reads `0x00000004`. Published code reads a master select from it | PUBLISHED; not written here |
+| `0x600AF820` | `I2C_ANA_MST_ANA_CONF2` | `0x00000004` in the download-mode test. Bits [12:8] select masters for five blocks (Section 6.6.2.4) | PUBLISHED; not written here |
 | `0x600B0154` | `PMU_RF_PWC` | [31:26] power and reset bits of the radio's analog blocks (Table 6-17) | PUBLISHED; effect MEASURED |
 
 **Table 6-15: Status bits of `I2C_ANA_MST_ANA_CONF0`**
@@ -2504,12 +2510,26 @@ set and cleared: 14 of 14 (MEASURED, E243).
 
 ##### 6.6.2.4 A transaction
 
-1. Write `I2C_ANA_MST_ANA_CONF1` = `0x00FFFFFF` with the block's select bit clear.
-2. Write `I2C_ANA_MST_I2C1_CTRL` = block id | register << 8 for a read, and | data << 16 | 1 << 24 for a write.
-3. Read `I2C_ANA_MST_I2C1_CTRL` until bit [25] reads 0. For a read, the byte is in [23:16].
+In download mode all nine blocks answered on `I2C1_CTRL` (E243, E245). In firmware,
+[`fw/poke`](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/fw/poke/main/main.c#L347-L360)
+reads `I2C_ANA_MST_ANA_CONF2` (`0x600AF820`) to select the command register for each block below.
 
-The word layout is PUBLISHED (the same source file); that the second master is the one that answers, and that a read
-needs no flag, are MEASURED. From the host one transaction takes two to three serial exchanges.
+**Table 6-16a: C6 analog master selection in firmware ([E271](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/measured-behaviour.md#L10657-L10660))**
+
+| Block | `0x6A` | `0x66` | `0x61` | `0x69` | `0x6D` |
+|---|---|---|---|---|---|
+| `ANA_CONF2` bit | [8] | [9] | [10] | [11] | [12] |
+
+1. For these five blocks, use `I2C0_CTRL` when the corresponding bit is set and `I2C1_CTRL` when clear.
+   For `0x62`, `0x63`, `0x67` and `0x6B` the firmware uses `I2C1_CTRL`.
+2. Write `I2C_ANA_MST_ANA_CONF1` = `0x00FFFFFF` with the block's select bit clear (Table 6-13).
+3. Write `block | (reg << 8)` to the selected command register for a read. For a write, include
+   `(data << 16) | (1u << 24)`. Reads require no flag.
+4. Poll bit [25] of the same register. When it clears, read data is in [23:16]. If busy persists,
+   see Section 6.6.6.1.
+
+For a field that holds a write, verify the value by readback. The earlier E268 writes to the five
+blocks in Table 6-16a did not take effect. E271 verified the writes after selecting the master per block.
 
 ##### 6.6.2.5 Power bits
 
@@ -3010,7 +3030,7 @@ If a transaction does not end: step 3, then `MODEM_LPCON_RST_CONF` (`0x600AF024`
 
 ##### 6.6.6.2 Read or write one register
 
-Section 6.6.2.4. Always on `I2C_ANA_MST_I2C1_CTRL`.
+Follow Section 6.6.2.4. The download-mode sequence uses `I2C1_CTRL`. In firmware check Table 6-16a first.
 
 ##### 6.6.6.3 Power the radio's analog blocks (a cold start)
 

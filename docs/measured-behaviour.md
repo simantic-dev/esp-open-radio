@@ -9912,6 +9912,8 @@ is ours; what a register held under the vendor's call is restored and not printe
 gives its shift without sign). Firmware changes: `i` and `j` now also on the C6 (the bus of E243 and E245, every word put
 back); `g N DIV STEP` on the S3; `x o CHAN BACKOFF` and `x b K POWER` pass the call's third argument; `x g` prints the level.
 
+![E247 bench setup. The C6 sends a test tone and the S3 captures 16,380 I/Q samples in SRAM at 80 MS/s on channel 6.](assets/e247-capture.svg)
+
 **The instrument** (`e247-method.txt`, `e247-level.txt`)
 - The C6 sends a single tone at a Wi-Fi channel's centre (`x o CHAN 50`: 20 dB backoff, published as 0.25 dB a unit). The
   S3 runs the receive test (`x r 6 0`) and captures 16380 samples at 80 MS/s (E225). The offset, S3 carrier minus tone, is
@@ -9928,6 +9930,12 @@ back); `g N DIV STEP` on the S3; `x o CHAN BACKOFF` and `x b K POWER` pass the c
 - Level: the tone call's backoff stepped from 14 to 28 dB moved the S3's gain index from 40.0 to 51.4, so one step of
   the index is about 1.2 dB there. `HW QUIRK`, not explained: at backoff 8 to 12 dB, and at 30 and 32 dB, the index reads
   27 to 29 and the offset 70 to 75 kHz higher.
+
+![Median residual offset with minimum and maximum over ten measurements per setting. The two channel 5 medians are 19.78 and 21.01 kHz.](assets/e247-offsets.svg)
+
+Subtracting the nominal channel separation, `(6 − channel) × 5000 kHz`, from the measured offset leaves about
+20 kHz. The last point repeats channel 5. Its median moved by 1.23 kHz during the sweep, so channel alone
+doesn't explain the change. [Six sets of ten measurements](reference/e247-method.txt).
 
 **S3 synthesiser against the tone** (S3 receiving on channel 6; `e247-s3-bits.txt`, `e247-s3-word-bits.txt`, `e247-s3-word.txt`,
 `e247-s3-coarse.txt`, `e247-s3-abs.txt`, `e247-s3-n.txt`)

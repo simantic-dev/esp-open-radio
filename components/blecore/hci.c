@@ -444,6 +444,18 @@ void hci_conn_resolve(const uint8_t inita_le[6], bool random)
     s_peer.resolved = true; s_peer.type = (uint8_t)(2u + s_rl.e[i].type); memcpy(s_peer.id_le, s_rl.e[i].id_le, 6); memcpy(s_peer.peer_rpa_le, inita_le, 6);
 }
 
+bool hci_peer_rpa_of(const uint8_t rpa_le[6], uint8_t id_type, const uint8_t id_le[6])
+{
+    hci_conn_resolve(rpa_le, true);
+    return s_peer.resolved && s_peer.type == 2u + id_type && !memcmp(s_peer.id_le, id_le, 6);
+}
+
+bool hci_peer_has_irk(uint8_t id_type, const uint8_t id_le[6])
+{
+    int i = priv_rl_find(&s_rl, id_type, id_le);
+    return s_rl.enabled && i >= 0 && priv_irk_set(s_rl.e[i].peer_irk);
+}
+
 static void conn_complete_ev(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca, bool central)
 {
     if (le_event_enabled(0x0a)) {   /* LE Enhanced Connection Complete: carries the resolved identity and both RPAs */
@@ -480,7 +492,7 @@ void hci_ev_adv_timeout(void)
 
 void hci_ev_conn_complete(const uint8_t peer[6], uint8_t peer_addr_type, uint16_t interval, uint16_t latency, uint16_t timeout, uint8_t sca, bool central)
 {
-    if (central) { hci_conn_resolve(peer, false); }
+    if (central) { hci_conn_resolve(peer, peer_addr_type == 1u); }
     conn_complete_ev(peer, peer_addr_type, interval, latency, timeout, sca, central);
     if (!central && g_hci.ext_adv && le_event_enabled(0x12)) {   /* the host started an extended advertising set: it learns the set ended in a connection from LE Advertising Set Terminated */
         uint8_t e[9] = { 0x04, 0x3e, 6, 0x12, 0, 0 /* set 0 */ }; put16(e + 6, HCI_HANDLE); e[8] = 0;

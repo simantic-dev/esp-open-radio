@@ -66,7 +66,6 @@ NOT_TESTED = [
     "connection-establishment failure",
     "malformed or out-of-order LL control PDUs",
     "write without response, indications, 2M PHY, peripheral-initiated update, directed/extended advertising",
-    "bonded reconnect with a private address",
     "controller function and HCI command coverage",
 ]
 

@@ -239,9 +239,14 @@ int main(void)
       { const uint8_t mk3[8] = { 0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff }; nev = 0; expect_cc(0x2001, mk3, 8, 0); expect_cc(0x0c01, mk3, 8, 0); }
       hci_conn_resolve(ota, true); hci_ev_conn_complete(ota, 1, 24, 0, 400, 0, false);
       assert(nev == 1 && ev[0][3] == 0x0a && evn[0] == 34 && ev[0][8] == 2 && !memcmp(ev[0] + 9, peer, 6) && !memcmp(ev[0] + 21, ota, 6) && ev[0][27] == 24);
-      nev = 0; ota[0] ^= 1; hci_conn_resolve(ota, true); hci_ev_conn_complete(ota, 1, 24, 0, 400, 0, false);   /* not in the list: reported as it came */
+      /* as central: the host asked for the identity, the peer advertises from its RPA */
+      assert(hci_peer_has_irk(0, peer) && !hci_peer_has_irk(1, peer));
+      assert(hci_peer_rpa_of(ota, 0, peer) && !hci_peer_rpa_of(ota, 1, peer)); peer[0] ^= 1; assert(!hci_peer_rpa_of(ota, 0, peer)); peer[0] ^= 1;
+      nev = 0; hci_ev_conn_complete(ota, 1, 24, 0, 400, 0, true);
+      assert(ev[0][3] == 0x0a && ev[0][7] == 0 && ev[0][8] == 2 && !memcmp(ev[0] + 9, peer, 6) && !memcmp(ev[0] + 21, ota, 6));
+      nev = 0; ota[0] ^= 1; assert(!hci_peer_rpa_of(ota, 0, peer)); hci_conn_resolve(ota, true); hci_ev_conn_complete(ota, 1, 24, 0, 400, 0, false);   /* not in the list: reported as it came */
       assert(ev[0][8] == 1 && !memcmp(ev[0] + 9, ota, 6) && !memcmp(ev[0] + 21, "\0\0\0\0\0\0", 6));
-      nev = 0; { uint8_t off = 0; expect_cc(0x202d, &off, 1, 0); } hci_conn_resolve(ota, true); }
+      nev = 0; { uint8_t off = 0; expect_cc(0x202d, &off, 1, 0); } assert(!hci_peer_has_irk(0, peer)); hci_conn_resolve(ota, true); }
     { uint8_t on = 1, off = 0; expect_cc(0x202d, &off, 1, 0); expect_cc(0x202d, &on, 1, 0); expect_cc(0x202d, z, 2, 0x12); }
     { uint8_t d[6] = { 1, 0, 251, 0, 0x48, 0x08 }; expect_cc(0x2022, d, 6, 0); d[2] = 10; expect_cc(0x2022, d, 6, 0x12);
       m = cmd(0x2023, 0, 0, o); assert(m == 11 && o[7] == 27 && o[9] == 0x48 && o[10] == 0x01); m = cmd(0x202f, 0, 0, o); assert(m == 15 && o[7] == 251 && o[11] == 251 && o[9] == 0x48 && o[10] == 0x08);

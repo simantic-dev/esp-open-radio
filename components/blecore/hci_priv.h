@@ -61,6 +61,8 @@ uint8_t ctrl_start_enc(uint16_t handle, const uint8_t rand[8], uint16_t ediv, co
  * (over-the-air order, `random` = its TxAdd). hci_ev_conn_complete then reports the identity and both RPAs. 0 ok, else an HCI error. */
 uint8_t hci_adv_own_addr(uint32_t now_s, uint8_t out[6], bool *random);
 void    hci_conn_resolve(const uint8_t inita_le[6], bool random);
+bool    hci_peer_rpa_of(const uint8_t rpa_le[6], uint8_t id_type, const uint8_t id_le[6]);   /* is this private address the device with that identity? */
+bool    hci_peer_has_irk(uint8_t id_type, const uint8_t id_le[6]);   /* address resolution is on and we hold this device's key */
 uint32_t hci_rpa_expires(void);   /* second at which the own RPA changes, 0xffffffff if none in use */
 
 /* crypto side (crypto.c; tests/host stubs them) */

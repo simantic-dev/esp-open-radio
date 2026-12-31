@@ -19,13 +19,13 @@ Counts from simulator 0.11.11. The current ones are in the summary of each CI ru
 |---|---|---|
 | fault cases (`tools/sim_faults.py`) | our peripheral against a stock central with loss, corruption, clock drift, a silent peer; ESP32-C3 and S3 | 10 cases, 3 seeds each, per chip |
 | [GATT read access](gatt-access.md) | C3 NimBLE peripheral, same reader against public and encryption-required builds | 3 connections per build, 2 reads per connection |
-| phone sheet (`tools/phone/run.sh host`) | the phone test sheet from a host script; ESP32-C3 and S3 | 7 steps per chip |
+| phone sheet (`tools/phone/run.sh host`) | the phone test sheet from a host script; ESP32-C3, S3, C5 and C6 | 7 steps per chip |
 | `conformance`, `conformance-s3`, `conformance-trouble` | Bluetooth Core requirements, one row each: C3, S3, and the C3 under the TrouBLE host | 26, 27, 21 |
 | `conformance-esp32c6`, `conformance-esp32c5` | the same requirements plus the C5 and C6 rows, on our second-generation controller (`gen2.c`) | 38, 38 |
 | `faults-esp32c6`, `faults-esp32c5` | the fault cases above with the C6 or C5 as the peripheral | 8 of 10 cases, 3 seeds each, per chip |
 | `fault-matrix` | every link-layer procedure with a fault at each step (quick subset) | 110 of 334 |
 | `ll-brute` | link-layer PDUs enumerated from the specification (quick tier) | 280 of 444 |
-| `central` | our central against a stock peripheral | 4 of 6 |
+| `central` | our central (C3) against a stock peripheral, and against our own on the C3, S3, C5 and C6: connect, read, change the timing, pair, reconnect with the bond | 9 per peripheral |
 | `ble-checks-esp32c3`, `ble-checks-esp32s3` | Bluetooth registers read back as on a board | 29, 201 |
 | `wifi-checks-esp32c3`, `wifi-checks-esp32s3` | writable bits of the Wi-Fi MAC as on a board | 1, 1 |
 | `wifi-conformance-esp32c3`, `wifi-conformance-esp32s3` | Espressif's Wi-Fi driver against 802.11 requirements | 34, 34 |
@@ -80,7 +80,6 @@ The fault cases match failures by symptom, not by row, so their open bugs are in
 | ll-brute | `LL/seq/sn0-nesn?-md1-x?` | test | Espressif's controller fails these too |
 | ll-brute | `LL/ctrl/periph/idle/03-ENC_REQ/len23`, `LL/ctrl/periph/idle/0f-CONNECTION_PARAM_REQ/len24`, `LL/ctrl/periph/idle/14-LENGTH_REQ/len9`, `LL/ctrl/periph/idle/16-PHY_REQ/len3` | controller | No reply to a control PDU that is one octet too long (#35) |
 | ll-brute | `LL/late/central+1024us` | controller | The link is lost after one central packet 1024 us late |
-| central | `encrypted`, `read encrypted` | simulator | The encrypted link stalls. A C3 board does it: 56 of 56 links (#19) |
 | ble-checks-esp32s3 | `* power-on` | simulator | The simulator starts with the Bluetooth core already out of reset |
 | ble-checks-esp32s3 | `60008094 *`, `6002600c *`, `60026014 *`, `60026018 *`, `600c002c *` | simulator | Clock and power words differ from the board after bring-up |
 | wifi-checks-esp32c3, wifi-checks-esp32s3 | `SLOT-*`, `RXL-1 *`, `INT-*` | simulator | Wi-Fi MAC transmit slots, receive list and interrupt words do not behave as on the board |

@@ -150,7 +150,7 @@ uint8_t ctrl_set_data_len(uint16_t handle, uint16_t octets)
 uint8_t ctrl_conn_update(uint16_t handle, uint16_t imin, uint16_t imax, uint16_t lat, uint16_t to)
 {
     if (!ctrl_conn_up(handle)) { return 0x02; }
-    if (s_conn.peer_feat_valid && !(s_conn.peer_feat[0] & 2u)) { return 0x1a; }   /* the central lacks the Connection Parameters Request procedure; the host falls back to L2CAP */
+    if (!s_conn.central && s_conn.peer_feat_valid && !(s_conn.peer_feat[0] & 2u)) { return 0x1a; }   /* the central lacks the Connection Parameters Request procedure; the host falls back to L2CAP */
     if ((s_conn.proc_pending & PROC_CPR) || s_cu_req || s_conn.upd_pending) { return 0x0c; }
     s_cu[0] = imin; s_cu[1] = imax; s_cu[2] = lat; s_cu[3] = to; s_cu_req = true; return 0;
 }
@@ -727,15 +727,39 @@ static void run_scan(void)
 
 /* ---- initiating (central): the scanner's E124 image, then the connection from CS0 (E165) ---- */
 static uint32_t s_adv_hs; static uint16_t s_adv_fine; static uint8_t s_adv_len;
+static int64_t s_seen_us;   /* a bonded peer: when the scan below found it; 0 = not yet */
 static void on_init_report(const blecore_scan_report_t *r, void *arg)
 {
-    if (r->pdu_type == 0 && !memcmp(r->addr, arg, 6)) { s_adv_hs = blecore_scan_rx_hs; s_adv_fine = blecore_scan_rx_fine; s_adv_len = (uint8_t)(blecore_scan_rx_hdr >> 8); }   /* the last ADV_IND from the peer: the one the core answered */
+    blecore_scan_cfg_t *cfg = arg;
+    if (!cfg->initiate) {   /* looking for a bonded peer: by its identity address, or a private address made with its key */
+        uint8_t le[6]; for (unsigned i = 0; i < 6u; i++) { le[i] = r->addr[5u - i]; }
+        if (r->pdu_type == 0 && !s_seen_us && ((r->txadd == (s_init_ptype == 1u) && !memcmp(le, s_init_peer, 6)) || (r->txadd && hci_peer_rpa_of(le, s_init_ptype, s_init_peer)))) {
+            memcpy(cfg->peer, r->addr, 6); cfg->peer_random = r->txadd; s_seen_us = esp_timer_get_time();
+        }
+        return;
+    }
+    if (r->pdu_type == 0 && !memcmp(r->addr, cfg->peer, 6)) { s_adv_hs = blecore_scan_rx_hs; s_adv_fine = blecore_scan_rx_fine; s_adv_len = (uint8_t)(blecore_scan_rx_hdr >> 8); }   /* the last ADV_IND from the peer: the one the core answered */
+}
+
+static void init_program(const blecore_scan_cfg_t *cfg)
+{
+    blecore_scan_program(cfg);
+    if (cfg->initiate) {   /* E86: core values the vendor holds while initiating that core.c does not write; +0x2c4/+0x2c8 are not: they mark the LLData page invalid on our mapping (E164) */
+        static const uint32_t W[][2] = { {0x084,0x00640064}, {0x088,0x00640064}, {0x08c,0x00000064}, {0x090,0x00200408}, {0x094,0x00020407},
+                                         {0x098,0x0f020407}, {0x09c,0x0a020008}, {0x0e0,0x0190012c}, {0x134,0x00000c00}, {0x138,0x000c0c00},
+                                         {0x13c,0x00000c00}, {0x170,0x000a0c60}, {0x174,0x00000c60},
+                                         {0x078,0x0cc10100}, {0x2cc,0x04040404}, {0x2d4,0x000000ff}, {0x2d8,0x0000801e} };
+        for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { blecore_wr(W[i][0], W[i][1]); }
+    }
 }
 
 static void run_init(void)
 {
     s_mode = MODE_INIT;
     blecore_scan_cfg_t cfg = { .window_us = 11250, .interval_hs = 32, .initiate = true, .peer_random = s_init_ptype == 1u };   /* the window E165 connected with */
+    /* The core only answers the exact address it is given (E221). A bonded peer may advertise from a private one: scan for it first (Vol 6 Part B 6.4). */
+    const bool bonded = hci_peer_has_irk(s_init_ptype, s_init_peer);
+    if (bonded) { cfg.initiate = false; s_seen_us = 0; }
     memcpy(cfg.addr, g_hci.addr, 6);
     for (unsigned i = 0; i < 6u; i++) { cfg.peer[i] = s_init_peer[5u - i]; }
     /* LLData (Vol 6 Part B 2.3.3.1): AA, CRCInit, WinSize 2, WinOffset 0 (the core writes the on-air value, E165), Interval, Latency, Timeout, all 37 channels, Hop 5..16, SCA 0 */
@@ -747,37 +771,33 @@ static void run_init(void)
     ll[10] = (uint8_t)s_init_p[0]; ll[11] = (uint8_t)(s_init_p[0] >> 8); ll[12] = (uint8_t)s_init_p[1]; ll[13] = (uint8_t)(s_init_p[1] >> 8);
     ll[14] = (uint8_t)s_init_p[2]; ll[15] = (uint8_t)(s_init_p[2] >> 8);
     ll[16] = ll[17] = ll[18] = ll[19] = 0xff; ll[20] = 0x1f; ll[21] = (uint8_t)(5u + ll[21] % 12u);
-    blecore_scan_program(&cfg);
-    {   /* E86: core values the vendor holds while initiating that core.c does not write; +0x2c4/+0x2c8 are not: they mark the LLData page invalid on our mapping (E164) */
-        static const uint32_t W[][2] = { {0x084,0x00640064}, {0x088,0x00640064}, {0x08c,0x00000064}, {0x090,0x00200408}, {0x094,0x00020407},
-                                         {0x098,0x0f020407}, {0x09c,0x0a020008}, {0x0e0,0x0190012c}, {0x134,0x00000c00}, {0x138,0x000c0c00},
-                                         {0x13c,0x00000c00}, {0x170,0x000a0c60}, {0x174,0x00000c60},
-                                         {0x078,0x0cc10100}, {0x2cc,0x04040404}, {0x2d4,0x000000ff}, {0x2d8,0x0000801e} };
-        for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) { blecore_wr(W[i][0], W[i][1]); }
-    }
+    init_program(&cfg);
     uint32_t fire = blecore_scan_arm(8);
     unsigned slot = 0;
     while (!stop_wanted()) {
         if (wait_fire(200000) <= 0) { break; }
-        slot = blecore_scan_fire(fire);
+        s_adv_len = 0; slot = blecore_scan_fire(fire);
         int64_t tw = esp_timer_get_time(); bool ci = false;
         for (;;) {
             uint32_t p = blecore_scan_pending();
-            if (p & 0x004u) { blecore_scan_rx(on_init_report, cfg.peer); }
-            if (p & 0x020u) { ci = blecore_em_r16(0x1400u) & 0x8000u; if (ci) { blecore_scan_rx(on_init_report, cfg.peer); } break; }   /* E165: the window ended with the CONNECT_IND descriptor sent */
+            if (p & 0x004u) { blecore_scan_rx(on_init_report, &cfg); }
+            if (p & 0x020u) { ci = cfg.initiate && (blecore_em_r16(0x1400u) & 0x8000u); if (ci) { blecore_scan_rx(on_init_report, &cfg); } break; }   /* E165: the window ended with the CONNECT_IND descriptor sent */
             if (esp_timer_get_time() - tw > (int64_t)cfg.window_us + 40000) { break; }
             if (!p) { sleep_us(100); }
         }
         if (ci) {
-            if (blecore_conn_start_central(&s_conn, ll, s_adv_hs, s_adv_fine, s_adv_len)) {
+            if (s_adv_len && blecore_conn_start_central(&s_conn, ll, s_adv_hs, s_adv_fine, s_adv_len)) {
                 s_want_init = false;
                 blecore_scan_ring(&s_desc, &s_empty);
-                run_conn(s_init_peer, s_init_ptype);
+                uint8_t peer[6]; for (unsigned i = 0; i < 6u; i++) { peer[i] = cfg.peer[5u - i]; }
+                run_conn(peer, cfg.peer_random);
                 return;
             }
             printf("init-late\n");
-            blecore_scan_program(&cfg);   /* too late to arm the first anchor: initiate again */
+            init_program(&cfg);   /* too late to arm the first anchor: initiate again */
         }
+        if (bonded && !cfg.initiate && s_seen_us) { cfg.initiate = true; init_program(&cfg); }
+        else if (bonded && cfg.initiate && esp_timer_get_time() - s_seen_us > 12000000) { cfg.initiate = false; s_seen_us = 0; init_program(&cfg); }   /* no answer for longer than the longest advertising interval: its address may have changed */
         fire = blecore_scan_end(fire);
     }
     quiesce((uint16_t)cfg.window_us, slot);

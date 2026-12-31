@@ -17,6 +17,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_timer.h"
+#include "esp_rom_sys.h"
 #include "esp_attr.h"
 #include "esp_system.h"
 
@@ -42,6 +43,10 @@
  * the last 0.4 ms. Silicon experiment: find the smallest value with no late wake (docs/silicon-test-plan.md). */
 #ifndef BLECORE_WAKE_MARGIN_US
 #define BLECORE_WAKE_MARGIN_US 400
+#endif
+/* Pause between two looks at INTRAW while spinning: every look costs several slow peripheral reads. */
+#ifndef BLECORE_POLL_US
+#define BLECORE_POLL_US 5
 #endif
 /* Queueing a 251-octet PDU takes up to 1.4 ms of CCM (E110); not started closer to the event than this. */
 #define BLECORE_PUMP_MIN_US 3000
@@ -243,6 +248,7 @@ static int wait_fire(uint32_t timeout_us)
         if (blecore_rd(BLECORE_O_INTRAWSTAT) & BLECORE_INT_EVT) { return 1; }
         if (esp_timer_get_time() - t0 > timeout_us) { return 0; }
         if (stop_wanted()) { return -1; }
+        esp_rom_delay_us(BLECORE_POLL_US);
     }
 }
 
@@ -252,7 +258,7 @@ static uint32_t wait_end(uint32_t us)
     for (;;) {
         uint32_t p = blecore_rd(BLECORE_O_INTRAWSTAT); seen |= p;
         if ((p & BLECORE_INT_EVTEND) || esp_timer_get_time() - t0 > us) { return seen; }
-
+        esp_rom_delay_us(BLECORE_POLL_US);
     }
 }
 

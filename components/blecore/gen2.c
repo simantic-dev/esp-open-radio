@@ -55,6 +55,13 @@ static IRAM_ATTR bool until(uint32_t off, uint32_t us)
     while (!BM(off)) { if (esp_cpu_get_cycle_count() - t0 > lim) { return false; } }
     return true;
 }
+/* The same with `pause` us between looks, which is how late it may return. */
+static IRAM_ATTR bool until_coarse(uint32_t off, uint32_t us, uint32_t pause)
+{
+    uint32_t t0 = esp_cpu_get_cycle_count(), lim = us * esp_rom_get_cpu_ticks_per_us();
+    while (!BM(off)) { if (esp_cpu_get_cycle_count() - t0 > lim) { return false; } esp_rom_delay_us(pause); }
+    return true;
+}
 static uint32_t lo20(const void *p) { return (uint32_t)(uintptr_t)p & 0xfffffu; }
 static void reset(uint32_t bits) { uint32_t v = RST; RST = v | bits; RST = v; }
 static IRAM_ATTR void radio_off(void) { BM(CHAIN) = CHAIN_ONE; BM(RADIO_OFF) = 1; }
@@ -110,11 +117,11 @@ static IRAM_ATTR bool adv_channel(const blecore_adv_cfg_t *cfg, unsigned ch, ble
     BM(EV_ADDR) = 0; BM(EV_END) = 0; BM(EV_OFF) = 0; BM(EV_CRCOK) = 0;
     BM(CHAIN) = cfg->type == 3u ? CHAIN_ONE : CHAIN_THEN_RX;
     BM(TX_START) = 1;
-    if (!until(EV_END, 2000) || cfg->type == 3u || !until(EV_OFF, 200)) { return false; }
+    if (!until_coarse(EV_END, 2000, 5) || cfg->type == 3u || !until(EV_OFF, 200)) { return false; }
     BM(EV_ADDR) = 0; BM(EV_END) = 0;
     /* the response is armed for whatever arrives and taken back unless it is a request to us (E219) */
     BM(0x830) = lo20(s_rsp); BM(CHAIN) = CHAIN_THEN_TX;
-    if (until(EV_ADDR, 400) && until(EV_END, 500)) {
+    if (until_coarse(EV_ADDR, 400, 5) && until(EV_END, 500)) {
         int64_t end = esp_timer_get_time();
         uint8_t type = s_rx[0] & 0xfu;
         if (BM(EV_CRCOK) && !memcmp(s_rx + 8, s_tx + 2, 6)) {
@@ -218,9 +225,11 @@ static IRAM_ATTR void event(blecore_conn_t *c, int64_t open, uint32_t listen, ui
     BM(0x508) = k < 11u ? 2u + 2u * k : 4u + 2u * k; BM(0x554) = 0x40u | k; BM(0x830) = lo20(s_tx);
     BM(EV_ADDR) = 0; BM(EV_END) = 0; BM(EV_CRCOK) = 0;
     BM(CHAIN) = CHAIN_THEN_TX;
+    int64_t left = open - esp_timer_get_time();
+    if (left > 20) { esp_rom_delay_us((uint32_t)left - 10u); }   /* the last 10 us on the clock itself */
     while (esp_timer_get_time() < open) { }
     BM(RX_START) = 1;
-    if (until(EV_ADDR, listen)) {
+    if (until_coarse(EV_ADDR, listen, 1)) {
         int64_t t = esp_timer_get_time();
         if (until(EV_END, 2500)) {                         /* 255 octets are 2088 us */
             bool ok = BM(EV_CRCOK) != 0u;

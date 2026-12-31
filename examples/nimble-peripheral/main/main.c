@@ -71,10 +71,17 @@ static int chr3_access(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt
     return 0;
 }
 
+/* The protected-read test uses the same synthetic value and UUID as the public control. */
+#ifdef OPENBLE_PROTECTED_READ
+#define HELLO_FLAGS (BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_READ_ENC)
+#else
+#define HELLO_FLAGS BLE_GATT_CHR_F_READ
+#endif
+
 static const struct ble_gatt_svc_def SVCS[] = {
     { .type = BLE_GATT_SVC_TYPE_PRIMARY, .uuid = &SVC_UUID.u,
       .characteristics = (struct ble_gatt_chr_def[]) {
-          { .uuid = &CHR_UUID.u, .access_cb = chr_access, .flags = BLE_GATT_CHR_F_READ },
+          { .uuid = &CHR_UUID.u, .access_cb = chr_access, .flags = HELLO_FLAGS },
           { .uuid = &CHR3_UUID.u, .access_cb = chr3_access, .val_handle = &s_val3, .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_NOTIFY },
           { 0 } } },
     { 0 }

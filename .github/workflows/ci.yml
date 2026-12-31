@@ -85,8 +85,8 @@ jobs:
             -v "$PWD:/project" -w /project espressif/idf:v5.4.4 bash -c \
             'curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target riscv32imc-unknown-none-elf \
             && . "$HOME/.cargo/env" && tools/sim_images.sh build/sim'
-          [ "$HAVE_STOCK" = true ] || tar -C build -czf sim-stock.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/cent sim/cent.sdkconfig sim/ctl sim/ctl.sdkconfig
-          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig sim/cent-open sim/cent-open.sdkconfig
+          [ "$HAVE_STOCK" = true ] || tar -C build -czf sim-stock.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/cent sim/cent.sdkconfig sim/reader sim/reader.sdkconfig sim/ctl sim/ctl.sdkconfig
+          [ "$HAVE_DUT" = true ] || tar -C build -czf sim-dut.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim/periph sim/periph.sdkconfig sim/protected sim/protected.sdkconfig sim/periph-s3 sim/periph-s3.sdkconfig sim/trouble sim/trouble.sdkconfig sim/cent-open sim/cent-open.sdkconfig
 
       - name: Pack them without the object files
         run: tar -C build -czf sim-images.tgz --exclude='*.o' --exclude='*.obj' --exclude='*.a' sim
@@ -135,6 +135,10 @@ jobs:
           OUT: sim-consoles
           PERIPH_MCU: ${{ matrix.mcu }}
         run: tools/sim_faults.py build/sim/${{ matrix.dir }}/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
+
+      - name: Check encrypted GATT reads against the public control
+        if: matrix.mcu == 'ESP32-C3'
+        run: python3 tools/gatt_access.py build/sim sim-consoles/gatt
 
       - name: Run the phone sheet from the host surface
         if: always()

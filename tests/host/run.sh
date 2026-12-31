@@ -32,6 +32,16 @@ for t in "conformance_c5.py --chip esp32c6" "ll_brute.py --quick" "fault_matrix.
 done
 echo "refused-simulator check passed"
 python3 ../../tools/sim_split.py --selftest
+# The map check must reject the controller archive used on newer chips.
+printf '%s\n' 'Archive member included to satisfy reference by file (symbol)' \
+    'libexample.a(example.o)' > "$out/clean.map"
+../../tools/verify_no_bt_link.sh "$out/clean.map"
+printf '%s\n' 'libble_app.a(controller.o)' > "$out/vendor.map"
+if ../../tools/verify_no_bt_link.sh "$out/vendor.map"; then
+    echo "vendor controller archive was not rejected" >&2
+    exit 1
+fi
+echo "vendor controller archive check passed"
 # nothing that should not be published: captures hold only our own boards, and no file names a home directory
 python3 ../../tools/pcap_filter.py --check ../../docs/reference/pcap/*.pcap
 ! git -C ../.. grep -nIE '/Use[r]s/[A-Za-z]|/ho[m]e/[a-z]+/' -- . || { echo "a tracked file names a home directory"; exit 1; }

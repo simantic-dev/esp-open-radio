@@ -134,9 +134,37 @@ To run it locally (ESP-IDF v5.4.4 activated, the latest `sim` installed and logg
     tools/sim_images.sh build/sim
     SEEDS=3 tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
 
-The simulator needs an account. GitHub gives no secrets to pull requests from
-forks, so on those only the host tests run until a maintainer has reviewed the
-change and pushed it to a `sim/<name>` branch.
+### Adding a Pyrite scenario
+
+If a change affects what a peer sees, consider adding a Pyrite scenario alongside
+the host test. For example, a host test can check when the controller writes a
+new BLE channel map. Pyrite can run the compiled firmware against a scripted
+peer and check which channels the peripheral transmits on after the update.
+
+**You can run the same BLE scenarios as CI locally for free.**
+Start with `LL/chmap/9ch` in [`tools/ll_brute.py`](tools/ll_brute.py).
+The [scripted peer](tools/conformance_peer.py) requests channels 0–8.
+The test checks the link and the transmitted packets. To list the case without
+a simulator account or a firmware build, run:
+
+    python3 tools/ll_brute.py --quick --only chmap/9ch --list
+
+With ESP-IDF v5.4.4 activated and [Pyrite](https://simantic.com) installed,
+run `sim login` once if you haven't signed in. From the repository root, build
+just the ESP32-C3 peripheral and run that case:
+
+    idf.py -C examples/nimble-peripheral -B "$PWD/build/sim/periph" -DSDKCONFIG="$PWD/build/sim/periph.sdkconfig" set-target esp32c3
+    idf.py -C examples/nimble-peripheral -B "$PWD/build/sim/periph" -DSDKCONFIG="$PWD/build/sim/periph.sdkconfig" build
+    python3 tools/ll_brute.py --quick --only chmap/9ch build/sim/periph/nimble-peripheral.elf
+
+Remove `--only chmap/9ch` to run the quick tier. Include the case ID and result
+in your PR.
+
+**No Pyrite account?** You can still contribute scenarios. Include the case ID
+and expected behavior in your PR and ask a maintainer to run it. For BLE changes
+from forks, CI runs the host tests first. After review, a maintainer can push
+the reviewed commit to a `sim/<name>` branch in this repository to run simulator
+CI, including the quick BLE link-layer cases.
 
 **Wi-Fi is the exception.** For a fork, CI builds the station's images without secrets, and `fork-wifi.yml` then runs
 `main`'s tests on them and reports on the pull request. It uses the pull request's `docs/simulator.md` but not its

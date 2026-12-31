@@ -242,6 +242,12 @@ exploration in `docs/open-phy-register-map.md`, which took esp32-open-mac's publ
 for the original ESP32 as claims to test, and lists a function only where our own board showed it.
 The same document took the register addresses of the sample capture engine on the S3 and S31 from the
 ESP-SDR project's documentation (ESPARGOS/esp-sdr), again as claims to test (E223, E224).
+Jonathan Muller's [NoModem](https://github.com/jonathanmuller/NoModem) uses the S3 capture engine
+for cellular radio. Its driver builds on ESPARGOS's ESP-SDR via
+[esp-sdr-zephyr](https://github.com/cyber-murmel/esp-sdr-zephyr). We thank the NoModem team for documenting how
+their driver switches SRAM banks during capture. Their receive helpers use the opposite field order
+to our `g` command (see [sample order and frequency sign](open-phy-register-map.md#557-sample-order-and-frequency-sign)).
+
 As far as we know there is no other open link layer for the C3's RW-BLE core, but we have not proven
 that none exists. Apache NimBLE's own controller targets Nordic chips only.
 

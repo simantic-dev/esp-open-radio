@@ -28,7 +28,7 @@ header#title-block-header { display: none; }
 h1 { font: 400 30pt/1.15 "Helvetica Neue", Arial, sans-serif; margin: 38mm 0 4mm; padding-left: 7mm; border-left: 5mm solid #1f4e79; }
 h1 + p { font-size: 15pt; line-height: 1.3; color: #666; padding-left: 12mm; margin: 0 0 6mm; } h1 + p strong { font-weight: 300; }
 h1 + p + p { padding-left: 12mm; color: #444; }
-.stamp { position: absolute; top: 175mm; left: 12mm; right: 0; font-size: 9pt; color: #444; border-top: .6pt solid #999; padding-top: 3mm; }
+.stamp { position: absolute; top: 145mm; left: 12mm; right: 0; font-size: 9pt; color: #444; border-top: .6pt solid #999; padding-top: 3mm; }
 .stamp table { border: 0; font-size: 9pt; } .stamp th { background: none; border: 0; width: 26mm; color: #444; padding-left: 0; } .stamp td { border: 0; } .stamp tr { background: none !important; }
 .stamp img { height: 9mm; display: block; margin: 2mm 0 4mm; }
 /* Only the contents page and the appendices start a page; chapters flow, so short ones do not strand white space. */
@@ -57,7 +57,7 @@ div.note .title, div.warning .title, div.important .title, div.caution .title, d
 blockquote p:last-child, div.note p:last-child, div.warning p:last-child { margin-bottom: 0; }
 </style>
 CSS
-printf '<div class="stamp"><img src="file://%s" alt="Simantic"><table><tr><th>Document</th><td>%s</td></tr><tr><th>Revision</th><td>%s</td></tr><tr><th>Author</th><td>Ahnaf Shahriar, Simantic (github.com/ShahriarAhnaf)</td></tr><tr><th>Basis</th><td>Measured on one board per chip. Results carry a confidence tag.</td></tr><tr><th>Source</th><td>github.com/simantic-dev/esp-open-radio, %s</td></tr><tr><th>Licence</th><td>MIT</td></tr><tr><th>Origin</th><td>Openly reverse engineered from our own boards, using published headers and register reads and writes. No vendor code.</td></tr></table></div>\n' "$logo" "$title" "$rev" "$md" > "$tmp/stamp.html"
+printf '<div class="stamp"><img src="file://%s" alt="Simantic"><table><tr><th>Document</th><td>%s</td></tr><tr><th>Revision</th><td>%s</td></tr><tr><th>Author</th><td>Ahnaf Shahriar, Simantic (github.com/ShahriarAhnaf)</td></tr><tr><th>Basis</th><td>Measured on one board per chip unless stated otherwise. Results carry a confidence tag.</td></tr><tr><th>Source</th><td>github.com/simantic-dev/esp-open-radio, %s</td></tr><tr><th>Licence</th><td>MIT</td></tr><tr><th>Origin</th><td>Openly reverse engineered from our own boards, using published headers and register reads and writes. No vendor code.</td></tr></table></div>\n' "$logo" "$title" "$rev" "$md" > "$tmp/stamp.html"
 pandoc "$md" -f gfm -t html5 -s --embed-resources --resource-path="$(dirname "$md")" --metadata title="$title" -H "$tmp/head.html" -B "$tmp/stamp.html" -o "$tmp/doc.html"
 "$chrome" --headless --disable-gpu --no-pdf-header-footer --generate-pdf-document-outline --print-to-pdf="$out" "file://$tmp/doc.html" 2>/dev/null
 echo "$out"

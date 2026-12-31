@@ -22,7 +22,8 @@ Start with the first five. Everything else is reference or record.
 
 | Document | What it is |
 |---|---|
-| [`open-phy-register-map.md`](open-phy-register-map.md) | Radio register reference for the C3, S3, C6, C5 and S31, each table with its experiment |
+| [`open-phy-register-map.md`](open-phy-register-map.md) | Radio register reference for the C3, S3, C6, C5 and S31, with links to the measurement records |
+| [S3 sample order and frequency sign](open-phy-register-map.md#557-sample-order-and-frequency-sign) | How to decode the two signed fields and interpret a tone offset |
 | [`rw-ble-public-map.md`](rw-ble-public-map.md), [`rw-ble-registers.md`](rw-ble-registers.md) | The BLE core's registers, from public documentation |
 | [`open-phy-calibration.md`](open-phy-calibration.md) | Where the radio's calibration lives, by register |
 | [`chips/esp32c5.md`](chips/esp32c5.md), [`chips/esp32c6.md`](chips/esp32c6.md) | Full Bluetooth register manuals of the ESP32-C5 and the ESP32-C6 |

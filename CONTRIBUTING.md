@@ -134,10 +134,19 @@ To run it locally (ESP-IDF v5.4.4 activated, the latest `sim` installed and logg
     tools/sim_images.sh build/sim
     SEEDS=3 tools/sim_faults.py build/sim/periph/nimble-peripheral.elf build/sim/cent/sim_central_exerciser.elf
 
+### Verifying link-layer changes
+
+**Host tests alone are insufficient for link-layer changes.** Before merge,
+the PR must also show either a passing Pyrite scenario that exercises the
+changed behavior or a test on physical hardware. Include the expected and
+observed behavior and link the CI run or attach the local result or hardware
+capture. For hardware, identify the chip and revision. A skipped scenario
+does not count. If no existing scenario covers the change, add one or provide
+hardware evidence.
+
 ### Adding a Pyrite scenario
 
-If a change affects what a peer sees, consider adding a Pyrite scenario alongside
-the host test. For example, a host test can check when the controller writes a
+For example, a host test can check when the controller writes a
 new BLE channel map. Pyrite can run the compiled firmware against a scripted
 peer and check which channels the peripheral transmits on after the update.
 

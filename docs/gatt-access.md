@@ -7,10 +7,10 @@ characteristic. The [reader](../tools/sim_central_exerciser/main/main.c) gets
 the handle by UUID. It reads once before starting security and once afterwards,
 then disconnects. It does this three times without rebooting.
 
-| Peripheral | Before encryption | After encryption | Pyrite, C3 | Boards |
+| Peripheral | Before encryption | After encryption | Pyrite, C3 | Board logs linked here |
 | --- | --- | --- | --- | --- |
-| Public control | Exact greeting | Exact greeting | 3/3 | Untested |
-| Protected | ATT security error, zero bytes | Exact greeting | 3/3 | Untested |
+| Public control | Exact greeting | Exact greeting | 3/3 | None attached |
+| Protected | ATT security error, zero bytes | Exact greeting | 3/3 | None attached |
 
 Local run with ESP-IDF 5.4.4, sim 0.12.0 (92955a8f), seed 1. Both chips
 are simulated ESP32-C3s. The peripheral runs NimBLE on Open Radio and the
@@ -32,14 +32,44 @@ on a new link. Reusing a stored bond remains unverified here.
   The application declares the permission and NimBLE enforces it. The public
   control catches a reader that simply fails every unencrypted read.
 
-This checks one read permission. Just Works pairing provides no MITM guarantee.
-Writes, notifications, other services, key storage and on-air verification
-remain outside this case. The [AutoPTS demo](https://github.com/simantic-dev/auto-pts/tree/501192a7e6bed52a546a0e00673ed7cea1c43ff3/tools/pyrite)
-reads the public Device Name from a Zephyr peer. A cross-host comparison
-would need that peer to read this UUID on both sides of encryption.
-See [#164](https://github.com/simantic-dev/esp-open-radio/issues/164) and
-[#274](https://github.com/simantic-dev/esp-open-radio/issues/274).
-This is a project regression test. It produces no BSAM Checker or Bluetooth SIG PTS verdict.
+## What the Zephyr peer adds
+
+The [AutoPTS case][case] uses a separate NimBLE test service on Open Radio
+[`6684844`](https://github.com/simantic-dev/esp-open-radio/commit/66848448e180e49c69fd43c58aaafb0e7d72084d).
+It gives us a second client implementation and a way to tell bond reuse
+from another pairing. The Zephyr nRF52840 tester reads a fresh synthetic
+name through three handles on the simulated ESP32-C3.
+
+| Coverage | Zephyr client observation | Responsible layer |
+| --- | --- | --- |
+| EN-02, SE-03 | Public name readable. Protected reads return zero bytes before encryption, including on reconnect. The encryption-only handle returns the exact name at level 2. | Application permissions, NimBLE enforcement, controller encryption |
+| SE-03 | The authenticated handle still returns ATT 0x05 after Just Works. | NimBLE checks the authentication requirement |
+| Bond reuse | Client writes the subscription once and reads it back after reconnect. ESP reports the known peer and a restored subscription. | Zephyr client and NimBLE bond store in RAM |
+
+All three local two-link runs passed. The [filtered trace][trace] includes
+the ELF hashes for one run. The C3-to-C3 test above checks the peripheral's
+HCI event directly. The AutoPTS case checks the two hosts' security events
+and the Zephyr client's encryption event. Keep the first in simulator CI
+and use the second when investigating access policy and bond reuse.
+No board trace for the AutoPTS pair is attached.
+
+## Remaining security coverage
+
+| BSAM area | What this leaves open |
+| --- | --- |
+| DI-06 | The test uses fixed identities. Address rotation and resolution need a privacy-enabled peer. |
+| PA-04/05 | Just Works cannot demonstrate successful authenticated pairing or the application's full pairing policy. |
+| PA-08/10 | The same peer reconnects without a reboot. Bond deletion, persistence and access by a different peer remain untested. |
+| EN-03 | The client reports a 16-byte key. Minimum key size enforcement is untested. |
+| AU-03 | Orderly disconnects give no evidence about recovery under load or link loss. |
+
+Notification delivery, protected application writes, TrouBLE and S3 are
+outside these runs. See [#164](https://github.com/simantic-dev/esp-open-radio/issues/164)
+and [#274](https://github.com/simantic-dev/esp-open-radio/issues/274).
+These regression tests produce no BSAM Checker or Bluetooth SIG PTS verdict.
+
+[case]: https://github.com/simantic-dev/auto-pts/blob/3d06854bb3d87d67424c09db312725c0ef522947/tools/pyrite/README.md#gatt-permissions-and-bond-reuse
+[trace]: https://github.com/simantic-dev/auto-pts/blob/3d06854bb3d87d67424c09db312725c0ef522947/tools/pyrite/security-trace.txt
 
 ## Reproduce
 

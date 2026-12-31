@@ -28,7 +28,8 @@ struct ap {
 
 void ap_tx(const uint8_t *frame, size_t len);    /* provided by the user: put one frame, without FCS, on air */
 
-void ap_init(struct ap *a, const uint8_t mac[6], const char *ssid, const char *password, uint8_t channel);   /* password NULL: an open network */
+/* Returns false on invalid credentials, leaving state unchanged. */
+bool ap_init(struct ap *a, const uint8_t mac[6], const char *ssid, const char *password, uint8_t channel);   /* password NULL: an open network */
 void ap_tick(struct ap *a, uint64_t now_us);     /* call every few ms: repeats unanswered handshake messages */
 bool ap_ready(const struct ap *a, int i);        /* station i can exchange data */
 void ap_beacon(struct ap *a, uint64_t now_us);   /* call every AP_BEACON_US; now_us is the network's clock */

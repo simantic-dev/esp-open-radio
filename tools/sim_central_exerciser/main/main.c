@@ -271,14 +271,47 @@ static const char *phase_name(void)
     return !ble_gap_conn_find(s_conn, &d) && d.sec_state.encrypted ? "enc" : "plain";
 }
 
-static void one_cycle(int cycle)
+#ifndef OPENBLE_PROTECTED_READ
+#define OPENBLE_PROTECTED_READ 0
+#endif
+
+/* Use the same peer for the protected build and its public control. Keep the value off the console. */
+static int on_hello(uint16_t c, const struct ble_gatt_error *err, struct ble_gatt_attr *attr, void *arg)
 {
-    bool bonded = cycle > 1;
-    xEventGroupClearBits(s_ev, LOST);
-    int rc = STEP(ble_gap_connect(s_own_type, &s_peer, STEP_MS - 1000, NULL, gap_event, NULL));
-    printf("EX: cycle=%d connect rc=%d\n", cycle, rc);
-    if (rc) { ble_gap_conn_cancel(); return; }
-    print_peer();
+    static const char expected[] = "hello from the open controller";
+    char value[sizeof expected - 1];
+    int len = attr && attr->om ? OS_MBUF_PKTLEN(attr->om) : 0;
+    int match = len == sizeof value && !os_mbuf_copydata(attr->om, 0, len, value)
+                && !memcmp(value, expected, sizeof value);
+    struct ble_gap_conn_desc d;
+    const char *phase = ble_gap_conn_find(c, &d) ? "unknown" : (d.sec_state.encrypted ? "enc" : "plain");
+    printf("EX: hello %s rc=%d len=%d match=%d\n", phase, err->status, len, match);
+    done(err->status);
+    return 0;
+}
+
+static void check_hello(void)
+{
+    static const ble_uuid128_t uuid = BLE_UUID128_INIT(0x02,0,0,0,0,0,0,0,0,0x65,0x6c,0x62,0x6e,0x65,0x70,0x6f);
+    if (STEP(ble_gattc_exchange_mtu(s_conn, on_mtu, NULL))) { return; }
+    discover();
+    for (int i = 0; i < s_nchr; i++) {
+        if (ble_uuid_cmp(&s_chr[i].c.uuid.u, &uuid.u)) { continue; }
+        uint16_t h = s_chr[i].c.val_handle;
+        STEP(ble_gattc_read(s_conn, h, on_hello, NULL));
+        int rc = STEP(ble_gap_security_initiate(s_conn));
+        printf("EX: secure rc=%d\n", rc);
+        if (!rc) {
+            STEP(ble_gattc_read(s_conn, h, on_hello, NULL));
+            vTaskDelay(pdMS_TO_TICKS(1000));  /* let key distribution finish before disconnect */
+        }
+        return;
+    }
+    puts("EX: missing hello characteristic");
+}
+
+static void exercise_services(bool bonded)
+{
     if (bonded) { printf("EX: encrypt_bonded rc=%d\n", STEP(ble_gap_security_initiate(s_conn))); }
     printf("EX: mtu rc=%d mtu=%u\n", STEP(ble_gattc_exchange_mtu(s_conn, on_mtu, NULL)), ble_att_mtu(s_conn));
     discover();
@@ -294,6 +327,17 @@ static void one_cycle(int cycle)
         writes(phase);
         subscribe(phase);
     }
+}
+
+static void one_cycle(int cycle)
+{
+    xEventGroupClearBits(s_ev, LOST);
+    int rc = STEP(ble_gap_connect(s_own_type, &s_peer, STEP_MS - 1000, NULL, gap_event, NULL));
+    printf("EX: cycle=%d connect rc=%d\n", cycle, rc);
+    if (rc) { ble_gap_conn_cancel(); return; }
+    print_peer();
+    if (OPENBLE_PROTECTED_READ) { check_hello(); }
+    else { exercise_services(cycle > 1); }
     /* the link must still answer at the end of the cycle */
     uint8_t alive = s_conn != BLE_HS_CONN_HANDLE_NONE;
     printf("EX: cycle=%d alive_at_end=%u\n", cycle, alive);

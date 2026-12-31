@@ -57,6 +57,26 @@ def selftest():
     assert not judge(good + "Guru Meditation Error")["no crash"]
 
 
+def run_pair(cent, periph, out, seconds, capture=True, mcu="ESP32-C3"):
+    out.mkdir(parents=True, exist_ok=True)
+    # Distinct factory MACs; the exerciser's default peer address is the peripheral's BT address (factory + 2).
+    for n, mac in (("periph", "20"), ("cent", "30")):
+        (out / f"{n}.board").write_text(f'// factory MAC\nefuse:\n    MacAddress: "02:b2:00:00:00:{mac}"\n')
+    pcap = f"    pcap: {out}/air.pcap\n" if capture else ""
+    (out / "scenario.yaml").write_text(
+        f"machines:\n  periph: {{mcu: {mcu}, {'flash' if periph.suffix == '.bin' else 'elf'}: {periph}, overlay: {out}/periph.board}}\n"
+        f"  cent: {{mcu: ESP32-C3, elf: {cent}, overlay: {out}/cent.board}}\n"
+        f"media:\n  - type: ble\n    connect: [periph.radio, cent.radio]\n{pcap}seed: 1\n")
+    con = out / "console.txt"
+    con.unlink(missing_ok=True)
+    p = subprocess.run([os.environ.get("SIM", "sim"), "run", "--scenario", out / "scenario.yaml", "--ascii", "periph.uart0,cent.uart0",
+                        "--timeout", str(seconds), "--output", con], capture_output=True, text=True, timeout=300)
+    if p.returncode:
+        print(f"sim exited {p.returncode}: " + (p.stderr + p.stdout).strip()[-800:])
+    log = con.read_text(errors="replace") if con.exists() else ""
+    return p.returncode, log
+
+
 def main():
     selftest()
     if len(sys.argv) != 3:
@@ -67,28 +87,14 @@ def main():
             sys.exit(f"no such image: {f}")
     tmp = None if os.environ.get("OUT") else tempfile.TemporaryDirectory()
     out = pathlib.Path(os.environ.get("OUT") or tmp.name).resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    # Distinct factory MACs; the exerciser's default peer address is the peripheral's BT address (factory + 2).
-    for n, mac in (("periph", "20"), ("cent", "30")):
-        (out / f"{n}.board").write_text(f'// factory MAC\nefuse:\n    MacAddress: "02:b2:00:00:00:{mac}"\n')
-    (out / "scenario.yaml").write_text(
-        f"machines:\n  periph: {{mcu: {os.environ.get('PERIPH_MCU', 'ESP32-C3')}, {'flash' if periph.suffix == '.bin' else 'elf'}: {periph}, overlay: {out}/periph.board}}\n"
-        f"  cent: {{mcu: ESP32-C3, elf: {cent}, overlay: {out}/cent.board}}\n"
-        f"media:\n  - type: ble\n    connect: [periph.radio, cent.radio]\n    pcap: {out}/air.pcap\nseed: 1\n")
-    con = out / "console.txt"
-    con.unlink(missing_ok=True)
-    p = subprocess.run([os.environ.get("SIM", "sim"), "run", "--scenario", out / "scenario.yaml", "--ascii", "periph.uart0,cent.uart0",
-                        "--timeout", str(VIRTUAL_S), "--output", con], capture_output=True, text=True, timeout=300)
-    if p.returncode:
-        print(f"sim exited {p.returncode}: " + (p.stderr + p.stdout).strip()[-800:])
-    log = con.read_text(errors="replace") if con.exists() else ""
+    rc, log = run_pair(cent, periph, out, VIRTUAL_S, mcu=os.environ.get("PERIPH_MCU", "ESP32-C3"))
     for s in ex_lines(log):
         print(f"  cent EX: {s}")
     ok = judge(log)
     for c, v in ok.items():
         print(f"{c:16} {'pass' if v else 'FAIL'}")
     print(f"sim_central_link: {sum(not v for v in ok.values())} of {len(ok)} checks failed")
-    sys.exit(bool(p.returncode) or not all(ok.values()))
+    sys.exit(bool(rc) or not all(ok.values()))
 
 
 if __name__ == "__main__":

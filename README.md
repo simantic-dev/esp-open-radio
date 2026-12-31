@@ -84,6 +84,8 @@ and [S31](docs/open-phy-register-map.md#8-esp32-s31).
   On one C5 rev v1.0, each block repeated its first 32 bytes across the full 256-address read.
 - **C5 and C6 Bluetooth.** The [C5](docs/chips/esp32c5.md) and [C6](docs/chips/esp32c6.md) manuals describe
   how the peripheral sets up the baseband and exchanges packets.
+  [Follow a C5 connection event](docs/test-matrix.md#esp32-c5-link-layer) from the register writes on a board
+  to the clock drift and packet loss tests in the simulator.
 
 Follow the experiment numbers into the [measurement log](docs/measured-behaviour.md) and
 [raw results](docs/reference/). To build the PDF, run [`tools/datasheet.sh`](tools/datasheet.sh)

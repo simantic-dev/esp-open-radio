@@ -58,6 +58,71 @@ What this says:
 - **Three rows fail on boards and pass in the simulator** (CON-3, CON-9, CON-18), and on the S3 a fourth, CON-1 (#94). Those are the most useful places to
   work: either our firmware is wrong in a way the model does not show, or the test is.
 
+## ESP32-C5 link layer
+
+### Which firmware writes the registers?
+
+[The build](../tools/gen2_images.sh) makes two peripherals. Both use a NimBLE host. In `open.bin`,
+[our controller](../components/blecore/gen2.c) drives the MAC. The build checks that Espressif's controller
+library is absent. In `ctl.bin`, ESP-IDF's `bleprph` example uses Espressif's controller. **Stock** means
+that controller, whether the example advertises in extended or legacy mode. We observed the packets and
+application logs of the control. We did not record its internal register writes.
+
+On the C5, our driver enables the modem clock and calls `esp_phy_enable(PHY_MODEM_BT)` for the RF front end.
+It writes zero to `BTBB+0x82C` in place of the vendor baseband call. For a [connection event](chips/esp32c5.md#65-connection-event-peripheral),
+the MAC base is `0x600A1000`. These are selected writes from `setup()` and `event()` in our driver.
+
+| When | BTMAC offsets | What our driver writes |
+|---|---|---|
+| Accept the connection | `+0x51C`, `+0x524`, `+0x53C` | Split the access address across the first two words and load CRCInit into the third. |
+| Set reply timing | `+0x650[9:0]` | Write 144 on the C5, preserving the other bits. |
+| Prepare a reply | `+0x508`, `+0x554`, `+0x830` | Set the channel frequency, whitening seed and low 20 bits of the transmit buffer address. |
+| Listen, then reply | `+0x200`, `+0x004` | Write `7` to chain receive to transmit, then `1` to start receiving when the window opens. |
+| End of reception | `+0x200` | After processing the packet, write `3` to stop after the reply. |
+
+On a C5 rev v1.0, [E220](reference/e220-c5-probes.txt) used [`fw/poke` command `c`](../fw/poke/main/main.c)
+with the vendor PHY **and** baseband enabled. It opened receive 400 µs early and counted 200 good CRCs and
+200 replies in each of three runs. The Mac timed out each time because this probe left control PDUs unanswered.
+The full driver instead opens receive 300 µs early plus an allowance for clock drift. Its [board test](chips/esp32c5.md#74-link-procedures-with-a-stock-central)
+covers pairing, encrypted transfers and reconnecting with a stored key.
+
+### Simulator results, 2026-12-31
+
+These runs used [firmware from 7372ed6](https://github.com/simantic-dev/esp-open-radio/actions/runs/53001360688).
+Simulator 0.12.0 rejected nonzero clock error on C5 and C6 before boot. The clock and impairment runs below
+used a local build with clock support (`9e5e3587e`). The [CI exceptions](simulator.md) still apply to the released simulator.
+
+| Test | Result |
+|---|---|
+| [C5 clock sweep](reference/c5-link-sim/clock-matrix.csv), `fault_matrix.py --chip esp32c5 --full --only CLK/` | 13/13 passed. Zero drift and both signs of 50, 250 and 500 ppm, with correct and understated sleep clock accuracy. |
+| [C5 and C6 peripherals against a C3 central](reference/c5-link-sim/connections.csv), `sim_faults.py` | 18/18 runs across three seeds. The logs show 54 encrypted, bonded connection cycles, 324 encrypted reads and 108 acknowledged writes. The 3,000 ppm case checks only for crashes. |
+| [C5 interruptions, corruption and loss](reference/c5-link-sim/impairments.csv), `sim_faults.py` | 7/7 passed, one seed each. Loss rates were 5% and 30%. |
+| [C5 channel maps](reference/c5-link-sim/channel-map.csv), `ll_brute.py --chip esp32c5 --quick --only chmap` on 0.12.0 | 9/9 passed with our peripheral. The default stock control never connected to the scripted central. |
+
+The two-device runs used seeds 1, 101 and 201 for each peripheral. The peripheral and central clock
+errors in ppm were (0, 0), (+500, −500) and (+3000, 0), respectively for `baseline`, `ppm-500` and `ppm-3000`.
+
+The [12 C5 link-layer procedures](reference/c5-link-sim/procedure-results.csv) show why the peer matters.
+Replaying the CI logs, our controller passed 10/12. It answered the 2M and Coded PHY requests despite
+not claiming those features (C5-LL-5 and C5-LL-6). With extended advertising, the stock C5 reached none
+of the 12 procedures against the scripted central. The same image connected to an ESP-IDF `blecent` on
+a simulated C6 at 0.750 s and completed discovery, a read and a subscription by 2.800 s.
+
+Selecting legacy advertising in ESP-IDF v6.1.1 (`CONFIG_EXAMPLE_EXTENDED_ADV=n` and `CONFIG_BT_NIMBLE_EXT_ADV=n`)
+let the scripted central reach all 12 procedures. The stock peripheral also passed 10/12, with different
+exceptions (C5-LL-4, receive time for Coded PHY, and C5-LL-11, periodic sync transfer).
+With two stock C5 peers in legacy mode, a central running 500 ppm fast completed the read and subscription.
+At 50,000 ppm it attempted to connect, the peripheral resumed advertising with reason `0x3E`, and no read
+completed. This checks that changing the simulated clock affects the link. It gives no hardware tolerance limit.
+
+### Separate analog readback check
+
+The [C5 power and select probe](../tools/trace/c5_analog.py) wrote bus controls and read analog blocks
+`0x63`, `0x6B` and `0x6E` in the ROM loader. The [three board sessions](reference/c5-analog-readback.txt)
+provided the expected values for a simulator regression. The same test firmware failed on the clock-only
+build and passed on the local build with analog readback (`52e19f239`). Four variable bytes in `0x63`
+were checked only for repetition within a sweep. This exercise covered neither analog writes nor RF timing.
+
 ## Roles and peers: what has been run on boards
 
 | Our role | Peer | Result | Evidence |

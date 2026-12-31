@@ -1,0 +1,106 @@
+# E275 ESP32-C6 rev v0.2, ESP-IDF v5.4.4 RAM, esptool 4.14.0, 2026-12-30
+# RAM image SHA256 11b2cc30822d88e8bad860bc6449532b5c16ddf6a731cbee2035b5e0c15a27f8
+# ram run 1
+loop esp32c6 RAM MHz=160
+loop mask=80000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=80000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=80000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=c0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=c0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=a0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=a0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=a0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=e0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=e0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=80000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=80000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=80000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=c0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=c0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=a0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=a0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:88 950:88 1140:88 1330:88 1520:88 1710:88 1900:88 2090:88 2280:88 2470:88 2660:88 2850:88 3040:88 late 88 88 88 88 88 88 88 88 status=04 marker=85/5
+loop mask=a0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=e0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:8b 950:8d 1140:8f 1330:91 1520:93 1710:95 1900:97 2090:99 2280:9b 2470:9d 2660:9f 2850:a1 3040:a3 late b6 b6 b6 b6 b6 b6 b6 b6 status=04 marker=85/5
+loop mask=e0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=80000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=80000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=80000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=c0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:90 760:93 950:95 1140:97 1330:99 1520:9b 1710:9d 1900:9f 2090:a1 2280:a3 2470:a5 2660:a7 2850:a9 3040:ab late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=a0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=a0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:88 950:88 1140:88 1330:88 1520:88 1710:88 1900:88 2090:88 2280:88 2470:88 2660:88 2850:88 3040:88 late 88 88 88 88 88 88 88 88 status=04 marker=85/5
+loop mask=a0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=e0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:8b 950:8d 1140:8f 1330:91 1520:93 1710:95 1900:97 2090:99 2280:9b 2470:9d 2660:9f 2850:a1 3040:a3 late bd bd bd bd bd bd bd bd status=00 marker=85/5
+loop mask=e0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop end
+# ram run 2
+loop esp32c6 RAM MHz=160
+loop mask=80000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=80000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:8b 950:8d 1140:8f 1330:91 1520:93 1710:95 1900:97 2090:99 2280:9b 2470:9d 2660:9f 2850:a1 3040:a3 late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=80000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=c0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=c0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=a0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=a0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=a0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=e0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:8b 950:8d 1140:8f 1330:91 1520:93 1710:95 1900:97 2090:99 2280:9b 2470:9d 2660:9f 2850:a1 3040:a3 late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=80000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=80000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=80000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=c0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=c0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=a0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=a0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:8b 950:8d 1140:8f 1330:91 1520:93 1710:95 1900:97 2090:99 2280:9b 2470:9d 2660:9f 2850:a1 3040:a3 late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=a0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=e0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=e0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=80000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=80000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:84 760:84 950:84 1140:84 1330:84 1520:84 1710:84 1900:84 2090:84 2280:84 2470:84 2660:84 2850:84 3040:84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+loop mask=80000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=c0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:90 760:93 950:95 1140:97 1330:99 1520:9b 1710:9d 1900:9f 2090:a1 2280:a3 2470:a5 2660:a7 2850:a9 3040:ab late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=c0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=a0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=a0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:88 760:88 950:88 1140:88 1330:88 1520:88 1710:88 1900:88 2090:88 2280:88 2470:88 2660:88 2850:88 3040:88 late 88 88 88 88 88 88 88 88 status=04 marker=85/5
+loop mask=a0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:c0 1710:c0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=00 back=10/10 before=bc cycles:code 189:00 381:00 571:00 761:00 951:00 1141:00 1331:00 1521:00 1711:00 1901:00 2091:00 2281:00 2471:00 2661:00 2851:00 3041:00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+loop mask=e0000000 write=e0 back=e0/e0 before=bc cycles:code 188:c0 380:90 570:90 760:93 950:95 1140:97 1330:99 1520:9b 1710:9d 1900:9f 2090:a1 2280:a3 2470:a5 2660:a7 2850:a9 3040:ab late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop mask=e0000000 write=e1 back=e1/e1 before=bc cycles:code 188:00 380:00 570:00 760:00 950:c0 1140:c0 1330:c0 1520:a0 1710:a0 1900:b0 2090:b0 2280:b8 2470:b8 2660:bc 2850:bc 3040:bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+loop end
+# rom run 1
+rom mask=80000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=80000000 write=e0 back=e0/e0 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=80000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=c0000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=c0000000 write=e0 back=e0/e0 before=bc first=84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+rom mask=c0000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=a0000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=a0000000 write=e0 back=e0/e0 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=a0000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=e0000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=e0000000 write=e0 back=e0/e0 before=bc first=bd late bd bd bd bd bd bd bd bd status=00 marker=85/5
+rom mask=e0000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+# rom run 2
+rom mask=80000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=80000000 write=e0 back=e0/e0 before=bc first=84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+rom mask=80000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=c0000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=c0000000 write=e0 back=e0/e0 before=bc first=84 late 84 84 84 84 84 84 84 84 status=04 marker=85/5
+rom mask=c0000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=a0000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=a0000000 write=e0 back=e0/e0 before=bc first=88 late 88 88 88 88 88 88 88 88 status=04 marker=85/5
+rom mask=a0000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5
+rom mask=e0000000 write=00 back=10/10 before=bc first=00 late 00 00 00 00 00 00 00 00 status=09 marker=85/5
+rom mask=e0000000 write=e0 back=e0/e0 before=bc first=88 late 88 88 88 88 88 88 88 88 status=04 marker=85/5
+rom mask=e0000000 write=e1 back=e1/e1 before=bc first=bc late bc bc bc bc bc bc bc bc status=00 marker=85/5

@@ -1,0 +1,40 @@
+# E276. Physical boards, esptool 4.14, RAM only. Host connection chatter and paths omitted.
+# B write off on coarse ok first back late again marker echo (hex)
+# bare-s3
+# ESP32-S3 entry 0x4037424c text SHA256 9d557d0a688b205b3324257d09d5ffad0f9a57d12fb9a5bdc17606d43affa011
+# reset 1
+B 00 00 70 29 01 00 29 00 29 85 05
+B 2b 00 70 29 01 00 2b 00 2b 85 05
+Z
+# reset 2
+B 00 00 70 29 01 00 29 00 29 85 05
+B 2b 00 70 29 01 00 2b 00 2b 85 05
+Z
+# reset 3
+B 00 00 70 29 01 00 29 00 29 85 05
+B 2b 00 70 29 01 00 2b 00 2b 85 05
+Z
+# bare-idf-s3
+# ESP32-S3 IDF image SHA256 8fdbe8367fe66ab87e90e099ffd40c021ec1980e3834bda71401d3e21bc78550
+# reset 1
+B 00 00 70 29 01 00 29 00 29 85 05
+B 2b 00 70 29 01 00 29 00 29 85 05
+Z
+# reset 2
+B 00 00 70 29 01 00 29 00 29 85 05
+B 2b 00 70 29 01 00 29 00 29 85 05
+Z
+# bare-c6
+# ESP32-C6 entry 0x4080033a text SHA256 c315129d6b75f6905400d8584cd92364c37372f81ba64313cbb5cfe7d36fa0e7
+# reset 1
+B 00 00 70 08 01 00 10 00 10 85 05
+B e0 00 70 08 01 c0 e0 84 e0 85 05
+Z
+# reset 2
+B 00 00 70 08 01 00 10 00 10 85 05
+B e0 00 70 08 01 c0 e0 88 e0 85 05
+Z
+# reset 3
+B 00 00 70 08 01 00 10 00 10 85 05
+B e0 00 70 08 01 c0 e0 84 e0 85 05
+Z

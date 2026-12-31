@@ -172,6 +172,8 @@ bool blecore_conn_tx(blecore_conn_t *c, uint8_t llid, const uint8_t *payload, ui
 /* Replies wait in c->llq; blecore_conn_fire moves one into a TX descriptor per event. */
 static void ll_reply(blecore_conn_t *c, const uint8_t *payload, uint8_t len, uint8_t llid) { llq_push(&c->llq, llid, payload, len); }
 
+static const uint8_t PHY_NO_CHANGE[5] = { LL_PHY_UPDATE_IND, 0, 0, 0, 0 };   /* what we send as central (5.1.10) */
+
 static void reject_ext(blecore_conn_t *c, uint8_t op, uint8_t err)
 {
     const uint8_t r[3] = { LL_REJECT_EXT_IND, op, err };
@@ -211,8 +213,20 @@ static void cpr_pdu(blecore_conn_t *c, uint8_t op, uint16_t imin, uint16_t imax,
     ll_reply(c, r, sizeof r, 3u);
 }
 
+/* 5.1.1, as central: tell the peripheral the new parameters and when they start; blecore_conn_end moves our own events then.
+ * WinSize 1, WinOffset 0. The instant is at least 6 events the peripheral listens to away (5.5), plus 2 for our queue. */
+static void update_ind(blecore_conn_t *c, uint16_t interval, uint16_t lat, uint16_t to)
+{
+    uint16_t at = (uint16_t)(c->counter + 6u * (c->latency + 1u) + 2u);
+    c->upd_winsize = 1u; c->upd_winoffset = 0u; c->upd_interval = interval; c->upd_latency = lat; c->upd_timeout = to; c->upd_instant = at; c->upd_pending = true;
+    const uint8_t r[12] = { LL_CONNECTION_UPDATE_IND, 1, 0, 0, (uint8_t)interval, (uint8_t)(interval >> 8), (uint8_t)lat, (uint8_t)(lat >> 8),
+                            (uint8_t)to, (uint8_t)(to >> 8), (uint8_t)at, (uint8_t)(at >> 8) };
+    ll_reply(c, r, sizeof r, 3u);
+}
+
 void blecore_conn_request_params(blecore_conn_t *c, uint16_t imin, uint16_t imax, uint16_t lat, uint16_t to)
 {
+    if (c->central) { update_ind(c, imax, lat, to); return; }
     cpr_pdu(c, LL_CONNECTION_PARAM_REQ, imin, imax, lat, to);
     blecore_conn_proc_begin(c, PROC_CPR);
 }
@@ -220,7 +234,8 @@ void blecore_conn_request_params(blecore_conn_t *c, uint16_t imin, uint16_t imax
 void blecore_conn_params_reply(blecore_conn_t *c, bool accept, uint16_t imin, uint16_t imax, uint16_t lat, uint16_t to, uint8_t reason)
 {
     c->cpr_ask = false;
-    if (accept) { cpr_pdu(c, LL_CONNECTION_PARAM_RSP, imin, imax, lat, to); } else { reject_ext(c, LL_CONNECTION_PARAM_REQ, reason); }
+    if (accept && c->central) { update_ind(c, imax, lat, to); }
+    else if (accept) { cpr_pdu(c, LL_CONNECTION_PARAM_RSP, imin, imax, lat, to); } else { reject_ext(c, LL_CONNECTION_PARAM_REQ, reason); }
 }
 
 void blecore_conn_request_phy(blecore_conn_t *c, uint8_t tx, uint8_t rx)
@@ -359,8 +374,7 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
     case LL_FEATURE_RSP:     /* the answer to our LL_PERIPHERAL_FEATURE_REQ */
         if (len == 9u) { memcpy(c->peer_feat, pdu + 1, 8); c->peer_feat_valid = true; c->feat_result = 1u; proc_done(c, PROC_FEATURES); }
         break;
-    case LL_CONNECTION_PARAM_REQ:   /* 5.1.7: the central proposes; the host (or we, if it is not listening) answers with LL_CONNECTION_PARAM_RSP, then the central sends LL_CONNECTION_UPDATE_IND */
-        if (c->central) { reject_ext(c, LL_CONNECTION_PARAM_REQ, 0x1au); break; }   /* central-initiated updates are not implemented: Unsupported Remote Feature */
+    case LL_CONNECTION_PARAM_REQ:   /* 5.1.7: the peer proposes; the host (or we, if it is not listening) answers: as peripheral with LL_CONNECTION_PARAM_RSP, as central with LL_CONNECTION_UPDATE_IND */
         if (len == 24u) {
             uint16_t v[4]; for (int i = 0; i < 4; i++) { v[i] = (uint16_t)(pdu[1 + 2 * i] | pdu[2 + 2 * i] << 8); }
             if ((c->proc_pending & PROC_CPR) || c->cpr_ask || c->upd_pending) { reject_ext(c, LL_CONNECTION_PARAM_REQ, ERR_COLLISION); }
@@ -399,11 +413,11 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
         break;
     case LL_PHY_REQ: {       /* 5.1.10: offer every PHY we run, both ways; the central then chooses in LL_PHY_UPDATE_IND */
         static const uint8_t R[3] = { LL_PHY_RSP, BLECORE_PHY_MASK, BLECORE_PHY_MASK };
-        static const uint8_t U[5] = { LL_PHY_UPDATE_IND, 0, 0, 0, 0 };   /* as central: no change (5.1.10) */
-        if (len == 3u) { if (c->central) { ll_reply(c, U, sizeof U, 3u); } else { ll_reply(c, R, sizeof R, 3u); } }
+        if (len == 3u) { if (c->central) { ll_reply(c, PHY_NO_CHANGE, sizeof PHY_NO_CHANGE, 3u); } else { ll_reply(c, R, sizeof R, 3u); } }
         break;
     }
     case LL_PHY_RSP:         /* the answer to our LL_PHY_REQ: the central decides next */
+        if (c->central && len == 3u && (c->proc_pending & PROC_PHY)) { ll_reply(c, PHY_NO_CHANGE, sizeof PHY_NO_CHANGE, 3u); proc_done(c, PROC_PHY); c->phy_event = 1u; }
         break;
     case LL_PHY_UPDATE_IND:  /* C_TO_P (our receive), P_TO_C (our transmit), instant; 0 = keep */
         if (len == 5u) {
@@ -845,7 +859,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         if (d > 2u * ((uint64_t)c->dur_us + 1000u)) { got_rx = false; }
     }
     if (c->central) {   /* the central keeps its own schedule */
-        set_entry_time(c, c->entry + 2u * interval_us);
+        set_entry_time(c, c->entry + 2u * (interval_us + win_us + wide_us / 2u));   /* at an update's instant: the middle of the transmit window */
     } else if (got_rx) {
         /* re-anchor: the central's packet started 40 us before its RX timestamp; the next entry sits 48 us before the next one (E92) */
         uint32_t pre = c->phy_rx == 2u ? US_PREAMBLE_AA_2M : US_PREAMBLE_AA;

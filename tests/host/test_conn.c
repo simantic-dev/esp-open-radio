@@ -175,6 +175,18 @@ int main(void)
     { uint8_t x[5] = { (uint8_t)(0x06 ^ c.sk[0]), 0, 0, 0, 0 }; memset(x + 1, (uint8_t)(3 ^ c.rx_ctr ^ 0x5a), 4); blecore_conn_rx(&c, x, 3, 5); }
     assert(c.enc_event == 2 && c.enc_state == ENC_ON);
 
+    /* as central (5.1.1): the host's update goes out as LL_CONNECTION_UPDATE_IND and our own events move at its instant, into the middle of the window */
+    fresh(&c); c.central = true; c.latency = 0; { unsigned old = c.interval; uint16_t at = (uint16_t)(c.counter + 8u);
+      blecore_conn_request_params(&c, 30, 80, 1, 500);
+      assert(pop(&c, p, &n) && n == 12 && p[0] == 0x00 && p[1] == 1 && p[4] == 80 && p[6] == 1 && (p[8] | p[9] << 8) == 500 && (p[10] | p[11] << 8) == at && !c.proc_pending);
+      while ((uint16_t)(c.counter + 1u) != at) { uint64_t e = c.entry; blecore_conn_end(&c, true, 0, 0); assert(c.interval == old && c.entry - e == 2500u * old); }
+      uint64_t e = c.entry; blecore_conn_end(&c, true, 0, 0); assert(c.interval == 80 && c.latency == 1 && c.timeout == 500 && c.upd_applied && c.entry - e == 2500u * old + 1250u);
+      e = c.entry; blecore_conn_end(&c, true, 0, 0); assert(c.entry - e == 2500u * 80u); }
+    /* the peripheral's request: accepted with an update, refused with a reason; LL_PHY_RSP is answered with no change */
+    fresh(&c); c.central = true; cq[3] = 24; ctl(&c, cq, 24); assert(c.cpr_ask); blecore_conn_params_reply(&c, true, 12, 24, 0, 200, 0); assert(pop(&c, p, &n) && n == 12 && p[0] == 0x00 && p[4] == 24 && c.upd_pending);
+    fresh(&c); c.central = true; ctl(&c, cq, 24); blecore_conn_params_reply(&c, false, 0, 0, 0, 0, 0x3b); assert(pop(&c, p, &n) && n == 3 && p[0] == 0x11 && p[2] == 0x3b && !c.upd_pending);
+    fresh(&c); c.central = true; blecore_conn_request_phy(&c, 1, 1); assert(pop(&c, p, &n) && p[0] == 0x16); { uint8_t pr[3] = { 0x17, 1, 1 }; ctl(&c, pr, 3); }
+    assert(pop(&c, p, &n) && n == 5 && p[0] == 0x18 && !p[1] && !p[2] && c.phy_event && !c.proc_pending);
     /* as central (5.1.3.1): ENC_REQ, then ENC_RSP gives SK; plain START_ENC_REQ turns both directions on and is answered
      * encrypted; the encrypted START_ENC_RSP reports. No host data meanwhile. Nonce direction bit: 1 central to peripheral. */
     fresh(&c); c.central = true; memset(ltk, 0x11, sizeof ltk);

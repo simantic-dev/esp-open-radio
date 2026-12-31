@@ -1130,8 +1130,7 @@ The same sweep over the other places the bring-up stores results:
 | front end `+0x180`, lowest byte inverted | 20.6 to 20.7 dB weaker, and half as many good packets |
 | front end `+0x014` to `+0x030`, `+0x184` to `+0x1BC`, and the upper bytes of `+0x180` | under 1 dB, each byte inverted whole |
 
-The level of a 1 Mbit/s packet does not show a carrier leak or an I/Q error of the transmitter, which is what a quartet
-of two pairs would correct. So "under 1 dB" for the quartet and the stored words says only that they are not gain.
+The measured changes are packet levels at 1 Mbit/s. The function of the quartet is undetermined.
 NOT MEASURED: the spectrum of what is sent (carrier leak, image, harmonics), other rates, another channel, and the
 direction of each bit.
 
@@ -1293,8 +1292,7 @@ separate from that switch. Bits [27:22] of `+0x078` change nothing.
 
 **Per-path fields, `+0x074` (MEASURED).** Bits [8:3] act on Q only and bits [17:12] on I only. Each bit raises the
 noise of its path (Q field, bits 3 to 8: +0.4, +1.7, +3.1, +8.9, +13.1, +15.5 dB in the third pass) and moves its mean
-(I field, bits 14 to 17: 21, 42, 81, 160 counts). NOT MEASURED: what they are. A scale factor would not move the
-mean and an offset would not raise the noise; both happen.
+(I field, bits 14 to 17: 21, 42, 81, 160 counts). The function of these fields is undetermined.
 
 **DC offset switch, `+0x104` [28] with `+0x110` [22] and [23] (MEASURED, E244 and E246).** Bit [28] inverted moves
 the mean by I -58 to -62, Q -17 to -18 on this boot (E244: I -155 to -186, Q -55 to -77); `+0x110` [22] moves I
@@ -2208,14 +2206,14 @@ The block has three parts, as on the C5.
 
 **Table 6-4: Bluetooth block parts**
 
-| Part | Range | Date word | Writable words | Confidence |
+| Part | Range | Comparison word | Writable words | Confidence |
 |---|---|---|---|---|
 | A | `+0x000`..`+0x1FF`, mirrored up to `+0x7FF` | none found | 72 | MEASURED |
 | B | `+0x800`..`+0xBFF` | `0x02201240` at `+0xBFC` | 196 | MEASURED |
 | C | `+0xC00`..`+0xCFF`, mirrored up to `+0xFFF` | none found | 17 | MEASURED |
 
-Part B repeats every `0x100`: its 196 writable words are 4 × 49, and the date word reads at `+0x8FC`, `+0x9FC`, `+0xAFC`
-and `+0xBFC`. Table 7-18 counts one period (49 words, date word `+0x8FC`).
+Part B repeats every `0x100`: its 196 writable words are 4 × 49, and the same value is read at `+0x8FC`, `+0x9FC`, `+0xAFC`
+and `+0xBFC`. Table 7-18 counts one period (49 words, comparison word `+0x8FC`).
 
 > [!NOTE]
 > Later tests (E262 and E263) place parts A to C in the baseband. The Bluetooth MAC at `0x600A1000` handles packet commands and events. See the [C6 Bluetooth manual](https://github.com/simantic-dev/esp-open-radio/blob/7372ed6d9a04f04117d7080c0150a03345bb7d42/docs/chips/esp32c6.md).
@@ -3443,17 +3441,17 @@ for all three blocks. Write aliasing remains unverified. [E182 readback record](
 
 #### 7.4.2 Parts
 
-The block has three parts, told apart by their date words and the period at which they repeat.
+Table 7-4 identifies the three parts by readback value and repetition period.
 
 **Table 7-4: Parts of the Bluetooth block (E199)**
 
-| Part | Range | Date word | Repeats every | Writable words |
+| Part | Range | Comparison word | Repeats every | Writable words |
 |---|---|---|---|---|
 | A | `+0x000`..`+0x1FF`, mirrored up to `+0x7FF` | `0x02412050` at `+0x1FC` | `0x200` | 84 |
 | B | `+0x800`..`+0x9FF`, mirrored up to `+0xBFF` | `0x02401220` at `+0x908` | `0x200` | 51 |
 | C | `+0xC00`..`+0xCFF`, mirrored up to `+0xFFF` | `0x02411070` at `+0xCF8` | `0x100` | 17 |
 
-Part A is the counterpart of the C3 block at `0x60011000` (same leading words). Parts B and C have no identified counterpart.
+Part A is the counterpart of the C3 block at `0x60011000` (same leading words). Table 7-18 compares parts A, B and C across the C5, C6 and S31.
 
 #### 7.4.3 Behaviour
 
@@ -3462,7 +3460,7 @@ Part A is the counterpart of the C3 block at `0x60011000` (same leading words). 
 > [!WARNING]
 > Side effects of the write test: `+0x0B0` read `0xA30000A3` afterwards (zero before) and `+0xC3C` read `0x00000003`.
 
-**Couplings (E200).** Each of 3686 writable bits of parts A, B and C was toggled alone. Eight effects were found, six of them those of the C6. The C5 and the C6 therefore share the design of this block.
+**Couplings (E200).** Each of 3686 writable bits of parts A, B and C was toggled alone. Six of the eight observed effects also occur on the C6.
 
 **Table 7-5: Couplings listed for parts A, B and C**
 
@@ -3533,7 +3531,7 @@ The register list is Table A-6 in Appendix A.
 Against the S31, 322 writable words sit at the same offset. From about `+0xC9C` up, the word of the C5 at X is the word of the S31 at X + 4.
 
 > [!NOTE]
-> What is known about the slot words of the S31 (section 8.5.3: the length-like field, the pending behaviour) has not been repeated on the C5.
+> The effect of `+0xCFC[11:0]` on the S31 slot trigger (Section 8.5.3) has not been measured on the C5.
 
 #### 7.5.3 Timer, receive list and followers
 
@@ -3690,11 +3688,11 @@ the reference file of Section 7.6.9 (`PAGEW` is the value after the reset bits, 
 
 ##### 7.6.3.1 Parts
 
-The block has three parts, found by where the writable masks repeat and where a date-like word sits.
+Table 7-17 lists the mask repetition period and comparison offset for each part.
 
 **Table 7-17: BTBB parts on the ESP32-C5**
 
-| Part | Start | Mask repeats every | Date word | Writable words | Reset bit |
+| Part | Start | Mask repeats every | Comparison word | Writable words | Reset bit |
 |---|---|---|---|---|---|
 | A | `BTBB+0x000` | 0x200, up to `+0x7FF` | `BTBB+0x1FC` | 84 | [17] |
 | B | `BTBB+0x800` | 0x200 | `BTBB+0x908` | 51 | [18] |
@@ -3707,13 +3705,13 @@ The block has three parts, found by where the writable masks repeat and where a 
 | Part | Property | ESP32-C5 | ESP32-C6 | ESP32-S31 |
 |---|---|---|---|---|
 | A | Repeat period | 0x200 | 0x200 | 0x200; `+0x400`..`+0x7FF` is a separate part |
-| A | Date word | `+0x1FC` | `+0x158` | `+0x1FC` |
+| A | Comparison word | `+0x1FC` | `+0x158` | `+0x1FC` |
 | A | Writable words | 84 | 72 | not counted |
 | B | Repeat period | 0x200 | 0x100 | 0x200 |
-| B | Date word | `+0x908` | `+0x8FC` | `+0x908` |
+| B | Comparison word | `+0x908` | `+0x8FC` | `+0x908` |
 | B | Writable words | 51 | 49 | not counted |
 | C | Repeat period | 0x100 | 0x100 | 0x100 |
-| C | Date word | `+0xCF8` | `+0xCF8` | `+0xCF8` |
+| C | Comparison word | `+0xCF8` | `+0xCF8` | `+0xCF8` |
 | C | Writable words | 17 | 17 | not counted |
 
 **Table 7-19: Writable masks equal between the ESP32-C5 and ESP32-C6**
@@ -3724,8 +3722,7 @@ The block has three parts, found by where the writable masks repeat and where a 
 | B | 50 | 29 |
 | C | 17 | 14 |
 
-The part boundaries of the C5 are those of the S31; the first two parts of the C6 are shorter. A driver for these
-chips therefore needs one register table per chip, not one shared table.
+At `+0x400`..`+0x7FF` the C5 repeats part A. The S31 has a separate block there (Table 8-17).
 
 > [!NOTE]
 > The comparison uses writable masks only. The C6 and S31 were read as found, not after their own reset bits, so no
@@ -3823,9 +3820,8 @@ Specification in both directions.
 > received packet, and a receive that ends without a packet restarts. Firmware has to decide between the end of the
 > request and the start of the response, and rewrite `BTMAC+0x200` (Section 7.6.6.4).
 
-The `0x07` write has to land while the receive is running; how late it may come is NOT MEASURED. The gap from a
-received packet to the response, and which register sets it, are also NOT MEASURED; `BTMAC+0x654[14:10]` is a
-candidate.
+Write `0x07` during reception. The latest valid write time is NOT MEASURED.
+Table 7-32 gives the measured scan response intervals.
 
 ##### 7.6.4.3 Packet buffers and the access address
 
@@ -3873,8 +3869,8 @@ removed.
 | `+0x538` | R/W | `0x00065B` | CRC polynomial | 7.6.4.5 | MEASURED |
 | `+0x53C` | R/W | `0x555555` | CRC initial value | 7.6.4.5 | MEASURED |
 | `+0x554` | R/W | | Whitening initial value | 7.6.4.5 | MEASURED |
-| `+0x650` | R/W | | Start condition | 7.6.4.5 | MEASURED, meaning NOT MEASURED |
-| `+0x654` | R/W | | [14:10] start delay | 7.6.4.2 | MEASURED |
+| `+0x650` | R/W | `0x06280064` | [9:0] response interval. Start conditions in Table 7-32 | 7.6.4.5 | MEASURED |
+| `+0x654` | R/W | `0x00000000` | [14:10] start delay | 7.6.4.2 | MEASURED |
 | `+0x728` | R/W | | [0] encrypt the payload and add a 4-byte check | 7.6.4.5 | MEASURED, not characterised |
 | `+0x800` | R/W | | Reaches the radio; [31] changes what a transmit start does | 7.6.4.5 | MEASURED, not characterised |
 | `+0x830`, `+0x834`, `+0x844` | R/W | `+0x844`: `0x3FC00000` | Buffer addresses | 7.6.4.3 | MEASURED |
@@ -3935,12 +3931,15 @@ A blank Reset cell means the value is in the reference file of Section 7.6.9 and
 | `+0x854` | [15:0] | Receive window, 0.94 µs per count. 0 is no limit | MEASURED |
 | `+0x860` | | Receive end status: `0x00` good, `0x10` bad CRC, `0x01` window ran out | MEASURED |
 
-**Table 7-32: `BTMAC+0x650` start condition**
+**Table 7-32: `BTMAC+0x650` start conditions and scan response interval**
 
 | Condition | Effect | Confidence |
 |---|---|---|
 | `[31:24] < 4`, or `[9:0] == 0` | Either start command ends at once: `+0x110` = 1, `+0x134` = `0x10` | MEASURED |
-| Meaning of the two fields | | NOT MEASURED |
+| `[9:0] = 142` | 148 µs from the end of SCAN_REQ to the start of SCAN_RSP | MEASURED (E252) |
+| `[9:0] = 144` | 150 to 151 µs for the same interval | MEASURED (E252) |
+
+A MAC reset restores [9:0] to 100. The C5 peripheral driver writes 144 and preserves [31:10] (Table 7-40).
 
 > [!NOTE]
 > **HW QUIRK.** A packet whose access address differs in one bit is still received.
@@ -3950,7 +3949,7 @@ A blank Reset cell means the value is in the reference file of Section 7.6.9 and
 ##### 7.6.5.1 Bluetooth timer (BLETMR)
 
 `0x600A8400`..`0x600A85FF`. 47 writable words, all restored by `RST_BLE_TIMER`. Three identical units at
-`BLETMR+0x000`, `+0x070` and `+0x0E0`. Nothing counts at rest. One bit at `BLETMR+0x150` and a date-like word
+`BLETMR+0x000`, `+0x070` and `+0x0E0`. Nothing counts at rest. One bit at `BLETMR+0x150` and the word
 `0x02210310` at `BLETMR+0x154` end the block.
 
 **Table 7-33: One timer unit (offsets from the unit base)**
@@ -4103,6 +4102,7 @@ The [C5 manual](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1d
 | [E213](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/e213-c5-bt-mac-probes.txt), [E214](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/e214-c5-probes.txt) | Commands, events and timer | 7.6.4, 7.6.5 |
 | [E215](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/e215-c5-probes.txt), [E216](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/e216-c5-probes.txt) | Buffers and packet format | 7.6.4 |
 | [E217](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/e217-c5-probes.txt) to [E220](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/e220-c5-probes.txt) | Receive, turnaround and connection events | 7.6.6 |
+| [E251, E252](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/measured-behaviour.md#e251----c5-a-full-connection-on-the-open-controller-without-esp_btbb_enable-2026-12-24) | Response interval after MAC reset and on-air timing | 7.6.4, 7.6.6 |
 
 #### 7.6.9 Register data
 
@@ -4372,7 +4372,7 @@ The access conditions of this window are in Section 8.1.4.
 
 **Table 8-13: Modem window `0x20100000`..`0x2010FFFF` (E184, one board, download mode)**
 
-| Range | Published base name | Answers as found | Non-zero words at rest (clocks on) | Last word of blocks (looks like a date stamp) |
+| Range | Published base name | Answers as found | Non-zero words at rest (clocks on) | Last word of blocks |
 |---|---|---|---|---|
 | `0x20100000`..`0x20101FFF` | `FE` | yes | 420 | `0x02509230`, `0x02508110` |
 | `0x20102000`..`0x20102FFF` | none | no | 404 | `0x02508210`, `0x02506170` |
@@ -4457,7 +4457,7 @@ All other words read zero and accept nothing. No word in these ranges changes be
 
 **Table 8-17: Parts of the Bluetooth register block**
 
-| Offset range | Date word | Description | Evidence |
+| Offset range | Comparison word | Description | Evidence |
 |---|---|---|---|
 | `+0x000`..`+0x1FF` | `0x02508210` at `+0x1FC` | Matches the C3's block. | E184 |
 | `+0x400`..`+0x4FF` | `0x02506170` at `+0x4FC` | What this part is has not been established. | E184 |
@@ -4476,7 +4476,7 @@ MEASURED from the host (E189, raw output `docs/reference/e189-s31-wifi-mac.txt`)
 
 - 341 words accept writes, and 14 more hold a value and accept none. The rest read zero and accept nothing.
 - Nothing counts at rest: no word differed between the two reads, so no MAC timer runs in this state.
-- The block's date word is at `+0xFF8` (`0x02508270`) and is itself writable in bits [27:0].
+- `+0xFF8` reads `0x02508270` and accepts writes to bits [27:0].
 
 > [!WARNING]
 > Two words changed during the test and did not return: `+0xC44` read `0x00080000` and `+0xCB4` read `0x00FF0000` afterwards (both zero before). Which write caused each has not been traced.
@@ -4511,7 +4511,7 @@ The block has eight slot words at `+0xD00 + 0x10 × n` (MEASURED, E190).
 | `+0xC4C` | [19] | Writing that bit to `+0xC4C` clears it. `+0xC4C` reads zero. Writing it to `+0xC44` or `+0xC48` does not clear it. | E190 |
 
 > [!NOTE]
-> The RF power word was zero during the E190 test, so nothing was transmitted. Which condition the slot status reports (done, error or timeout) is not established.
+> The RF power word was zero during the E190 test, so nothing was transmitted. The meaning of the slot status bit is undetermined.
 
 A slot is four words ending in its trigger word; slot 0 is `+0xCF4`..`+0xD00`. The first structure was measured with the radio on and a Pico 2 W in monitor mode listening (MEASURED, E197).
 
@@ -4532,16 +4532,13 @@ A slot is four words ending in its trigger word; slot 0 is `+0xCF4`..`+0xD00`. T
 | non-zero | The trigger sets neither. After one second the slot has still not reported; interrupt bit [26] is raised instead. Slot 1 behaves the same with its own word (`+0xD0C`). | E197 |
 
 > [!WARNING]
-> Nothing was transmitted. With a 41-byte beacon and a descriptor in RAM and the trigger fired 20 times per channel, the sniffer heard no frame carrying this board's address on channels 1 to 13. The slot is waiting for something not yet supplied.
+> No frame from the board was detected on channels 1 to 13 with a 41-byte beacon and descriptor in RAM (E197).
 
 #### 8.5.4 Reception
 
-> [!WARNING]
-> Reception has not been made to work (E196).
-
-A descriptor was placed in RAM in the layout the open-source project gives for the original ESP32 (owner bit and size, data pointer, next pointer) and its address written to `+0x304`. Then each of 1388 writable bits of `+0x000`..`+0x0FC`, `+0x300`..`+0x33C` and `+0xC00`..`+0xC1C` was toggled for 150 ms. No byte of the buffer changed.
-
-The following are not known at this point: whether the PHY is tuned to a channel with traffic and has its receiver on, whether the S31's descriptor has that layout, and whether more than one bit is needed.
+Writing a RAM descriptor address to `+0x304` and toggling individual writable bits in
+`+0x000`..`+0x0FC`, `+0x300`..`+0x33C` and `+0xC00`..`+0xC1C` left the buffer unchanged (E196).
+The S31 receive descriptor format and enable sequence are undetermined.
 
 #### 8.5.5 Timer and PHY bring-up
 
@@ -4553,7 +4550,7 @@ These results were obtained with project firmware on the chip (MEASURED, E193 an
 |---|---|---|
 | Microsecond timer at `+0xE2C` | Reads zero and stands still until the Wi-Fi module's modem clocks are enabled (`modem_clock_module_enable(PERIPH_WIFI_MODULE)`), then counts up at 999.986 kHz measured against the host's clock over 10 s, so 1 MHz. It does not need the PHY. | E193, E194 |
 | Vendor PHY bring-up | `esp_phy_enable(PHY_MODEM_WIFI)`, called alone after the clock step, returns (PHY library version 100). On the C3 the same call alone never returns. What the call leaves in the registers is not recorded here. | E193, E194 |
-| Start of reception | No single bit starts reception. With the radio on, every writable word outside the transmit slots was written all ones for 30 ms while the whole block was watched for anything changing. Nothing but the timer changed. Reception therefore needs more than one register set, which fits a receive list that must be given a buffer before it is enabled. | E193, E194 |
+| Start of reception | With the radio on, only the timer changed during individual all-ones writes to writable words outside the transmit slots. | E193, E194 |
 
 #### 8.5.6 Registers that depend on other registers
 
@@ -4648,11 +4645,10 @@ vendor PHY on and the published `MODEM_SYSCON_CLK_DATA_DUMP_EN` and `_FO` bits.
 
 | Item | Description |
 |---|---|
-| Wi-Fi MAC registers | The function of every Wi-Fi MAC register. |
+| Wi-Fi MAC registers | Functions beyond those documented in Section 8.5 are undetermined. |
 | Wi-Fi baseband blocks (`0x20107000`, `0x20108000`) | Have only been read. |
 | The other fourteen power bits | What they do (they power no analog block). |
-| Link layer core | Which block of the modem window is the link layer's core. |
-| Forced codes | What they tune; this needs an on-air or frequency measurement. |
+| Forced codes | Effect on radio frequency NOT MEASURED. |
 | Bluetooth Classic | The Bluetooth Classic side. |
 | Blocks 0x64, 0x65, 0x69 and 0x6E | None answered. |
 

@@ -4,6 +4,9 @@ This folder is the lab notebook in firmware form: 60 small programs, each writte
 about the hardware. **None of this is the controller, and none of it is meant to be used in a product.** The
 controller is `components/blecore`; the apps to flash are in `examples/`.
 
+The [radio research notes](../docs/radio-research-notes.md) ([PDF](../docs/radio-research-notes.pdf))
+link open register questions to the experiments and board evidence needed to resolve them.
+
 The results are written up in [`docs/measured-behaviour.md`](../docs/measured-behaviour.md). Folders named `eNN`
 are the firmware for log entry `ENN`. Each folder is its own ESP-IDF project:
 

@@ -10,6 +10,11 @@ whose answers we do not have, plus re-verifications worth doing.
 Answering one produces a finding for `measured-behaviour.md`, with our
 experiment behind it.
 
+For open radio register questions, see the [research notes](radio-research-notes.md) ([PDF](radio-research-notes.pdf)).
+Keep interpretations there until a repeatable board result supports the specific claim.
+When updating the register reference, link the experiment and its raw evidence. Record the
+outcome in the notes, including any interpretation the experiment ruled out.
+
 **Already answered by the inherited map — do not re-derive from scratch:**
 
 | Experiment | Status |

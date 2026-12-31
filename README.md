@@ -75,17 +75,15 @@ The draft covers the [C3](docs/open-phy-register-map.md#4-esp32-c3), [S3](docs/o
 [C6](docs/open-phy-register-map.md#6-esp32-c6), [C5](docs/open-phy-register-map.md#7-esp32-c5)
 and [S31](docs/open-phy-register-map.md#8-esp32-s31).
 
-- **S3 sample capture.** [Decode the two signed fields](docs/open-phy-register-map.md#557-sample-order-and-frequency-sign)
-  and check the sign of a tone offset. The [receive diagnostic](docs/open-phy-register-map.md#5674-capture-samples-and-compute-their-statistics)
-  reports tuning status and capture completion separately. Neither establishes carrier lock.
-- **C6 analog registers.** [See which bits changed a live receiver or a transmitted tone](docs/open-phy-register-map.md#6612-every-writable-bit-against-a-running-receiver-and-a-transmitted-tone-e268).
-  These tests used Espressif's PHY for startup.
-- **C5 analog registers.** [Read three blocks after switching power](docs/open-phy-register-map.md#721-readback-after-switching-power).
-  On one C5 rev v1.0, each block repeated its first 32 bytes across the full 256-address read.
-- **C5 and C6 Bluetooth.** The [C5](docs/chips/esp32c5.md) and [C6](docs/chips/esp32c6.md) manuals describe
-  how the peripheral sets up the baseband and exchanges packets.
-  [Follow a C5 connection event](docs/test-matrix.md#esp32-c5-link-layer) from the register writes on a board
-  to the clock drift and packet loss tests in the simulator.
+- **S3 sample capture.** [Sample order and frequency sign](docs/open-phy-register-map.md#557-sample-order-and-frequency-sign)
+  and [capture controls](docs/open-phy-register-map.md#5674-capture-samples-and-compute-their-statistics).
+- **C6 analog registers.** [Receiver and transmit fields](docs/open-phy-register-map.md#6612-every-writable-bit-against-a-running-receiver-and-a-transmitted-tone-e268)
+  with the vendor PHY enabled.
+- **C5 analog registers.** [Modem-side memory map](docs/open-phy-register-map.md#712-modem-side-memory-map)
+  and [power-dependent readback](docs/open-phy-register-map.md#721-readback-after-switching-power).
+- **C5 and C6 Bluetooth.** The [C5](docs/chips/esp32c5.md) and [C6](docs/chips/esp32c6.md) manuals cover
+  baseband setup and the MAC programming sequences. The [C5 link-layer case](https://github.com/simantic-dev/esp-open-radio/blob/6408fbeb38e8664f4fbe23b2008b3923c3020195/docs/test-matrix.md#esp32-c5-link-layer)
+  records the board and simulator checks separately.
 
 Follow the experiment numbers into the [measurement log](docs/measured-behaviour.md) and
 [raw results](docs/reference/). To build the PDF, run [`tools/datasheet.sh`](tools/datasheet.sh)

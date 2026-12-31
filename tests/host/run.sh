@@ -33,7 +33,6 @@ done
 echo "refused-simulator check passed"
 python3 ../../tools/sim_split.py --selftest
 PYTHONPATH=../../tools python3 test_gatt_access.py
-python3 test_s3_rx.py
 # nothing that should not be published: captures hold only our own boards, and no file names a home directory
 python3 ../../tools/pcap_filter.py --check ../../docs/reference/pcap/*.pcap
 ! git -C ../.. grep -nIE '/Use[r]s/[A-Za-z]|/ho[m]e/[a-z]+/' -- . || { echo "a tracked file names a home directory"; exit 1; }

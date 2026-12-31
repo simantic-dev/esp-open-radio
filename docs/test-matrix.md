@@ -66,7 +66,12 @@ What this says:
 [our controller](../components/blecore/gen2.c) drives the MAC. The build checks that Espressif's controller
 library is absent. In `ctl.bin`, ESP-IDF's `bleprph` example uses Espressif's controller. **Stock** means
 that controller, whether the example advertises in extended or legacy mode. We observed the packets and
-application logs of the control. We did not record its internal register writes.
+application logs of the control. The register sequence below comes from our firmware and board probes.
+
+Separately, the simulator's fixture runner collected register coverage on stock examples. This recorded
+offsets, read/write direction and whether the simulator handled the access. It did not give us write values
+or a programming sequence. No register information from that coverage was used for the Open Radio driver
+or register manual. See the [generation 2 provenance record](provenance-gen2.md).
 
 On the C5, our driver enables the modem clock and calls `esp_phy_enable(PHY_MODEM_BT)` for the RF front end.
 It writes zero to `BTBB+0x82C` in place of the vendor baseband call. For a [connection event](chips/esp32c5.md#65-connection-event-peripheral),

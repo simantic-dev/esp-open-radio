@@ -10380,10 +10380,10 @@ use the bond). Stock peripheral: `tools/stock-bench-periph`. "Before" is main at
   peripheral. With CS `+0x28` = 0x00ff instead of 0x00fb it is received.
 - Connection updates by our central (#180), one full pass to our C6 and one to the stock C6: 30 ms, 100 ms, 30 ms, then 125 s with a read every 5 s, 25 of 25 answered.
 - The commit before #276, against the stock C6: the update does not complete and no reconnect to a private address. With #276 both work.
-- Stock central on the C6 to our S3 peripheral, 5 runs: 13 of 15 links complete, 2 ended with 0x08 around a connection update.
+- Stock central on the C6 to our S3 peripheral, 5 runs: 13 of 15 links complete. One ended with 0x08 at a connection update, one with 0x3d (MIC failure) at our S3 about 20 s into an encrypted link.
   Stock peripheral on the same S3: 9 of 9.
 - A stock central, on the S3 (1 run) and on the C6 (1 run), did not connect to our C5 (0 of 6 attempts, no CONNECT_IND seen by the C5).
 
 **INFERRED.** `+0x28` is the longest PDU the core stores, MIC included when the core does not decrypt.
 
-Not done: the C3 (no board; it shares this code), captures of the channels used, the cause of the two timeouts and of the stock central's failure on the C5.
+Not done: the C3 (no board; it shares this code), captures of the channels used, the cause of the two lost links and of the stock central's failure on the C5.

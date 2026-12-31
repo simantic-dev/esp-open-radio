@@ -69,7 +69,7 @@ What this says:
 | Central, C3 | stock NimBLE peripheral on an S3 | 56 of 56: connect, read, pair, read encrypted, disconnect | PR #106 |
 | Central, C3 | our peripheral on an S3 | works, including reconnect to a private address (E221); about 3 failed links in 15, not diagnosed | #19 |
 | Central, S3 | our peripheral on a C6 and a C5, stock peripheral on a C6 | 3 of 3 links each: read, change timing, encrypt, 300-byte encrypted write, reconnect to a private address; 30 to 100 to 30 ms and up two minutes later (C6) | E270 |
-| Peripheral, S3 | stock NimBLE central on a C6 | the same steps; 13 of 15 links complete, 2 timed out around a connection update (stock peripheral: 9 of 9) | E270 |
+| Peripheral, S3 | stock NimBLE central on a C6 | the same steps; 13 of 15 links complete, 1 timed out at a connection update, 1 failed the MIC check (stock peripheral: 9 of 9) | E270 |
 | Either | Android, BlueZ, Windows | **not tested** | |
 | Either | a second C3 board or silicon revision | **not tested** | |
 

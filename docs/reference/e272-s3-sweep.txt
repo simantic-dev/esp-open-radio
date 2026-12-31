@@ -29,5 +29,5 @@
       1 values c4: code 7f 7f 7f (does not follow); status same; words same
       1 values c5: code 7f 00 00 (does not follow); status same; words same
       1 values eb: code 00 00 00 (does not follow); status 62.6 01->00, 62.12 0a->08; words same
-## the sweep went on through 0x61.6 to 0x6A.7, but from 0x61.5 = 10 on the synthesiser was dead: the 61.5 rows with code 00 or 7f above and everything after them are not results of the cold start (e272-s3-sweep-dead.txt).
+## the sweep went on through 0x61.6 to 0x6A.7, but from 0x61.5 = 10 on the synthesiser was dead: the 61.5 rows with code 00 or 7f above and everything after them are not results of the cold start; the rows after them are not kept.
 ## valid: 0x61.0 to 0x61.4, 1280 values, and 0x61.5 = 00 to 0f.

@@ -10677,8 +10677,34 @@ and whether that recovers it is not known. `0x62.6` and `0x62.7` look like a rea
 words against synthesiser settings.
 **Limits:** the first two starts of the sweep were thrown away (a rest level that did not follow the night's
 traffic; two readings that jitter forced a cold start per value). The sweep ran on for three hours after the stop
-without noticing: 7,920 values taken on the dead synthesiser are kept apart in `e272-s3-sweep-dead.txt` and are not
-results. The tool now ends itself when the cold code does not come back after a stop, and does not write `0x61.5`
+without noticing: 7,920 values taken on the dead synthesiser are not results and are not kept. The tool now ends itself when the cold code does not come back after a stop, and does not write `0x61.5`
 with [4] set. `e248_cold.py` already listed `0x61.5` as a register not to sweep; this pass swept it because every
 register was asked for and a single write of [4] had been recovered by a reset before. The control and dead-state
 files were written out by hand from the session's readings.
+
+**Review of the branch after E271 (2026-12-29), against the source and hardware rules.** Found: no vendor-written
+value, no copied code, no eFuse access, no flash erase and no disassembler output in the changes of E248 to E271.
+Changed as a result:
+
+- `e269_ladder.py snap` no longer compares the differing bits with our cold start: per-page counts such as
+  "all of them as with the tone running" give those bits' values to anyone who reads the cold values off a board.
+- The E271 bus correction is stated without the read-back contrast between states, and `e271-c6-readback.txt` is
+  removed: together they gave what the master-select bits hold after the bring-up.
+- `e249_transplant.py` is removed: run once, and it wrote vendor-left contents back in the program's memory.
+- The S3 regulator registers `0x6D.4`, `.5`, `.7`, `.13` (published `regi2c_dig_reg.h`) are no longer swept by
+  `e248_cold.py`: a reset puts the register back but does not undo what a raised supply does to the part.
+
+**Open, for the owner:**
+
+- Lists of bit positions that differ between two vendor states (E270's `snap` and knock-out files, the headers of
+  six E249 files, Table 5-34 of E246) stand under this page's "positions only" wording; the ruling of 2026-12-03 on
+  issue #117 forbade one such list even as addresses. Not decided.
+- The divider's whole number per channel (E247) follows from the channel's frequency and the measured formula; it
+  cannot be left out by wording.
+- Transmit level: single bits raise the S3's tone by up to 29 dB over a setting 20 dB under full power, and move
+  the carrier off its channel while sending. NOT MEASURED against the datasheet's limits or with a calibrated
+  instrument.
+- The lines removed above are still in the branch's pushed history.
+- Not done from that review: tool, raw file and commit cells for the ledger rows E249 to E271; the header line the
+  ledger promises on each raw file; six parts of `e249_tx.py` with no raw file.
+- The S3's synthesiser after power is removed and returned: not known at the time of writing.

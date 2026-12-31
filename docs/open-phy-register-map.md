@@ -1906,7 +1906,7 @@ write for one cold start and the code stayed `00`. Not tried: taking the board's
 is not a register; an analog supply of the oscillator is latched off, or damaged. One write of [4] alone had
 stopped the firmware before and a reset recovered it (Table 5-29); which of the sixteen values did this, or
 whether it is their number, is NOT MEASURED. Rows of the sweep after that point (`0x61.6` to `0x6A.7`, 7,920 values) were
-measured on the dead synthesiser and are not results; they are kept apart in `e272-s3-sweep-dead.txt`.
+measured on the dead synthesiser, are not results and are not kept.
 
 NOT MEASURED: `0x61.5` from `20`, `0x61.6` to `0x61.8` and all of blocks `0x62`, `0x63` and `0x6A` in the full
 form (everything read for each value); the registers together, pairs and triples; what `+0x114` to `+0x120` report
@@ -2193,7 +2193,7 @@ Paths are relative to the repository, <https://github.com/simantic-dev/esp-open-
 | `docs/reference/e249-s3-climb.txt`, `e249-s3-grid-a.txt` | E249: single bits and one group from the cold start |
 | `docs/reference/e249-s3-rx-port.txt`, `e249-s3-idle-port.txt`, `e249-s3-idle-port14.txt`, `e249-s3-idle-tone-word.txt`, `e249-s3-rx-tone-word.txt`, `e249-s3-tone-port.txt` | E249: the groups on top of the vendor's bring-up |
 | `docs/reference/e249-s3-transplant-rx.txt`, `-idle.txt`, `-cold.txt` | E249: the tone state's contents written into three other states |
-| `tools/trace/e272_cold.py`, `docs/reference/e272-s3-control.txt`, `e272-s3-sweep.txt`, `e272-s3-sweep-62.8.txt`, `e272-s3-dead.txt`, `e272-s3-sweep-dead.txt` | E272: the packet-count control; the sweep as far as it is valid; the state the chip was left in; the rows taken after that, which are not results |
+| `tools/trace/e272_cold.py`, `docs/reference/e272-s3-control.txt`, `e272-s3-sweep.txt`, `e272-s3-sweep-62.8.txt`, `e272-s3-dead.txt` | E272: the packet-count control; the sweep as far as it is valid; the state the chip was left in |
 | `fw/poke` | The firmware; commands `i`, `j`, `g`, and for the cold start `n`, `v` and `y`. On the ESP32-C6, built with `sdkconfig.ed`, command `h` is the energy meter of E249 |
 
 #### 5.6.11 Glossary

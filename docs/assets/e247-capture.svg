@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="414" viewBox="0 0 640 414" role="img" aria-labelledby="title desc">
+  <title id="title">E247 · C6 tone and S3 receive capture</title>
+  <desc id="desc">The C6 steps through channels 4 to 8, then repeats channel 5. The S3 stays on channel 6 and captures I/Q words in SRAM. Both boards use vendor RF test startup.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z"/>
+    </marker>
+  </defs>
+  <rect width="640" height="414" fill="white"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle" fill="black">
+    <rect x="20" y="118" width="248" height="110" fill="white" stroke="black" stroke-width="2.5"/>
+    <rect x="372" y="118" width="248" height="110" fill="white" stroke="black" stroke-width="2.5"/>
+    <text x="144" y="157" font-size="26" font-weight="bold">ESP32-C6</text>
+    <text x="144" y="188" font-size="22">Test tone</text>
+    <text x="144" y="215" font-size="21">Channels 4–8, then 5</text>
+    <text x="496" y="157" font-size="26" font-weight="bold">ESP32-S3</text>
+    <text x="496" y="188" font-size="22">Receive test</text>
+    <text x="496" y="215" font-size="21">Channel 6 · 2437 MHz</text>
+    <path d="M144 118V34m-28 0h56l-28 44-28-44M496 118V34m-28 0h56l-28 44-28-44" stroke="black" stroke-width="2.5" fill="none"/>
+    <path d="M191 78H446" stroke="black" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+    <text x="320" y="58" font-size="23">2.4 GHz band</text>
+    <path d="M496 228V300" stroke="black" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+    <text x="480" y="273" font-size="22" text-anchor="end">80 MS/s</text>
+    <rect x="372" y="303" width="248" height="88" fill="#b4dcff" stroke="black" stroke-width="2.5"/>
+    <text x="496" y="338" font-size="24" font-weight="bold">S3 SRAM</text>
+    <text x="496" y="372" font-size="23" font-family="Menlo, Consolas, monospace">0x3FCD0000</text>
+    <path d="M372 347H271" stroke="black" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+    <rect x="20" y="303" width="248" height="88" fill="white" stroke="black" stroke-width="2.5"/>
+    <text x="144" y="339" font-size="24" font-weight="bold">Offset estimate</text>
+    <text x="144" y="371" font-size="21">S3 carrier − C6 tone</text>
+    <text x="20" y="274" font-size="22" text-anchor="start">16,380 I/Q samples per capture</text>
+  </g>
+</svg>

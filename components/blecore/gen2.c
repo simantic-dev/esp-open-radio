@@ -55,11 +55,14 @@ static IRAM_ATTR bool until(uint32_t off, uint32_t us)
     while (!BM(off)) { if (esp_cpu_get_cycle_count() - t0 > lim) { return false; } }
     return true;
 }
-/* The same with `pause` us between looks, which is how late it may return. */
+/* The same; in simulator images (BLECORE_POLL_US, see ctrl.c) with `pause` us between looks, which is how late it may return. */
+#ifndef BLECORE_POLL_US
+#define BLECORE_POLL_US 0
+#endif
 static IRAM_ATTR bool until_coarse(uint32_t off, uint32_t us, uint32_t pause)
 {
     uint32_t t0 = esp_cpu_get_cycle_count(), lim = us * esp_rom_get_cpu_ticks_per_us();
-    while (!BM(off)) { if (esp_cpu_get_cycle_count() - t0 > lim) { return false; } esp_rom_delay_us(pause); }
+    while (!BM(off)) { if (esp_cpu_get_cycle_count() - t0 > lim) { return false; } if (BLECORE_POLL_US) { esp_rom_delay_us(pause); } }
     return true;
 }
 static uint32_t lo20(const void *p) { return (uint32_t)(uintptr_t)p & 0xfffffu; }
@@ -226,7 +229,7 @@ static IRAM_ATTR void event(blecore_conn_t *c, int64_t open, uint32_t listen, ui
     BM(EV_ADDR) = 0; BM(EV_END) = 0; BM(EV_CRCOK) = 0;
     BM(CHAIN) = CHAIN_THEN_TX;
     int64_t left = open - esp_timer_get_time();
-    if (left > 20) { esp_rom_delay_us((uint32_t)left - 10u); }   /* the last 10 us on the clock itself */
+    if (BLECORE_POLL_US && left > 20) { esp_rom_delay_us((uint32_t)left - 10u); }   /* the last 10 us on the clock itself */
     while (esp_timer_get_time() < open) { }
     BM(RX_START) = 1;
     if (until_coarse(EV_ADDR, listen, 1)) {

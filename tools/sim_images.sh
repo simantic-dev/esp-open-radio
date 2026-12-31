@@ -15,11 +15,12 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ $# = 1 ] || { echo "usage: sim_images.sh OUTDIR"; exit 2; }
 [ -n "${IDF_PATH:-}" ] || { echo "IDF_PATH is unset -- activate ESP-IDF first"; exit 2; }
 mkdir -p "$1"; out="$(cd "$1" && pwd)"
+# BLECORE_POLL_US: pauses in our controller's wait loops that make the simulator about twice as fast; not for boards (ctrl.c)
 build() {  # app-dir name [target]
     if [ -n "${SKIP_EXISTING:-}" ] && ls "$out/$2"/*.elf >/dev/null 2>&1; then echo "have $2: not rebuilt (SKIP_EXISTING)"; return; fi
     ( cd "$1" \
         && python "$IDF_PATH/tools/idf.py" -B "$out/$2" -DSDKCONFIG="$out/$2.sdkconfig" set-target "${3:-esp32c3}" >/dev/null \
-        && python "$IDF_PATH/tools/idf.py" -B "$out/$2" -DSDKCONFIG="$out/$2.sdkconfig" build >/dev/null )
+        && python "$IDF_PATH/tools/idf.py" -B "$out/$2" -DSDKCONFIG="$out/$2.sdkconfig" -DCMAKE_C_FLAGS=-DBLECORE_POLL_US=5 build >/dev/null )
 }
 build "$here/examples/nimble-peripheral" periph
 "$here/tools/verify_no_bt_link.sh" "$out"/periph/*.map

@@ -12,8 +12,9 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ $# = 2 ] || { echo "usage: gen2_images.sh OUTDIR esp32c5|esp32c6"; exit 2; }
 [ -n "${IDF_PATH:-}" ] || { echo "IDF_PATH is unset -- activate ESP-IDF first"; exit 2; }
 mkdir -p "$1/$2"; out="$(cd "$1/$2" && pwd)"
+# BLECORE_POLL_US: see tools/sim_images.sh
 build() {  # name app-dir
-    python "$IDF_PATH/tools/idf.py" -C "$2" -B "$out/build-$1" -DSDKCONFIG="$out/$1.sdkconfig" -DIDF_TARGET="$chip" build > "$out/$1.log" 2>&1 \
+    python "$IDF_PATH/tools/idf.py" -C "$2" -B "$out/build-$1" -DSDKCONFIG="$out/$1.sdkconfig" -DIDF_TARGET="$chip" -DCMAKE_C_FLAGS=-DBLECORE_POLL_US=5 build > "$out/$1.log" 2>&1 \
         || { tail -40 "$out/$1.log"; exit 1; }
     ( cd "$out/build-$1" && python -m esptool --chip "$chip" merge_bin --fill-flash-size 2MB -o "$out/$1.bin" @flash_args > /dev/null )
     echo "$1: $out/$1.bin"

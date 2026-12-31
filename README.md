@@ -3,7 +3,10 @@
 **An open Bluetooth LE controller for ESP chips.**
 
 Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
-directly. It works with NimBLE in C and TrouBLE in Rust.
+directly. It works with NimBLE in C and TrouBLE in Rust. Espressif's `libphy` still handles radio startup and calibration.
+
+The [radio register reference](#radio-register-reference) covers five chips. Each chapter links register
+fields to experiments you can repeat on a board.
 
 Written by [Ahnaf Shahriar](https://github.com/ShahriarAhnaf) at [Simantic](https://simantic.com).
 
@@ -11,9 +14,10 @@ Written by [Ahnaf Shahriar](https://github.com/ShahriarAhnaf) at [Simantic](http
 
 [Launch announcement](https://simantic.com/blog/esp-open-radio-esp32-c3) · [Architecture diagrams](docs/visuals/) · [Eight-page overview (PDF)](docs/visuals/esp-open-radio.pdf)
 
-## Table for what works
+## What works on hardware
 
-Every cell is a result on a real board. Nothing here comes from a simulator.
+These Bluetooth LE results come from development builds on real boards. The v0.2.0 candidate images
+still need a board retest. See the [release test matrix](docs/test-matrix.md#release-test).
 
 | | ESP32-C3 | ESP32-S3 | ESP32-C5 | ESP32-C6 | ESP32-S31 |
 |---|---|---|---|---|---|
@@ -50,7 +54,7 @@ needs its own radio driver; the layers above it (control procedures, encryption,
 
 | Family | Espressif library | Chips | What exists here |
 |---|---|---|---|
-| 1 | `libbtdm_app` | **ESP32-C3**, **ESP32-S3** | **A working controller** on the C3 and S3 (peripheral, and central for one link). |
+| 1 | `libbtdm_app` | **ESP32-C3**, **ESP32-S3** | Peripheral on both chips. The C3 also supports a single central link. The S3 central is link layer only. |
 | 2 | `libble_app` | **ESP32-C5**, **C6**, **S31** | **C5, C6:** a peripheral that connects, one full test run each. **S31:** registers and experiments, no controller yet. See below. |
 
 Family 2, chip by chip:
@@ -61,17 +65,38 @@ Family 2, chip by chip:
 | ESP32-C6 | Bluetooth register block mapped and compared with the C5; advertising firmware in [`experiments/c6adv`](experiments/c6adv). The controller runs a connection as a peripheral (`components/blecore/gen2.c`): one full test run on one board, with pairing, encryption and a reconnect (E260). No central role, one packet per event | [manual](docs/chips/esp32c6.md), [section 6](docs/open-phy-register-map.md#6-esp32-c6) |
 | ESP32-S31 | Radio and Bluetooth register blocks mapped; advertising and a held connection from our own register writes in [`experiments/s31conn`](experiments/s31conn) | [section 8](docs/open-phy-register-map.md#8-esp32-s31) |
 
-All five chips are in one register reference, [`docs/open-phy-register-map.md`](docs/open-phy-register-map.md); the PDF is on the
-[releases page](https://github.com/simantic-dev/esp-open-radio/releases), and `tools/datasheet.sh` builds it.
 The next step for family 2 is repeated runs on the C5 and C6, then the S31 on the same driver.
+
+## Radio register reference
+
+Read the [v0.2.0 draft](docs/open-phy-register-map.md) or download the
+[latest published PDF](https://github.com/simantic-dev/esp-open-radio/releases/latest).
+The draft covers the [C3](docs/open-phy-register-map.md#4-esp32-c3), [S3](docs/open-phy-register-map.md#5-esp32-s3),
+[C6](docs/open-phy-register-map.md#6-esp32-c6), [C5](docs/open-phy-register-map.md#7-esp32-c5)
+and [S31](docs/open-phy-register-map.md#8-esp32-s31).
+
+- **S3 sample capture.** [Decode the two signed fields](docs/open-phy-register-map.md#557-sample-order-and-frequency-sign)
+  and check the sign of a tone offset. The [receive diagnostic](docs/open-phy-register-map.md#5674-capture-samples-and-compute-their-statistics)
+  reports tuning status and capture completion separately. Neither establishes carrier lock.
+- **C6 analog registers.** [See which bits changed a live receiver or a transmitted tone](docs/open-phy-register-map.md#6612-every-writable-bit-against-a-running-receiver-and-a-transmitted-tone-e268).
+  These tests used Espressif's PHY for startup.
+- **C5 and C6 Bluetooth.** The [C5](docs/chips/esp32c5.md) and [C6](docs/chips/esp32c6.md) manuals describe
+  how the peripheral sets up the baseband and exchanges packets.
+
+Follow the experiment numbers into the [measurement log](docs/measured-behaviour.md) and
+[raw results](docs/reference/). To build the PDF, run [`tools/datasheet.sh`](tools/datasheet.sh)
+with Pandoc and Chrome installed.
+
+## Project scope
+
+The [experimental C6 Wi-Fi firmware](fw/openwifi/README.md) shares some of this hardware.
+With the vendor PHY running, a C5 heard 15 of 15 probe requests sent by a C6 (E264).
+The station and access point [simulator results](docs/simulator.md) are tracked separately.
 
 ### Not planned
 
-All projects need focus we are focused on the BLE link layer for a small amount of chips right now:
-
 - **Other chips:** the original ESP32, C2, H2, H4, C61 and H21. P4 and S2 have no Bluetooth radio.
 - **Bluetooth Classic** (original ESP32 and S31 only): a separate link layer.
-- **WIFI** : There is significant overlap in the radio module that can help both, however we will refrain until BLE and Bluetooth is done for this.
 - **Open PHY:** replacing Espressif's `libphy` and its RF calibration. The register reference is published, the replacement is not planned.
 - **LE Audio, direction finding and channel sounding.**
 

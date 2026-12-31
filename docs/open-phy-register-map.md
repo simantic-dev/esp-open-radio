@@ -44,20 +44,20 @@ what a library does with it.
 | Chip | Board measured | Silicon revision | Coverage in this revision |
 |---|---|---|---|
 | ESP32-C3 | QFN32 devkit | v0.4 | analog bus, power controls, defaults, writable bits, memory-mapped radio pages, Bluetooth LE baseband core |
-| ESP32-S3 | QFN56 devkit | v0.2 | as the C3, including the Bluetooth LE baseband core |
-| ESP32-C6 | QFN40 devkit | v0.2 | analog bus (which blocks answer; no values yet), Bluetooth register block, Wi-Fi MAC block |
+| ESP32-S3 | QFN56 devkit | v0.2 | Bluetooth LE baseband, sample capture, analog blocks, synthesiser and receiver corrections (5.6) |
+| ESP32-C6 | QFN40 devkit | v0.2 | nine analog blocks, reset values and synthesiser (6.6), Bluetooth registers and Wi-Fi MAC |
 | ESP32-C5 | devkit | v1.0 | analog bus and power controls (synthesiser blocks not reached), Bluetooth register block, Wi-Fi MAC block. Bluetooth MAC, baseband and timer with programming sequences (Section 7.6) |
 | ESP32-S31 | Korvo-1 V1.1 | v0.0 | analog bus, power controls, writable bits, modem window layout, Bluetooth MAC (link layer core), Wi-Fi MAC block |
 
-Each chip is described from one board at one silicon revision. Behaviour can differ on other revisions.
+The tables describe specific boards and silicon revisions. Individual experiments list their test conditions. Results can vary across boards.
 
 ## 2. Introduction
 
 ### 2.1 The project
 
 esp-open-radio is an open Bluetooth LE controller for ESP chips, ESP32-C3 first. Espressif's controller and its radio
-bring-up ("PHY") library are closed binaries. The project replaces them with open code that drives the radio registers
-directly, under the stock NimBLE host. This document is the hardware reference that work rests on.
+bring-up ("PHY") library are closed binaries. The open controller drives the radio registers directly under NimBLE.
+Espressif’s libphy still starts and calibrates the radio. This document is the hardware reference that work rests on.
 
 ### 2.2 The radio, in brief
 
@@ -2987,8 +2987,7 @@ Part B repeats every `0x100`: its 196 writable words are 4 × 49, and the date w
 and `+0xBFC`. Table 7-18 counts one period (49 words, date word `+0x8FC`).
 
 > [!NOTE]
-> Which part is the core of the link layer is not established. GUESS: part C or part B. Part A matches the radio-side
-> block of the C3.
+> Later tests (E262 and E263) place parts A to C in the baseband. The Bluetooth MAC at `0x600A1000` handles packet commands and events. See the [C6 Bluetooth manual](https://github.com/simantic-dev/esp-open-radio/blob/7372ed6d9a04f04117d7080c0150a03345bb7d42/docs/chips/esp32c6.md).
 
 #### 6.4.4 Couplings between registers
 
@@ -3088,6 +3087,8 @@ MEASURED with the vendor PHY put in receive on channel 1 by the public RF test c
 | Receive control | `+0x080` | Bits [0] and [29] are strobes (read back zero). Bits [31], [30], [28], [27], [11:1] hold | MEASURED | E207 |
 | Loading the receive list | `+0x070`, `+0x07C`, `+0x080`, `+0x084` | With `+0x070`, `+0x07C` and `+0x080` written all ones and the base in `+0x084`, the base appears in `+0x088`. With any one of the three left out, it does not. No frame was stored: descriptors and buffers were unchanged after 3 s | MEASURED | E207 |
 | Slot configuration | `+0xCF8` + `0x10` x n, bits [11:0] | When non-zero, the trigger stays pending (no status, no interrupt 19), also with the PHY receiving | MEASURED | E207 |
+
+In E264 the C6 stored frames with `+0x080` set to `0x80000001` and the vendor receive test running on channel 6. The C5 heard all 15 probe requests from the C6. It heard none in either control test.
 
 #### 6.5.4 Writable bits
 
@@ -4400,7 +4401,6 @@ connection. `0x63.3` [0] set gave one of the three usual codes here and `81` fro
 | A carrier from our own synthesiser search, with no vendor call | NOT MEASURED | 6.6.4.7 |
 | Blocks 0x64 and 0x65: no answer under any power setting, master or select bit | MEASURED (E245) | 6.6.2.1 |
 | What firmware start-up provides for Bluetooth access that download mode lacks | NOT MEASURED | 6.4.1 |
-| Which Bluetooth part is the core of the link layer (GUESS: part C or part B) | NOT MEASURED | 6.4.3 |
 | Function of the raw-interrupt sources at `+0xDE4` and `+0xDEC` | NOT MEASURED | 6.5.1 |
 
 ## 7. ESP32-C5
@@ -4606,7 +4606,7 @@ The register list is Table A-7 in Appendix A.
 
 ### 7.6 Bluetooth subsystem: blocks, registers and programming sequences
 
-This section covers E212 to E220. The [ESP32-C5 Bluetooth manual](chips/esp32c5.md) is newer and more complete.
+This section covers E212 to E220. The [ESP32-C5 Bluetooth manual](https://github.com/simantic-dev/esp-open-radio/blob/7372ed6d9a04f04117d7080c0150a03345bb7d42/docs/chips/esp32c5.md) is newer and more complete.
 
 #### 7.6.1 Overview and scope
 
@@ -4614,8 +4614,7 @@ This section describes the Bluetooth LE register blocks of the ESP32-C5 as far a
 they are, how they are clocked and reset, what each known register does, and the register sequences that send and
 receive packets. The vendor publishes no reference for these blocks; its controller is a closed library.
 
-No open controller runs on this chip yet. What exists is a polling proof of concept with interrupts masked. The Link
-Layer is not implemented.
+The original E212 to E220 experiments polled the radio with interrupts masked. The open peripheral now pairs, exchanges encrypted data and reconnects with a stored key (one full run in E260).
 
 ##### 7.6.1.1 Status summary
 
@@ -4627,13 +4626,12 @@ Layer is not implemented.
 | Receive advertisements on channels 37, 38, 39 | 100 of 100 starts, 99 to 100 with a good CRC | 7.6.6.3 | MEASURED |
 | Scannable advertising, response decided by firmware | 36 of 36 scan requests answered; 843 of 843 unwanted responses cancelled | 7.6.6.4 | MEASURED |
 | Radio side of a connection (peripheral) | 200 of 200 events received and replied to, in three connections | 7.6.6.5 | MEASURED |
-| Link Layer control procedures | none | n/a | NOT IMPLEMENTED |
+| Open controller under NimBLE | Pairing, 20 encrypted reads and a bonded reconnect | E260 | MEASURED |
 
 ##### 7.6.1.2 What still depends on vendor calls
 
 > [!WARNING]
-> The register writes in this section are the project's own. Three ESP-IDF calls are still required around them, and
-> what they set is not yet known at register level.
+> The current C5 driver calls ESP-IDF for the clock and RF front end. It writes the baseband itself (E250, E251).
 
 **Table 7-11: Vendor calls still required**
 
@@ -4641,7 +4639,6 @@ Layer is not implemented.
 |---|---|---|
 | `modem_clock_module_enable(PERIPH_BT_MODULE)` | all access from firmware | Sets the clock enables of Section 7.6.2.3 |
 | `esp_phy_enable(PHY_MODEM_BT)` | transmit and receive | Brings up the RF front end. Not characterised at register level here |
-| `esp_btbb_enable()` | receive only | Without it nothing is received; transmit works without it. Which BTBB registers it sets is an open question |
 
 ##### 7.6.1.3 Conventions
 
@@ -5051,7 +5048,7 @@ Each sequence starts from the BTMAC reset default.
 |---|---|---|
 | 1 | `modem_clock_module_enable(PERIPH_BT_MODULE)` | Clocks for BTBB, BTMAC, BLETMR |
 | 2 | `esp_phy_enable(PHY_MODEM_BT)` | RF front end |
-| 3 | `esp_btbb_enable()` | Receive only (Table 7-11) |
+| 3 | Write zero to `BTBB+0x82C` | C5 receive setup in the open driver (E250, E251). The original experiment used `esp_btbb_enable()` |
 | 4 | Set then clear `0x600A9C10[15]` | BTMAC to its default |
 
 ##### 7.6.6.2 Transmit one packet
@@ -5177,7 +5174,7 @@ of `fw/poke` runs this. No control PDU is answered.
 NOT MEASURED: the distance between the two boards, the antenna, conducted power, a second ESP32-C5, and why channel
 39 is 8 dB above channel 37.
 
-##### 7.6.7.4 Not measured
+##### 7.6.7.4 Outside the original E212 to E220 tests
 
 - More than one packet per connection event, payloads from the peripheral, control procedures, supervision time-out,
   intervals other than 30 ms.
@@ -5221,7 +5218,7 @@ Paths are relative to the repository, <https://github.com/simantic-dev/esp-open-
 | Issue | Subject |
 |---|---|
 | [#81](https://github.com/simantic-dev/esp-open-radio/issues/81), [#82](https://github.com/simantic-dev/esp-open-radio/issues/82) | Bring-up, advertising and connection from open code on this chip |
-| [#88](https://github.com/simantic-dev/esp-open-radio/issues/88) | Receive depends on `esp_btbb_enable()` |
+| [#88](https://github.com/simantic-dev/esp-open-radio/issues/88) | Replacing `esp_btbb_enable()` for receive (E250, E251) |
 | [#89](https://github.com/simantic-dev/esp-open-radio/issues/89) | Turnaround gaps in µs and the register that sets them |
 | [#74](https://github.com/simantic-dev/esp-open-radio/issues/74) | The C6 block after its own reset bits |
 | [#69](https://github.com/simantic-dev/esp-open-radio/issues/69) | RF level of the bench board |
@@ -5247,7 +5244,7 @@ The following are listed as open:
 - Writable bits.
 - Every memory-mapped radio block (addresses not published).
 
-The released simulator has no C5.
+The project now runs the C5 peripheral in simulation. The measurements in this chapter come from hardware.
 
 ## 8. ESP32-S31
 
@@ -5892,7 +5889,7 @@ different answer, that is a finding: please open an issue with the chip revision
 
 ## 10. Sources and revision history
 
-The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, entries E176, E178 to E212, E223 to E229, E231, E232, E243 to E249 and E268, with raw
+The measurement log is `docs/measured-behaviour.md` in the esp-open-radio repository, including E176, E178 to E220, E223 to E229, E231, E232, E243 to E251, E260, E262 to E264 and E268 to E272, with raw
 captures under `docs/reference/`. The C3's memory-mapped pages are listed word by word in
 `docs/reference/e180-host-sweeps.txt`.
 
@@ -5907,6 +5904,7 @@ The receive tuning test in Section 5.6.3.1 used Jonathan Muller's NoModem `cell_
 | Date | Change |
 |---|---|
 | 2026-12-31 | S3 sample order and frequency sign (5.5.7, E247), receive tuning and capture checks (5.6.3.1 and 5.6.7.4) |
+| 2026-12-31 | v0.2.0. Updated C5 and C6 controller results, C6 Wi-Fi and the role of libphy. |
 | 2026-12-29 | Analog side of the ESP32-S3 (Section 5.6) and the ESP32-C6 (Section 6.6): every analog register, receive corrections, synthesiser frequency word, transmit level (E243 to E247) |
 | 2026-12-29 | ESP32-S3 from our own cold start with no vendor PHY call (Section 5.6.6.7, E248): baseband switch, gain index held, DC codes by our own search; no signal received yet |
 | 2026-12-29 | The analog side in plain words, one row per block with counts (Tables 5-8a and 6-9a); every writable analog bit of the ESP32-C6 against its receiver and its transmitted tone (Section 6.6.12, E268) |

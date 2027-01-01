@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# The "Pyrite" status on a pull request: firmware waits for the simulator, anything else does not need it.
+# ci.yml or fork-simulator.yml then sets the result.
+name: Pyrite
+
+# Read paths via the API. Never check out PR code here.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+jobs:
+  needed:
+    name: Does it need the simulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          # our Bluetooth and Wi-Fi firmware, and what builds its images
+          FIRMWARE: ^(components|examples|fw/openwifi|tools/sim_central_exerciser)/|^tools/(sim_images|gen2_images|openwifi_images|verify_no_bt_link)\.sh$
+        run: |
+          have="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/status" --jq '.statuses[] | select(.context == "Pyrite") | .state')"
+          [ -z "$have" ] || { echo "already $have"; exit 0; }
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')"
+          if grep -v '\.md$' <<< "$files" | grep -qE "$FIRMWARE"; then
+            state=pending why="Firmware changed: waiting for the simulator"
+          else
+            state=success why="No Bluetooth or Wi-Fi firmware changed"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$state" -f context=Pyrite -f description="$why"

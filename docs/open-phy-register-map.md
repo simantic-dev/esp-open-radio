@@ -3429,7 +3429,13 @@ With `PERIF_I2C_RSTB` [26] set, the listed power bit alone enables the correspon
 
 `xx` marks a variable byte. These readings are neither reset defaults nor initialisation values.
 With `PMU_RF_PWC` [31:27] and [25:23] set, the 32-byte read window repeats through offset 255
-for all three blocks. Write aliasing remains unverified. [E182 readback record](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/c5-analog-readback.txt).
+for all three blocks. [E182 readback record](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/c5-analog-readback.txt).
+
+**Block 0x63 write aliases (MEASURED).** With `PMU_RF_PWC` set to `0x84000000`, offsets 4 and 5
+each have eight addresses spaced 32 bytes apart. A one-bit write at any tested address changed the
+corresponding byte at all eight addresses and left the other byte unchanged. Clearing bit 31 and
+setting it again restored `66 67` in 16 of 16 trials. Write aliasing at other offsets and on blocks
+0x6B and 0x6E remains unverified. [C5 measurements](analog-readback.md#block-0x63-offsets-4-and-5).
 
 ### 7.3 Memory-mapped blocks: free-running counters
 

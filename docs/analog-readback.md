@@ -10,17 +10,18 @@ For each byte, the eight addresses spaced 32 apart behaved as aliases. For examp
 |---|---|---|---|---|
 | [C3 v0.4](reference/analog-alias-c3.txt) | 00 00 | 66 66 | 32/32 | 16/16 |
 | [S3 v0.2](reference/analog-alias-s3.txt) | 00 00 | 66 66 | 32/32 | 16/16 |
+| [C5 v1.0](reference/analog-alias-c5.txt) | 00 00 | 66 67 | 32/32 | 16/16 |
 | [C6 v0.2](reference/analog-alias-c6.txt) | 00 00 | DD DD | 32/32 | 16/16 |
 
 Each trial began with a power cycle. We read both bytes on every page before writing. In forward and reverse page order we inverted bit 0 of one byte and restored it by writing the starting value. In the third run we inverted bit *p* on page *p* (0 to 7) and cycled power without writing the old byte back. This covers each bit once per byte in the third run. It does not cover every bit at every address.
 
 A pass required all eight pairs to show exactly the one-bit change, a matching base pair after a further 10 ms host delay, and the original values at the base and written page after restoration. The eight reads count as one trial. Zero with power off alone cannot distinguish a responding block from an inactive bus.
 
-**C5 scope.** The [three earlier C5 v1.0 runs](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/c5-analog-readback.txt) read `66 67` with PLL power and peripheral reset deasserted. The 32-byte read window repeated with all power controls enabled. Those runs did not write analog bytes. The C5 write test remains open. Block 0x62 has no confirmed C5 route.
+**C5 scope.** The [three earlier C5 v1.0 runs](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/c5-analog-readback.txt) read `66 67` with PLL power and peripheral reset deasserted. The 32-byte read window repeated with all power controls enabled. Those runs did not write analog bytes. The new C5 trials confirm write aliasing for offsets 4 and 5 only. They do not establish the RF function of either byte. Block 0x62 has no confirmed C5 route.
 
 ## Block 0x62, releasing a forced code
 
-All three boards returned the requested code in register 6 while register 2 bit 7 was set, in 64/64 trials each. They differed when we cleared bit 7.
+C3, S3 and C6 returned the requested code in register 6 while register 2 bit 7 was set, in 64/64 trials each. They differed when we cleared bit 7.
 
 | Board | Register 6 before any write | Immediately after clearing bit 7 | After restoring register 2 to 18 and waiting at least 10 ms |
 |---|---|---|---|
@@ -59,6 +60,8 @@ python3 tools/trace/analog_alias.py PORT ESP32-C6 latch
 python3 tools/trace/analog_alias.py PORT ESP32-C6 latch-reverse
 python3 tools/trace/analog_alias.py PORT ESP32-C6 latch-full
 ```
+
+For C5, substitute `ESP32-C5` in the first three commands. The probe rejects latch modes on C5. It uses I2C1 select 4 and `PMU_RF_PWC` at `0x600B0158` with mask `FB800000`. Bit 26 stayed set throughout. The off and on words were `04000000` and `84000000`, respectively.
 
 C3 and S3 use `0x60008034` with mask `D8000000`. Except for the separate control, C6 uses `0x600B0154` with mask `F0000000`, leaving peripheral power and reset untouched. The tool clears the mask for the off control and sets only bit 31 within it for the on control. It waits at least 2 ms per change. C3 and S3 use selects 9 and 11 for blocks 63 and 62. C6 uses selects 4 and 5 on I2C1.
 

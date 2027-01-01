@@ -3451,9 +3451,10 @@ The chip has two analog bus masters.
 |---|---|---|---|---|
 | 0x61 | 8 | 8 | none needed | Not listed: read after an application had run |
 | 0x63 | 4 | 4 | `XPD_PLL_I2C` ([31]) | See Section 7.2.1 for powered readback |
+| 0x65 | 12 | — | [31] and block 0x63 offset 19 bit 1 | See Sections 7.2.3–7.2.4 |
 | 0x66 BBPLL | 7 | 7 | none needed | Not listed: read after an application had run |
 | 0x67 | 2 | 2 | none needed | Not listed: read after an application had run |
-| 0x68 | 5 | — | [31] cycle removes response | See Section 7.2.2 |
+| 0x68 | 5 | — | [31] and block 0x63 offset 19 bit 0 after cycling | See Sections 7.2.2–7.2.3 |
 | 0x69 | 9 | 9 | none needed | Not listed: read after an application had run |
 | 0x6A | 6 | 6 | none needed | Not listed: read after an application had run |
 | 0x6B | 3 | 3 | `XPD_TXRF_I2C` ([28]) | `00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 3d 82` |
@@ -3463,7 +3464,7 @@ The chip has two analog bus masters.
 **Block 0x68, select 5.** On one C5 v1.0 at ROM loader entry with the modem I2C clocks enabled and `PMU_RF_PWC = 0xFF800000`, offsets 0–7 read `30 00 14 60 00 1F 1F 08`. Offsets 8–31 read zero. The 32-byte pattern repeated eight times across offsets 0–255. Rewriting the same power word preserved the pattern. Clearing and restoring bit 31 produced zeros at all 256 offsets. [Readback data](reference/c5-selects.txt). Offset 2 varies across sessions. See Section 7.2.2 for write effects.
 
 > [!WARNING]
-> On C6, select 5 reaches block 0x62. On C5, block 0x62 offsets 0–15 read `FF` on select 5 at entry and `00` after the power cycle. Select 12 returned `00` in both states. Neither result identifies a C5 synthesiser.
+> On C6, select 5 reaches block 0x62. On C5, block 0x62 offsets 0–15 read `FF` on select 5 at entry and `00` after the power cycle. Select 12 returned `00` in both states before enabling it as described in Section 7.2.3. Neither result identifies a C5 synthesiser.
 
 > `XPD_CKGEN_I2C`, `XPD_RFRX_PBUS`, `XPD_RX5G_I2C` and `XPD_CKGEN5G` made no new block answer.
 
@@ -3537,6 +3538,32 @@ For offset 7, the previous result persisted after restoring `08` and rewriting `
 | `07` | `0D 40` | `0F` | `0C 40` |
 
 Cycling bit 31 (`FF800000 → 7F800000 → FF800000`) left offsets 0–7 at zero even after writing `30` or `20` to offset 0. Individually cycling bits 23–25 and 27–30 before bit 31 preserved the entry bytes. [Power measurements](reference/c5-power.txt). RF function remains unverified.
+
+#### 7.2.3 Block 0x63 offset 19 (0x13), selects 5 and 12
+
+On C5 v1.0, clearing and restoring `PMU_RF_PWC[31]` left offset 19 of block `0x63` (select 4) at `10`. Bits 0 and 1 control which windows respond. Both `PMU_RF_PWC = FF800000` and `84000000` gave the following results after cycling power with bit 26 held high. Write values and readbacks are hex. Each column shows offsets 0–7. `xx` varies between readings.
+
+| Write to 0x63 offset 19 | 0x68 on select 5 | 0x65 on select 12 |
+|---|---|---|
+| `10` | All zero | All zero |
+| `11` | `10 00 xx xx 00 1F 1F 04` | All zero |
+| `12` | All zero | `30 20 20 20 00 00 00 00` |
+| `13` | `10 00 xx xx 00 1F 1F 04` | `30 20 20 20 00 00 00 00` |
+
+Restoring access to `0x68` does not reproduce the entry bytes in Section 7.2.2. With `FF800000` and offset 19 set to `11` or `13`, writing `00` to `0x68` offset 0 cleared offsets 2–3. Writing `10` returned nonzero values there. In the same scans, `0x62` read all `FF` on an enabled select and all zero on a disabled select. [Select measurements](reference/c5-routes.txt).
+
+#### 7.2.4 Block 0x65, select 12
+
+**Measured conditions** on C5 v1.0 were `PMU_RF_PWC = 84000000` and block `0x63` offset 19 = `12`. The masks indicate bits that held an inverted value immediately and after a 10 ms host delay.
+
+| Offset | Starting byte | Mask | Effect |
+|---|---|---|---|
+| 0 | `30` | `FF` | Writing `20` clears offset 3. Writing `30` restores the value selected by offset 1. |
+| 1 | `20` | `FF` | With offset 0 = `30`, bits 5–0 appear at offset 3. Inverting bit 6 or 7 alone left offset 3 at `20`. |
+| 2 | `20` | `FF` | No other byte at offsets 0–7 changed in the single-bit tests. |
+| 3 | `20` | `00` | No direct single-bit write held. |
+
+For every code from `00` through `3F` at offset 1, offset 3 read the code, then `00`, then the code again as offset 0 went from `30` to `20` and back to `30`. Offset 2 remained `20`. [Readback data](reference/c5-routes.txt). The RF effect is unknown.
 
 ### 7.3 Memory-mapped blocks: free-running counters
 

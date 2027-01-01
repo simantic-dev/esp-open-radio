@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: MIT
+# Pull requests from forks get no secrets, so CI only builds their images. When that is done, this runs from main: main's
+# scripts, main's tests, and the pull request's firmware images and its docs/simulator.md, as data.
+# Nothing from the fork is executed on the runner: the images run inside the simulator. Do not check out the fork here.
+name: Fork simulator
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  needed:
+    name: Does it need the simulator
+    if: >-
+      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      statuses: read
+    outputs:
+      run: ${{ steps.status.outputs.run }}
+    steps:
+      - id: status   # pyrite.yml already said success when no firmware changed, or a sim/ branch ran this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          state="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/status" --jq '.statuses[] | select(.context == "Pyrite") | .state')"
+          [ "$state" = success ] && run=false || run=true
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  simulator:
+    name: Simulator
+    needs: needed
+    if: needs.needed.outputs.run == 'true'
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/simulator.yml
+    with:
+      run-id: ${{ github.event.workflow_run.id }}
+    secrets: inherit
+
+  report:  # a workflow_run does not show on the pull request by itself
+    name: Report on the pull request
+    needs: [needed, simulator]
+    if: ${{ !cancelled() && needs.needed.outputs.run == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      statuses: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          STATE: ${{ needs.simulator.result == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$STATE" -f context=Pyrite -f description="main's tests on this pull request's images" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

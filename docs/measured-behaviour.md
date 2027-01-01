@@ -10505,6 +10505,85 @@ central. This entry was written from the commit messages of the work; the raw ou
 
 E253 and E263 measure the gap word again, on air and against another board.
 
+### E280 -- Original ESP32: the Bluetooth block at power-on, and which of its bits hold a write (2026-12-30)
+
+First entered here as E268 (#265) and lost in the merge of #166. Renumbered because E268 is now another entry; the raw file keeps its old name.
+
+Setup: ESP32-D0WD-V3 rev v3.1, 40 MHz crystal, ESP-IDF v5.4.4, `fw/poke` built with `-DIDF_TARGET=esp32` (own writes only, no vendor
+Bluetooth library linked, PHY not enabled), `POKE_CHIP=esp32 tools/fw_poke.py`. Each run starts from a reset by the EN pin. Raw output:
+`docs/reference/e268-esp32-btdm-poweron.txt`. Issue #251.
+
+Starting map: the register file for this block in [esp-pacs](https://github.com/TarlogicSecurity/esp-pacs) (`esp32/svd/patches/btdm.yml`,
+Apache-2.0 or MIT) by Antonio Vázquez Blanco and Tarlogic Security. Its 42 registers are treated as claims and compared below.
+
+**MEASURED.**
+
+- Before the clock command (`m b`), `DPORT_WIFI_CLK_EN_REG` reads `fffc8000` and all 1024 words at `0x3ff71000` read 0, the version
+  words included. After it the clock word reads `ffff8bc9` and the block is live.
+- Version words: `+0x004` = `08000b00`, `+0x204` = `08000900`. Neither holds a write.
+- 44 words are non-zero at power-on, all below `+0x400`. Null arm: a second reset and read, 0 of 1024 words differ.
+- 129 words hold a write, 2698 bits, all below `+0x400`: 34 in `+0x000`, 34 in `+0x100`, 30 in `+0x200`, 31 in `+0x300`.
+- Writing all ones to `+0x000` from a zeroed block puts 25 non-zero defaults of `+0x000..+0x1ff` back (every one that had been zeroed). Writing all ones to `+0x200`
+  does the same for 14 words of `+0x200..+0x3ff`. Each also zeroes `+0x020`, `+0x21c` and `+0x220`.
+- Interrupt words: with all ones in `+0x00c`, `+0x010` reads `00010000`; a write to `+0x018` clears `+0x014`. On the other half a write
+  to `+0x218` clears `+0x210` and `+0x214`.
+- A write to `+0x01c` makes `+0x020` and `+0x220` read the same non-zero count (`12b`), and `+0x21c` read `07ffffff`; a write to `+0x21c`
+  later reads `14b` in both. The count runs with no vendor code started.
+
+Against the esp-pacs file: 42 of 42 registers are where it puts them, as far as this test can tell. The 10 it marks read-only hold no
+write, 28 of the others hold one, and the last 4 (`+0x018`, `+0x218`, `+0x220`, `+0x260`) hold no write, which a
+command or status word would also do. 101 writable words are not in the file, 66 of them in `+0x000..+0x1ff`.
+
+**INFERRED.** `+0x000` and `+0x200` each carry a reset bit for their half of the block; which bit was not isolated (all ones were
+written). `+0x020` and `+0x220` are one sampled clock. The step between two samples was not timed, so its unit is not known.
+
+Not done: one bit at a time in `+0x000` and `+0x200`; the clock's rate; the radio and baseband blocks; any of it with the PHY enabled; a
+comparison with the C3 and S3 layouts (last item of #251).
+
+### E281 -- Original ESP32: radio-side blocks at power-on, the clock counts' rate, and the block against the public RW-BLE map (2026-12-30)
+
+First entered here as E269 (#269) and lost in the merge of #166. Renumbered because E269 is now another entry; the raw file keeps its old name.
+
+Setup: as E280 (ESP32-D0WD-V3 rev v3.1, `fw/poke` for `esp32`, own writes only, PHY not enabled). Raw output:
+`docs/reference/e269-esp32-radio-blocks-clock.txt`. The overlay below uses E280's raw file and `docs/rw-ble-public-map.md`. Issue #251.
+
+**MEASURED.**
+
+- Power-on reads after the clock command, bases from the published `soc/reg_base.h`:
+
+| block | base | words read | non-zero |
+|---|---|---|---|
+| `DR_REG_BT_BASE` | `0x3ff51000` | 1024 | 200 |
+| `DR_REG_BB_BASE` | `0x3ff5d000` | 1024 | 20 |
+| `DR_REG_NRX_BASE` | `0x3ff5cc00` | 256 | 37 |
+| `DR_REG_FE_BASE` | `0x3ff46000` | 1024 | 256 |
+| `DR_REG_FE2_BASE` | `0x3ff45000` | 1024 | 112 |
+
+  Null arm: a second reset and read, 0 words differ in each of the five.
+- Before the clock command, the first 64 words at `0x3ff51000` already show 23 non-zero and the first 16 of `0x3ff46000` show 5; the
+  first 16 of `0x3ff5d000` and of `0x3ff5cc00` read 0.
+- Clock counts, sampled by writing `80000000` to the count word. `+0x21c` advanced 6428 and 12828 over waits of 4000 and 8000 ms:
+  1600.0 counts per second with the command overhead taken out by the difference (1599.5 from the 2000 and 4000 ms pair). `+0x01c`
+  advanced 12855 over 4000 ms: 3199.75 per second with the same overhead removed. The word after each count read between 0 and 603.
+- Overlay of the public RW-BLE map on E280, counting a word as present when it holds a write or has a non-zero default:
+  at `+0x200` 37 of the map's 54 words are present, at `+0x000` 35 of 54. Absent at `+0x200` and present at `+0x000`: `DEEPSLCNTL`,
+  `DEEPSLWKUP`, `ENBPRESET`, `FINECNTCORR`, `BASETIMECNTCORR` (`+0x030` to `+0x044`). Absent at `+0x000` and present at `+0x200`:
+  `ADVCHMAP`, two key words, `TIMGENCNTL` and the four coexistence words. The remaining absent words on each half are ones the map
+  describes as status, acknowledge or sample words.
+- The two halves side by side, `+0x000..+0x1ff` against `+0x200..+0x3ff`: 40 offsets hold a write in both, 28 only in the first, 21
+  only in the second; 7 masks are identical. The word at offset `0x008` reads `83a2d4b0` in the first half and `8322d4b0` in the second.
+
+**INFERRED.**
+
+- `+0x21c` counts 625 us slots and `+0x01c` counts 312.5 us half slots. The following word is a count within the slot, in 1 us steps if it
+  spans the slot; its direction and exact span were not measured.
+- The second half is the public RW-BLE core's layout at `+0x200`, with the sleep and clock-correction words kept once, in the first
+  half. The first half follows the same skeleton for control, version, configuration, interrupts and time, and differs elsewhere:
+  that is where the Classic and EDR words are.
+
+Not done: the same reads with the PHY enabled; a side-by-side with our own C3 and S3 boards (the last item of #251 is answered here
+against the public map only); what the 68 writable words of the first half do.
+
 ### E268 -- C6: every writable analog bit against its receiver and its transmitted tone; counts per block for the S3 and the C6 (2026-12-29)
 
 `MEASURED`, the ESP32-C6 and ESP32-S3 of E247, a hand's width apart, `fw/poke` built with ESP-IDF v5.4.4. Tool

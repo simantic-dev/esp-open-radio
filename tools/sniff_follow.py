@@ -9,7 +9,6 @@ bytes (display order) + 1 addr-type byte + 1 flags byte; data events are id 0x06
 ADV events 0x02; header: hlen,flags(crc=1,dir=2 master->slave,enc=4),chan,rssi,
 event counter(2), timestamp us(4), then AA, LL header, len, 1 pad byte, payload."""
 import json, signal, struct, sys, time, collections
-import serial
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 SS, SE, SX = 0xAB, 0xBC, 0xCD
 REQ_FOLLOW, ADV, DATA, PING_REQ, GO_IDLE, REQ_SCAN_CONT = 0x00, 0x02, 0x06, 0x0D, 0xFE, 0x07
@@ -69,6 +68,12 @@ def decode(f):
     return r
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ('-h', '--help'):
+        print(__doc__.strip())
+        return
+    if len(sys.argv) < 5:
+        sys.exit("usage: sniff_follow.py PORT ADDR[|public|random] SECS OUT.jsonl")
+    import serial
     port, adv, secs, out = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
     a, _, t = adv.partition('|'); atype = 1 if t == 'random' else 0
     ser = serial.Serial(port, 1000000, timeout=0.1); st = dict(esc=False, buf=bytearray(), **{'in': False}); cnt = [0]

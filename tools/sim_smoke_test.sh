@@ -24,8 +24,7 @@ if command -v idf.py >/dev/null 2>&1; then
 elif [ -n "${IDF_PATH:-}" ] && [ -f "$IDF_PATH/tools/idf.py" ]; then
     IDF_PY=(python "$IDF_PATH/tools/idf.py")
 else
-    echo "idf.py not available — activate ESP-IDF first, e.g.:" >&2
-    echo "  . ~/.espressif/tools/activate_idf_v5.4.4.sh" >&2
+    echo "idf.py not available — activate ESP-IDF first (source export.sh from your ESP-IDF installation)" >&2
     exit 1
 fi
 

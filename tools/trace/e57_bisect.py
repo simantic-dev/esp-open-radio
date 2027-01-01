@@ -10,14 +10,20 @@ experiments/e57 arm 23 must be flashed. Each probe writes a skip bitmap to flash
 without the oracle failing are dropped; the survivors are what the core needs
 (in this table's order). State is saved after every probe so a run can resume.
 """
-import sys, os, re, json, time, struct, zlib, subprocess, serial
-PY = os.path.expanduser('~/.espressif/python_env/idf5.4_py3.14_env/bin/python')
+import sys, os, re, json, time, struct, zlib, subprocess
+PY = os.environ.get('IDF_PYTHON', sys.executable)
+if len(sys.argv) > 1 and sys.argv[1] in ('-h', '--help'):
+    print(__doc__.strip())
+    sys.exit(0)
+if len(sys.argv) < 4:
+    sys.exit('usage: e57_bisect.py <port> <e57_table.h> <state.json> [--probe idx,idx,... | --rate | --rate-bisect <base_state.json>]')
 port, table, state_path = sys.argv[1:4]
 ONAIR = os.environ.get('E70_S3')          # E70b: judge by the S3 receiver (experiments/e69 built with E69_FOREVER=1) instead of the chip's own line
 ADDR = os.environ.get('OPENBLE_ADDR', '14:63:93:').encode()   # address (or prefix) of the C3 under test as the S3 prints it; default: the Espressif prefix
 ARM = 27 if ONAIR else 23
 s3 = None
 if ONAIR:
+    import serial
     s3 = serial.Serial(); s3.port = ONAIR; s3.baudrate = 115200; s3.timeout = 0.2; s3.dtr = False; s3.rts = False; s3.open()
 rows = re.findall(r'\{(\d),(\d),0x([0-9a-f]{4,5}),0x([0-9a-f]{8})\}', open(table).read())
 N = len(rows)
@@ -46,6 +52,7 @@ def probe(skip):
             open(os.path.join(tmp, 'probe_last.txt'), 'wb').write(sb)
             probe.last_hits = hits
             return hits >= 3, 'on-air reports in 12 s: %d (tag %08x)' % (hits, tag)
+        import serial
         s = serial.Serial(); s.port = port; s.baudrate = 115200; s.timeout = 0.2; s.dtr = False; s.rts = False; s.open()
         t = time.time(); buf = b''
         while time.time() - t < 25:

@@ -2,14 +2,24 @@
 # Copyright 2026 The esp-open-radio contributors
 """E57 loop: record the blob on the simulator -> regenerate the replay table -> build
 both E57 arms -> flash one per C3 -> capture -> summarise.
-Usage: e57_loop.py <the simulator esp32c3_bleprph binary> <C3 port for arm 1> <C3 port for arm 0>
-Env: EXTRA_CFLAGS is passed as an ENVIRONMENT variable (not -D)."""
-import os, re, subprocess, sys, time
+Usage: e57_loop.py [--rom PATH] <the simulator esp32c3_bleprph binary> <C3 port for arm 1> <C3 port for arm 0>
+Env: ESP32C3_ROM (or --rom), IDF_PATH (required), IDF_PYTHON (default sys.executable),
+     EXTRA_CFLAGS is passed as an ENVIRONMENT variable (not -D)."""
+import argparse, os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-IDF = os.environ.get("IDF_PATH", os.path.expanduser("~/esp/esp-idf")); PYV = os.environ.get("IDF_PYTHON", sys.executable)
+ap = argparse.ArgumentParser(description="E57 simulator record -> replay table -> build -> flash -> capture loop.")
+ap.add_argument("simbin", help="path to the simulator esp32c3_bleprph binary")
+ap.add_argument("p1", help="C3 serial port for arm 1")
+ap.add_argument("p0", help="C3 serial port for arm 0")
+ap.add_argument("--rom", default=os.environ.get("ESP32C3_ROM"), help="path to esp32c3-rom.bin (default: $ESP32C3_ROM)")
+args = ap.parse_args()
+IDF = os.environ.get("IDF_PATH")
+if not IDF: sys.exit("missing ESP-IDF path: set IDF_PATH (activate ESP-IDF first)")
+if not args.rom: sys.exit("missing ESP32-C3 ROM path: pass --rom or set the ESP32C3_ROM environment variable")
+PYV = os.environ.get("IDF_PYTHON", sys.executable)
 T = os.environ.get("E55_DIR", "/tmp")
-simbin, p1, p0 = sys.argv[1:4]
-env = dict(os.environ, PYRITE_BLE_ACCESS="1", PYRITE_UART_TS="1", ESP32C3_ROM=os.path.expanduser("~/.sim_cache/roms/esp32c3-rom.bin"),
+simbin, p1, p0 = args.simbin, args.p1, args.p0
+env = dict(os.environ, PYRITE_BLE_ACCESS="1", PYRITE_UART_TS="1", ESP32C3_ROM=args.rom,
            ESP32C3_FLASH_IMAGE=f"{ROOT}/experiments/e55/merged-v0.bin")
 def rec(tag, extra, cap):
     with open(f"{T}/e55_v0_{tag}_out.txt", "w") as o, open(f"{T}/e55_v0_{tag}_log.txt", "w") as e:

@@ -2,11 +2,11 @@
 """Run the BLE conformance requirements on silicon: C6 central (tools/bench/c6_central) vs a DUT, judged only from the C6 log
 and the DUT serial log (no sniffer). Same requirement IDs as the sim runner (tools/conformance.py on test/c5-suite).
 
-  python3 tools/silicon_conformance.py --dut c3 --dut-port /dev/cu.usbmodem1101 --c6-port /dev/cu.usbmodem5B8F0881531 --runs 3 --raw out.txt
+  python3 tools/silicon_conformance.py --dut c3 --dut-port PORT --c6-port PORT --runs 3 --raw out.txt
   python3 tools/silicon_conformance.py --selftest
 The C6 must already run the central built for that DUT's address (tools/bench/c6_central/build.sh <addr> <port>).
 Needs pyserial (the ESP-IDF python env has it). Ports are opened with DTR/RTS deasserted; boards are reset with an RTS pulse."""
-import argparse, re, sys, time, threading, statistics
+import argparse, os, re, sys, time, threading, statistics
 
 SUP_TO_MS = 4000  # the central's connSupervisionTimeout
 NOBS = "not observable"
@@ -228,12 +228,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--dut", choices=["c3", "s3"])
-    ap.add_argument("--dut-port"); ap.add_argument("--c6-port")
+    ap.add_argument("--dut-port", default=os.environ.get("DUT_PORT"), help="DUT serial port (or set DUT_PORT)")
+    ap.add_argument("--c6-port", default=os.environ.get("C6_PORT"), help="C6 central serial port (or set C6_PORT)")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--raw", help="write the raw logs of every run here")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    missing = [f for f, v in (("--dut", a.dut), ("--dut-port (or DUT_PORT)", a.dut_port), ("--c6-port (or C6_PORT)", a.c6_port)) if not v]
+    if missing:
+        ap.error("missing required argument(s): " + ", ".join(missing))
     dut, c6 = Port(a.dut_port, "DUT"), Port(a.c6_port, "C6")
     raw = open(a.raw, "a") if a.raw else None
     for r in range(1, a.runs + 1):

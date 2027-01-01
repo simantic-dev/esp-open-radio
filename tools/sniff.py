@@ -7,7 +7,7 @@ Speaks the sniffer firmware's SLIP-framed UART protocol directly, asks it to
 scan continuously, and prints advertising PDUs. Enough to answer the only
 question that matters at the bench: did a real advertisement go out on the air.
 """
-import serial, sys, time, struct
+import sys, time, struct
 
 SLIP_START, SLIP_END, SLIP_ESC = 0xAB, 0xBC, 0xCD
 ESC_START, ESC_END, ESC_ESC = 0xAC, 0xBD, 0xCE
@@ -30,6 +30,7 @@ def slip_encode(payload):
 
 class Sniffer:
     def __init__(self, port, baud=1000000):
+        import serial
         self.s = serial.Serial(port, baud, timeout=0.1)
         self.counter = 0
         self.buf = bytearray()
@@ -95,6 +96,12 @@ def decode_ad(data):
     return ' '.join(out)
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        print("usage: sniff.py PORT [SECS=10] [FILTER]")
+        return
+    if len(sys.argv) < 2:
+        sys.exit("usage: sniff.py PORT [SECS=10] [FILTER]")
     port = sys.argv[1]
     secs = float(sys.argv[2]) if len(sys.argv) > 2 else 10
     want = sys.argv[3].lower() if len(sys.argv) > 3 else None

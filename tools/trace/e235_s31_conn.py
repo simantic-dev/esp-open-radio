@@ -4,7 +4,13 @@
 """e235_s31_conn.py PORT [SECONDS [RUNS]] -- experiments/s31conn on an S31, this computer's Bluetooth (the bleak package) as the central.
 Connects, discovers, then writes and reads characteristic fff1 back to back for SECONDS (default 50), checking that each read
 returns the value just written and an event count that has not gone back; then disconnects. Prints the central's counts and the firmware's line."""
-import sys, time, asyncio, struct, threading, serial
+import sys, time, asyncio, struct, threading
+if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+    print(__doc__.strip())
+    sys.exit(0)
+if len(sys.argv) < 2:
+    sys.exit(__doc__.strip())
+import serial
 from bleak import BleakScanner, BleakClient
 SECS = float(sys.argv[2]) if len(sys.argv) > 2 else 50; RUNS = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 CHR = "0000fff1-0000-1000-8000-00805f9b34fb"

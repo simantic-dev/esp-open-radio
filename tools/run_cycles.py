@@ -2,7 +2,13 @@
 # SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
 """usage: run_cycles.py PORT N LOG OUT  -- serial log (bounded, timestamped) + N Mac cycles + adv check."""
-import asyncio, sys, time, threading, serial
+import asyncio, sys, time, threading
+if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+    print(__doc__.strip())
+    sys.exit(0)
+if len(sys.argv) < 5:
+    sys.exit(__doc__.strip())
+import serial
 from bleak import BleakClient, BleakScanner
 NAME = "OPENBLE-NIMBLE"; VAL = b"hello from the open controller"
 CHR = "6f70656e-626c-6500-0000-000000000002"  # ...0002 in examples/nimble-peripheral/main/main.c

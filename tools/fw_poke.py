@@ -5,7 +5,7 @@
 usage: fw_poke.py PORT 'r 20104000 8' 'w ADDR VALUE' 'd ADDR N MS' m p ...   (each argument is one command line; see fw/poke/main/main.c)
 Host-side command: 'follow BASE N [VALUE]' writes zero to each of the N words at BASE (so that nothing printed is state left by
 earlier firmware), then VALUE (default ffffffff) to each word alone and prints the other words of the block that changed."""
-import os, sys, time, serial
+import os, sys, time
 
 # Per chip (POKE_CHIP, default esp32c5): published ESP-IDF v6.1 addresses MODEM_SYSCON_MODEM_RST_CONF, MODEM_SYSCON_CLK_CONF and
 # INTMTX/INTERRUPT_CORE0_INT_STATUS_REG_0; TICK is the free-running counter measured in E214 (C5) and E198 (C6).
@@ -21,6 +21,7 @@ MAC_SETUP = {"esp32c5": (), "esp32c6": ((0x650, 0x0028008e),)}.get(CHIP, ())
 
 class Fw:
     def __init__(self, port, reset=True):
+        import serial
         self.port = port; self.open()
         if reset:
             self.s.dtr = False; self.s.rts = True; time.sleep(0.1); self.s.rts = False
@@ -28,6 +29,7 @@ class Fw:
             except (TimeoutError, OSError, serial.SerialException):   # a USB serial/JTAG port goes away over the reset: reopen and ask
                 self.open(); self.cmd("b")
     def open(self):
+        import serial
         for _ in range(40):
             try: self.s = serial.Serial(self.port, 115200, timeout=0.2); return
             except (OSError, serial.SerialException): time.sleep(0.25)
@@ -46,6 +48,9 @@ class Fw:
     def w(self, addr, val): return int(self.cmd(f"w {addr:x} {val:x}").split()[2], 16)
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        sys.exit(0)
     if len(sys.argv) < 3: sys.exit(__doc__)
     f = Fw(sys.argv[1])
     for c in sys.argv[2:]:

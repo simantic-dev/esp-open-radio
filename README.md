@@ -1,6 +1,6 @@
 # esp-open-radio
 
-**An open Bluetooth LE controller for ESP chips.**
+**An open Bluetooth LE controller and Wi-Fi firmware for ESP chips.**
 
 Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
 directly. It works with NimBLE in C and TrouBLE in Rust. Espressif's `libphy` still handles radio startup and calibration.
@@ -77,6 +77,9 @@ and [S31](docs/open-phy-register-map.md#8-esp32-s31).
 
 - **S3 sample capture.** [Sample order and frequency sign](docs/open-phy-register-map.md#557-sample-order-and-frequency-sign)
   and [capture controls](docs/open-phy-register-map.md#5674-capture-samples-and-compute-their-statistics).
+- **C6 receive tuning.** [Divider and frequency word](docs/open-phy-register-map.md#6649-receive-divider-and-direct-tuning-e278)
+  measurements after vendor PHY startup, with a [RAM capture procedure](fw/README.md#c6-capture-with-the-poke-server)
+  and [credits](docs/status.md#related-work).
 - **C6 analog registers.** [Receiver and transmit fields](docs/open-phy-register-map.md#6612-every-writable-bit-against-a-running-receiver-and-a-transmitted-tone-e268)
   with the vendor PHY enabled.
 - **C5 analog registers.** [Modem-side memory map](docs/open-phy-register-map.md#712-modem-side-memory-map)
@@ -125,7 +128,8 @@ adapter in `components/blecore_bthci` (needs stable Rust with `riscv32imc-unknow
 
 | Folder | What it is |
 |---|---|
-| [`components/blecore`](components/blecore) | **The controller.** This is the product. |
+| [`components/blecore`](components/blecore) | Bluetooth LE controller |
+| [`fw/openwifi`](fw/openwifi) | Experimental ESP32-C6 Wi-Fi station and access point |
 | [`components/blecore_nimble`](components/blecore_nimble), [`components/blecore_bthci`](components/blecore_bthci) | Adapters that put a host stack on top of it |
 | [`examples/`](examples) | **Apps to flash.** Start with `nimble-peripheral`. |
 | [`docs/`](docs/README.md) | How it works, what works, and the register reference |

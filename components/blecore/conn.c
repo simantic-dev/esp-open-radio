@@ -76,6 +76,9 @@ static const uint8_t OUR_VERSION_IND[6] = { LL_VERSION_IND, 0x09u, 0xe5u, 0x02u,
 #define US_ENTRY_BEFORE_WINDOW 35u  /* E92: the first entry sits 35 us before the transmit window opens */
 #define US_ENTRY_BEFORE_ANCHOR 48u  /* E92: entry 2 = entry 1 + interval + 110.5 us, the anchor 159 us after entry 1 */
 #define US_DUR_STEADY        0x54fu /* E92 entry +a for events after the first, max RX 27 */
+#define RXWIN_OPEN           0x0787u /* +0x1a until the first anchor: 625 x WinSize + 52 for the WinSize 3 of E91; in 2 us from the entry (E105) */
+#define WIDEN_MAX_US         1850u  /* shortcut: keeps the steady +0x1a within RXWIN_OPEN, the largest value measured; raise it when a larger one is tried on a board */
+#define OUR_SCA_PPM          50u    /* the crystal runs all the time: active clock accuracy, Vol 6 Part B 4.2.1 */
 #define INT_CONN             0x200u /* INTCNTL bit 9: enabled by the vendor at connection start (E95) */
 
 /* Data Length Extension: what we can take and send. 1M: time = (octets + 14) x 8 us. */
@@ -764,9 +767,12 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     bool ctrl_this_event = c->q_act != 0u;
     blecore_em_w16(c->cs + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
     blecore_em_w16(c->cs + 0x00u, ctrl_this_event ? 0x0603u : 0x0003u);
-    /* The receive window size (RXWINCNTL in the public RW-BLE layout; E91 values). Wide until the first anchor: the central may
-     * transmit anywhere in its transmit window, and the event that finds it need not be event 0 (#94, E233). */
-    blecore_em_w16(c->cs + 0x1au, !c->synced ? 0x0787u : (c->counter & 1u) ? 0x0045u : 0x0046u);
+    /* The receive window size (RXWINCNTL in the public RW-BLE layout; E91 values). Wide until the first anchor, and again from an
+     * update's instant: the central may transmit anywhere in its transmit window, and the event that finds it need not be the
+     * first (#94, E233). `widen` is the clocks' drift, on both sides: the entry is that much earlier. */
+    uint16_t open = (uint16_t)(625u * c->winsize + 52u);
+    c->rxwin = (uint16_t)((c->synced ? ((c->counter & 1u) ? 0x0045u : 0x0046u) : open > RXWIN_OPEN ? open : RXWIN_OPEN) + c->widen);
+    blecore_em_w16(c->cs + 0x1au, c->rxwin);
 #ifdef CONN_RXWIN_PROBE
     if (c->counter != 0u && c->rxwin_probe != 0u) { blecore_em_w16(c->cs + 0x1au, c->rxwin_probe); }   /* E105 probe */
 #endif
@@ -854,18 +860,21 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
      * already follows whatever the central does inside the window. */
     bool upd = c->upd_pending && (uint16_t)(c->counter + 1u) == c->upd_instant;
     uint32_t win_us = upd ? 1250u * c->upd_winoffset : 0u, wide_us = upd ? 1250u * c->upd_winsize : 0u;
-    if (got_rx) {   /* only a timestamp inside this event's window can be an anchor */
+    uint32_t pre = c->phy_rx == 2u ? US_PREAMBLE_AA_2M : US_PREAMBLE_AA;
+    if (got_rx) {   /* only a timestamp inside this event's window can be an anchor; once in step that is the receive window, so a later packet of the event, or a stray one, cannot move the schedule (#224) */
         uint64_t d = (HALFUS(rx_hs, rx_fine) + HS_WRAP * 625u - c->entry) % (HS_WRAP * 625u);
-        if (d > 2u * ((uint64_t)c->dur_us + 1000u)) { got_rx = false; }
+        if (d > 2u * (c->synced && !c->central ? 2u * (uint64_t)c->rxwin + pre + 50u : (uint64_t)c->dur_us + 1000u)) { got_rx = false; }
     }
+    /* Vol 6 Part B 4.2.4: the window widens by both clocks' accuracy over the time since the last anchor */
+    uint32_t drift_us = (uint32_t)((uint64_t)(ll_sca_ppm(c->sca) + OUR_SCA_PPM) * (interval_us + win_us) / 1000000u) + 1u;
     if (c->central) {   /* the central keeps its own schedule */
         set_entry_time(c, c->entry + 2u * (interval_us + win_us + wide_us / 2u));   /* at an update's instant: the middle of the transmit window */
     } else if (got_rx) {
         /* re-anchor: the central's packet started 40 us before its RX timestamp; the next entry sits 48 us before the next one (E92) */
-        uint32_t pre = c->phy_rx == 2u ? US_PREAMBLE_AA_2M : US_PREAMBLE_AA;
         uint64_t anchor = HALFUS(rx_hs, rx_fine) - 2u * pre;
-        uint64_t nominal = anchor + 2u * (interval_us + win_us - US_ENTRY_BEFORE_ANCHOR);
-        uint16_t dur = (uint16_t)(US_DUR_STEADY + wide_us + ll_dle_dur_extra(c->tx_octets, c->rx_octets));
+        c->widen = (uint16_t)(drift_us < WIDEN_MAX_US ? drift_us : WIDEN_MAX_US);
+        uint64_t nominal = anchor + 2u * (interval_us + win_us - US_ENTRY_BEFORE_ANCHOR - c->widen);
+        uint16_t dur = (uint16_t)(US_DUR_STEADY + wide_us + 2u * c->widen + ll_dle_dur_extra(c->tx_octets, c->rx_octets));
 #ifdef CONN_FINE_GUARD
         /* E101b guard, DEFAULT OFF -- not a resting-state constant. Forced
          * fine 624 never starts (2/2, e101a1/e101a4) and natural fails sat at
@@ -922,9 +931,12 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         c->synced = true;
     } else {
         /* no anchor: keep the interval, widen by both clocks' drift over it (spec SCA; ours taken as 500 ppm) */
-        set_entry_time(c, (c->resume ? c->resume : c->entry) + 2u * (interval_us + win_us));
+        uint64_t from = c->resume ? c->resume : c->entry + 2u * c->widen;
+        drift_us += c->resume ? 0u : c->widen; c->widen = (uint16_t)(drift_us < WIDEN_MAX_US ? drift_us : WIDEN_MAX_US);
+        set_entry_time(c, from + 2u * (interval_us + win_us - c->widen));
         if (c->resume) { c->resume = 0; c->dur_us = (uint16_t)(US_DUR_STEADY + 1250u * c->winsize); }
-        c->dur_us = (uint16_t)(c->dur_us + wide_us + 2u * (ll_sca_ppm(c->sca) + 500u) * interval_us / 1000000u);
+        uint32_t dur = c->dur_us + wide_us + 2u * (ll_sca_ppm(c->sca) + 500u) * (interval_us / 1000u) / 1000u;
+        c->dur_us = (uint16_t)(dur < 0xffffu ? dur : 0xffffu);
     }
     if (upd) {
         c->interval = c->upd_interval; c->latency = c->upd_latency; c->timeout = c->upd_timeout;
@@ -932,6 +944,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
         blecore_em_w16(c->cs + 0x20u, twoint);
         blecore_em_w16(c->cs + 0x1eu, twoint);
         c->upd_pending = false; c->upd_applied = true; proc_done(c, PROC_CPR);
+        if (!c->central) { c->winsize = c->upd_winsize; c->synced = false; }   /* look for the central in the whole transmit window */
     }
     c->counter++;
     arm(c);

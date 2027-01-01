@@ -499,6 +499,7 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         uint32_t endseen = wait_end(s_conn.fire_dur + 2000u); (void)endseen;
         s_conn.endseen = !!(endseen & BLECORE_INT_EVTEND); s_conn.waitus = (uint16_t)(esp_timer_get_time() - tw0);
 #endif
+        uint16_t interval = s_conn.interval;
         if (cev == 0u) {                               /* before any ACL can be delivered; after the first event, never before it (E96b) */
             s_conn_up = true;
             hci_ev_conn_complete(peer, peer_type, s_conn.interval, s_conn.latency, s_conn.timeout, s_conn.sca, s_conn.central);
@@ -525,7 +526,7 @@ static void run_conn(const uint8_t peer[6], uint8_t peer_type)
         if (rx.anchor_valid) { missed = 0; heard = true; } else { missed++; }
         cev++;
         if (s_conn.upd_applied) {
-            s_conn.upd_applied = false; miss_limit = ll_supervision_events(s_conn.timeout, s_conn.interval);
+            s_conn.upd_applied = false; missed = ll_missed_rescale(missed, interval, s_conn.interval); miss_limit = ll_supervision_events(s_conn.timeout, s_conn.interval);
             hci_ev_conn_update(0, s_conn.interval, s_conn.latency, s_conn.timeout);
         }
         if (s_conn.instant_passed && !s_disc_req) { s_conn.instant_passed = false; s_disc_reason = 0x28; s_disc_req = true; }   /* Instant Passed */

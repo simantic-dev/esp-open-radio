@@ -50,10 +50,12 @@ typedef struct {
     uint64_t resume;        /* nonzero: event 0 was a dummy; the central's real first entry time */
     uint16_t fine;
     uint16_t dur_us;        /* entry +a */
+    uint16_t widen;         /* us this entry is earlier, and its window later, than the last anchor says: clock drift */
+    uint16_t rxwin;         /* CS +0x1a of the event now running */
     uint16_t fire_dur;      /* entry +a as written for the event now running (wider than dur_us with several PDUs queued) */
     uint16_t counter;       /* CS1 +0x50 */
     bool     csa1;          /* the CONNECT_IND had ChSel=0: channel selection algorithm #1 (Vol 6 Part B 4.5.8.1) */
-    bool     synced;        /* a central packet has been received since the CONNECT_IND */
+    bool     synced;        /* a central packet has been received since the CONNECT_IND, or since an update's instant */
     unsigned slot;          /* last exchange-table slot STARTed */
     /* M5/E97: LL control TX (blecore_conn_rx), the TX ring (E93) */
     uint8_t  txbuf_slot;     /* next free slot in the buffer pool, EM 0x1c00 stride 0x1b, wraps at 16 */

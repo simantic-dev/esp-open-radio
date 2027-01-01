@@ -1,9 +1,13 @@
 # esp-open-radio
 
-**An open Bluetooth LE controller and Wi-Fi firmware for ESP chips.**
+**Open radio software for ESP32 chips.**
 
-Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
-directly. It works with NimBLE in C and TrouBLE in Rust. Espressif's `libphy` still handles radio startup and calibration.
+We drive the radio registers directly. Our [Bluetooth LE controller](components/blecore)
+works with NimBLE in C and TrouBLE in Rust. Our [Wi-Fi firmware](fw/openwifi)
+is experimental and targets the ESP32-C6.
+
+Both still use Espressif's closed radio library, `libphy`, for startup and RF
+calibration. [Open PHY](#open-phy) is our effort to replace that binary.
 
 The [radio register reference](#radio-register-reference) covers five chips. Each chapter links register
 fields to experiments you can repeat on a board.
@@ -98,11 +102,34 @@ The [experimental C6 Wi-Fi firmware](fw/openwifi/README.md) shares some of this 
 With the vendor PHY running, a C5 heard 15 of 15 probe requests sent by a C6 (E264).
 The station and access point [simulator results](docs/simulator.md) are tracked separately.
 
-### Not planned
+## Open PHY
+
+[Milestone 15](https://github.com/simantic-dev/esp-open-radio/milestone/8) · [Track the experiments in #44](https://github.com/simantic-dev/esp-open-radio/issues/44)
+
+**Our goal is to bring up and calibrate the radio from power-on without
+`libphy`.** We want to publish the startup code, calibration routines and
+hardware tests for all five chips. Our first end-to-end test will be two
+ESP32 boards exchanging BLE data without the radio binary on either board.
+
+On the ESP32-C6 we can [tune the receiver directly](docs/open-phy-register-map.md#6649-receive-divider-and-direct-tuning-e278)
+after vendor startup. In a [RAM-only test without `libphy`](https://github.com/simantic-dev/esp-open-radio/issues/298)
+on one C6, switching the system clock to the PLL let the capture engine fill
+its buffer. Every sample was zero. Getting live receiver samples is the next step.
+
+1. **Receive from a cold start.** Bring up the clocks, synthesiser and receive
+   path from power-on. Capture live I/Q samples, then decode a known BLE
+   advertisement and verify its payload and CRC.
+2. **Transmit a calibrated signal.** Send an advertisement that a second radio
+   decodes. Measure carrier error, modulation, output power and unwanted emissions
+   with independent RF equipment.
+3. **Hold a link.** Run our controller at both ends, hop channels and exchange
+   data. Repeat across power cycles, boards and temperatures to find where
+   calibration needs to adapt.
+
+## Not planned
 
 - **Other chips:** the original ESP32, C2, H2, H4, C61 and H21. P4 and S2 have no Bluetooth radio.
 - **Bluetooth Classic** (original ESP32 and S31 only): a separate link layer.
-- **Open PHY:** replacing Espressif's `libphy` and its RF calibration. The register reference is published, the replacement is not planned.
 - **LE Audio, direction finding and channel sounding.**
 
 If you want to take one on, open an issue and say so.

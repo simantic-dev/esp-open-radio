@@ -114,7 +114,9 @@ ESP32 boards exchanging BLE data without the radio binary on either board.
 On the ESP32-C6 we can [tune the receiver directly](docs/open-phy-register-map.md#6649-receive-divider-and-direct-tuning-e278)
 after vendor startup. In a [RAM-only test without `libphy`](https://github.com/simantic-dev/esp-open-radio/issues/298)
 on one C6, switching the system clock to the PLL let the capture engine fill
-its buffer. Every sample was zero. Getting live receiver samples is the next step.
+its buffer. Every sample was zero. A [follow-up RAM test](experiments/c6bb/CHANNEL.md)
+now gets channel completion without PHY startup, even with RF power off.
+I/Q stayed constant within each bank. Getting live receiver samples is the next step.
 
 1. **Receive from a cold start.** Bring up the clocks, synthesiser and receive
    path from power-on. Capture live I/Q samples, then decode a known BLE

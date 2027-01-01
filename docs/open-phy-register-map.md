@@ -17,7 +17,7 @@ By Ahnaf Shahriar, Simantic. An esp-open-radio document. Not an Espressif public
 
 **Second radio: ESP32-C6, ESP32-C5 and ESP32-S31**
 
-6. [ESP32-C6](#6-esp32-c6): analog bus, Bluetooth register block, Wi-Fi MAC block, [analog side](#66-analog-side-analog-bus-power-bits-nine-analog-blocks-and-the-synthesiser)
+6. [ESP32-C6](#6-esp32-c6): analog bus, Bluetooth register block, Wi-Fi MAC block, [analog side](#66-analog-side-analog-bus-power-bits-nine-analog-blocks-and-the-synthesiser), [channel request](#69-channel-request-and-receive-clocks)
 7. [ESP32-C5](#7-esp32-c5): analog bus, Bluetooth register block, Wi-Fi MAC block, [Bluetooth programming sequences](#76-bluetooth-subsystem-blocks-registers-and-programming-sequences)
 8. [ESP32-S31](#8-esp32-s31): analog bus, modem window, Bluetooth MAC, Wi-Fi MAC block, open items
 
@@ -3019,6 +3019,12 @@ It runs separately from the Bluetooth LE and Wi-Fi firmware. An internal
 clock can leak into the samples, so these measurements alone cannot
 establish reception of an external signal.
 
+On C6 rev 0.2 the frequency word also responded through the eight byte
+pairs `04/05` through `E4/E5` in steps of `0x20` on block `0x63`. After
+channel 7 RX startup, a write through any of these pairs read back through
+all eight (128/128). Treat these as aliases of one word. See the
+[receive measurements](c6-rx-aliases.md) for the spectral comparison.
+
 #### 6.6.5 Block 0x6B
 
 Powered by `PMU_RF_PWC` [28], published as `XPD_TXRF_I2C`. Reset values
@@ -3412,6 +3418,35 @@ The date at dump +0x20 read `0x02202221`.
 Reserve the entire selected SRAM region before use. Clear control and return ownership before reading
 the buffer. The [RAM experiment](../experiments/c6dump/main/main.c) uses Espressif's receive test on channel 6.
 E278 used these fields to measure the 5/6 response on channels 1 to 13 (Section 6.6.4.9).
+
+### 6.9 Channel request and receive clocks
+
+ESP32-C6 rev 0.2, UART0 loader reset, 40 MHz crystal. The channel flag
+and the data dump completion flag in Section 6.8 are independent checks.
+The [public sleep code](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_hw_support/lowpower/port/esp32c6/sleep_phy.c)
+identifies reset, request and completion. The role of bit 25 below is
+measured on this board. Its internal function remains unknown.
+
+| Register | Bit | Measured behavior and access conditions |
+|---|---|---|
+| `0x600A00C0` | 30 | Hold low to reset the channel controller. After release, check that DONE is clear before pulsing the request. |
+| `0x600A00C0` | 25 | Set through reset and request in the working cases. With this bit clear the pulse alone gave no completion. |
+| `0x600A00C0` | 14 | A high then low pulse with bit 25 set allowed completion. Bit 25 alone gave none. |
+| `0x600A00CC` | 8 | Channel DONE. Can assert with the RF power controls clear and I/Q constant. |
+| `0x600AF01C` | 2 | Force modem I²C master clock on. The enable at `0x600AF018[2]` alone did not substitute in this state. |
+| `0x600A9818` | 16, 13 | Forcing FE APB and FE 80 MHz together was sufficient with the PLL and I²C clock settings below. Omitting FE 80 MHz prevented completion. |
+| `0x600A9818` | 10 | With the clock map zero, forcing Wi-Fi APB on allowed the AGC disable write at `0x600A7030[29]` to hold and stop the repeating digital pattern. |
+| `0x600A9814` | 14 | In initialized RX, clearing FE 160 MHz stopped I/Q variation while channel requests still completed. |
+
+The standalone test selected the PLL with the 80 MHz CPU divider,
+forced the modem I²C master clock on and used FE mask `0x12000` in
+`0x600A9818`. With `0x600A980C` and `0x600A9814` zero, 64/64 requests
+completed within 10,000 status reads. Writing the same FE mask to
+`0x600A9814` as well gave another 64/64. No PHY startup ran in the RAM
+program. Frequency lock and live reception require separate measurements.
+See the [channel results](reference/c6-channel.txt),
+[AGC results](reference/c6-bb-clock.txt) and
+[test conditions](../experiments/c6bb/CHANNEL.md).
 
 ## 7. ESP32-C5
 

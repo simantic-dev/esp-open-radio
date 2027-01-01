@@ -10992,3 +10992,38 @@ not measured independently. A 1/6 line can come from divider leakage. External
 reception at 433/446 MHz or 5 GHz needs a known RF source with on/off and
 frequency controls. These runs establish neither a ROM-free cold start nor
 a working link layer on those bands.
+
+### E284 -- C6 channel completion, receive clocks and tuning aliases (2027-01-01)
+
+One ESP32-C6 QFN40 rev 0.2, 40 MHz crystal, UART0 RTS reset into the ROM
+loader. ESP-IDF v5.4.4 toolchain, esptool 4.12.0. No external RF reference
+or packet sniffer. All counts are repeated trials on one board.
+
+**Standalone RAM.** No SDK startup or ROM calls after loader handoff.
+The [digital pattern](../experiments/c6bb/README.md) repeated every 64
+words with constant low 20 bits. The AGC disable write held on 4/4 boots
+with Wi-Fi APB forced on and 0/4 without it in the paired comparison.
+[Clock log](reference/c6-bb-clock.txt).
+
+With the CPU on the PLL and the FE APB, FE 80 MHz and modem I²C master
+clocks forced on, a request at `0x600A00C0[14]` with bit 25 set gave
+128/128 completions at `0x600A00CC[8]` across four boots. The other eight
+clock-control boots gave 0/256 with both bits. Across all twelve boots,
+omitting bit 25, the pulse or both gave 0/1,152. The four RF power
+controls stayed clear. On 28 separate capture boots, I/Q was constant
+within each of 280 triggered banks. In the marker test the four completed
+requests left our A000 and B000 tuning words intact.
+[Procedure](../experiments/c6bb/CHANNEL.md) and [log](reference/c6-channel.txt).
+
+**Initialized controls.** After PHY initialization, clearing bit 25 alone
+among eight tested bits suppressed channel completion at 200 µs in both
+orders. With the E278 test receiver, FE reset left 51 stable address
+differences. A separate screen after ordinary PHY startup covered 42 of
+those words. Of 576 single-bit clears, 524 held across capture. None of
+those stopped variation. The two known stop controls worked on both boots.
+
+After channel 7 RX startup, block `0x63` read back each write through all
+eight address pairs. The predicted bin beat the previous one in 116/128
+captures. This supports one shared tuning word. The independent startup
+test still needs a known signal to establish reception.
+[Alias comparison](c6-rx-aliases.md) and [log](reference/c6-rx-aliases.txt).

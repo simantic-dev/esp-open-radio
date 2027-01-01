@@ -1,0 +1,2 @@
+# Use after sdkconfig.c6capture and sdkconfig.c6uart to omit the RF test library.
+CONFIG_ESP_PHY_ENABLE_CERT_TEST=n

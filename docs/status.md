@@ -115,7 +115,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Sleep between events, RF off when idle | not implemented | #15 to #17 |
 | TX power control | fixed at what `libphy` sets | #14 |
 | Wi-Fi coexistence | not implemented, not tried | #137 |
-| Open PHY (replacing `libphy`) | not planned | #44 |
+| Open PHY (replacing `libphy`) | Active research on ESP32-C6. Direct tuning demonstrated after vendor startup. Cold-start reception is the first milestone. | [Open PHY roadmap](../README.md#open-phy) |
 | Bluetooth Classic | not planned | #47 |
 | Other chips: original ESP32, C2, H2, H4, C61, H21 | not planned | #46 |
 | Central role and scanning on the ESP32-C5 and C6; any controller on the S31 | not started | #133, #42, #43 |

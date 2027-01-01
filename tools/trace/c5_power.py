@@ -25,7 +25,7 @@ def measure(c, reverse):
         time.sleep(.002)
         print(tag, f"{c.r(power):08x}", read(0x63, 4, 8), read(0x68, 5, 8),
               read(0x62, 5, 3), read(0x68, 12, 3), read(0x6b, 3, 4),
-              read(0x6e, 11, 4), flush=True)
+              read(0x6e, 11, 4), read(0x62, 12, 3), read(0x60, 5, 1), flush=True)
 
     p = c.p
     power = p["pwc"]
@@ -60,7 +60,7 @@ def measure(c, reverse):
             if c.ana(0x63, reg, 4, value) is None:
                 raise TimeoutError("write 63")
 
-        tests = [(r, b) for r in (0, 3, 6, 7) for b in range(8)]
+        tests = [(r, b) for r in range(8) for b in range(8)]
         for reg, bit in reversed(tests) if reverse else tests:
             cycle()
             initial = c.rd(0x63, reg, 4)

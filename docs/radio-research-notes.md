@@ -148,6 +148,11 @@ Run [c5_selects.py](../tools/trace/c5_selects.py) with the port, then again with
 
 After each cycle we inverted and restored 16 front-end clock and reset bits individually, reversing order on the second pass. Across 32 toggles and 32 restores, `0x62` offsets 0–15 stayed zero on selects 5 and 12. Block `0x63` offsets 4–5 read `66 67` before and after every sample. The probe made no analog byte writes. Re-establishing the entry response and identifying the function of `0x68` remain open in [#213](https://github.com/simantic-dev/esp-open-radio/issues/213).
 
+**C5 v1.0 follow-up.** Run each probe below in a separate ROM session with `PORT`, then with `PORT reverse`. Both reset the board. Neither requires external GPIO. Entry may retain application state. Restoring a target byte does not restore all dependent bytes.
+
+- [Power isolation](../tools/trace/c5_power.py) ([log](reference/c5-power.txt)). In both orders, cycling bit 24 cleared then restored a response on `0x6E`, and bit 28 did the same on `0x6B`. Bit 31 was always last. After cycling it, all 64 single-bit changes at `0x63` offsets 0, 3, 6 and 7 held, but none restored the first eight bytes of `0x68` on select 5.
+- [Write test](../tools/trace/c5_window.py) ([log](reference/c5-window.txt)). Across both orders, 80 of 128 single-bit changes held at `0x68`. The first eight bytes matched offsets 32–39 after each change. Only the offset 0 bit 4 trial in each order left a different eight-byte row after restoring the target. Section 7.2.2 of the [register map](open-phy-register-map.md#722-block-0x68-select-5-write-effects) gives the values. A repeatable response from a fresh power-on still needs verification.
+
 | Known C5 block | Select | Required power bit | First four bytes powered | Unpowered |
 |---|---|---|---|---|
 | `0x63` | 4 | 31 | `1B AB 01 96` | `00 00 00 00` |

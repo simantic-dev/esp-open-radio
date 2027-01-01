@@ -10505,6 +10505,43 @@ central. This entry was written from the commit messages of the work; the raw ou
 
 E253 and E263 measure the gap word again, on air and against another board.
 
+### E282 -- C3, S3: a damaged empty packet made us lose the next data packet; 3 of 66 links stalled before, 0 of 90 after (2026-12-31)
+
+Setup: ESP32-S3 rev v0.2 as central (`tools/sim_central_exerciser`, 25 short links per run) and ESP32-C3 rev v0.4 as peripheral
+(`examples/nimble-peripheral`), both on our controller with the changes of #277 and the receive window change (E283), ESP-IDF v5.4.4. Both images had extra
+counters and a record of the last 24 (later 96) receptions, printed after each link: RX status word, header, and our copy of the expected sequence number (NESN).
+
+**What it looks like.** The link stays up, but one ATT request is never answered. The host gives up after 30 s and disconnects. It happens with and without
+encryption.
+
+**MEASURED, the cause.** In the first stalled link the C3 sent 34 data packets and the S3 delivered 33. The longer record caught two more, both alike. One of them:
+
+| event | status | header | our copy before | what happened |
+|---|---|---|---|---|
+| 7 | `0x0008` | `0x19`, length 0 | SN 1 expected | counted as new, so SN 0 expected next; the core had refused it |
+| 8 | `0x0000` | `0x1b`, length 13 | SN 0 expected | the peer's answer, SN 1: dropped as a repeat, but acknowledged by the core |
+
+Status bit 3 marks a reception the core refused (E145). E156 and E159 dropped such receptions only if they carried data, because no empty one with the bit had
+been seen (E148). On these two boards there were 8 in 4650 recorded receptions.
+
+**MEASURED, the change.** All receptions with bit 3 are dropped. Same boards, same session, not interleaved:
+
+| | links | stalled | damaged empty packets |
+|---|---|---|---|
+| before | 66 | 3 | not counted in all runs |
+| after | 90 | 0 | 58 |
+
+The difference alone is weak evidence (Fisher exact, p about 0.07). The two recorded sequences are the stronger part, and the host test replays one.
+
+2 of the 90 links ended with 0x08 on the central after it had asked for the disconnect: it missed the one acknowledgement the C3 sends before it leaves. The
+specification allows that.
+
+**Checked on the way.** On the C3, bit 12 of CS `+0x18` (E149) equalled our copy of NESN after every event, about 2000 of 2000. On the S3 as central it was
+behind in about 2 events per link, also in good ones, so it is not used to correct the copy.
+
+**Not measured:** the setup of #279 (S3 as peripheral, Espressif's controller as central, encrypted). The loss would end such a link with 0x3d, because the
+packet counter of the decryption is then one behind, which is what #279 shows.
+
 ### E280 -- Original ESP32: the Bluetooth block at power-on, and which of its bits hold a write (2026-12-30)
 
 First entered here as E268 (#265) and lost in the merge of #166. Renumbered because E268 is now another entry; the raw file keeps its old name.

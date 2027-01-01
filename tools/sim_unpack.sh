@@ -14,8 +14,10 @@ take() {  # from to
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 elfs=(sim/{periph,periph-s3,protected}/nimble-peripheral.elf sim/{cent,cent-open,reader}/sim_central_exerciser.elf
       sim/ctl/bleprph.elf sim/trouble/trouble-peripheral.elf)
-tar -C "$tmp" -xzf "$in/sim-images/sim-images.tgz" "${elfs[@]}"
-for f in "${elfs[@]}"; do take "$tmp/$f" "build/$f"; done
+files=()   # the simulator reads the bootloader and the partition table next to the ELF
+for f in "${elfs[@]}"; do files+=("$f" "${f%/*}/bootloader/bootloader.bin" "${f%/*}/partition_table/partition-table.bin"); done
+tar -C "$tmp" -xzf "$in/sim-images/sim-images.tgz" "${files[@]}"
+for f in "${files[@]}"; do take "$tmp/$f" "build/$f"; done
 for c in esp32c6 esp32c5; do for i in open ctl; do take "$in/gen2-images-$c/$i.bin" "gen2/$c/$i.bin"; done; done
 for i in station station_open scan softap; do take "$in/openwifi-images/$i.bin" "images/$i/openwifi.bin"; done
 take "$in/openwifi-images/simulator.md" docs/simulator.md   # the table this change is judged by

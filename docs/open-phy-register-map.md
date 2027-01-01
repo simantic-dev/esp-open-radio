@@ -2799,7 +2799,7 @@ use for the radio's synthesiser. The role names below are this project's.
 | `04` | After a search (200 of 200). At rest with one of `0x63.0` [1], [2], [3], `0x63.1` [0], `0x63.4` [4], [6], [7], `0x61.8` [5], `0x6A.0` [7] changed |
 | `08` | At rest with `0x63.1` [1], `0x63.2` [0], any bit of `0x63.3`, `0x63.4` [5], `0x62.11` [6] or `0x6A.2` [3] changed, or `0x61.0` [0] clear |
 | `09` | Disabled |
-| `05` | While forced code A is on (`0x62.2` [7]); with `0x6A.2` [4] clear |
+| `05` | Seen with forced code A on (E243). [Other observed values](analog-readback.md#register-12-during-forcing) include `00` and `01`. Also seen with `0x6A.2` [4] clear |
 | `02` | `0x62.4` [5] clear |
 | `01` | `0x62.8` = `ff` (E243) |
 
@@ -2897,7 +2897,7 @@ across the measured range.
 
 | Write | Read back in | Otherwise reads |
 |---|---|---|
-| `0x62.2` [7] set, code in [3:0] | `0x62.6` [3:0]; `0x62.6` keeps the last one when [7] is cleared. `0x62.12` reads `05` meanwhile | `0c` |
+| `0x62.2` [7] set, code in [3:0] | `0x62.6` [3:0]; `0x62.6` keeps the last one when [7] is cleared. `0x62.12` can read [`00`, `01` or `05`](analog-readback.md#register-12-during-forcing) while forced | `0c` |
 | `0x62.15` [6:5] not `01`, code in [4:0] | `0x62.14` [4:0] | `85` |
 | `0x62.18` [6] cleared, code in [5:0] | `0x62.17` [5:0] | `ff` |
 

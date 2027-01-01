@@ -19,11 +19,11 @@ map="$(ls "$APP"/build/*.map | head -1)"; elf="${map%.map}.elf"
 echo "==> no vendor BT controller in the image"
 "$here/tools/verify_no_bt_link.sh" "$map"
 
-echo "==> controller defaults are in the image (KEEP_PARITY, DROP_BADRX_LEN)"
+echo "==> controller defaults are in the image (KEEP_PARITY, DROP_BADRX)"
 flags_ok() { python3 - "$1/build/compile_commands.json" <<'PY'
 import json, sys
 c = [e for e in json.load(open(sys.argv[1])) if e["file"].endswith("blecore/conn.c")][0]["command"]
-sys.exit(0 if "BLECORE_KEEP_PARITY=1" in c and "BLECORE_DROP_BADRX_LEN=1" in c else 1)
+sys.exit(0 if "BLECORE_KEEP_PARITY=1" in c and "BLECORE_DROP_BADRX=1" in c else 1)
 PY
 }
 flags_ok "$APP" || { echo "FAIL: $APP was built without the controller defaults"; exit 1; }

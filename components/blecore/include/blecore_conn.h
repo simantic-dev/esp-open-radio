@@ -203,6 +203,17 @@ void blecore_conn_request_params(blecore_conn_t *c, uint16_t imin, uint16_t imax
 void blecore_conn_params_reply(blecore_conn_t *c, bool accept, uint16_t imin, uint16_t imax, uint16_t lat, uint16_t to, uint8_t reason);
 void blecore_conn_request_length(blecore_conn_t *c, uint16_t octets);
 
+/* RX status word: bit 0 is the miss marker, the buffer holds an older packet (E98b, E110). Bit 3 marks a reception the core refused (E145):
+ * the peer sends it again under the same SN, so it must not count even when it is empty (E282). */
+static inline bool blecore_rx_good(uint16_t own)
+{
+#ifdef BLECORE_DROP_BADRX
+    return !(own & 9u);
+#else
+    return !(own & 1u);
+#endif
+}
+
 /* Vol 6 Part B 4.5.9: a received PDU (empty ones included) is new iff its SN equals our NESN; accepting it flips NESN. */
 static inline bool blecore_rx_is_new(uint8_t *nesn, uint8_t hdr_lo)
 {

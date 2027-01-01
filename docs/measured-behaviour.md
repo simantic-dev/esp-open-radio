@@ -10540,6 +10540,34 @@ written). `+0x020` and `+0x220` are one sampled clock. The step between two samp
 Not done: one bit at a time in `+0x000` and `+0x200`; the clock's rate; the radio and baseband blocks; any of it with the PHY enabled; a
 comparison with the C3 and S3 layouts (last item of #251).
 
+### E283 -- C3, S3 peripheral: the receive window at a connection update; 12 of 12 links lost to a central that sends in the middle of its window (2026-12-31)
+
+Setup: ESP32-S3 rev v0.2 and ESP32-C3 rev v0.4, both on our controller, ESP-IDF v5.4.4. Central `tools/sim_central_exerciser`, peripheral
+`examples/nimble-peripheral`, three links per run: read and write, update to 15 ms, update to 50 ms, pair or encrypt. The central image is the
+same in every run and has the changes of #277.
+
+**MEASURED, S3 central, C3 peripheral.** "Old" is #277 without this change, "new" is #277 with it.
+
+| C3 image | runs | links | update to 15 ms survived | links that ended with the central's disconnect |
+|---|---|---|---|---|
+| old | 4 | 12 | 0 | 0 |
+| new | 3 | 9 | 8 of 8 reached | 9 |
+
+In the old runs both sides report a supervision timeout, and the C3 never reports the second update. In the new runs one link stopped carrying data
+before its update and is not counted there: a different fault, E282. With the roles swapped (C3 central, S3 peripheral, new image) 9 of 9 links in 3
+runs passed every step; the old S3 image was not run.
+
+**The cause.** At the instant the central may send anywhere in a transmit window of WinSize x 1.25 ms (Vol 6 Part B 5.1.1). Our central sends in the
+middle, 625 us late. The peripheral made its event longer but left CS `+0x1a`, the receive window, at `0x45`/`0x46`. That window closes 138 us after the
+entry (E105), so the packet and every later one fell outside it. Espressif's central kept its links with the same peripheral in the earlier runs.
+
+**The change.** From the instant the window opens as for a new link, until the first packet. E91's `0x0787` is 625 x WinSize + 52 for its WinSize of 3;
+larger WinSizes now get that formula. **Not measured:** values above `0x0787`. The window also widens by both clocks' accuracy over the time since the
+last packet (4.2.4), up to 1.85 ms, with the entry moved earlier by the same amount. **Not measured on a board:** recovery after a silence; it is covered by
+a host test that applies E105's rule. A packet outside the window no longer moves the schedule (#224, simulator).
+
+**The simulator does not show this fault.** The old image passes the same test there: it seems to receive whatever falls in the event, whatever `+0x1a` says.
+
 ### E281 -- Original ESP32: radio-side blocks at power-on, the clock counts' rate, and the block against the public RW-BLE map (2026-12-30)
 
 First entered here as E269 (#269) and lost in the merge of #166. Renumbered because E269 is now another entry; the raw file keeps its old name.
@@ -10795,31 +10823,3 @@ Changed as a result:
 - Not done from that review: tool, raw file and commit cells for the ledger rows E249 to E271; the header line the
   ledger promises on each raw file; six parts of `e249_tx.py` with no raw file.
 - The S3's synthesiser after power is removed and returned: not known at the time of writing.
-
-### E283 -- C3, S3 peripheral: the receive window at a connection update; 12 of 12 links lost to a central that sends in the middle of its window (2026-12-31)
-
-Setup: ESP32-S3 rev v0.2 and ESP32-C3 rev v0.4, both on our controller, ESP-IDF v5.4.4. Central `tools/sim_central_exerciser`, peripheral
-`examples/nimble-peripheral`, three links per run: read and write, update to 15 ms, update to 50 ms, pair or encrypt. The central image is the
-same in every run and has the changes of #277.
-
-**MEASURED, S3 central, C3 peripheral.** "Old" is #277 without this change, "new" is #277 with it.
-
-| C3 image | runs | links | update to 15 ms survived | links that ended with the central's disconnect |
-|---|---|---|---|---|
-| old | 4 | 12 | 0 | 0 |
-| new | 3 | 9 | 8 of 8 reached | 9 |
-
-In the old runs both sides report a supervision timeout, and the C3 never reports the second update. In the new runs one link stopped carrying data
-before its update and is not counted there: a different fault, E282. With the roles swapped (C3 central, S3 peripheral, new image) 9 of 9 links in 3
-runs passed every step; the old S3 image was not run.
-
-**The cause.** At the instant the central may send anywhere in a transmit window of WinSize x 1.25 ms (Vol 6 Part B 5.1.1). Our central sends in the
-middle, 625 us late. The peripheral made its event longer but left CS `+0x1a`, the receive window, at `0x45`/`0x46`. That window closes 138 us after the
-entry (E105), so the packet and every later one fell outside it. Espressif's central kept its links with the same peripheral in the earlier runs.
-
-**The change.** From the instant the window opens as for a new link, until the first packet. E91's `0x0787` is 625 x WinSize + 52 for its WinSize of 3;
-larger WinSizes now get that formula. **Not measured:** values above `0x0787`. The window also widens by both clocks' accuracy over the time since the
-last packet (4.2.4), up to 1.85 ms, with the entry moved earlier by the same amount. **Not measured on a board:** recovery after a silence; it is covered by
-a host test that applies E105's rule. A packet outside the window no longer moves the schedule (#224, simulator).
-
-**The simulator does not show this fault.** The old image passes the same test there: it seems to receive whatever falls in the event, whatever `+0x1a` says.

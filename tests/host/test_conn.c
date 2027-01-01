@@ -49,9 +49,44 @@ static void csa1(void)
     assert(ll_csa1(&u, 7, HIGH) == 16 && ll_csa1(&u, 7, HIGH) == 14);   /* 7 is off: used[7 mod 28] = 16; the unmapped channel goes on from 7 */
 }
 
+/* #185: values no link can run on, and PDUs only a central may send (Vol 6 Part B 2.3.3.1, 2.4.2, 4.5.8) */
+static void bad_values(void)
+{
+    static const uint8_t CI[22] = { 1, 2, 3, 4, 5, 6, 7, 2 /*WinSize*/, 0, 0 /*WinOffset*/, 24, 0 /*Interval*/, 0, 0 /*Latency*/, 0x90, 1 /*Timeout*/, 0xff, 0xff, 0xff, 0xff, 0x1f, 0xa7 /*SCA, Hop*/ };
+    static const uint8_t UP[12] = { 0x00, 2, 0, 0, 24, 0, 0, 0, 0x90, 1, 20, 0 };
+    /* value, 16 bit, and whether a link can run on it; `ci` and `up` are where it sits in the CONNECT_IND and the update */
+    static const struct { uint8_t ci, up, wide; uint16_t v; bool ok; } F[] = {
+        { 7, 1, 0, 0, false }, { 7, 1, 0, 1, true }, { 7, 1, 0, 8, true }, { 7, 1, 0, 9, false },
+        { 8, 2, 1, 24, true }, { 8, 2, 1, 25, false },
+        { 10, 4, 1, 5, false }, { 10, 4, 1, 6, true }, { 10, 4, 1, 3200, true }, { 10, 4, 1, 3201, false }, { 10, 4, 1, 0xffff, false },
+        { 12, 6, 1, 499, true }, { 12, 6, 1, 500, false },
+        { 14, 8, 1, 0, false }, { 14, 8, 1, 9, false }, { 14, 8, 1, 10, true }, { 14, 8, 1, 3200, true }, { 14, 8, 1, 3201, false } };
+    blecore_conn_t c; uint8_t b[22], p[40], n;
+    for (unsigned i = 0; i < sizeof F / sizeof F[0]; i++) {
+        memcpy(b, CI, 22); b[F[i].ci] = (uint8_t)F[i].v; if (F[i].wide) { b[F[i].ci + 1] = (uint8_t)(F[i].v >> 8); }
+        fresh(&c); assert(blecore_conn_parse(&c, b) == F[i].ok);
+        memcpy(b, UP, 12); b[F[i].up] = (uint8_t)F[i].v; if (F[i].wide) { b[F[i].up + 1] = (uint8_t)(F[i].v >> 8); }
+        fresh(&c); ctl(&c, b, 12); assert(c.upd_pending == F[i].ok && c.instant_passed == !F[i].ok && c.interval == 24);
+    }
+    static const struct { uint8_t m[5]; bool ok; } M[] = { { { 0 }, false }, { { 1 }, false }, { { 0, 0, 0, 0, 0xe0 }, false }, { { 1, 0, 0, 0, 0xe0 }, false }, { { 3 }, true }, { { 0, 0, 0, 0, 0x18 }, true } };   /* bits 37 to 39 are no channels */
+    for (unsigned i = 0; i < sizeof M / sizeof M[0]; i++) {
+        memcpy(b, CI, 22); memcpy(b + 16, M[i].m, 5); fresh(&c); assert(blecore_conn_parse(&c, b) == M[i].ok);
+        uint8_t cm[8] = { 0x01, 0, 0, 0, 0, 0, 20, 0 }; memcpy(cm + 1, M[i].m, 5); fresh(&c); ctl(&c, cm, 8); assert(c.chmap_pending == M[i].ok && c.instant_passed == !M[i].ok);
+    }
+    /* as central: refused as unknown, and nothing of it is kept */
+    static const struct { uint8_t op, len; } C[] = { { 0x00, 12 }, { 0x01, 8 }, { 0x03, 23 }, { 0x0a, 1 }, { 0x18, 5 } };
+    for (unsigned i = 0; i < sizeof C / sizeof C[0]; i++) {
+        uint8_t q[23]; memset(q, 1, sizeof q); q[0] = C[i].op;
+        fresh(&c); c.central = true; c.enc_state = C[i].op == 0x0a ? ENC_ON : ENC_OFF; blecore_conn_t was = c; ctl(&c, q, C[i].len);
+        assert(pop(&c, p, &n) && n == 2 && p[0] == 0x07 && p[1] == C[i].op && !c.llq.n);
+        assert(!c.upd_pending && !c.chmap_pending && !c.phy_pending && !c.pausing && !c.instant_passed && !c.ltk_req && c.enc_state == was.enc_state);
+    }
+}
+
 int main(void)
 {
     csa1();
+    bad_values();
     blecore_conn_t c; uint8_t p[40], n;
 
     /* connection update: applied by the end of the event before the instant, with the transmit window on the instant event */

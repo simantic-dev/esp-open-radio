@@ -71,6 +71,20 @@ static inline bool ll_cpr_valid(uint16_t imin, uint16_t imax, uint16_t lat, uint
     return imin >= 6u && imax >= imin && imax <= 3200u && lat <= 499u && to >= 10u && to <= 3200u && (uint32_t)to * 10u > (1u + lat) * imax * 2u * 5u / 4u;
 }
 
+/* Values a link can run on, from a CONNECT_IND or LL_CONNECTION_UPDATE_IND (Vol 6 Part B 2.3.3.1). A timeout that is only short for the interval
+ * and latency is let through: such a link still works. */
+static inline bool ll_link_valid(uint8_t winsize, uint16_t winoffset, uint16_t interval, uint16_t lat, uint16_t to)
+{
+    return interval >= 6u && interval <= 3200u && lat <= 499u && to >= 10u && to <= 3200u && winsize >= 1u && winsize <= 8u && winsize < interval && winoffset <= interval;
+}
+/* A channel map needs two of the 37 data channels (4.5.8.1). */
+static inline bool ll_chmap_valid(const uint8_t m[5])
+{
+    unsigned n = 0;
+    for (unsigned k = 0; k < 37u; k++) { n += m[k / 8u] >> (k % 8u) & 1u; }
+    return n >= 2u;
+}
+
 #ifdef BLECORE_GEN2         /* gen2.c: no Channel Selection Algorithm #2, 1M only */
 #define BLECORE_LL_FEATURES 0x7fu, 0x00u, 0u, 0u, 0u, 0u, 0u, 0u
 #define BLECORE_PHY_MASK    0x01u

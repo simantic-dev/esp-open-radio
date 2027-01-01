@@ -103,10 +103,20 @@ So, for any experiment that feeds `docs/measured-behaviour.md`:
 
 ## Maintenance and CI
 
-PRs must pass `tests/host/run.sh`. The same workflow (`.github/workflows/ci.yml`)
-runs the simulator fault cases, and maintainers run the hardware matrix before a
-release (see `docs/status.md`). A silicon finding the simulator misses is filed as a
-model gap, not dismissed.
+GitHub applies labels from [changed paths](.github/labeler.yml). Labels describe
+the PR. Editing a label never changes which checks run.
+
+- Ordinary Markdown and documentation images or PDFs skip firmware builds and simulation.
+- Board logs directly under `docs/reference/` (`.txt`, `.jsonl`) and standalone
+  `tools/trace/*.py` probes get a [measurement check](.github/workflows/measurements.yml)
+  for Python syntax and personal paths. It does not run the probes on hardware.
+- [Full CI](.github/workflows/ci.yml) includes `tests/host/run.sh` and simulator
+  cases. It runs if **any** changed file needs it, including firmware, tests,
+  `docs/simulator.md`, chip requirements tables and simulator fixtures.
+  When adding a simulator input under a skipped path, include it in `ci_paths`.
+
+Maintainers run the hardware matrix before a release (see `docs/status.md`).
+File a model gap when the simulator misses a silicon finding.
 
 ### What the simulator can run
 

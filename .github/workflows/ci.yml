@@ -15,7 +15,18 @@ on:
       - '!docs/**/*.svg'
       - '!docs/**/*.png'
       - '!docs/**/*.pdf'
-      # The simulator gate and coverage tools read these tables.
+      # Board logs and standalone probes have their own lightweight check.
+      - '!docs/reference/*.txt'
+      - '!docs/reference/*.jsonl'
+      - '!tools/trace/*.py'
+      - '!.github/labeler.yml'
+      - '!.github/workflows/labeler.yml'
+      - '!.github/workflows/measurements.yml'
+      # Keep simulator inputs in full CI, including the BLE and Wi-Fi captures
+      # consumed by ble_silicon_checks.py and sim_wifi_mac.py.
+      - 'docs/reference/e59-*.txt'
+      - 'docs/reference/e189-*.txt'
+      - 'docs/reference/e20[0-6]-*.txt'
       - 'docs/simulator.md'
       - 'docs/chips/*-requirements.md'
   pull_request:

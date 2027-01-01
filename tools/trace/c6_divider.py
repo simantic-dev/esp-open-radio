@@ -86,8 +86,68 @@ def words(cmd):
         write(hi, lo)
 
 
+def alias_trial(cmd, descending, start, endpoints=False):
+    """E278 follow-up: distinguish a changed readback from a changed spectrum."""
+    def read(address):
+        return int(cmd(f"i 63 {address:x}").split()[1], 16)
+
+    def put(address, value):
+        if int(cmd(f"i 63 {address:x} {value:02x}").split()[1], 16) != value:
+            raise RuntimeError(f"alias {address:02x} write failed")
+
+    def verify(word):
+        for page in range(8):
+            if (read(32*page+4) << 8 | read(32*page+5)) != word:
+                raise RuntimeError(f"page {page} disagrees")
+
+    # E247 and E278 predict 5/6 of the PLL setting minus 51 crystal harmonics.
+    def index(w):
+        return round(((2400 + 60*w/65536)*5/6 - 2040)/BIN)
+
+    saved = read(4) << 8 | read(5)
+    try:
+        put(4, start >> 8)
+        put(5, 0)
+        verify(start)
+        # Each transition changes one byte. Reverse both cycles on boot two.
+        high_mask = start ^ 0xb000
+        steps = (high_mask, 0x80) if not descending else (0x80, high_mask)
+        word = start
+        print("# address word predicted_bin target_dB other_low_dB other_high_dB contrast_dB global_bin rails")
+        if endpoints:
+            # Repeat C000 <-> C080 through 05 and E5 in balanced order.
+            transitions = [(p, 0x80) for p in (0, 7, 7, 0)*4 for _ in range(2)]
+        else:
+            pages = range(7, -1, -1) if descending else range(8)
+            transitions = [(p, mask) for p in pages for mask in steps * 2]
+        for page, mask in transitions:
+            target = word ^ mask
+            high = mask == high_mask
+            address = page*32 + (4 if high else 5)
+            put(address, target >> 8 if high else target & 255)
+            verify(target)
+            word = target
+            time.sleep(.05)
+            db, rails = capture(cmd)
+            if not int(cmd("i 62 10").split()[1], 16) & 8:
+                raise RuntimeError("divider changed")
+            verify(target)
+            k = index(target)
+            floor = statistics.median(db[k+j] for j in range(-40, 41) if abs(j) >= 5)
+            peak = max((j for j in range(-N//2, N//2) if abs(j) > 10), key=db.__getitem__)
+            print(f"alias {address:02x} {target:04x} {k} {db[k]:.2f} {db[index(target^0x80)]:.2f} "
+                  f"{db[index(target^high_mask)]:.2f} {db[k]-floor:.2f} {peak} {rails}", flush=True)
+    finally:
+        try:
+            put(4, saved >> 8)
+        finally:
+            put(5, saved & 255)
+        verify(saved)
+        print("restored all eight frequency word pairs", flush=True)
+
+
 def run(port, setting):
-    channel = 7 if setting == "words" else int(setting)
+    channel = int(setting) if setting.isdecimal() else 7
     port.timeout = 2
 
     def cmd(request):
@@ -119,8 +179,12 @@ def run(port, setting):
         for state, value in (("clear", original & ~8), ("set", original | 8), ("restore", original)):
             select(value)
             report(cmd, pll, state, (value >> 3) & 1)
-            if state == "set" and setting == "words":
-                words(cmd)
+            if state == "set" and not setting.isdecimal():
+                if setting == "words":
+                    words(cmd)
+                else:
+                    alias_trial(cmd, setting.endswith("-reverse"), 0xa000 if "-ab" in setting else 0xc000,
+                                endpoints=setting == "endpoints")
                 report(cmd, pll, "return", 1)
     finally:
         try:
@@ -136,7 +200,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("port")
     parser.add_argument("--expected-mac", required=True)
-    parser.add_argument("setting", choices=[str(i) for i in range(1, 14)] + ["words"])
+    parser.add_argument("setting", choices=[str(i) for i in range(1, 14)] + [
+        "words", "aliases", "aliases-reverse", "aliases-ab", "aliases-ab-reverse", "endpoints"])
     args = parser.parse_args()
     expected = tuple(bytes.fromhex(args.expected_mac.replace(":", "")))
     chip = esptool.get_default_connected_device([args.port], port=args.port, connect_attempts=3,

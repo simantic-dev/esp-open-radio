@@ -17,6 +17,8 @@ Each trial began with a power cycle. We read both bytes on every page before wri
 
 A pass required all eight pairs to show exactly the one-bit change, a matching base pair after a further 10 ms host delay, and the original values at the base and written page after restoration. The eight reads count as one trial. Zero with power off alone cannot distinguish a responding block from an inactive bus.
 
+A [separate C6 receiver experiment](c6-rx-aliases.md) tests whether writes through each address also change the spectrum after RX startup.
+
 **C5 scope.** The [three earlier C5 v1.0 runs](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/c5-analog-readback.txt) read `66 67` with PLL power and peripheral reset deasserted. The 32-byte read window repeated with all power controls enabled. Those runs did not write analog bytes. The new C5 trials confirm write aliasing for offsets 4 and 5 only. They do not establish the RF function of either byte. Block 0x62 has no confirmed C5 route.
 
 ## Block 0x62, releasing a forced code

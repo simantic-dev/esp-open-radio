@@ -2,7 +2,9 @@
 /* Copyright 2026 The esp-open-radio contributors */
 /* Register poke server (issue #52): the host-side tools/phy_poke.py at chip speed, with the radio able to be on. Builds for any
  * ESP-IDF target; first used on the ESP32-S31 (E193).
- * A measurement instrument: it links the vendor PHY library (esp_phy) on purpose, as experiments/phyup does, and no Wi-Fi or Bluetooth stack.
+ * Measurement instrument. Normally links the vendor PHY library (esp_phy), as experiments/phyup does.
+ * The C6 no-PHY RAM build omits p, e and x. The basic RAM build uses p 1 / p 0 for Wi-Fi PHY enable / disable
+ * without NVS and l OFFSET REVERSE for bounded receive tests (experiments/c6bb/CHANNEL.md).
  * One command per line on the console UART, hex arguments, one reply line each:
  *   r ADDR N          N words from ADDR                      -> "R addr w0 w1 ..."
  *   w ADDR VALUE      write a word                           -> "W addr value-read-back"
@@ -141,6 +143,9 @@ static int c6_capture(volatile uint32_t *bank, uint32_t n, uint32_t ctl)
     RD(MODEM_SYSCON_CLK_CONF_REG) = clk;
     return ok;
 }
+#if !POKE_C6_NO_PHY && !CONFIG_ESP_PHY_ENABLE_CERT_TEST
+#include "c6_rx_fields.h"
+#endif
 #endif
 static uint32_t snap[1024];
 static uint32_t buf[1024];
@@ -463,13 +468,27 @@ static void run(char *line)
 #endif
     case 'k': survey(a); break;
     case 'm': CLOCKS(strchr(line, 'b')); printf("M ok\n"); break;
-#if !POKE_C6_CAPTURE  /* keep NVS out of the RAM capture image and its reserved bank */
+#if POKE_C6_NO_PHY
+#if !POKE_C6_CAPTURE || CONFIG_ESP_PHY_ENABLE_CERT_TEST
+#error "POKE_C6_NO_PHY requires C6 capture with RF test off"
+#endif
+#elif POKE_C6_CAPTURE && !CONFIG_ESP_PHY_ENABLE_CERT_TEST
+    case 'l':
+        if (a == 0xc0) channel_fields(b);
+        else rx_fields(a, b);
+        break;
+    case 'p': {  /* C6 UART RAM control: no NVS and no RF test calls. */
+        if (a == 1) esp_phy_enable(PHY_MODEM_WIFI);
+        else if (a == 0) esp_phy_disable(PHY_MODEM_WIFI);
+        else { puts("P error"); break; }
+        puts("P ok"); break; }
+#elif !POKE_C6_CAPTURE  /* keep NVS out of the RAM capture image and its reserved bank */
     case 'p': {
         esp_err_t e = nvs_flash_init();
         if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) { nvs_flash_erase(); e = nvs_flash_init(); }
         printf("P calling nvs=%d\n", e); fflush(stdout); esp_phy_enable(strchr(line, 'b') ? PHY_MODEM_BT : PHY_MODEM_WIFI); printf("P returned\n"); break; }
 #endif
-#if SOC_BT_SUPPORTED && !CONFIG_IDF_TARGET_ESP32   /* the original ESP32's ESP-IDF has no esp_btbb_enable body to link */
+#if !POKE_C6_NO_PHY && SOC_BT_SUPPORTED && !CONFIG_IDF_TARGET_ESP32   /* the original ESP32's ESP-IDF has no esp_btbb_enable body to link */
     case 'e': esp_btbb_enable(); printf("E returned\n"); break;   /* the second call of ESP-IDF's bt.c after esp_phy_enable(PHY_MODEM_BT) */
 #endif
 #if CONFIG_ESP_PHY_ENABLE_CERT_TEST

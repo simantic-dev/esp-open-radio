@@ -1,9 +1,13 @@
 # esp-open-radio
 
-**An open Bluetooth LE controller and Wi-Fi firmware for ESP chips.**
+**Open radio software for ESP32 chips.**
 
-Espressif's BLE controller is a closed binary. This replaces it with open code that drives the radio registers
-directly. It works with NimBLE in C and TrouBLE in Rust. Espressif's `libphy` still handles radio startup and calibration.
+We drive the radio registers directly. Our [Bluetooth LE controller](components/blecore)
+works with NimBLE in C and TrouBLE in Rust. Our [Wi-Fi firmware](fw/openwifi)
+is experimental and targets the ESP32-C6.
+
+Both still use Espressif's closed radio library, `libphy`, for startup and RF
+calibration. [Open PHY](#open-phy) is our effort to replace that binary.
 
 The [radio register reference](#radio-register-reference) covers five chips. Each chapter links register
 fields to experiments you can repeat on a board.
@@ -102,13 +106,15 @@ The station and access point [simulator results](docs/simulator.md) are tracked 
 
 [Milestone 15](https://github.com/simantic-dev/esp-open-radio/milestone/8) · [Track the experiments in #44](https://github.com/simantic-dev/esp-open-radio/issues/44)
 
-**Our goal is to power on two ESP32 boards, calibrate both radios and exchange BLE
-data without linking Espressif's `libphy` on either board.** We want to publish
-the startup code, calibration routines and hardware tests for all five chips.
+**Our goal is to bring up and calibrate the radio from power-on without
+`libphy`.** We want to publish the startup code, calibration routines and
+hardware tests for all five chips. Our first end-to-end test will be two
+ESP32 boards exchanging BLE data without the radio binary on either board.
 
-We're starting with the ESP32-C6. We can [tune the receiver directly](docs/open-phy-register-map.md#6649-receive-divider-and-direct-tuning-e278)
-after Espressif's firmware starts it. Before PHY startup, the same capture path
-returned constant values. The controller still relies on `libphy` today.
+On the ESP32-C6 we can [tune the receiver directly](docs/open-phy-register-map.md#6649-receive-divider-and-direct-tuning-e278)
+after vendor startup. In a [RAM-only test without `libphy`](https://github.com/simantic-dev/esp-open-radio/issues/298)
+on one C6, switching the system clock to the PLL let the capture engine fill
+its buffer. Every sample was zero. Getting live receiver samples is the next step.
 
 1. **Receive from a cold start.** Bring up the clocks, synthesiser and receive
    path from power-on. Capture live I/Q samples, then decode a known BLE

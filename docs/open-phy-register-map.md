@@ -3453,16 +3453,17 @@ The chip has two analog bus masters.
 | 0x63 | 4 | 4 | `XPD_PLL_I2C` ([31]) | See Section 7.2.1 for powered readback |
 | 0x66 BBPLL | 7 | 7 | none needed | Not listed: read after an application had run |
 | 0x67 | 2 | 2 | none needed | Not listed: read after an application had run |
+| 0x68 | 5 | — | Unknown. See entry condition below | See below |
 | 0x69 | 9 | 9 | none needed | Not listed: read after an application had run |
 | 0x6A | 6 | 6 | none needed | Not listed: read after an application had run |
 | 0x6B | 3 | 3 | `XPD_TXRF_I2C` ([28]) | `00 02 36 bb bb aa aa 00 00 07 18 3c 88 88 4c 80 a8 29 80 06 3d 82` |
 | 0x6D | 10 | 10 | none needed | Not listed: read after an application had run |
 | 0x6E | 11 | not seen | `XPD_TC5G_I2C` ([24]) | `03 35 77 57 45 03 00 51 77 07 01 00 44 25 22 04 51 07 04 51 07 04 51 07` |
 
-Every select bit that the C5 shares with the C6 is the same. Block 0x6E is new. By its power bit it belongs to the 5 GHz side.
+**Block 0x68, select 5.** On one C5 v1.0 at ROM loader entry with the modem I2C clocks enabled and `PMU_RF_PWC = 0xFF800000`, offsets 0–7 read `30 00 14 60 00 1F 1F 08`. Offsets 8–31 read zero. The 32-byte pattern repeated eight times across offsets 0–255. Rewriting the same power word preserved the pattern. Clearing and restoring bit 31 produced zeros at all 256 offsets. [Readback data](reference/c5-selects.txt). Access beyond reads and RF function are unknown.
 
 > [!WARNING]
-> No block id answers as 0x62 (the synthesiser on the other chips; select bit [5] on the C6). With all power bits on, select bits [5] and [12] read `0x00` for every block id where an empty select reads `0xFF`. A zero by itself cannot identify a block.
+> On C6, select 5 reaches block 0x62. On C5, block 0x62 offsets 0–15 read `FF` on select 5 at entry and `00` after the power cycle. Select 12 returned `00` in both states. Neither result identifies a C5 synthesiser.
 
 > `XPD_CKGEN_I2C`, `XPD_RFRX_PBUS`, `XPD_RX5G_I2C` and `XPD_CKGEN5G` made no new block answer.
 

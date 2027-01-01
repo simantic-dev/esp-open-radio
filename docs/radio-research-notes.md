@@ -140,11 +140,13 @@ Six bits of `0x6B` changed transmitted tone level by at least 2 dB. The receive 
 
 ## 4. ESP32-C5 and S31 • Analog controls
 
-### C5 • What do the two silent selects mean?
+### C5 • What changes on select 5 after cycling power?
 
-On the C5, selects 5 and 12 returned `00` for every block ID tested with all named power controls on. Empty selects typically returned `FF`. Select 5 reaches block `0x62` on the C6. On this C5 no block answered as `0x62`.
+The E182 zero reads depend on the starting state. In [two ROM sessions](reference/c5-selects.txt) on one C5 v1.0, we scanned IDs `0x60`–`0x6F` at offsets 0–15 before changing power. On select 5 only `0x68` returned data distinct from `FF`. Select 4 returned `FF` for `0x68`. Select 12 returned zeros throughout the scans.
 
-**INFERRED.** The two selects could reach separate 2.4 GHz and 5 GHz synthesiser circuits behind an unidentified control. Neither a band assignment nor an address follows from a zero read.
+Run [c5_selects.py](../tools/trace/c5_selects.py) with the port, then again with the port and `reverse`. Both runs rewrote `FF800000` unchanged, then held a lower power word for at least 2 ms before restoring `FF800000`. The forward run used `04000000` and the reverse run used `7F800000` (bit 31 alone cleared). Both lost the repeating `0x68` pattern. A prior application may affect entry state. These reads establish neither reset defaults nor write aliases.
+
+After each cycle we inverted and restored 16 front-end clock and reset bits individually, reversing order on the second pass. Across 32 toggles and 32 restores, `0x62` offsets 0–15 stayed zero on selects 5 and 12. Block `0x63` offsets 4–5 read `66 67` before and after every sample. The probe made no analog byte writes. Re-establishing the entry response and identifying the function of `0x68` remain open in [#213](https://github.com/simantic-dev/esp-open-radio/issues/213).
 
 | Known C5 block | Select | Required power bit | First four bytes powered | Unpowered |
 |---|---|---|---|---|

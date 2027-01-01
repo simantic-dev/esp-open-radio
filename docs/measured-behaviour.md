@@ -10832,3 +10832,163 @@ Changed as a result:
 - Not done from that review: tool, raw file and commit cells for the ledger rows E249 to E271; the header line the
   ledger promises on each raw file; six parts of `e249_tx.py` with no raw file.
 - The S3's synthesiser after power is removed and returned: not known at the time of writing.
+
+### E272-C6 -- C6: software trigger, six SRAM destinations and live receive data (2026-12-30)
+
+ESP32-C6 rev v0.2, native USB Serial/JTAG, ESP-IDF v5.4.4, esptool 4.14.0.
+[ROM and RAM logs](reference/e272-c6-capture.txt) and [host tool](../tools/trace/c6_capture.py).
+[ESPARGOS ESP-SDR](https://espargos.net/espsdr/) gave us the S3 and S31 leads (E223, E224).
+We looked for the E224 date word in the C6 modem window (E198) and found it at
+`0x600A9020`. The clock, reset and SRAM controls come from the public C6 headers
+`modem_syscon_reg.h` and `hp_system_reg.h`. The dump offsets and tests below are ours.
+
+From the repo root with the IDF environment active, use a dedicated C6 on native USB.
+Both commands reset the board and overwrite volatile memory. The first runs in the ROM loader
+without a stub. The second loads [c6dump](../experiments/c6dump/main/main.c) into RAM only.
+The 8 MiB flash digest matched before and after the RAM tests and the original application booted.
+
+```sh
+python3 tools/trace/c6_capture.py "$PORT" banks
+(cd experiments/c6dump && idf.py set-target esp32c6 build)
+python3 tools/trace/c6_capture.py "$PORT" rx
+```
+
+**MEASURED in ROM.** Enable the dump clock, force it on and pulse its reset. With base
+`0x600A9000`, set `+0x08[18:15]`, enable `+0x04[31]` with count 16, then raise `+0x04[19]`.
+Only selector 15 of 0..15 gave completion [18]. With no SRAM assigned the final index
+was 16 but all 30 markers survived. With a bank assigned and trigger omitted the index
+stayed zero and all markers survived.
+
+- Setting one of bits 8, 9, 10 of `0x60095004` selected `0x40800000`, `0x40820000`,
+  `0x40840000` respectively. Setting bit 16 as well added `0x10000` to each address.
+  Only probes 0 and 15 of the selected destination changed. We left the high SRAM used by ROM alone.
+- With bit 9, count 16383 stopped before word 16383, count 16384 reached it. At counts
+  16385, 32767 and 0, completion was clear at 5 ms and the index differed 5 ms later.
+  No probes in the next 64 KiB changed.
+
+**MEASURED on the CPU.** Reserve `0x40840000..0x4085FFFF` outside the heap. Write a marker
+to every requested word and one guard word. Select `+0x14 = 0x000C2040` as in E225, hand
+over SRAM, arm and trigger, then clear control and return SRAM to the CPU before reading.
+Before PHY initialisation the captured words were constant. For live shots Espressif's RF test
+initialised the PHY and ran `esp_phy_wifi_rx(6, 0)`. No transmit test. Both runs with trigger
+omitted, before and during reception, left every marker intact in each boot.
+
+All 64 triggered live shots across two RAM boots changed all 16000 markers, kept the guard,
+reported completion and stopped at index 16000. Median trigger-to-completion CPU cycles
+at 160 cycles/us, eight observations per cell. Rates are approximate **writer** rates.
+
+| Clock mux | Divider 0 | 1 | 2 | 3 | Million words/s in order |
+|---|---:|---:|---:|---:|---|
+| 0 | 80042 | 160042 | 240034 | 400046 | 32, 16, 10.67, 6.4 |
+| 1 | 32042 | 64034 | 96038 | 160042 | 80, 40, 26.67, 16 |
+
+**History.** At mux 1, divider 0, set [17] and count 257. Fill with repeated byte 3
+(`+0x14 = 0x000C30C3`), switch to the E225 selection, delay 1 us plus overhead and raise [19].
+In 8/8 trials the frozen index was 33. Reading from there modulo 257 gave 159 equal-byte
+words followed by 98 unequal-byte words. Without the switch all 257 had equal bytes.
+Without the stop, completion stayed clear and after another 60 us all 257 had unequal bytes.
+A live word can have four equal bytes by chance.
+
+**INFERRED.** Bits [9:0] and [19:10] are candidate signed I/Q, as on the S3. Each
+`field` triple gives sums of absolute steps at lag 1 signed, lag 16 signed, lag 1 unsigned,
+over the same 15984 pairs per lag. At 80 million words/s the signed lag-1 sum was 0.287 to
+0.651 of the signed lag-16 sum and below the unsigned lag-1 sum in both fields in all eight
+shots. Only statistics were exported. A known offset tone is still needed to check tuning,
+frequency sign and the complex interpretation. Continuous streaming and independent RF
+bring-up remain open.
+
+### E273 -- C6: the S3 capture statistics command in fw/poke (2026-12-30)
+
+Same C6 and IDF as E272-C6. [Build and run](../fw/README.md#c6-capture-with-the-poke-server),
+[console log](reference/e273-c6-poke.txt). Loaded into RAM with PHY calibration storage off.
+Espressif's receive test ran on Wi-Fi channel 6. The flash digest was unchanged after the runs.
+
+The opt-in build uses the E272-C6 software trigger with clock mux 1. It checks the SRAM owner,
+completion, final index, each marker and the guard before reporting statistics. A sample equal
+to the marker can reject a valid shot. An initial build with NVS linked reached into the
+reserved bank and was discarded before loading. With the NVS command excluded, the final
+image's heap starts at `0x4083E300`, below the reservation at `0x40840000`.
+
+**MEASURED.** Counts 0 and 0x3ffd and divider 4 returned range errors. With clocks on before
+PHY initialisation, both low fields had zero variance in 256 words. With the receiver on,
+all four dividers returned 16380 words with positive variance in both fields. A fifth shot
+with step `0x10000000` returned all five additional statistics. The initial implementation
+paused long enough during the calculation to split a reply at a 300 ms serial timeout.
+Computing before printing gave one complete line at the usual 200 ms timeout.
+
+The step is an analysis frequency of 1/16 turn per word. No reference tone was applied.
+This checks the shared S3 arithmetic and the C6 command path. It does not establish the
+frequency axis, absolute phase, gain, flag meanings or operation alongside the BLE controller.
+
+### E278 -- C6 receive divider and direct tuning (2026-12-31)
+
+**MEASURED** on one ESP32-C6 rev v0.2, 40 MHz crystal. [All 66 spectra, reduced to
+line measurements](reference/e278-c6-divider.txt) and [host tool](../tools/trace/c6_divider.py).
+RX only. No external reference transmitter, simulator or flash write. The board's
+native USB enumerated but did not answer the loader. We used its UART0 bridge,
+verified the base MAC before each RAM load and reset after each run.
+
+**Prior work.** [ESPARGOS](https://espargos.net/espsdr/) documented the sample
+capture path. [h0m3us3r's eSpDR](https://github.com/h0m3us3r/eSpDR) identified
+the divider and 5/6 ratio. [Konrad Beckmann's C6 measurements](https://kbeckmann.github.io/esp32-multiband-sdr/docs/findings.html#lo)
+suggest testing the slope against harmonics of the crystal. E247 had already
+lost the C6 transmit tone on inverting this bit, 40.9 dB down inside the S3
+search band. E278 tests the **receiver**. The fate of that transmitted tone
+remains unknown.
+
+**Method.** Use the [UART RAM build](../fw/README.md#c6-capture-with-the-poke-server)
+of E273. The tested image had `_heap_start = 0x4083f560`, below the reserved
+bank. Each run starts Espressif's public RF test once (`m`, `x i`, `x r CH 0`).
+Our firmware reads and writes the analog bus directly through `0x600AF804`.
+Clear, set and restore block `0x62`, **decimal register 16**, bit 3
+(`i 62 10` in the hex console). Preserve the other bits and check readback.
+After 50 ms take one E273 capture, `g 2000 0`. Read 8192 words from
+`0x40840000` and check both signed sums and sums of squares against firmware.
+Use the low two signed 10-bit fields as I + jQ at nominal 80 MS/s. Remove
+the mean and apply a Hann window. One bin is 9.765625 kHz. The log gives
+both a local search at each predicted offset and the strongest bin outside
+the central 21 bins. Local contrast is relative to nearby bins in the same
+capture. It is not calibrated sensitivity.
+
+**Channel sweep.** Use settings 7, 6, 8, 9–13, then 8 down to 1, with a loader
+reset between settings. For nominal PLL frequency F = 2407 + 5 × channel in
+MHz, predict 5F/6 minus the nearest multiple of 40 MHz. Channels 6–10 share
+the same 2040 MHz reference. The strongest bin in the entire search was:
+
+| Channel | F (MHz) | Predicted offset (MHz) | Measured with bit set (MHz) | Local contrast (dB) |
+|---|---:|---:|---:|---:|
+| 6 | 2437 | −9.16667 | −9.16992 | 18.0, 20.8 |
+| 7 | 2442 | −5.00000 | −5.00000 | 21.1, 25.1 |
+| 8 | 2447 | −0.83333 | −0.83008 | 19.2, 18.7 |
+| 9 | 2452 | +3.33333 | +3.33008 | 24.3 |
+| 10 | 2457 | +7.50000 | +7.50000 | 23.6 |
+
+Across all 16 settings the local 5/6 peak with bit set was within one bin of
+prediction and 12.2–25.1 dB above its neighbourhood. The same search gave
+at most 10.9 dB with bit clear and 8.1 dB after restore. At channel 13 both
+signs are equidistant from a reference. Some captures hit the rails, including
+12 samples with the bit set on channel 2. No set capture on channels 6–10 did.
+
+**Direct word test.** Two more boots, channel 7. Keep the divider set and
+write our own bytes to `0x63.4` and `0x63.5` without another channel call.
+Using E247's F = 2400 + 60 × word / 65536 gives the following result.
+
+| Word in order | Predicted F (MHz) | Predicted 5F/6 − 2040 (MHz) | Local peak, both boots (MHz) |
+|---|---:|---:|---:|
+| B000 | 2441.25 | −5.625 | −5.625 |
+| D000 | 2448.75 | +0.625 | +0.625 |
+| A000 | 2437.50 | −8.750 | −8.750 |
+| C000 | 2445.00 | −2.500 | −2.500 |
+| B000 | 2441.25 | −5.625 | −5.625 |
+| Restored word | 2442 | −5.000 | −5.000 |
+
+Nine of ten word trials also put the strongest bin there. The first boot's
+second B000 had only 7.8 dB local contrast and a stronger line at +0.498 MHz.
+Restoring the divider reduced contrast around ±5 MHz to 5.1 and 4.6 dB.
+
+**Inference and limits.** Direct post-startup tuning follows the 5/6 model
+on this board. The absolute oscillator frequency and source of each line were
+not measured independently. A 1/6 line can come from divider leakage. External
+reception at 433/446 MHz or 5 GHz needs a known RF source with on/off and
+frequency controls. These runs establish neither a ROM-free cold start nor
+a working link layer on those bands.

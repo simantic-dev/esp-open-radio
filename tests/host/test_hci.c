@@ -73,6 +73,23 @@ int main(void)
     { const uint8_t *sc = o + 7;   /* every command the controller answers is claimed, and the ones it does not have (P-256, DHKey, central, test) are not */
       assert((sc[25] & 0x10) && (sc[34] & 0xf9) == 0xf9 && (sc[35] & 0x0f) == 0x0f && (sc[33] & 0xf0) == 0xf0);   /* Set_Random_Address; resolving list, RPAs, privacy timeout; data length; remote connection parameter reply */
       assert(!(sc[34] & 0x06) && (sc[26] & 0x30) == 0x30 && (sc[28] & 0xf1) == 0x01); }   /* no P-256 key / DHKey; Create_Connection (+Cancel); Enable_Encryption, no test commands */
+    { const uint8_t *sc = o + 7;   /* full bitmap, written from Core spec Vol 4 Part E 6.27 */
+      static const uint8_t spec[64] = {
+        0x20, 0x00, 0x80, 0x00, 0x00, 0xc0, 0x00, 0x00,   /* octets 0-7: Disconnect; Set_Event_Mask, Reset; Read_Remote_Version */
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x38, 0x02,   /* octets 8-15: Read_Local_Version/Commands/Features, Read_BD_ADDR */
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00,   /* octets 16-23: Set_Event_Mask_Page_2 */
+        0x00, 0xf7, 0xff, 0xf7, 0x07, 0x00, 0x00, 0x00,   /* octets 24-31: LE commands, including Read Advertising Channel TX Power */
+        0x00, 0xf0, 0xf9, 0x7f, 0xfe, 0x63, 0x00, 0x04,   /* octets 32-39: data length, resolving list; extended adv/scan; Set Privacy Mode */
+      };
+      assert(memcmp(sc, spec, sizeof spec) == 0);
+      assert((sc[25] & 0x40) && (sc[39] & 0x04));   /* 0x2007 Read Advertising Channel TX Power; 0x204e Set Privacy Mode */
+      assert(!(sc[36] & 0x01) && !(sc[37] & 0x1c) && !(sc[37] & 0x80));   /* no transmitter test; no periodic adv; no extended create connection */
+      static const struct { uint8_t octet, bit; } ext[] = {
+        {36,1},{36,2},{36,3},{36,4},{36,5},{36,6},{36,7},{37,0},{37,1},   /* extended advertising */
+        {37,5},{37,6},                                                   /* extended scanning */
+      };
+      for (size_t i = 0; i < sizeof ext / sizeof ext[0]; i++) { assert(sc[ext[i].octet] & (1u << ext[i].bit)); }
+    }
     m = cmd(0x1003, 0, 0, o); assert(m == 15 && o[7 + 4] == 0x60);
     m = cmd(0x2002, 0, 0, o); assert(m == 10 && o[7] == HCI_ACL_MAX && o[8] == 0 && o[9] == HCI_ACL_BUFS);
     m = cmd(0x2003, 0, 0, o); { const uint8_t f[8] = { BLECORE_LL_FEATURES }; assert(m == 15 && !memcmp(o + 7, f, 8) && (o[7] & 0x01) && (o[7] & 0x02)); }   /* encryption yes, connection parameters request yes */

@@ -2799,7 +2799,7 @@ use for the radio's synthesiser. The role names below are this project's.
 | `04` | After a search (200 of 200). At rest with one of `0x63.0` [1], [2], [3], `0x63.1` [0], `0x63.4` [4], [6], [7], `0x61.8` [5], `0x6A.0` [7] changed |
 | `08` | At rest with `0x63.1` [1], `0x63.2` [0], any bit of `0x63.3`, `0x63.4` [5], `0x62.11` [6] or `0x6A.2` [3] changed, or `0x61.0` [0] clear |
 | `09` | Disabled |
-| `05` | While forced code A is on (`0x62.2` [7]); with `0x6A.2` [4] clear |
+| `05` | Seen with forced code A on (E243). [Other observed values](analog-readback.md#register-12-during-forcing) include `00` and `01`. Also seen with `0x6A.2` [4] clear |
 | `02` | `0x62.4` [5] clear |
 | `01` | `0x62.8` = `ff` (E243) |
 
@@ -2897,7 +2897,7 @@ across the measured range.
 
 | Write | Read back in | Otherwise reads |
 |---|---|---|
-| `0x62.2` [7] set, code in [3:0] | `0x62.6` [3:0]; `0x62.6` keeps the last one when [7] is cleared. `0x62.12` reads `05` meanwhile | `0c` |
+| `0x62.2` [7] set, code in [3:0] | `0x62.6` [3:0]; `0x62.6` keeps the last one when [7] is cleared. `0x62.12` can read [`00`, `01` or `05`](analog-readback.md#register-12-during-forcing) while forced | `0c` |
 | `0x62.15` [6:5] not `01`, code in [4:0] | `0x62.14` [4:0] | `85` |
 | `0x62.18` [6] cleared, code in [5:0] | `0x62.17` [5:0] | `ff` |
 
@@ -3429,7 +3429,13 @@ With `PERIF_I2C_RSTB` [26] set, the listed power bit alone enables the correspon
 
 `xx` marks a variable byte. These readings are neither reset defaults nor initialisation values.
 With `PMU_RF_PWC` [31:27] and [25:23] set, the 32-byte read window repeats through offset 255
-for all three blocks. Write aliasing remains unverified. [E182 readback record](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/c5-analog-readback.txt).
+for all three blocks. [E182 readback record](https://github.com/simantic-dev/esp-open-radio/blob/87f594f52f1dd35fb77c6dd13ac5a4ab6c68b349/docs/reference/c5-analog-readback.txt).
+
+**Block 0x63 write aliases (MEASURED).** With `PMU_RF_PWC` set to `0x84000000`, offsets 4 and 5
+each have eight addresses spaced 32 bytes apart. A one-bit write at any tested address changed the
+corresponding byte at all eight addresses and left the other byte unchanged. Clearing bit 31 and
+setting it again restored `66 67` in 16 of 16 trials. Write aliasing at other offsets and on blocks
+0x6B and 0x6E remains unverified. [C5 measurements](analog-readback.md#block-0x63-offsets-4-and-5).
 
 ### 7.3 Memory-mapped blocks: free-running counters
 

@@ -41,5 +41,6 @@ Start with the first five. Everything else is reference or record.
 | [`blob-trace.md`](blob-trace.md) | Traces of the vendor controller in the simulator (hypotheses, not claims) |
 | [`provenance-gen2.md`](provenance-gen2.md) | How each fact about the C5, C6 and S31 was learned |
 | [Radio research notes](radio-research-notes.md) ([PDF](radio-research-notes.pdf)) | Radio experiments, hypotheses, bench results, corrections and an index to the measurement log |
+| [Analog register readback](analog-readback.md) | Block 0x63 address aliases on C3, S3, C5 and C6, plus block 0x62 code retention on C3, S3 and C6 |
 | [`experiment-queue.md`](experiment-queue.md), [`silicon-test-plan.md`](silicon-test-plan.md) | Planned experiments and the silicon test plan |
 | [`probe-output-format.md`](probe-output-format.md), [`ble-4.0-checklist.md`](ble-4.0-checklist.md), [`prior-hypotheses.md`](prior-hypotheses.md) | Smaller notes |

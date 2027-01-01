@@ -3514,6 +3514,28 @@ setting it again restored `66 67` in 16 of 16 trials. Write aliasing at other of
 
 With offsets 2 and 3 initially `14 60`, writing `20` to offset 0 gave `00 00`. Restoring `30` gave `0E 60`. The original offset 2 value did not return. Each mask covers single-bit changes read immediately and again after a 10 ms host delay. A zero mask does not exclude write side effects. [Write measurements](reference/c5-window.txt).
 
+**Offsets 6 and 7.** With offsets 4–7 at `00 1F 1F 08`, write `20` then `30` to offset 0 to establish the measured baseline of `0E 60` at offsets 2–3. The table gives subsequent readbacks in hex on the same board. Each row starts from that baseline.
+
+| Write | Offsets 2–3 after write | After offset 0 = `20` | After offset 0 = `30` | After restoring the target and writing `30` again |
+|---|---|---|---|---|
+| Offset 6 = `5F` | `0E 5F` | `00 00` | `1F 1F` | `0E 60` |
+| Offset 7 = `00` | `0E 60` | `00 00` | `13 40` | `13 40` |
+| Offset 7 = `09` | `0E 60` | `00 00` | `0D 4E` | `0D 4E` |
+| Offset 7 = `0A` | `0E 60` | `00 00` | `0D 40` | `0D 40` |
+
+For offset 7, the previous result persisted after restoring `08` and rewriting `30` to offset 0. Another `20 → 30` returned `0E 60`. The following pairs were measured after `20 → 30` for each low nibble of offset 7 with the upper nibble zero. Both observations are shown where the two orders differed. [Readback data](reference/c5-trigger.txt).
+
+| Offset 7 | Offsets 2–3 | Offset 7 | Offsets 2–3 |
+|---|---|---|---|
+| `00` | `13 40` | `08` | `0E 60` |
+| `01` | `0E 40` | `09` | `0D 4E` |
+| `02` | `0D 40` | `0A` | `0D 40` |
+| `03` | `0D 40` | `0B` | `0C 40` |
+| `04` | `13 4B` or `13 4C` | `0C` | `0E 77` or `0E 78` |
+| `05` | `0D 40` or `0E 40` | `0D` | `0D 5F` or `0D 60` |
+| `06` | `0D 40` | `0E` | `0D 4C` |
+| `07` | `0D 40` | `0F` | `0C 40` |
+
 Cycling bit 31 (`FF800000 → 7F800000 → FF800000`) left offsets 0–7 at zero even after writing `30` or `20` to offset 0. Individually cycling bits 23–25 and 27–30 before bit 31 preserved the entry bytes. [Power measurements](reference/c5-power.txt). RF function remains unverified.
 
 ### 7.3 Memory-mapped blocks: free-running counters

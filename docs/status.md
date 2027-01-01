@@ -134,10 +134,10 @@ what this project is short of.
    to confirm that boards show no MIC failure where the simulator does.
 5. **Confirm the simulator findings on boards (#39):** the connection update with a
    non-zero WinOffset (#28) and the 500 ppm connect (#40).
-6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set and
-   len > 0 (`OPENBLE_DROP_BADRX_LEN`, now the default, E159) took 7.5 ms encrypted
+6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set
+   (`OPENBLE_DROP_BADRX`, the default; until E282 only those with len > 0) took 7.5 ms encrypted
    link ends from 28/85 to 0/85. We do not know *why* those receptions are bad
-   (E145, E148). Set `OPENBLE_DROP_BADRX_LEN=0` to turn the fix off.
+   (E145, E148). Set `OPENBLE_DROP_BADRX=0` to turn the fix off.
 7. **Central role: the rest (#19).** See "Not implemented"; also the 3 in 15 failed
    links with our controller on both ends.
 8. **Small HCI commands (#23, #24, #25).** Good first issues, each with a test.

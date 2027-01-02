@@ -11095,6 +11095,7 @@ a link, so the fault of #279 comes in every link and not 1 in 15.
 - **Written only at event 0: 12 of 12 links good**, with up to 17 refused receptions in a link.
 - **The starting value matters too.** With `0x500b` written at the start, link 6 lost its first packet and acknowledged it. With `0x600b` (SN 1, NESN 0:
   nothing received yet) **108 of 108 links were good**. 2 of 110 connects failed with 0x3e: the S3 never saw the CONNECT_IND. The next one worked.
+- **The C3 (rev v0.4) as peripheral, with a C6 on Espressif's controller: 110 of 110** with this change. It also passed before it, so this shows no harm, not the fix.
 
 **INFERRED.** That the bits are what the core sends next to an empty reception; no register meaning was read from documentation.
 

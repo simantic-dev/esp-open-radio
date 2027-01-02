@@ -83,10 +83,103 @@ static void csa1(void)
     assert(ll_csa1(&u, 7, HIGH) == 16 && ll_csa1(&u, 7, HIGH) == 14);   /* 7 is off: used[7 mod 28] = 16; the unmapped channel goes on from 7 */
 }
 
+/* #226: the map is received now but must not change the active map before
+ * its instant, including when the event counter wraps. */
+static void channel_map(uint16_t start)
+{
+    static const uint8_t old_map[5] = { 0xff, 0xff, 0xff, 0xff, 0x1f };
+    const uint16_t instant = (uint16_t)(start + 3u);
+    const uint8_t ind[8] = { 0x01, 0x55, 0xaa, 0x12, 0x34, 0x0f,
+                             (uint8_t)instant, (uint8_t)(instant >> 8) };
+    blecore_conn_t c;
+    fresh(&c);
+    c.cs = 0x200;
+    c.counter = start;
+    c.hop = 7;
+    memcpy(c.chmap, old_map, sizeof old_map);
+    ctl(&c, ind, sizeof ind);
+    assert(c.chmap_pending && c.chmap_instant == instant && c.chmap_rx_at == start);
+    assert(memcmp(c.pending_chmap, ind + 1, 5) == 0);
+    assert(memcmp(c.chmap, old_map, 5) == 0 && !c.llq.n);
+
+    for (unsigned i = 0; i < 3; i++) {
+        assert(c.counter == (uint16_t)(start + i));
+        blecore_conn_fire(&c);
+        assert(c.chmap_pending && memcmp(c.chmap, old_map, 5) == 0);
+        blecore_conn_end(&c, true, 100u + i * 96u, 0);
+    }
+    assert(c.counter == instant && c.chmap_pending);
+    blecore_conn_fire(&c);
+    assert(!c.chmap_pending && c.chmap_applied_at == instant);
+    assert(memcmp(c.chmap, ind + 1, 5) == 0 && c.hop == 7);
+    assert(blecore_em_r16(c.cs + 0x22u) == 0xaa55u);
+    assert(blecore_em_r16(c.cs + 0x24u) == 0x3412u);
+    assert(blecore_em_r16(c.cs + 0x26u) == 0x070fu);
+    blecore_conn_end(&c, true, 388u, 0);
+    blecore_conn_fire(&c);
+    assert(!c.chmap_pending && c.chmap_applied_at == instant);
+    assert(memcmp(c.chmap, ind + 1, 5) == 0);
+}
+
+static void version_ind(void)
+{
+    blecore_conn_t c;
+    uint8_t p[40], n;
+    const uint8_t ind[6] = { 0x0c, 0x0b, 0x34, 0x12, 0x78, 0x56 };
+    fresh(&c);
+    ctl(&c, ind, sizeof ind);
+    assert(c.peer_ver_valid && c.peer_ver == 0x0b && c.peer_comp == 0x1234 && c.peer_sub == 0x5678);
+    assert(c.version_sent && pop(&c, p, &n) && n == 6 && p[0] == 0x0c);
+    assert(!pop(&c, p, &n));
+    ctl(&c, ind, sizeof ind);
+    assert(c.version_sent && !pop(&c, p, &n));
+}
+
+static void terminate_ind(void)
+{
+    blecore_conn_t c;
+    const uint8_t ind[2] = { 0x02, 0x13 };
+    fresh(&c);
+    assert(!c.terminated);
+    assert(blecore_conn_rx(&c, ind, 3, sizeof ind));
+    assert(c.terminated && c.term_reason == 0x13 && !c.llq.n);
+}
+
+static void connect_ind_parse(void)
+{
+    blecore_conn_t c;
+    const uint8_t ll[22] = {
+        0x78, 0x56, 0x34, 0x12, 0xef, 0xcd, 0xab, 2,
+        0x03, 0x01, 0x34, 0x01, 0x02, 0x00, 0x56, 0x04,
+        0x55, 0xaa, 0x12, 0x34, 0x0f, 0xa7
+    };
+    const uint8_t expected_map[5] = { 0x55, 0xaa, 0x12, 0x34, 0x0f };
+    fresh(&c);
+    assert(blecore_conn_parse(&c, ll));
+    assert(c.aa == 0x12345678u && c.crcinit == 0xabcdefu && c.winsize == 2);
+    assert(c.winoffset == 0x0103 && c.interval == 0x0134 && c.latency == 2 && c.timeout == 0x0456);
+    assert(memcmp(c.chmap, expected_map, 5) == 0 && c.hop == 7 && c.sca == 5);
+
+    /* A short interval permits a latency with a non-zero high byte. */
+    uint8_t high_latency[22];
+    memcpy(high_latency, ll, sizeof high_latency);
+    high_latency[8] = 0; high_latency[9] = 0;
+    high_latency[10] = 6; high_latency[11] = 0;
+    high_latency[13] = 1;
+    fresh(&c);
+    assert(blecore_conn_parse(&c, high_latency));
+    assert(c.winoffset == 0 && c.interval == 6 && c.latency == 0x0102);
+}
+
 int main(void)
 {
     bad_values();
     csa1();
+    channel_map(10u);
+    channel_map(65534u);
+    version_ind();
+    terminate_ind();
+    connect_ind_parse();
     blecore_conn_t c; uint8_t p[40], n;
 
     /* connection update: applied by the end of the event before the instant, with the transmit window on the instant event */

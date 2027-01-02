@@ -51,7 +51,7 @@ def board(port, expected, mode):
         uart.write(b"\nid\n")
         identity = read(uart, "ID ")
         print(identity, flush=True)
-        label = mode if mode in ("noinit", "open", "center") else "phy"
+        label = mode if mode in ("noinit", "open", "center", "pair", "reference") else "phy"
         if identity != f"ID {model.lower().replace('-', '')} {label}":
             raise ValueError("wrong build")
         yield uart

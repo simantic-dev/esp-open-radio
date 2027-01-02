@@ -27,10 +27,12 @@
 #include "open.h"
 #endif
 
+#if !AIR_PAIR
 // Nonconnectable advertisement, fixed test address, shortened name OR6-xx.
 static uint8_t packet[] __attribute__((aligned(4))) = {
     0x42, 17, 0x06, 0x01, 0xc6, 0xee, 0xff, 0xc0, 2, 1, 6, 7, 8, 'O','R','6','-',0,0
 };
+#endif
 static void reset(unsigned mask)
 {
     unsigned was = RESET;
@@ -64,6 +66,13 @@ static int event(unsigned offset, int timeout)
     return !!MAC(offset);
 }
 
+#if AIR_PAIR
+#if AIR_REFERENCE
+#include "reference.h"
+#else
+#include "pair.h"
+#endif
+#else
 static void trial(unsigned ch, unsigned tag, int detune)
 {
     static const unsigned offsets[] = {0, 24, 78};
@@ -168,6 +177,8 @@ static void without_bit25(unsigned ch, unsigned tag)
 }
 #endif
 
+#endif
+
 void app_main(void)
 {
     init();
@@ -183,7 +194,13 @@ void app_main(void)
         line[n] = 0;
         if (!strcmp(line, "id")) {
             printf("ID %s %s\n", CONFIG_IDF_TARGET,
-#if AIR_WINDOW
+#if AIR_PAIR
+#if AIR_REFERENCE
+                   "reference"
+#else
+                   "pair"
+#endif
+#elif AIR_WINDOW
                    "center"
 #elif AIR_OPEN
                    "open"
@@ -193,6 +210,11 @@ void app_main(void)
                    "phy"
 #endif
             );
+#if AIR_PAIR
+        } else if (!strcmp(line, "forward") || !strcmp(line, "reverse")) {
+            if (!pair_run(line[0] == 'r')) puts("FAIL pair");
+            else puts("COMPLETE");
+#else
         } else if (n == 7 && !memcmp(line, "air 3", 5) && line[5] >= '7' && line[5] <= '9'
                    && line[6] >= 'A' && line[6] <= 'Z') {
             trial(line[5] - '0' + 30, line[6], 0);
@@ -203,6 +225,7 @@ void app_main(void)
         } else if (n == 7 && !memcmp(line, "off 3", 5) && line[5] >= '7' && line[5] <= '8'
                    && line[6] >= 'A' && line[6] <= 'Z') {
             trial(line[5] - '0' + 30, line[6], 1);
+#endif
 #endif
         }
         fflush(stdout);

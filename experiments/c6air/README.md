@@ -15,6 +15,9 @@ cycle was performed.
 The [C6 oscillator window study](../c6bb/WINDOW.md) tests manual coarse
 tuning without PHY startup and repeats the BLE check at the selected code.
 
+The [C5 and C6 comparison](PAIR.md) separates the requested baseband
+offset from analog readback and tests two bits on a working C6 receiver.
+
 ## Recheck the evidence
 
 From the repository root run `python3 experiments/c6air/test.py`. The

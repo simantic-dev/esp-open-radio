@@ -35,6 +35,7 @@ python3 ../../tools/sim_split.py --selftest
 python3 test_c6_divider.py
 python3 ../../experiments/c6bb/test.py
 python3 ../../experiments/c6air/test.py
+python3 ../../experiments/c6air/test_pair.py
 PYTHONPATH=../../tools python3 test_gatt_access.py
 # nothing that should not be published: captures hold only our own boards, and no file names a home directory
 python3 ../../tools/pcap_filter.py --check ../../docs/reference/pcap/*.pcap

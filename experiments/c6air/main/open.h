@@ -6,22 +6,7 @@
 #define POWER REG(0x600b0154u)
 #define CHANNEL REG(0x600a00c0u)
 #define DONE (REG(0x600a00ccu) & 256)
-#define BUS REG(0x600af804u)
-#define SELECT REG(0x600af81cu)
-
-static unsigned analog(unsigned block, unsigned addr, int byte)
-{
-    unsigned saved = SELECT;
-    SELECT = 0xffffffu & ~(1u << (block == 0x62 ? 5 : 4));
-    BUS = block | addr << 8 | (byte < 0 ? 0u : (unsigned)byte << 16 | 1u << 24);
-    unsigned reply = 256;
-    for (unsigned i = 0; i < 100000; i++) {
-        unsigned result = BUS;
-        if (!(result & (1u << 25))) { reply = (result >> 16) & 255; break; }
-    }
-    SELECT = saved;
-    return reply;
-}
+#include "bus.h"
 
 static int put(unsigned block, unsigned addr, unsigned byte)
 {
@@ -67,6 +52,7 @@ static int select_center(void)
 }
 #endif
 
+#if !AIR_PAIR
 static int prepare(unsigned mhz)
 {
     if ((POWER & (1u << 28)) || (mhz != 2402 && mhz != 2426)) return 0;
@@ -101,3 +87,4 @@ static int prepare(unsigned mhz)
     return DONE && (POWER >> 28) == 14 && analog(0x63, 4, -1) == (word >> 8)
            && analog(0x63, 5, -1) == (word & 255);
 }
+#endif

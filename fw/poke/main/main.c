@@ -34,6 +34,8 @@
  *                     bank, divider DIV, and its statistics computed on the chip, with a word read as E225 found it ([9:0] I, [19:10] Q,
  *                     [27:20] gain index, [31:28] flags). r1, r2, r4, r8 are the sums of z[n] * conj(z[n-k]), real then imaginary.
  *                     -> "G done n sumI sumQ sumII sumQQ sumIQ gmin gmax gsum flagged railed r1 r1 r2 r2 r4 r4 r8 r8"; the words stay in the bank
+ *                     C6 with POKE_C6_CAPTURE (E273): same arithmetic on candidate fields, not calibrated gain or flags.
+ *                     N=1..3ffc, DIV=0..3, clock mux 1. "G error ..." on invalid request or unverified capture.
  *   g N DIV STEP      (E247) the same, and five more numbers for a narrow signal near the frequency STEP (phase per sample in 2^-32 turns):
  *                     the samples turned back by STEP and summed over segments, then the sum of S[k] * conj(S[k-1]) for segments of 64
  *                     (real, imaginary) and of 1024 (real, imaginary), and the sum of |S[k]|^2 of the 1024-sample segments
@@ -97,6 +99,49 @@ void esp_ieee802154_energy_detect_done(int8_t power) { ed_power = power; }
 #endif
 
 #define RD(a) (*(volatile uint32_t *)(uintptr_t)(a))
+#if POKE_C6_CAPTURE
+#if !CONFIG_IDF_TARGET_ESP32C6 || !CONFIG_APP_BUILD_TYPE_RAM || CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE || POKE_AUTO || CONFIG_IEEE802154_ENABLED
+#error "POKE_C6_CAPTURE requires a C6 RAM build with sdkconfig.c6capture"
+#endif
+#include "heap_memory_layout.h"
+#include "soc/hp_system_reg.h"
+#include "modem/modem_syscon_reg.h"
+SOC_RESERVE_MEMORY_REGION(0x40840000, 0x40860000, capture);
+extern char _heap_start;
+
+/* E272-C6. Use only the reserved bank. DONE alone also fires with no SRAM assigned. */
+static int c6_capture(volatile uint32_t *bank, uint32_t n, uint32_t ctl)
+{
+    const uint32_t mark = 0xa5a0055a, trigger = 1u << 19, done = 1u << 18;
+    uint32_t owner = RD(HP_SYSTEM_SRAM_USAGE_CONF_REG);
+    if ((uintptr_t)&_heap_start > (uintptr_t)bank || (owner & 0x10f00)) return 0;
+    uint32_t clk = RD(MODEM_SYSCON_CLK_CONF_REG), force = RD(MODEM_SYSCON_CLK_CONF_FORCE_ON_REG);
+    RD(MODEM_SYSCON_CLK_CONF_REG) = clk | MODEM_SYSCON_CLK_DATA_DUMP_EN | MODEM_SYSCON_CLK_DATA_DUMP_MUX;
+    RD(MODEM_SYSCON_CLK_CONF_FORCE_ON_REG) = force | MODEM_SYSCON_CLK_DATA_DUMP_FO;
+    int ok = 0;
+    if (RD(0x600a9020) == 0x02202221 && !(RD(0x600a9004) & 0x80000000u)) {
+        RD(MODEM_SYSCON_MODEM_RST_CONF_REG) |= MODEM_SYSCON_RST_DATA_DUMP;
+        RD(MODEM_SYSCON_MODEM_RST_CONF_REG) &= ~MODEM_SYSCON_RST_DATA_DUMP;
+        for (uint32_t i = 0; i <= n; i++) bank[i] = mark;
+        RD(0x600a9014) = 0xc2040;
+        RD(HP_SYSTEM_SRAM_USAGE_CONF_REG) = owner | 1u << 10;
+        RD(0x600a9008) = 15u << 15;
+        RD(0x600a9004) = ctl;
+        RD(0x600a9004) = ctl | trigger;
+        uint32_t start = esp_cpu_get_cycle_count(), limit = 3000 * esp_rom_get_cpu_ticks_per_us();
+        while (!(RD(0x600a9004) & done) && esp_cpu_get_cycle_count() - start < limit) ;
+        ok = (RD(0x600a9004) & done) && (RD(0x600a9008) & 0x7fff) == n;
+        RD(0x600a9004) = 0;
+        RD(0x600a9008) = 0;
+        RD(HP_SYSTEM_SRAM_USAGE_CONF_REG) = owner;
+        if (bank[n] != mark) ok = 0;
+        for (uint32_t i = 0; i < n && ok; i++) if (bank[i] == mark) ok = 0;
+    }
+    RD(MODEM_SYSCON_CLK_CONF_FORCE_ON_REG) = force;
+    RD(MODEM_SYSCON_CLK_CONF_REG) = clk;
+    return ok;
+}
+#endif
 static uint32_t snap[1024];
 static uint32_t buf[1024];
 
@@ -418,10 +463,12 @@ static void run(char *line)
 #endif
     case 'k': survey(a); break;
     case 'm': CLOCKS(strchr(line, 'b')); printf("M ok\n"); break;
+#if !POKE_C6_CAPTURE  /* keep NVS out of the RAM capture image and its reserved bank */
     case 'p': {
         esp_err_t e = nvs_flash_init();
         if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) { nvs_flash_erase(); e = nvs_flash_init(); }
         printf("P calling nvs=%d\n", e); fflush(stdout); esp_phy_enable(strchr(line, 'b') ? PHY_MODEM_BT : PHY_MODEM_WIFI); printf("P returned\n"); break; }
+#endif
 #if SOC_BT_SUPPORTED && !CONFIG_IDF_TARGET_ESP32   /* the original ESP32's ESP-IDF has no esp_btbb_enable body to link */
     case 'e': esp_btbb_enable(); printf("E returned\n"); break;   /* the second call of ESP-IDF's bt.c after esp_phy_enable(PHY_MODEM_BT) */
 #endif
@@ -461,12 +508,22 @@ static void run(char *line)
     case 'y': { uint32_t n = strtoul(end, NULL, 16), was = ana(a, b, -1); char tag[16]; if (!n) n = 2048;
         for (int k = 0; k < 8; k++) { int held = ana(a, b, was ^ 1u << k) == (was ^ 1u << k); esp_rom_delay_us(2000); snprintf(tag, sizeof tag, "Y %d %d", k, held); grab(tag, n); ana(a, b, was); }
         printf("Y done\n"); break; }
+#endif
+#if CONFIG_IDF_TARGET_ESP32S3 || POKE_C6_CAPTURE
     case 'g': {
-        uint32_t n = a > 16380 ? 16380 : a, ctl = 0x80000000u | (b & 3) << 15 | n, t0, done, gmin = 255, gmax = 0, gsum = 0, top = 0, rail = 0;
-        volatile uint32_t *bank = (volatile uint32_t *)0x3fcd0000; int64_t s[5] = { 0 }, r[8] = { 0 };
+        uint32_t n = a > 16380 ? 16380 : a, ctl = 0x80000000u | (b & 3) << 15 | n, done, gmin = 255, gmax = 0, gsum = 0, top = 0, rail = 0;
+        int64_t s[5] = { 0 }, r[8] = { 0 };
+#if POKE_C6_CAPTURE
+        volatile uint32_t *bank = (volatile uint32_t *)0x40840000;
+        if (!a || a > 16380 || b > 3) { puts("G error range"); break; }
+        done = c6_capture(bank, n, ctl);
+        if (!done) { puts("G error capture"); break; }
+#else
+        volatile uint32_t *bank = (volatile uint32_t *)0x3fcd0000; uint32_t t0;
         RD(0x600c101c) = 4; RD(0x60033d5c) = ctl; RD(0x60033d5c) = ctl | 1 << 19; t0 = esp_cpu_get_cycle_count();
         while (!(RD(0x60033d5c) & 1 << 18) && esp_cpu_get_cycle_count() - t0 < 20000 * esp_rom_get_cpu_ticks_per_us()) ;
         done = RD(0x60033d5c) >> 18 & 1; RD(0x60033d5c) = ctl; RD(0x60033d5c) = 0; RD(0x600c101c) = 0;
+#endif
 #define SX10(v) ((int32_t)((v) << 22) >> 22)
         for (uint32_t i = 0; i < n; i++) {
             uint32_t w = bank[i], g = w >> 20 & 0xff; int32_t x = SX10(w), y = SX10(w >> 10);
@@ -476,11 +533,9 @@ static void run(char *line)
                 uint32_t v = bank[i - (1u << k)]; int32_t px = SX10(v), py = SX10(v >> 10);
                 r[2 * k] += x * px + y * py; r[2 * k + 1] += y * px - x * py; }
         }
-        printf("G %" PRIu32 " %" PRIu32 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32, done, n, s[0], s[1], s[2], s[3], s[4], gmin, gmax, gsum, top, rail);
-        for (int k = 0; k < 8; k++) printf(" %" PRId64, r[k]);
         uint32_t step = strtoul(end, NULL, 16);   /* E247: STEP is a frequency as a phase step per sample, in units of 2^-32 turns */
+        double R[4] = { 0 }, pw = 0;
         if (step) {   /* the samples turned back by STEP and summed over segments of 64 and of 1024; R is the sum of S[k] * conj(S[k-1]) */
-            double R[4] = { 0 }, pw = 0;
             for (int j = 0; j < 2; j++) { uint32_t len = j ? 1024 : 64; float pr = 0, pi = 0;
                 for (uint32_t i0 = 0; i0 + len <= n; i0 += len) { float sr = 0, si = 0;
                     for (uint32_t i = i0; i < i0 + len; i++) {
@@ -489,7 +544,11 @@ static void run(char *line)
                     if (i0) { R[2 * j] += (double)sr * pr + (double)si * pi; R[2 * j + 1] += (double)si * pr - (double)sr * pi; }
                     if (j) pw += (double)sr * sr + (double)si * si;
                     pr = sr; pi = si; } }
-            printf(" %.0f %.0f %.0f %.0f %.0f", R[0], R[1], R[2], R[3], pw); }
+        }
+        /* Finish the slow software floating-point work before starting a serial reply. */
+        printf("G %" PRIu32 " %" PRIu32 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32, done, n, s[0], s[1], s[2], s[3], s[4], gmin, gmax, gsum, top, rail);
+        for (int k = 0; k < 8; k++) printf(" %" PRId64, r[k]);
+        if (step) printf(" %.0f %.0f %.0f %.0f %.0f", R[0], R[1], R[2], R[3], pw);
         printf("\n"); break; }
 #endif
 #if CONFIG_IEEE802154_ENABLED

@@ -267,7 +267,7 @@ def generate(full):
             ("winoffset-eq-interval", "WinOffset = connInterval", {"win_offset": 24}),
             ("winsize-max", "WinSize = 8 (10 ms)", {"win_size": 8}),
             ("latency-max", "latency 499 at 30 ms, timeout 32 s", {"conn_latency": 499, "conn_timeout": 3200}),
-            ("timeout-min", "timeout 70 ms > 2 x 30 ms", {"conn_timeout": 7}), ("timeout-max", "32 s", {"conn_timeout": 3200}),
+            ("timeout-min", "timeout 100 ms, the minimum", {"conn_timeout": 10}), ("timeout-max", "32 s", {"conn_timeout": 3200}),
             ("chmap-2ch", "2 used channels (0, 1)", {"channel_map": 3}), ("hop-5", "hop 5", {"hop": 5}), ("hop-16", "hop 16", {"hop": 16}),
             ("csa2", "ChSel=1", {"chsel": True})]
     for name, what, attrs in edge:

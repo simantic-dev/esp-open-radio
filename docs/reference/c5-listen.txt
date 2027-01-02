@@ -1,0 +1,106 @@
+ESP32-C5 revision v1.0, ESP-IDF v6.1.1, esptool 4.12.0, 2027-01-02 UTC.
+Native USB, loader reset after the installed PHY-assisted application. RAM only.
+60 windows per channel per group. Aggregate counts only. Boot messages omitted.
+gate and after: 0x63 offset 19, 0x68 offset 0, 0x65 offset 0 (hex).
+
+forward
+No PHY call
+start power=ff800000
+initial ch=37 end=60 address=32 hw=27 verified=27 off=60
+initial ch=38 end=60 address=36 hw=29 verified=29 off=60
+initial ch=39 end=60 address=35 hw=31 verified=31 off=60
+wrong-AA ch=37 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=38 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=39 end=60 address=0 hw=0 verified=0 off=60
+gate=10 68=00 65=00
+cycled ch=37 end=60 address=28 hw=17 verified=17 off=60
+cycled ch=38 end=60 address=41 hw=33 verified=33 off=60
+cycled ch=39 end=60 address=36 hw=27 verified=27 off=60
+after=91 68=30 65=00
+gate=11 68=10 65=00
+cycled ch=37 end=60 address=4 hw=2 verified=2 off=60
+cycled ch=38 end=60 address=36 hw=33 verified=33 off=60
+cycled ch=39 end=60 address=32 hw=27 verified=27 off=60
+after=91 68=30 65=00
+gate=12 68=00 65=30
+cycled ch=37 end=60 address=11 hw=9 verified=9 off=60
+cycled ch=38 end=60 address=40 hw=33 verified=33 off=60
+cycled ch=39 end=60 address=37 hw=25 verified=25 off=60
+after=91 68=30 65=00
+gate=13 68=10 65=30
+cycled ch=37 end=60 address=16 hw=13 verified=13 off=60
+cycled ch=38 end=60 address=37 hw=32 verified=32 off=60
+cycled ch=39 end=60 address=34 hw=30 verified=30 off=60
+after=91 68=30 65=00
+wrong-AA ch=37 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=38 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=39 end=60 address=0 hw=0 verified=0 off=60
+DONE
+
+reverse
+No PHY call
+start power=ff800000
+initial ch=37 end=60 address=35 hw=29 verified=29 off=60
+initial ch=38 end=60 address=40 hw=39 verified=39 off=60
+initial ch=39 end=60 address=31 hw=31 verified=31 off=60
+wrong-AA ch=37 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=38 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=39 end=60 address=0 hw=0 verified=0 off=60
+gate=13 68=10 65=30
+cycled ch=37 end=60 address=28 hw=23 verified=23 off=60
+cycled ch=38 end=60 address=38 hw=35 verified=35 off=60
+cycled ch=39 end=60 address=32 hw=31 verified=31 off=60
+after=91 68=30 65=00
+gate=12 68=00 65=30
+cycled ch=37 end=60 address=43 hw=31 verified=31 off=60
+cycled ch=38 end=60 address=49 hw=40 verified=40 off=60
+cycled ch=39 end=60 address=31 hw=30 verified=30 off=60
+after=91 68=30 65=00
+gate=11 68=10 65=00
+cycled ch=37 end=60 address=37 hw=12 verified=12 off=60
+cycled ch=38 end=60 address=39 hw=38 verified=38 off=60
+cycled ch=39 end=60 address=30 hw=30 verified=30 off=60
+after=91 68=30 65=00
+gate=10 68=00 65=00
+cycled ch=37 end=60 address=33 hw=25 verified=25 off=60
+cycled ch=38 end=60 address=37 hw=37 verified=37 off=60
+cycled ch=39 end=60 address=30 hw=30 verified=30 off=60
+after=91 68=30 65=00
+wrong-AA ch=37 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=38 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=39 end=60 address=0 hw=0 verified=0 off=60
+DONE
+
+control
+PHY control
+start power=ff800000
+initial ch=37 end=60 address=39 hw=36 verified=36 off=60
+initial ch=38 end=60 address=31 hw=31 verified=31 off=60
+initial ch=39 end=60 address=31 hw=31 verified=31 off=60
+wrong-AA ch=37 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=38 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=39 end=60 address=0 hw=0 verified=0 off=60
+gate=10 68=00 65=00
+cycled ch=37 end=60 address=37 hw=24 verified=24 off=60
+cycled ch=38 end=60 address=23 hw=21 verified=21 off=60
+cycled ch=39 end=60 address=31 hw=31 verified=31 off=60
+after=91 68=30 65=00
+gate=11 68=10 65=00
+cycled ch=37 end=60 address=36 hw=30 verified=30 off=60
+cycled ch=38 end=60 address=20 hw=19 verified=19 off=60
+cycled ch=39 end=60 address=31 hw=31 verified=31 off=60
+after=91 68=30 65=00
+gate=12 68=00 65=30
+cycled ch=37 end=60 address=33 hw=26 verified=26 off=60
+cycled ch=38 end=60 address=26 hw=21 verified=21 off=60
+cycled ch=39 end=60 address=31 hw=31 verified=31 off=60
+after=91 68=30 65=00
+gate=13 68=10 65=30
+cycled ch=37 end=60 address=32 hw=24 verified=24 off=60
+cycled ch=38 end=60 address=17 hw=16 verified=16 off=60
+cycled ch=39 end=60 address=31 hw=31 verified=31 off=60
+after=91 68=30 65=00
+wrong-AA ch=37 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=38 end=60 address=0 hw=0 verified=0 off=60
+wrong-AA ch=39 end=60 address=0 hw=0 verified=0 off=60
+DONE

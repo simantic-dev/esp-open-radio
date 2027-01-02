@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+name: Simulator with the images CI built
+description: Put the images of a CI run in place and install the simulator
+inputs:
+  run-id: {description: "The CI run that built the images; empty for this one", default: ""}
+  email: {description: Simulator account, required: true}
+  api-key: {description: Its key, required: true}
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: '*-images*'
+        path: ${{ runner.temp }}/images   # not the checkout: a fork's files must not replace our scripts
+        run-id: ${{ inputs.run-id || github.run_id }}
+        github-token: ${{ inputs.run-id && github.token || '' }}
+
+    - shell: bash
+      run: tools/sim_unpack.sh "$RUNNER_TEMP/images"
+
+    - shell: bash
+      env:
+        SIM_EMAIL: ${{ inputs.email }}
+        SIM_API_KEY: ${{ inputs.api-key }}
+      run: |
+        sudo apt-get update -q && sudo apt-get install -y -q libpython3.12
+        curl -fsSL https://simantic.com/install | sh -s -- --no-login
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        umask 077
+        printf 'EMAIL=%s\nAPI_KEY=%s\n' "$SIM_EMAIL" "$SIM_API_KEY" > "$HOME/.sim_id"
+        "$HOME/.local/bin/sim" user > /dev/null || { echo "simulator login failed: check the SIM_EMAIL and SIM_API_KEY secrets"; exit 1; }

@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+name: Measurements
+
+on:
+  push:
+    branches: [main, "sim/**"]
+    paths: &measurement_paths
+      - 'docs/reference/*.txt'
+      - 'docs/reference/*.jsonl'
+      - 'tools/trace/*.py'
+      - 'experiments/**'
+      - '.github/workflows/measurements.yml'
+  pull_request:
+    paths: *measurement_paths
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check measurement logs and probe syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2   # the merge commit and the base it is compared with
+      - run: python3 -m compileall -q tools/trace
+      - name: Reject personal paths in published files
+        run: |
+          if git grep -nIE '/Use[r]s/[A-Za-z]|/ho[m]e/[a-z]+/' -- .; then
+            exit 1
+          else
+            test "$?" = 1
+          fi
+      - name: New board logs name the chip, its revision and the tool version
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff --diff-filter=A --name-only HEAD^1 HEAD -- ':(glob)docs/reference/*.txt' > new.txt
+          bad=0
+          while read -r f; do
+            top="$(head -n 10 -- "$f")"
+            for want in 'ESP32|\b[CHPS][0-9]{1,2}\b' 'rev(ision)? ?v?[0-9]+\.[0-9]+' '(IDF|esptool)(\.py)? ?v?[0-9]+\.[0-9]+'; do
+              grep -qE "$want" <<< "$top" || { echo "::error file=$f::the first 10 lines must name the chip, its silicon revision and the ESP-IDF or esptool version (missing: $want)"; bad=1; }
+            done
+          done < new.txt
+          exit $bad

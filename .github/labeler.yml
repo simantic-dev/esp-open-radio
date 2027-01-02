@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+documentation: &docs
+  - changed-files:
+      - any-glob-to-any-file: ['**/*.md', 'docs/**']
+'area: docs': *docs
+'area: radio':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/reference/**'
+          - 'docs/open-phy-*'
+          - 'docs/analog-*'
+          - 'docs/radio-*'
+          - 'tools/trace/**'
+          - 'tools/phy_poke.py'
+          - 'fw/poke/**'
+          - 'experiments/**'
+'area: controller':
+  - changed-files:
+      - any-glob-to-any-file: 'components/blecore/**'
+'area: hosts':
+  - changed-files:
+      - any-glob-to-any-file: ['components/blecore_bthci/**', 'components/blecore_nimble/**']
+'area: wifi':
+  - changed-files:
+      - any-glob-to-any-file: ['fw/openwifi/**', 'fw/wifipeer/**', 'tools/*wifi*']
+'area: tests':
+  - changed-files:
+      - any-glob-to-any-file: ['tests/**', '.github/workflows/**']
+simulator:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/simulator.md', 'docs/reference/silicon-verdicts/**', 'tools/sim_*.py']

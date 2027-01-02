@@ -1,6 +1,13 @@
 ## What and why
 
 ## Evidence
+- Bluetooth or Wi-Fi firmware: the `Pyrite` check runs the simulator by itself, for forks too. Name the scenario that covers the change.
+- Captures and experiments: a real board. Fill this in:
+  - Chip and silicon revision (`esptool chip_id`):
+  - ESP-IDF and esptool versions, commit, build flags:
+  - Peer and sniffer:
+- Tools: `tests/host/run.sh` output.
+
 Attach a capture or `tools/spec_check.py` output for any behaviour change, with the silicon revision and counts (failed/total, with a control arm if you can). For host-only changes, `tests/host/run.sh` output.
 
 ```

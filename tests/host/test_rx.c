@@ -38,8 +38,20 @@ static void run(unsigned per_ev, unsigned events, unsigned repeat_every, unsigne
     *legacy_wrong += wrong;
 }
 
+/* A damaged reception changes nothing, empty or not. Recorded on an S3 (status word, header, length; E282): the core refused the empty
+ * packet with status bit 3, so the peer's answer after it has the same SN. Counting the empty one lost the answer. */
+static void damaged(void)
+{
+    static const struct { uint16_t own; uint8_t hdr, len; } R[] = { { 0, 0x15, 0 }, { 0, 0x1b, 9 }, { 0, 0x05, 0 }, { 0x0008, 0x19, 0 }, { 0x0008, 0x09, 16 }, { 0, 0x1b, 13 }, { 0, 0x05, 0 } };
+    uint8_t nesn = 0; unsigned answers = 0;
+    for (unsigned i = 0; i < sizeof R / sizeof R[0]; i++) { if (blecore_rx_good(R[i].own) && blecore_rx_is_new(&nesn, R[i].hdr) && R[i].len) { answers += R[i].len; } }
+    assert(answers == 9u + 13u);
+    assert(blecore_rx_good(0x0000) && blecore_rx_good(0x00c0) && !blecore_rx_good(0x0001) && !blecore_rx_good(0x00c1) && !blecore_rx_good(0x0028) && !blecore_rx_good(0x00c8));   /* every status word of E148 */
+}
+
 int main(void)
 {
+    damaged();
     unsigned lw = 0;
     for (unsigned per_ev = 1; per_ev <= 6; per_ev++) {   /* odd and even PDU counts per event */
         run(per_ev, 40, 0, &lw);   /* no repeats */

@@ -22,13 +22,17 @@ static size_t header(struct ap *a, uint8_t *f, uint8_t fc0, uint8_t fc1, const u
     return 24;
 }
 
-void ap_init(struct ap *a, const uint8_t mac[6], const char *ssid, const char *password, uint8_t channel)
+bool ap_init(struct ap *a, const uint8_t mac[6], const char *ssid, const char *password, uint8_t channel)
 {
+    uint8_t pmk[32];
+    size_t len = strnlen(ssid, 32);
+    if (password && !wpa_pmk(password, (const uint8_t *)ssid, len, pmk)) return false;
     memset(a, 0, sizeof *a); memcpy(a->mac, mac, 6); a->channel = channel;
-    a->ssid_len = strnlen(ssid, 32); memcpy(a->ssid, ssid, a->ssid_len);
-    if (!password) return;
-    a->secure = true; pbkdf2_sha1(password, a->ssid, a->ssid_len, 4096, a->group.pmk, 32);
+    a->ssid_len = len; memcpy(a->ssid, ssid, a->ssid_len);
+    if (!password) return true;
+    a->secure = true; memcpy(a->group.pmk, pmk, 32);
     wpa_random(a->group.gtk, 16); a->group.gtk_id = 1;
+    return true;
 }
 
 bool ap_ready(const struct ap *a, int i) { return a->sta[i].joined && !a->sta[i].step; }

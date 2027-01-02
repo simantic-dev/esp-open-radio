@@ -9,10 +9,12 @@
 #include "blecore_llq.h"
 #include "blecore_priv.h"
 
-hci_cfg_t g_hci = { .adv_interval_hs = 320, .scan_window_us = 10000, .scan_interval_hs = 32, .sug_octets = 27, .sug_time = 328 };   /* 100 ms; 10 ms back to back */
+#define HCI_CFG_DEFAULT { .adv_interval_hs = 320, .scan_window_us = 10000, .scan_interval_hs = 32, .sug_octets = 27, .sug_time = 328 }   /* 100 ms; 10 ms back to back */
+#define PRIV_TIMEOUT_S 900u   /* LE Set Resolvable Private Address Timeout default */
+hci_cfg_t g_hci = HCI_CFG_DEFAULT;
 static uint64_t s_evmask = 0x00001fffffffffffull, s_lemask = 0x1f;   /* spec defaults */
 static blecore_hci_sink_t s_sink;
-static priv_rl_t s_rl = { .timeout_s = 900 };
+static priv_rl_t s_rl = { .timeout_s = PRIV_TIMEOUT_S };
 static struct { bool valid; uint8_t rpa[6]; uint32_t expires; int entry; } s_own;   /* our current RPA (printed order) and the list entry whose local IRK made it */
 static struct { bool resolved; uint8_t type, id_le[6], peer_rpa_le[6]; } s_peer;    /* the connection's peer when its InitA resolved */
 
@@ -119,7 +121,12 @@ static size_t handle(const uint8_t *cmd, uint8_t *evt)
     case 0x0c03:                                    /* Reset */
         ctrl_reset(); s_defer_n = 0;
         s_evmask = 0x00001fffffffffffull; s_lemask = 0x1f;
-        g_hci.adv_len = g_hci.sr_len = 0; g_hci.adv_type = g_hci.adv_filter = 0; g_hci.ext_adv = false; g_hci.adv_interval_hs = 320; g_hci.scan_window_us = 10000; g_hci.scan_interval_hs = 32; g_hci.scan_policy = g_hci.scan_dup = g_hci.scan_active = 0; s_fal_n = s_dup_n = 0; s_scan_ext = false; g_hci.sug_octets = 27; g_hci.sug_time = 328;
+        {   /* every setting back to its default; only the public address stays */
+            hci_cfg_t d = HCI_CFG_DEFAULT; memcpy(d.addr, g_hci.addr, sizeof d.addr); g_hci = d;
+        }
+        memset(&s_rl, 0, sizeof s_rl); s_rl.timeout_s = PRIV_TIMEOUT_S;   /* resolving list empty, address resolution off */
+        s_own.valid = false; s_peer.resolved = false;
+        s_fal_n = s_dup_n = s_dup_w = 0; s_scan_ext = false;
         return cc_status(evt, op, 0);
     case 0x0c63:                                    /* Set Event Mask Page 2: no page-2 event exists here */
         return cc_status(evt, op, n == 8 ? 0 : 0x12);

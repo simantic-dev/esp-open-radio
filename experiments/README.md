@@ -53,6 +53,7 @@ one run and have not been built since. "Used by scripts" marks the ones a tool o
 | `bringup` | L0 test: bring the RW-BLE core up ourselves and prove it responds. |  |
 | `c6adv` | ESP32-C6 legacy advertising (ADV_IND on channels 37, 38, 39) from our own writes to the Bluetooth MAC block (E230). | yes |
 | [`c6bb`](c6bb/) | Which C6 digital clocks let a gain-control write take effect before PHY startup? |  |
+| [`c6tone`](c6tone/) | Does the C6 receive path follow an external tone and our frequency word after PHY startup? |  |
 | `clkgate` | Sweep 0x60031000..0x6003107c read-only, once with the BT peripheral clock left at its reset default, then again after calling periph_module_enable() on PERIPH_BT_MODULE / PERIPH_WIFI_BT_COMMON_MODULE |  |
 | `clockdiff` | L0 diagnostic (INSTRUMENT: links the vendor controller on purpose, exempt from the link check): what does the vendor controller enable that our public bring-up does not? |  |
 | `clone` | Clone the vendor's accepted exchange-table entry instead of authoring one. |  |

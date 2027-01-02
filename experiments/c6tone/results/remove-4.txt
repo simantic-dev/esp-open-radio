@@ -1,0 +1,13 @@
+txrf_i2c: was fc000000, our bits set before: 10000000 of 10000000
+  as found  power=  28.6 dB live meanI=   -0.7 meanQ=  -11.8 field[27:20]=3b..3b rails=0
+  as found  power=  39.4 dB live meanI=  +50.8 meanQ=  -11.3 field[27:20]=46..46 rails=0
+  as found  power=  35.8 dB live meanI=  +15.4 meanQ=  -22.3 field[27:20]=43..43 rails=0
+  cleared, reads ec000000
+  removed   power=  34.9 dB live meanI=  -35.0 meanQ=  -18.8 field[27:20]=43..43 rails=0
+  removed   power=  45.5 dB live meanI=  -68.4 meanQ=  -10.0 field[27:20]=4e..4e rails=4
+  removed   power=  45.3 dB live meanI=  -90.5 meanQ=  -13.2 field[27:20]=4e..4e rails=0
+  written back, reads fc000000
+  restored  power=  40.4 dB live meanI=  +50.2 meanQ=  -22.5 field[27:20]=47..47 rails=0
+  restored  power=  39.7 dB live meanI=  +19.0 meanQ=  -26.3 field[27:20]=43..43 rails=0
+  restored  power=  39.3 dB live meanI=  +15.5 meanQ=  -24.4 field[27:20]=43..43 rails=0
+X ok

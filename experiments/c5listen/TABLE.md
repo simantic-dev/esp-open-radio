@@ -4,7 +4,8 @@
 channel memory without prior PHY startup.** With three records loaded,
 firmware selected a record by writing a starting index. Rotating that
 index changed the pair at READY while the digital channel code stayed
-fixed. The experiment leaves selection by channel code alone open.
+fixed. The [INDEX follow-up](INDEX.md) shows how the code selects the pair
+with a fixed table and selector settings.
 
 [Probe](main/table.h) · [RX measurements](main/transition.h) ·
 [Two RAM logs](../../docs/reference/c5-rx-table.txt) ·

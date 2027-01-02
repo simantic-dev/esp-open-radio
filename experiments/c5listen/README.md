@@ -13,6 +13,9 @@ both bytes before RX without PHY startup and how to check them at READY.
 [Automatic RX and disable](TABLE.md) shows how the C5 applies a selected
 record at READY and what changes after RX stops.
 
+[Channel-indexed analog writes](INDEX.md) gives the lookup rule, a
+two-byte example and a six-byte test across blocks 0x63 and 0x68.
+
 ## Reproduce
 
 Use an idle C5 v1.0 with native USB Serial/JTAG. The loader resets the chip on

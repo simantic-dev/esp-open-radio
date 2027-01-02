@@ -20,7 +20,7 @@ static int fraction(int page)
     return hi < 0 || lo < 0 ? -1 : hi * 256 + lo;
 }
 
-#ifdef RX_GAIN
+#if defined(RX_GAIN) || defined(RX_TUNE)
 #define GAIN_CLOCKS REG(0x600a9c14)
 #define AGC_CONF REG(0x600a7030)
 #define AGC_DIS (1u << 29)
@@ -36,11 +36,36 @@ static int fraction(int page)
 static unsigned expected_pair;
 #endif
 
-#ifdef RX_TABLE
+#if defined(RX_TABLE) && !defined(RX_TUNE)
 static bool prime_pair(void)
 {
     return analog(0x63, 4, 4, 0x66) >= 0 && analog(0x63, 4, 5, 0x67) >= 0 &&
            fraction(0) == 0x6667;
+}
+#endif
+
+#ifdef RX_SEQUENCE
+#define STRIDE 6
+#define TARGETS (1u << 5 | 2u << 10 | 3u << 15 | 4u << 20 | 5u << 25)
+#elif defined(RX_TUNE)
+#define STRIDE 2
+#define TARGETS 1
+#endif
+
+#ifdef RX_SEQUENCE
+/* Pack the measured control, offset 7 and both response bytes. */
+static unsigned read68(void)
+{
+    unsigned sel = REG(0x600af81c);
+    const unsigned offsets[] = {0, 7, 2, 3};
+    unsigned value = 0;
+    for (int i = 0; i < 4; i++) {
+        int b = analog(0x68, 5, offsets[i], -1);
+        if (b < 0) { value = ~0u; break; }
+        value = (value << 8) | b;
+    }
+    REG(0x600af81c) = sel;
+    return value;
 }
 #endif
 
@@ -88,6 +113,12 @@ static bool observe(int ch, int group, int sentinel)
     int first = -1, final = -1;
     unsigned same = 0, at_end = 0, settled = 0, late = 0;
 #endif
+#ifdef RX_TUNE
+    unsigned adc = 0, indexed = 0;
+#endif
+#ifdef RX_SEQUENCE
+    unsigned first68 = 0, last68 = 0, on = 0, back = 0, gate = 0;
+#endif
     unsigned changed = 0, returned = 0, alias = 0, stable = 0, mirror = 0;
     unsigned idle = 0, ready = 0, end = 0, off = 0, addr = 0, good = 0;
     for (int n = 0; n < 40; n++) {
@@ -96,7 +127,7 @@ static bool observe(int ch, int group, int sentinel)
 #ifdef RX_ACTIVITY
         if (wrong) sample_activity(0);
 #endif
-#ifdef RX_TABLE
+#if defined(RX_TABLE) && !defined(RX_TUNE)
         if (!prime_pair()) return false;
 #endif
         int before = fraction(0);
@@ -119,6 +150,17 @@ static bool observe(int ch, int group, int sentinel)
         adc_on += !!(GAIN_CLOCKS & FE_ADC);
         pwdet_on += !!(GAIN_CLOCKS & PWDET);
 #endif
+#endif
+#ifdef RX_TUNE
+        adc += !!(GAIN_CLOCKS & FE_ADC);
+        indexed += STATUS == ((STRIDE << 9) | 256) && REG(0x600a0034) == TARGETS &&
+                   !REG(0x600a0024);
+#endif
+#ifdef RX_SEQUENCE
+        unsigned r = read68();
+        if (!n) first68 = r;
+        on += r == first68;
+        gate += read63(19) == 0x91;
 #endif
         int word = fraction(0);
 #if defined(RX_STAGE) || defined(RX_TABLE)
@@ -156,6 +198,11 @@ static bool observe(int ch, int group, int sentinel)
         if (!n) final = last;
         settled += last == final;
         late += ACK;
+#ifdef RX_SEQUENCE
+        unsigned v = read68();
+        if (!n) last68 = v;
+        back += v == last68;
+#endif
 #endif
         alias += word == copy;
         stable += check == sentinel;
@@ -183,6 +230,12 @@ static bool observe(int ch, int group, int sentinel)
 #endif
 #ifdef RX_TABLE
     printf("pair %04x %u %u %04x %u %u\n", first, same, at_end, final, settled, late);
+#endif
+#ifdef RX_TUNE
+    printf("lookup %u %u\n", indexed, adc);
+#endif
+#ifdef RX_SEQUENCE
+    printf("route68 %08x %u %08x %u %u\n", first68, on, last68, back, gate);
 #endif
     printf("sum %u %d %u %u %u %u %u\n", freq, add, summed, matched, low, flag, high);
 #endif
@@ -217,6 +270,8 @@ static inline unsigned cycles(void)
 #include "path.h"
 #elif defined(RX_FRONT)
 #include "front.h"
+#elif defined(RX_INDEX)
+#include "index.h"
 #elif defined(RX_TABLE)
 #include "table.h"
 #elif defined(RX_WIDTH)
@@ -406,6 +461,8 @@ static bool transition(void)
     ok = ok && gain_pass(sentinel);
 #elif defined(RX_WALK)
     ok = ok && walk_pass(sentinel);
+#elif defined(RX_TUNE)
+    ok = ok && index_pass(sentinel);
 #elif defined(RX_TABLE)
     ok = ok && table_pass(sentinel);
 #elif defined(RX_STAGE)
@@ -454,6 +511,8 @@ static bool transition(void)
     ok = ok && path_pass(sentinel);
 #elif defined(RX_FRONT)
     ok = ok && front_pass(sentinel);
+#elif defined(RX_INDEX)
+    ok = ok && index_pass(sentinel);
 #elif defined(RX_WIDTH)
     ok = ok && width_pass(sentinel);
 #elif defined(RX_BANK)

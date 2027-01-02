@@ -6,7 +6,9 @@ set -euo pipefail   # compile and run on separate lines: in `cc && run`, set -e 
 cd "$(dirname "$0")"
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_hci.c ../../components/blecore/hci.c -o "$out/t"
+cc -std=c11 -Wall -Wextra -Werror -DBLECORE_GEN2=1 -Istub -I../../components/blecore/include test_hci.c ../../components/blecore/hci.c -o "$out/t_gen2"
 "$out/t"
+"$out/t_gen2"
 # conn.c talks to registers through blecore_rd/wr: build a copy that includes the host stub instead
 sed 's|#include "blecore_regs.h"|#include "host_regs.h"|' ../../components/blecore/conn.c > "$out/conn.c"
 # the default image's configuration first (no -D flags), then the variants it can be built with

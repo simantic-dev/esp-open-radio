@@ -1,5 +1,11 @@
 # C6 packet reception and the channel controller
 
+The [channel offset comparison](OFFSET.md) tests two ways to select
+the same BLE channel and checks both with and without PHY startup.
+
+The [fraction byte tests](PATH.md) follow the code into block 0x63 and
+compare analog readback with verified reception.
+
 On 1 January 2027 UTC, an ESP32-S3 rev 0.2 sent numbered nonconnectable
 BLE advertisements to an ESP32-C6 rev 0.2. Open Radio ran both packet
 engines. All 403 independently checked receptions on the C6 required the

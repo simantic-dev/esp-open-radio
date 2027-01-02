@@ -11065,3 +11065,42 @@ interventions produced one address event and zero verified packets.
 This measures the readback transition. Its physical mechanism is open.
 [Cross-chip comparison](../experiments/c6air/PAIR.md) and
 [aggregate logs](../experiments/c6air/results/pair).
+
+### E288 -- C6 manual channel code and compensated BLE reception (2027-01-02)
+
+ESP32-C6 rev 0.2, 40 MHz, UART loader reset, ESP-IDF v5.4.4,
+esptool 4.12.0. Without PHY startup, all 320 paired trials gave
+the manual field at `0x600A00C0[13:7]` after a pulse and the BTMAC
+input plus signed `[24:21]` modulo 128 at READY. The analog fraction
+remained DDDD. The same two boots verified no advertisements in 2,400
+full receive windows. Earlier flash application execution is possible.
+
+After normal PHY startup, clearing bit 23 alone suppressed reception
+at the original offsets. With control word 42000000, adding four at
+BTMAC instead gave 110 independently CRC-verified advertisements in
+240 windows. Adding two, adding six or complementing the access address
+at +4 gave zero in 240 windows each. This demonstrates compensation
+on a working receiver. It does not establish absolute frequency or lock.
+[Procedure](../experiments/c6air/OFFSET.md) ·
+[Without PHY startup](../experiments/c6air/results/pair/gate.txt) ·
+[Initialized](../experiments/c6air/results/pair/gate_ref.txt).
+
+### E289 -- C6 channel code to synthesizer fraction (2027-01-02)
+
+One ESP32-C6 rev 0.2, 40 MHz, ESP-IDF v5.4.4, UART loader resets.
+After PHY startup, clearing `0x600A00C8[7:0]` kept the expected
+fraction in 72/72 windows but produced no address events. Clearing
+`0x600A00D8[15:8]` changed the fraction in 72/72 windows and still
+gave 56 CRC-verified advertisements. The 1,368 interleaved normal
+windows gave 660. The complemented address gave zero in 72.
+
+In a separate test, six placements of values 7 and 8 in adjacent
+five-bit fields at `0x600A00D8` reproduced the predicted 16-bit
+fraction at READY in 96/96 initialized samples. Without PHY startup,
+the digital code tracked each request but block 0x63 offsets 4 and 5
+remained DDDD in all 624 trials including controls. Earlier application
+execution is possible. The field test did not measure lock or packets.
+[Procedure](../experiments/c6air/PATH.md) ·
+[Packet comparisons](../experiments/c6air/results/pair/path.txt) ·
+[Initialized](../experiments/c6air/results/pair/drive_ref.txt) ·
+[Without PHY startup](../experiments/c6air/results/pair/drive.txt).

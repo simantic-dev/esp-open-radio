@@ -109,8 +109,9 @@ These interventions affect more than the software's interpretation of
 DONE. The baseband tracked the requested offset while address detection
 and the normal analog readback disappeared together. We have not isolated
 the cause, measured absolute RF frequency, or reproduced the initialized
-analog behavior from the loader. C5 bit 29 remains a candidate for the same
-intervention on a working C5. C6 bit 28 is a separate observation.
+analog behavior from the loader. The [C5 team](https://github.com/simantic-dev/esp-open-radio/pull/312)
+subsequently tested bit 29 on a working receiver. C6 bit 28 is a separate
+observation. See also the [bit 23 compensation experiment](OFFSET.md).
 
 ## Does RX leave the idle frequency word in place?
 

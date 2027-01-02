@@ -212,3 +212,57 @@ def check_drive(filename, assisted):
 check_drive("drive_ref.txt", True)
 check_drive("drive.txt", False)
 print("C6 automatic fraction byte selection passed")
+
+
+def check_burst(assisted):
+    mode = "gate_ref" if assisted else "gate"
+    totals = [[0, 0, 0] for _ in range(6)]
+    for rows, rev in boots("burst_ref.txt" if assisted else "burst.txt", mode):
+        assert next(rows) == "BANK 256"
+        previous = 0x0888 if assisted else 0xdddd
+
+        def issue(first, last, after, host=1):
+            nonlocal previous
+            command = (0x8000 | (last << 6) | first) << (16 * host)
+            assert next(rows) == f"BURST {command:08x} 1 1 {previous:04x} {after:04x}"
+            previous = after
+
+        starts = [0, 7, 31, 62]
+        for i, slot in enumerate(starts[::-1] if rev else starts):
+            word = 0x5ddd if i % 2 else 0x0888
+            issue(slot, slot + 1, previous, host=0)
+            issue(slot, slot, (word & 0xff00) | (previous & 255))
+            issue(slot + 1, slot + 1, word)
+            issue(slot, slot + 1, 0x7777)
+        codes = [4, 28, 82]
+        for stage in ([0, 3, 2, 1, 4, 5] if rev else range(6)):
+            baseline = stage in (0, 5)
+            for idx in ([2, 1, 0] if rev else range(3)):
+                selected = (idx + (stage == 2)) % 3
+                first = 62 if baseline else 2 * selected
+                word = 0x0888 if baseline else ((codes[selected] << 16) // 60) & 0xffff
+                issue(first, first + 1, word)
+                assert next(rows) == f"CODE {37+idx} {stage} {codes[idx]:02x}00 40"
+                key, *values = next(rows).split()
+                assert key == "REF"
+                ch, bad, arm, mirror, same, other, addr, good, ready, end, off, idle, alias, check, blank = map(int, values)
+                assert (ch, bad, arm) == (37 + idx, stage == 4, stage)
+                assert mirror == ready == end == alias == check == 40 and off == blank == 0
+                matches = assisted if baseline else stage != 2
+                assert same == 40 * matches
+                assert other == (0 if stage in (0, 2) else 40)
+                assert idle == (0 if assisted and baseline else 40)
+                if assisted and baseline:
+                    previous = 0
+                if assisted and stage not in (2, 4):
+                    assert 0 < good <= addr <= 40
+                else:
+                    assert good == addr == 0
+                totals[stage][idx] += good
+    return totals
+
+
+assert not any(map(sum, check_burst(False)))
+assert check_burst(True) == [[27, 36, 29], [30, 38, 33], [0, 0, 0],
+                             [28, 41, 39], [0, 0, 0], [30, 43, 31]]
+print("C6 modem I2C command pairs and BLE packet controls passed")

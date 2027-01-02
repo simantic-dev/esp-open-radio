@@ -11125,3 +11125,25 @@ and live samples after write-back. A pulse of the FE reset left the
 samples constant in 6/6 captures in two boots. These need PHY startup
 on the C6. Lock time, the standalone receiver and packets were not
 measured. [Method and logs](../experiments/c6tone/README.md).
+
+### E291 -- C6 modem I2C command pairs and BLE reception (2027-01-02)
+
+ESP32-C6 rev 0.2, 40 MHz crystal, ESP-IDF v5.4.4, four UART RAM boots.
+The 64 markers at 0x600AFC00 repeated every 0x100 bytes through
+0x600AFFFF. A single master 1 request transferred two consecutive
+commands to block 0x63 offsets 4 and 5. The master 0 control left these
+bytes unchanged. DONE was high before every request.
+
+With automatic fraction selection suppressed after PHY startup, our
+command pairs gave 209 CRC-verified advertisements in 480 windows.
+Rotating fractions gave zero address events in 240 windows. Complementing
+the access address also gave zero in 240. With automatic selection
+restored, the last 240 windows verified 104 packets.
+
+Without PHY startup, the calculated word matched at READY in all 480
+ordinary burst windows. None of the 1,440 windows in that image reported
+an address. Earlier flash application execution is possible. This
+measures a software-triggered burst and leaves the independent automatic
+update unresolved. [Method](../experiments/c6air/BURST.md) ·
+[Independent log](../experiments/c6air/results/pair/burst.txt) ·
+[Initialized log](../experiments/c6air/results/pair/burst_ref.txt).

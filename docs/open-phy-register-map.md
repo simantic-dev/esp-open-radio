@@ -3486,6 +3486,25 @@ reception. [E289](measured-behaviour.md#e289----c6-channel-code-to-synthesizer-f
 [Initialized readings](../experiments/c6air/results/pair/drive_ref.txt) ·
 [Independent readings](../experiments/c6air/results/pair/drive.txt).
 
+### 6.9.3 Modem I²C command pairs
+
+C6 rev 0.2, 40 MHz crystal, UART loader reset. With the master clock
+running as in §6.6.2, set `0x600AF01C[5]` and `0x600AF028[8]` with
+`0x600AF028[9]` clear. These are the tested access conditions. The
+individual bits have not been shown necessary.
+
+| Address | Measured access and effect |
+|---|---|
+| `0x600AFC00 + 4 × i` | 64 distinct command slots, i = 0…63. Markers written here read back at the same index at FC00, FD00, FE00 and FF00 within the modem window. |
+| Command bits [23:0] | For the tested writes, [23:16] data, [15:8] offset 4 or 5, [7:0] block 0x63. |
+| `0x600AF810` | Master 1 enable [31], inclusive end [27:22], start [21:16]. Single-slot requests and adjacent pairs updated the selected fraction bytes. Master 0 requests left this pair unchanged. |
+| `0x600AF814` | [2:0] read 1 before the request and 100 µs later. A high DONE sample alone does not identify a fresh transfer. |
+
+The probe cleared the request after 100 µs and checked the fraction
+20 µs later. No minimum delay was measured. Transfers worked without
+PHY startup. [E291](measured-behaviour.md#e291----c6-modem-i2c-command-pairs-and-ble-reception-2027-01-02) ·
+[Commands, conditions and readback](../experiments/c6air/BURST.md).
+
 ## 7. ESP32-C5
 
 The ESP32-C5 has separate low-power and modem-side masters. The RF blocks listed in Table 7-2 answer on the modem side (E182).

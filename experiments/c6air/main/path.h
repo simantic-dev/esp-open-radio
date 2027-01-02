@@ -62,6 +62,8 @@ static int drive_bits(int reverse)
     return ok && WORD_D8 == saved;
 }
 
+#include "burst.h"
+
 #if !AIR_NO_PHY
 // C6 passive receiver after PHY startup. Report effects only.
 static int field_clears(int reverse, unsigned word)
@@ -110,7 +112,7 @@ static int field_clears(int reverse, unsigned word)
     return ok;
 }
 
-static int initialized(int reverse, int drive)
+static int initialized(int reverse, enum probe mode)
 {
     unsigned entry = CONTROL, power = POWER;
     const unsigned word = BASE | PLUS9;
@@ -118,12 +120,14 @@ static int initialized(int reverse, int drive)
     POWER = power & ~(1u << 28);
     esp_rom_delay_us(2000);
     int ok = POWER == (power & ~(1u << 28));
-    if (ok) ok = drive ? drive_bits(reverse) : field_clears(reverse, word);
+    if (ok && mode == PROBE_BURST) ok = burst_run(reverse);
+    else if (ok) ok = mode == PROBE_DRIVE ? drive_bits(reverse) : field_clears(reverse, word);
     int restored = select_word(entry);
     POWER = power;
     return ok && restored && POWER == power;
 }
 
-static int drive_run(int reverse) { return initialized(reverse, 1); }
-static int path_run(int reverse) { return initialized(reverse, 0); }
+static int burst_probe(int reverse) { return initialized(reverse, PROBE_BURST); }
+static int drive_run(int reverse) { return initialized(reverse, PROBE_DRIVE); }
+static int path_run(int reverse) { return initialized(reverse, PROBE_DEFAULT); }
 #endif

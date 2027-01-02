@@ -3537,7 +3537,13 @@ All MAC offsets use base `0x600A1000`. BTBB uses `0x600A2000`.
 | [Packet SRAM](chips/esp32c6.md#63-receive-one-packet) | Reserve a word-aligned 264-byte buffer. Write its address masked by `0xFFF00000` to `+0x844` and its low 20 bits to `+0x834`. Set `+0x854` to 21000 and `+0x200` to 1. | Keep the buffer valid through DISABLED. |
 | [Channel controller](#691-channel-code-at-manual-completion-and-ble-rx-ready) | Keep the automatic selectors and check for a +4 adjustment. Write the offset to `+0x508` and the whitening value from §6.10.2 to `+0x554`. | At READY compare the request in `0x600A206C[12:6]` with the adjusted code in `0x600A00C4[14:8]`. |
 | [BTMAC events](chips/esp32c6.md#41-commands-and-events) | Clear `+0x100`, `+0x104`, `+0x10C`, `+0x110` and `+0x130` before each window. Write 1 to `+0x004`. | Wait for READY at `+0x100`, then END at `+0x10C`. Write 1 to `+0x010` and wait for DISABLED at `+0x110`. Bound each wait. |
-| [Packet check](../experiments/c6air/main/reference.h) | Require ADDRESS at `+0x104`, CRC good at `+0x130` and zero timeout at `+0x860`. | Check PDU type 0–6 and payload length 6–37 in SRAM. Recompute CRC-24 over header and payload and compare with `+0x40C`. |
+| [Packet check](../experiments/c6air/main/reference.h) | Require ADDRESS at `+0x104`, CRC good at `+0x130` and zero receive status at `+0x860`. | Check PDU type 0–6 and payload length 6–37 in SRAM. Recompute CRC-24 over header and payload and compare with `+0x40C`. |
+
+For optional BLE 1M packet diagnostics, clear `+0x128` and `+0x134` before each window.
+The [chain and threshold registers](chips/esp32c6.md#42-packet-timeline-and-the-chain-register)
+let the packet engine signal progress at `+0x128` before the CRC result is available.
+A failed CRC raised `+0x134` with status `0x10` at `+0x860`.
+[E292 measurements](../experiments/c6air/COUNT.md#c6-results-e292).
 
 #### 6.10.2 Checking the tuning word
 

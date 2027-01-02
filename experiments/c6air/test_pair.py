@@ -266,3 +266,91 @@ assert not any(map(sum, check_burst(False)))
 assert check_burst(True) == [[27, 36, 29], [30, 38, 33], [0, 0, 0],
                              [28, 41, 39], [0, 0, 0], [30, 43, 31]]
 print("C6 modem I2C command pairs and BLE packet controls passed")
+
+
+totals = [0] * 5
+for rows, reverse in boots("count.txt", "gate_ref"):
+    requests = (24, 0x118, 0x140, 64, 24)
+    order = range(5, -1, -1) if reverse else range(6)
+    groups = [(n, 0x11, 8, 0, 0) for n in (requests[::-1] if reverse else requests)]
+    groups += [(24, 0x11 if i == 5 else 0x51, 4095 if i == 1 else 8, int(i == 2), int(i == 3))
+               for i in order]
+    armed = False
+    for req, chain, limit, bad, wrong in groups:
+        prefix, input_hex, bb, code, word, stable = next(rows).split()
+        assert prefix == "TUNE" and int(input_hex, 16) == req and stable == "48"
+        prefix, match_bits, error_bits, failures, different = next(rows).split()
+        assert prefix == "FLAGS"
+        prefix, ctrl, *counts = next(rows).split()
+        assert prefix == "COUNT" and int(ctrl, 16) == chain
+        limit_read, seed, inverted, addr, good, error, both, match, m_ok, stray, sw, ok, err, rssi = map(int, counts)
+        assert (limit_read, seed, inverted) == (limit, bad, wrong)
+        assert all(0 <= n <= 48 for n in (addr, good, error, both, match, m_ok, stray, sw, ok, err, rssi))
+        offset = req & 127
+        assert int(bb) == offset and int(code) == offset + 4
+        assert int(word, 16) == ((offset + 4) * 65536 // 60) % 65536
+        assert int(match_bits, 16) == bool(match) and int(error_bits, 16) == bool(error)
+        assert int(failures) == error and int(different) == both == stray == 0
+        assert good + error == addr == rssi
+        if wrong or offset == 64:
+            assert good == sw == 0
+            if wrong or req == 0x140:
+                assert addr == 0
+        else:
+            assert sw > 0
+        if bad:
+            assert good == ok == 0 and err == sw
+        else:
+            assert good == ok == sw and err == 0
+        # The forward pass ends with bit 6 cleared, but the counter still fires.
+        armed |= bool(chain & 0x40)
+        assert match == (addr if armed and limit == 8 else 0)
+        assert m_ok == (sw if armed and limit == 8 else 0)
+        totals[0] += addr
+        totals[1] += good
+        totals[2] += error
+        totals[3] += err
+        if req == 0x118:
+            totals[4] += good
+assert totals == [663, 430, 233, 64, 59]
+print("C6 channel map and receive events passed")
+
+
+def check_edges(rows, reverse):
+    def group(chain, threshold, idle=0, active=0, delay=0, *, expect):
+        key, ctrl, limit, before, after, wait, *counts = next(rows).split()
+        assert key == "EDGE" and int(ctrl, 16) == chain and int(limit) == threshold
+        assert (int(before, 16), int(after, 16), int(wait)) == (idle, active, delay)
+        valid, match, early, seen, cycles, ticks = map(int, counts)
+        assert 0 < valid <= 32 and early == 0 and ticks == 160
+        assert match == seen and 0 <= seen <= valid
+        if expect is None:  # Longer thresholds depend on the packet length.
+            assert seen > 0
+        else:
+            assert match == valid * expect
+        if seen:
+            # Polling resumes only after any delayed command.
+            assert max(threshold, delay) * ticks <= cycles < (max(threshold, delay) + 2) * ticks
+        else:
+            assert cycles == 0
+        return valid, match
+
+    samples = [group(1, 32, expect=False)]
+    levels = (8, 16, 32, 48, 64, 128, 256, 4095)
+    for limit in levels[::-1] if reverse else levels:
+        samples.append(group(0x41, limit, expect=None if limit in (128, 256) else limit < 4095))
+    samples.append(group(1, 32, expect=True))
+    samples.append(group(1, 32, 0x20, expect=False))
+    samples.append(group(1, 32, 0x1c, expect=True))
+    for delay in (48, 16, 0) if reverse else (0, 16, 48):
+        samples.append(group(1, 32, 0x20, 0x1c, delay, expect=delay < 32))
+        samples.append(group(0x41, 32, 0, 0x20, delay, expect=delay > 32))
+    samples.append(group(0x41, 32, expect=True))
+    samples.append(group(1, 32, 0x20, expect=False))
+    return samples
+
+
+observations = [pair for rows, reverse in boots("edges.txt", "gate_ref")
+                for pair in check_edges(rows, reverse)]
+assert list(map(sum, zip(*observations))) == [753, 477]
+print("C6 packet threshold timing and delayed commands passed")

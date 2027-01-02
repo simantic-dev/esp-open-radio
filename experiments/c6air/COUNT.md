@@ -55,6 +55,86 @@ window, checks the settings, waits for READY and END with timeouts, then
 disables RX before sampling the events. It exports aggregate counts only.
 The two boots reverse the order within each sweep.
 
+## C6 results (E292)
+
+One ESP32-C6 rev 0.2, 40 MHz crystal, ESP-IDF v5.4.4, BLE 1M.
+Each probe ran twice from RAM over UART0, reversing sweep order on
+the second boot. The full 8 MiB flash digest matched before and after
+each pair. Earlier execution of the application in flash is possible.
+The [firmware](main/main.c) calls `esp_phy_enable(PHY_MODEM_BT)` for
+startup. Open Radio then programs the packet engine directly. The
+receiver used ambient advertisements with channel 38 whitening. No
+second board or transmitter was required. Counts include repeats.
+
+### CRC error and channel selection
+
+In the [count log](results/pair/count.txt), 663 of 1,056 windows had
+ADDRESS. Exactly one CRC event appeared in each of those windows.
+Software verified all 430 hardware passes. The other 233 asserted
++0x134 bit 0. In every window this bit agreed with +0x860 equal to
+0x10. With the seed changed to 0x555554, all 85 address matches failed
+in hardware, but 64 passed in software with the original seed. The
+complemented access address gave zero matches in 96 windows.
+
+The first five groups per boot isolate +0x508 bit 8. The ordinary
+request brackets the other three groups.
+
+| Request | BTBB input | Adjusted code | Fraction | Windows | ADDRESS | Verified |
+|---|---|---|---|---|---|---|
+| 0x018 | 24 | 28 | 0x7777 | 192 | 166 | 114 |
+| 0x118 | 24 | 28 | 0x7777 | 96 | 84 | 59 |
+| 0x040 | 64 | 68 | 0x2222 | 96 | 1 | 0 |
+| 0x140 | 64 | 68 | 0x2222 | 96 | 0 | 0 |
+
+Bit 8 read back but left all three readings unchanged for each input.
+The predicted 40 MHz shift failed this test. Its function remains open.
+
+### Packet progress at +0x128
+
+With +0x200 set to 0x51 and +0x560 set to 8, all 246 address matches
+raised +0x128 bit 0, including the 85 wrong-seed matches. At 4095
+none of 85 did. The event can precede CRC failure.
+
+The [timing log](results/pair/edges.txt) covers 753 verified packets in
+1,280 windows. The probe polled +0x104 (ADDRESS) and then +0x128 on
+a 160 MHz CPU. No verified packet had +0x128 set at the first check.
+The following sweep used +0x200 = 0x41. Medians include polling latency.
+
+| +0x560 | Matches / verified | Median cycles, forward / reverse |
+|---|---|---|
+| 8 | 40 / 40 | 1431 / 1431 |
+| 16 | 29 / 29 | 2691 / 2691 |
+| 32 | 35 / 35 | 5267 / 5267 |
+| 48 | 32 / 32 | 7815 / 7815 |
+| 64 | 35 / 35 | 10391 / 10391 |
+| 128 | 34 / 35 | 20639 / 20621 |
+| 256 | 19 / 34 | 41107 / 41107 |
+| 4095 | 0 / 29 | — |
+
+Moving the threshold from 8 to 64 moved the median by 8,960 cycles
+(56 µs) in both orders. This fits one count per bit on BLE 1M.
+Other PHY rates and the reason for individual misses remain untested.
+
+At threshold 32, +0x200 = 0x01 gave 0/36 matches on fresh boots and
+42/42 immediately after the sweep. A single idle write of 1 to +0x020
+suppressed matches (0/39), then 1 to +0x01C restored them (43/43).
+
+Next, delay a command relative to ADDRESS. For enable, write +0x020
+before each window with chain 0x01. For suppress, use chain 0x41.
+
+| Delay | Enable (+0x01C) | Suppress (+0x020) |
+|---|---|---|
+| 0 µs | 44 / 44 | 0 / 40 |
+| 16 µs | 48 / 48 | 0 / 43 |
+| 48 µs | 0 / 44 | 45 / 45 |
+
+Enabling at 0 and 16 µs gave nearly identical medians (32.8 µs from
+ADDRESS). Late enable missed the comparison. Late suppression left
+the event latched. Polling resumed after the write, so the 48 µs
+suppress rows only bound when the event occurred. These controls
+support enabling a comparison against progress from ADDRESS. They do
+not establish the internal counter implementation.
+
 ## Independent check with an nRF Sniffer
 
 On 2 January 2027 UTC an nRF Sniffer for Bluetooth LE supplied the
@@ -107,12 +187,25 @@ run from the repository root.
 ```sh
 for order in forward reverse; do
     python3 experiments/c6air/pair.py "$C6" "$MAC6" "$order" --gate --reference --count
+    python3 experiments/c6air/pair.py "$C6" "$MAC6" "$order" --gate --reference --edges
 done
 ```
 
 ## Reading the output
 
-Each group has 48 windows.
+The count log predates the addition of `--edges`, so the two image
+hashes differ. The flash check in both logs came from a separate
+before/after digest of the board. Run `python3 experiments/c6air/test_pair.py`
+to check the recorded groups offline.
+
+Each EDGE group has 32 windows. Fields are chain (hex), threshold, idle
+and active command offsets (hex, zero skips), delay in µs, verified
+packets, matches after DISABLED, matches already high at first poll,
+new matches observed during polling, median cycles (upper middle,
+zero if none) and cycles per µs. Verification requires ADDRESS, CRC
+good, zero receive status and the software CRC check.
+
+Each count group has 48 windows.
 
 - TUNE gives +0x508 in hex, the first BTBB input and channel code,
   the first block 0x63 pair in hex and the number of windows with all

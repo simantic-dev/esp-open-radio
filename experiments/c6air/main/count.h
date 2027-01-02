@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+#include "esp_cpu.h"
+
 // Test Nordic RADIO offset hypotheses on the C6. No packet bytes leave the board.
 static int count_group(unsigned chain, unsigned threshold, int bad, int wrong, unsigned input)
 {
@@ -84,6 +86,87 @@ static int count_run(int reverse)
     MAC(0x53c) = 0x555555;
     MAC(0x51c) = 0x89bed600;
     MAC(0x524) = 0x8e;
+    POWER = power;
+    return ok && POWER == power && MAC(0x560) == saved;
+}
+
+// Time +0x128 relative to ADDRESS on CRC-verified packets, in CPU cycles.
+// Test the proposed start and stop commands between windows and after ADDRESS.
+static int edge_group(unsigned chain, unsigned threshold, unsigned idle, unsigned active, unsigned delay_us)
+{
+    unsigned ticks = esp_rom_get_cpu_ticks_per_us();
+    unsigned valid = 0, match = 0, early = 0, seen = 0, samples[32];
+    MAC(0x200) = chain;
+    MAC(0x560) = threshold;
+    if (idle && !active) MAC(idle) = 1;
+    for (int i = 0; i < 32; i++) {
+        rx[1] = 255;
+        MAC(0x100) = MAC(0x104) = MAC(0x10c) = MAC(0x110) = 0;
+        MAC(0x128) = MAC(0x130) = MAC(0x134) = MAC(0x13c) = 0;
+        if (idle && active) MAC(idle) = 1;
+        if (MAC(0x128) || MAC(0x104) || MAC(0x130) || MAC(0x200) != chain ||
+            MAC(0x560) != threshold || (POWER & (1u << 28))) return 0;
+        MAC(4) = 1;
+        unsigned start = esp_cpu_get_cycle_count();
+        while (!MAC(0x104) && !MAC(0x10c) && esp_cpu_get_cycle_count() - start < ticks * 30000) {}
+        unsigned t = esp_cpu_get_cycle_count();
+        int a = !!MAC(0x104), pre = !!MAC(0x128);
+        if (a && active) {
+            while (esp_cpu_get_cycle_count() - t < delay_us * ticks) {}
+            MAC(active) = 1;
+        }
+        while (a && !MAC(0x128) && !MAC(0x10c) && esp_cpu_get_cycle_count() - t < ticks * 3000) {}
+        unsigned dt = esp_cpu_get_cycle_count() - t;
+        int hit = !!MAC(0x128);
+        int ended = event(0x10c, 3000);
+        MAC(0x10) = 1;
+        if (!event(0x110, 200) || !ended || !MAC(0x100) || MAC(0x13c)) return 0;
+        if (a && MAC(0x130) && !MAC(0x860) && crc_ok(rx)) {
+            valid++;
+            match += !!MAC(0x128);
+            early += pre;
+            if (hit && !pre) {
+                unsigned j = seen++;
+                while (j && samples[j-1] > dt) {
+                    samples[j] = samples[j-1];
+                    j--;
+                }
+                samples[j] = dt;
+            }
+        }
+        vTaskDelay(1);
+    }
+    printf("EDGE %02x %u %02x %02x %u %u %u %u %u %u %u\n", chain, threshold, idle, active,
+           delay_us, valid, match, early, seen, seen ? samples[seen/2] : 0, ticks);
+    return 1;
+}
+
+static int edges(int reverse)
+{
+    struct comparison trial;
+    if (!start_comparison(&trial)) return 0;
+    unsigned power = POWER, saved = MAC(0x560), freq = MAC(0x508), white = MAC(0x554);
+    POWER = power & ~(1u << 28);
+    esp_rom_delay_us(2000);
+    MAC(0x508) = 24;
+    MAC(0x554) = 0x66;
+    const unsigned levels[] = {8, 16, 32, 48, 64, 128, 256, 4095};
+    int ok = edge_group(1, 32, 0, 0, 0);
+    for (int i = 0; ok && i < 8; i++)
+        ok = edge_group(0x41, levels[reverse ? 7-i : i], 0, 0, 0);
+    if (ok) ok = edge_group(1, 32, 0, 0, 0) && edge_group(1, 32, 0x20, 0, 0) &&
+                 edge_group(1, 32, 0x1c, 0, 0);
+    // Disable before every manual activation. Vary delay relative to ADDRESS.
+    const unsigned delays[] = {0, 16, 48};
+    for (int i = 0; ok && i < 3; i++) {
+        unsigned delay = delays[reverse ? 2-i : i];
+        ok = edge_group(1, 32, 0x20, 0x1c, delay) && edge_group(0x41, 32, 0, 0x20, delay);
+    }
+    if (ok) ok = edge_group(0x41, 32, 0, 0, 0) && edge_group(1, 32, 0x20, 0, 0);
+    MAC(0x508) = freq;
+    MAC(0x554) = white;
+    MAC(0x200) = 1;
+    MAC(0x560) = saved;
     POWER = power;
     return ok && POWER == power && MAC(0x560) == saved;
 }

@@ -723,7 +723,7 @@ static void run_scan(void)
 }
 
 /* ---- initiating (central): the scanner's E124 image, then the connection from CS0 (E165) ---- */
-static uint32_t s_adv_hs; static uint16_t s_adv_fine; static uint8_t s_adv_len;
+static uint32_t s_adv_hs; static uint16_t s_adv_fine; static uint16_t s_adv_hdr;
 static int64_t s_seen_us;   /* a bonded peer: when the scan below found it; 0 = not yet */
 static void on_init_report(const blecore_scan_report_t *r, void *arg)
 {
@@ -735,7 +735,7 @@ static void on_init_report(const blecore_scan_report_t *r, void *arg)
         }
         return;
     }
-    if (r->pdu_type == 0 && !memcmp(r->addr, cfg->peer, 6)) { s_adv_hs = blecore_scan_rx_hs; s_adv_fine = blecore_scan_rx_fine; s_adv_len = (uint8_t)(blecore_scan_rx_hdr >> 8); }   /* the last ADV_IND from the peer: the one the core answered */
+    if (r->pdu_type == 0 && !memcmp(r->addr, cfg->peer, 6)) { s_adv_hs = blecore_scan_rx_hs; s_adv_fine = blecore_scan_rx_fine; s_adv_hdr = blecore_scan_rx_hdr; }   /* the last ADV_IND from the peer: the one the core answered */
 }
 
 static void init_program(const blecore_scan_cfg_t *cfg)
@@ -773,7 +773,7 @@ static void run_init(void)
     unsigned slot = 0;
     while (!stop_wanted()) {
         if (wait_fire(200000) <= 0) { break; }
-        s_adv_len = 0; slot = blecore_scan_fire(fire);
+        s_adv_hdr = 0; slot = blecore_scan_fire(fire);
         int64_t tw = esp_timer_get_time(); bool ci = false;
         for (;;) {
             uint32_t p = blecore_scan_pending();
@@ -783,7 +783,7 @@ static void run_init(void)
             if (!p) { sleep_us(100); }
         }
         if (ci) {
-            if (s_adv_len && blecore_conn_start_central(&s_conn, ll, s_adv_hs, s_adv_fine, s_adv_len)) {
+            if (s_adv_hdr && blecore_conn_start_central(&s_conn, ll, s_adv_hs, s_adv_fine, s_adv_hdr)) {
                 s_want_init = false;
                 blecore_scan_ring(&s_desc, &s_empty);
                 uint8_t peer[6]; for (unsigned i = 0; i < 6u; i++) { peer[i] = cfg.peer[5u - i]; }

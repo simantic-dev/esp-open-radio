@@ -10833,6 +10833,29 @@ Changed as a result:
   ledger promises on each raw file; six parts of `e249_tx.py` with no raw file.
 - The S3's synthesiser after power is removed and returned: not known at the time of writing.
 
+### E279 -- S3 as central on boards: hopping algorithm, full-length encrypted packets, connection updates (2026-12-30)
+
+Boards: ESP32-S3 rev v0.2 (d8:bf:c0:5e:42:f8), ESP32-C6 rev v0.2 (98:a3:16:9d:5c:a0), ESP32-C5 rev v1.0 (10:bd:a3:c8:74:34). The S3 heard
+the C6 at -30 dBm and the C5 at -72 dBm. No sniffer. Central: `tools/sim_central_exerciser`, three links per run (the first pairs, the others
+use the bond). Stock peripheral: `tools/stock-bench-periph`. "Before" is main at 6684844.
+
+**MEASURED.**
+
+- Our central to our C6. Before: 1 run, no link got past the MTU exchange or encryption (0x3e, 0x08). Our central used algorithm #2 whatever the
+  advertiser's ChSel; `gen2.c` advertises ChSel=0 and uses #1. With CS0 `+0x16` = `0x8000 | Hop << 8` when the ADV_IND has ChSel=0:
+  3 of 3 links complete, and 3 of 3 to our C5 (before: 0 of 3).
+- An encrypted PDU of 251 octets (255 with the MIC) received by the S3 ended the link with 0x3d on every link that got that far, as central and as
+  peripheral. With CS `+0x28` = 0x00ff instead of 0x00fb it is received.
+- Connection updates by our central (#180), one full pass to our C6 and one to the stock C6: 30 ms, 100 ms, 30 ms, then 125 s with a read every 5 s, 25 of 25 answered.
+- The commit before #276, against the stock C6: the update does not complete and no reconnect to a private address. With #276 both work.
+- Stock central on the C6 to our S3 peripheral, 5 runs: 13 of 15 links complete. One ended with 0x08 at a connection update, one with 0x3d (MIC failure) at our S3 (#279): no request was answered after encryption started, and the link ended 20 s later, just after the central started a connection update.
+  Stock peripheral on the same S3: 9 of 9.
+- A stock central, on the S3 (1 run) and on the C6 (1 run), did not connect to our C5 (0 of 6 attempts, no CONNECT_IND seen by the C5).
+
+**INFERRED.** `+0x28` is the longest PDU the core stores, MIC included when the core does not decrypt.
+
+Not done: the C3 (no board; it shares this code), captures of the channels used, the cause of the two lost links and of the stock central's failure on the C5.
+
 ### E272-C6 -- C6: software trigger, six SRAM destinations and live receive data (2026-12-30)
 
 ESP32-C6 rev v0.2, native USB Serial/JTAG, ESP-IDF v5.4.4, esptool 4.14.0.

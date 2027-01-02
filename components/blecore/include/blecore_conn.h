@@ -143,8 +143,8 @@ typedef struct {
 bool blecore_conn_start(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr_lo, uint32_t rx_hs, uint16_t rx_fine, unsigned slot);
 
 /* Central (E124/E165): the core sent the CONNECT_IND carrying `ll` (LLData, 22 octets) after the ADV_IND received at (adv_hs,
- * adv_fine) with `adv_len` payload octets. Programs CS0 and the TX ring, arms the first event. False if its anchor is already too close. */
-bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint8_t adv_len);
+ * adv_fine) with header `adv_hdr`. Programs CS0 and the TX ring, arms the first event. False if its anchor is already too close. */
+bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint16_t adv_hdr);
 /* The LLData of a CONNECT_IND into `c`; false if a value is out of range. */
 bool blecore_conn_parse(blecore_conn_t *c, const uint8_t ll[22]);
 

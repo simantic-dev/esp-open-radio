@@ -80,6 +80,7 @@ static const uint8_t OUR_VERSION_IND[6] = { LL_VERSION_IND, 0x09u, 0xe5u, 0x02u,
 
 /* Data Length Extension: what we can take and send. 1M: time = (octets + 14) x 8 us. */
 #define DLE_MAX_OCTETS 251u
+#define RX_MAX_LEN     0x00ffu   /* longest PDU the core receives: 251 octets and, as we decrypt in software, the 4-octet MIC */
 static const uint8_t OUR_LENGTH[9] = { 0u /* opcode, set by the caller */, DLE_MAX_OCTETS, 0u, 0x48u, 0x08u, DLE_MAX_OCTETS, 0u, 0x48u, 0x08u };   /* 2120 us = 0x0848 */
 
 #ifdef BLECORE_GEN2
@@ -608,7 +609,7 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
 #endif
     blecore_em_w16(c->cs + 0x20u, twoint);
     blecore_em_w16(c->cs + 0x1eu, twoint);
-    blecore_em_w16(c->cs + 0x28u, 0x00fbu);        /* 251 */
+    blecore_em_w16(c->cs + 0x28u, RX_MAX_LEN);
     blecore_em_w16(c->cs + 0x2au, 0x0000u);
     blecore_em_w16(c->cs + 0x1au, 0x001eu);
     blecore_em_w16(c->cs + 0x22u, (uint16_t)(c->chmap[0] | c->chmap[1] << 8));
@@ -649,10 +650,11 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
     return true;
 }
 
-bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint8_t adv_len)
+bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_t adv_hs, uint16_t adv_fine, uint16_t adv_hdr)
 {
     memset(c, 0, sizeof *c);
     c->cs = BLECORE_EM_CS; c->central = true;
+    c->csa1 = !(adv_hdr & 0x20u);   /* our CONNECT_IND always has ChSel=1: the advertiser decides (Vol 6 Part B 4.5.8) */
     c->tx_octets = c->rx_octets = 27u; c->tx_time = c->rx_time = 328u; c->phy_tx = c->phy_rx = 1u;
     c->aa = (uint32_t)ll[0] | (uint32_t)ll[1] << 8 | (uint32_t)ll[2] << 16 | (uint32_t)ll[3] << 24;
     c->crcinit = (uint32_t)ll[4] | (uint32_t)ll[5] << 8 | (uint32_t)ll[6] << 16;
@@ -663,7 +665,7 @@ bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_
      * (Vol 6 Part B 4.5.3). The CONNECT_IND ends adv_rx + the rest of the ADV_IND + T_IFS + the CONNECT_IND (access address 40 us,
      * header+payload+CRC 312 us). MODELED SIMPLIFICATION: we transmit in the middle of the window (rounded up to a half-slot); the vendor
      * transmitted 2.0 ms into a 2.5 ms window (E165), any point of the window is allowed. */
-    uint64_t t = HALFUS(adv_hs, adv_fine) + 2u * (8u * (2u + adv_len + 3u) + 150u + 40u + 312u);
+    uint64_t t = HALFUS(adv_hs, adv_fine) + 2u * (8u * (2u + (adv_hdr >> 8) + 3u) + 150u + 40u + 312u);
     t += 2u * 1250u * (1u + (uint32_t)c->winoffset) + 1250u * c->winsize;
     set_entry_time(c, (t + 624u) / 625u * 625u);   /* fine 0x270 as E124 */
     c->dur_us = 0x04e2u;   /* E165: the vendor's value for every event of an empty-PDU link; what it carries is not known */
@@ -676,10 +678,10 @@ bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_
     blecore_em_w16(c->cs + 0x00u, 0x0002u); blecore_em_w16(c->cs + 0x04u, 0x1100u);
     blecore_em_w16(c->cs + 0x0cu, (uint16_t)c->aa); blecore_em_w16(c->cs + 0x0eu, (uint16_t)(c->aa >> 16));
     blecore_em_w16(c->cs + 0x10u, (uint16_t)c->crcinit); blecore_em_w16(c->cs + 0x12u, (uint16_t)(c->crcinit >> 16));
-    blecore_em_w16(c->cs + 0x16u, 0xca00u); blecore_em_w16(c->cs + 0x1au, 0x001eu);
+    blecore_em_w16(c->cs + 0x16u, c->csa1 ? (uint16_t)(0x8000u | c->hop << 8) : 0xca00u); blecore_em_w16(c->cs + 0x1au, 0x001eu);
     blecore_em_w16(c->cs + 0x1eu, twoint); blecore_em_w16(c->cs + 0x20u, twoint);
     blecore_em_w16(c->cs + 0x22u, (uint16_t)(c->chmap[0] | c->chmap[1] << 8)); blecore_em_w16(c->cs + 0x24u, (uint16_t)(c->chmap[2] | c->chmap[3] << 8));
-    blecore_em_w16(c->cs + 0x26u, (uint16_t)(c->chmap[4] | c->hop << 8)); blecore_em_w16(c->cs + 0x28u, 0x00fbu);
+    blecore_em_w16(c->cs + 0x26u, (uint16_t)(c->chmap[4] | c->hop << 8)); blecore_em_w16(c->cs + 0x28u, RX_MAX_LEN);
     blecore_em_w16(c->cs + 0x56u, 0x0101u);
     for (unsigned i = 0; i < TXQ_N; i++) { blecore_em_w16(TXD(i), (uint16_t)(0x8000u | TXD((i + 1u) % TXQ_N))); blecore_em_w16(TXD(i) + 2u, 0); blecore_em_w16(TXD(i) + 4u, 0); }
     blecore_em_w16(c->cs + 0x1cu, (uint16_t)TXD(0));   /* E122/E124: +0x1c points at the descriptor the core sends next */

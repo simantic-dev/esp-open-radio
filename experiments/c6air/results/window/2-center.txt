@@ -1,0 +1,45 @@
+image center ESP32-C6 (QFN40) (revision v0.2) 6a0c367fa0bfd074173c22330673cb8d196020534a9ad5e2d6f82cd3de7e54e1
+ID esp32c6 center
+image s3 ESP32-S3 (QFN56) (revision v0.2) fff5d46ffb22043727a0a8c8a0b85ab332421ba3bb1c2e56771668796d892653
+ID esp32s3 phy
+arm 0 38 M
+command air
+receiver_MHz 2426
+SET 2426 6eef 1 c9 00
+END 0 14 6eef c9 42
+ACK 1 1 1 42 42 0
+RX 38 M 42 0 42 0 0
+checked 0 38 M 0 -
+arm 38 38 N
+command air
+receiver_MHz 2426
+SET 2426 6eef 1 c9 00
+END 0 14 6eef c9 42
+ACK 1 1 1 42 42 0
+RX 38 N 42 0 42 0 0
+checked 38 38 N 0 -
+arm 37 38 O
+command air
+receiver_MHz 2426
+SET 2426 6eef 1 c9 00
+END 0 14 6eef c9 42
+ACK 1 1 1 42 42 0
+RX 38 O 42 0 42 0 0
+checked 37 38 O 0 -
+arm 37 37 P
+command air
+receiver_MHz 2402
+SET 2402 0889 1 d6 00
+END 0 14 0889 d6 42
+ACK 1 1 1 42 42 0
+RX 37 P 42 0 42 0 0
+checked 37 37 P 0 -
+arm 0 37 Q
+command air
+receiver_MHz 2402
+SET 2402 0889 1 d6 00
+END 0 14 0889 d6 42
+ACK 1 1 1 42 42 0
+RX 37 Q 42 0 42 0 0
+checked 0 37 Q 0 -
+reset both

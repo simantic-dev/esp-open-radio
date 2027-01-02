@@ -51,7 +51,7 @@ def board(port, expected, mode):
         uart.write(b"\nid\n")
         identity = read(uart, "ID ")
         print(identity, flush=True)
-        label = mode if mode in ("noinit", "open") else "phy"
+        label = mode if mode in ("noinit", "open", "center") else "phy"
         if identity != f"ID {model.lower().replace('-', '')} {label}":
             raise ValueError("wrong build")
         yield uart
@@ -115,7 +115,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("c6", "mac6", "peer", "peer_mac"):
         parser.add_argument(name)
-    parser.add_argument("mode", choices=["rx", "noinit", "open"])
+    parser.add_argument("mode", choices=["rx", "noinit", "open", "center"])
     parser.add_argument("--source", choices=("s3", "tx"), default="s3")
     parser.add_argument("--reverse", action="store_true")
     controls = parser.add_mutually_exclusive_group()
@@ -126,7 +126,7 @@ def main():
         parser.error("control requires initialized RX")
     with board(args.c6, args.mac6, args.mode) as rx, board(args.peer, args.peer_mac, args.source) as tx:
         pairs = [(0, 37), (37, 37), (37, 38), (38, 38), (39, 39), (39, 37), (0, 39)]
-        if args.mode == "open":
+        if args.mode in ("open", "center"):
             pairs = [(0, 37), (37, 37), (37, 38), (38, 38), (0, 38)]
         if args.tune or args.bit25:
             pairs = [(37, 37)] * 3 + [(38, 38)] * 3

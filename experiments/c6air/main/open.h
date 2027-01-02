@@ -28,6 +28,45 @@ static int put(unsigned block, unsigned addr, unsigned byte)
     return analog(block, addr, byte) < 256 && analog(block, addr, -1) == byte;
 }
 
+#if AIR_WINDOW
+// Independent C6 voltage-window check. Accept only one interior run on
+// both passes. Require the two runs to overlap before choosing a code.
+static unsigned center;
+
+static int select_center(void)
+{
+    if (!put(0x62, 1, 0xc0) || !put(0x62, 2, 0x08) || !put(0x62, 11, 0x64)) return 0;
+    unsigned lo = 0xac, hi = 0xe0;
+    for (unsigned pass = 0; pass < 2; pass++) {
+        unsigned phase = 0;
+        for (unsigned i = 0; i <= 0x34; i++) {
+            unsigned code = pass ? 0xe0 - i : 0xac + i;
+            if (!put(0x62, 1, code)) return 0;
+            esp_rom_delay_us(30);
+            unsigned v = analog(0x62, 12, -1);
+            unsigned next = v == 0 ? 1 : v == (pass ? 8 : 4) ? 0 : 2;
+            if ((v != 0 && v != 4 && v != 8) || next < phase || next > phase + 1 ||
+                (i == 0 && next)) return 0;
+            if (next == 1 && phase == 0) {
+                if (pass && code < hi) hi = code;
+                if (!pass && code > lo) lo = code;
+            }
+            if (next == 2 && phase == 1) {
+                if (pass && code + 1 > lo) lo = code + 1;
+                if (!pass && code - 1 < hi) hi = code - 1;
+            }
+            phase = next;
+        }
+        if (phase != 2) return 0;
+    }
+    if (lo > hi) return 0;
+    center = (lo + hi) / 2;
+    if (!put(0x62, 1, center)) return 0;
+    esp_rom_delay_us(100);
+    return analog(0x62, 12, -1) == 0;
+}
+#endif
+
 static int prepare(unsigned mhz)
 {
     if ((POWER & (1u << 28)) || (mhz != 2402 && mhz != 2426)) return 0;
@@ -39,11 +78,17 @@ static int prepare(unsigned mhz)
     POWER |= 0xe0000000u;
     esp_rom_delay_us(200);
     if ((POWER >> 28) != 14) return 0;
+#if AIR_WINDOW
+    if (!put(0x62, 11, 0x24) || !put(0x62, 2, 0x18) || !put(0x62, 1, 0)) return 0;
+#endif
     // E247's N = 40 model. The cold oscillator frequency is an open question.
     unsigned word = ((mhz - 2400) * 65536 + 30) / 60;
     if (!put(0x62, 0, 0x10) || !put(0x63, 4, word >> 8) ||
         !put(0x63, 5, word & 255) || !put(0x62, 0, 0xe0)) return 0;
     esp_rom_delay_us(500);
+#if AIR_WINDOW
+    if (!select_center()) return 0;
+#endif
     CHANNEL = 1u << 25;
     esp_rom_delay_us(10);
     CHANNEL = 0x42000000;

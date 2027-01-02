@@ -68,3 +68,83 @@ happened or which setting is necessary for reception.
 The two no-call builds had no libphy.a object contributions between
 "Linker script and memory map" and "Cross Reference Table" in the GNU link
 maps. The PHY control did. This does not exclude retained hardware state.
+
+## Listening after power removal
+
+Use a separate build directory and the ESP-IDF version above. The cold build
+enables the PHY and BT **clocks** via the public modem clock API. It excludes
+the PHY startup call. Use esptool 4.12 for the Python step.
+
+```sh
+idf.py -B build-cold -D IDF_TARGET=esp32c5 -D COLD_RX=ON -D PHY_CONTROL=OFF -D REVERSE=OFF build
+python ../../tools/trace/c5_listen.py --cold PORT build-cold/c5listen.bin
+```
+
+Before running Python, remove all power from the board for ten seconds.
+Hold BOOT while restoring power, release BOOT after two seconds, and leave
+RESET alone. Confirm the native USB port belongs to the C5. The runner
+attaches directly to ROM with no reset command and closes the port without
+booting the flash app. A USB reset reason can still appear. Do not use a ROM
+reset code or the power word alone to infer a physical power cycle.
+
+The runner accepts ROM power words `08000000` and `0C000000`. The first was
+seen immediately after manual power removal. The second was also present
+after direct ROM reloads of our RAM test. At RAM application entry the
+firmware checks for `0C000000` before enabling clocks. The receiver uses
+`PMU_RF_PWC = EC000000`, with TXRF clear. Each group has 20 receive windows
+on each of channels 37, 38 and 39. The test restores the starting power word
+on normal completion. Other modem state can persist between ROM reloads.
+
+### Channel request
+
+The [C5 sleep code in ESP-IDF v6.1.1](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_hw_support/lowpower/port/esp32c5/sleep_phy.c)
+identifies the active-low reset at `0x600A001C[30]`, request at bit 17
+and DONE at `0x600A0028[8]`. We varied the other bits on hardware.
+For each mask the test holds reset for 10 µs, releases it and checks that
+DONE is low. It then pulses bit 17 or omits the pulse and reads DONE after
+500 µs. It repeats this 32 times before starting receive windows.
+
+| Extra bits | Manual pulse | DONE after 500 µs per run | DONE at READY / END / disabled |
+|---|---|---:|---|
+| None or 25 | Either | 0/32 | 0 / 0 / 0 |
+| 28 | No | 0/32 | 1 / 1 / 0 |
+| 28 | Yes | 32/32 | 1 / 1 / 0 |
+| 28 and 29 | No | 0/32 | 0 / 0 / 0 |
+| 28 and 29 | Yes | 32/32 | 1 / 1 / 1 |
+
+With bit 29 set, a high value can persist from the manual request through
+disable. Check for an initial low before counting a new completion.
+
+### Receive results
+
+The [measurements](../../docs/reference/c5-cold-listen.txt) cover a single
+48 MHz C5 v1.0. The board was unplugged and reconnected with BOOT held.
+The first ROM read showed `08000000`. The first RAM build stopped before
+enabling the radio because its power check expected the same word at app
+entry and found `0C000000`. Subsequent images entered ROM directly over USB.
+No installed application startup was observed. The reported reset reason
+was `15` hex (USB_UART_HPSYS). The final reverse and forward runs therefore
+share a power cycle and can retain state from earlier RAM probes, including
+additional clock enables. They are separate from the warm results above.
+
+Each final run reached READY, END and disabled in all 780 windows. All
+720 standard-address windows and 60 complemented-address windows timed
+out with BTMAC +0x860 equal to 1. No address match or verified packet
+occurred. We used ambient traffic without a simultaneous reference receiver.
+
+The first READY sample of each group showed `01004006`, `01004606` and
+`01005386` at BTBB +0x06C on channels 37, 38 and 39. Bits 12–6 give
+0, 24 and 78. Analog block 0x63 offsets 4–5 stayed at `66 67` in all
+samples. DONE establishes completion of a digital request. We have no
+measurement of the actual oscillator frequency or lock.
+
+With bit 28 set and no manual pulse, four additional groups per run
+cycled power bit 31, set 0x63 offset 19 to `91` and alternated offset 1
+between `AB` and `AA`. At 0x68 on select 5, we wrote `08` to offset 7 and
+`20` then `30` to offset 0. Offsets 2–3 returned `3F 7F` with `AB` and
+`3F 40` with `AA`. READY samples showed `91` at 0x63 offset 19 and `30`
+at 0x68 offset 0. The RF effect remains unresolved.
+
+Set `-D REVERSE=ON` in the cold build to reverse the order of both tests.
+The two cold link maps had no libphy.a object contributions in the linked
+memory map. No vendor controller writes were traced.

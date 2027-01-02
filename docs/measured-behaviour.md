@@ -11027,3 +11027,15 @@ eight address pairs. The predicted bin beat the previous one in 116/128
 captures. This supports one shared tuning word. The independent startup
 test still needs a known signal to establish reception.
 [Alias comparison](c6-rx-aliases.md) and [log](reference/c6-rx-aliases.txt).
+
+### E285 -- C6 BLE packet controls with an S3 peer (2027-01-01)
+
+ESP32-C6 rev 0.2 and ESP32-S3 rev 0.2, RAM images after loader reset,
+ESP-IDF v5.4.4 and esptool 4.12.0. With PHY startup, the C6 verified
+403 numbered S3 advertisements including software CRC-24. Clearing
+`0x600A00C0[25]` and restoring it gave 69, 0 and 81 verified packets
+across four comparisons. A +2 MHz offset also removed matches. Without
+PHY startup there were no address events in 1,218 windows including
+controls. Neither board was power-cycled for these trials.
+[Setup and counts](../experiments/c6air/README.md) and
+[board logs](../experiments/c6air/results).

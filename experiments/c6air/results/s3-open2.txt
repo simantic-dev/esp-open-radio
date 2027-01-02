@@ -1,0 +1,35 @@
+image open ESP32-C6 (QFN40) (revision v0.2) a53f5de06e7c01c31456363efa65be06e11b15b2f285a3692b0115d292595e8e
+ID esp32c6 open
+image s3 ESP32-S3 (QFN56) (revision v0.2) fff5d46ffb22043727a0a8c8a0b85ab332421ba3bb1c2e56771668796d892653
+ID esp32s3 phy
+arm 0 38 H
+receiver_MHz 2426
+SET 2426 6eef 1 c9 00
+END 0 14 6eef
+RX 38 H 42 0 42 0 0
+checked 0 38 H 0 -
+arm 38 38 I
+receiver_MHz 2426
+SET 2426 6eef 1 ca 00
+END 0 14 6eef
+RX 38 I 42 0 42 0 0
+checked 38 38 I 0 -
+arm 37 38 J
+receiver_MHz 2426
+SET 2426 6eef 1 c9 00
+END 0 14 6eef
+RX 38 J 42 0 42 0 0
+checked 37 38 J 0 -
+arm 37 37 K
+receiver_MHz 2402
+SET 2402 0889 1 88 04
+END 0 14 0889
+RX 37 K 42 0 42 0 0
+checked 37 37 K 0 -
+arm 0 37 L
+receiver_MHz 2402
+SET 2402 0889 1 d6 00
+END 0 14 0889
+RX 37 L 42 0 42 0 0
+checked 0 37 L 0 -
+reset both

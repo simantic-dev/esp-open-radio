@@ -11051,3 +11051,17 @@ startup, the selected code and zero status held at READY in 420/420
 windows. Address events stayed at zero. The PHY-assisted controls verified
 81 S3 rev 0.2 test packets. [Method and packet logs](../experiments/c6bb/WINDOW.md)
 and [sweep data](reference/c6-window.csv).
+
+### E287 -- C6 automatic channel completion and frequency readback (2027-01-02)
+
+On ESP32-C6 rev 0.2 after UART loader reset, bits 25 and 26 of
+`0x600A00C0` reproduced the DONE patterns seen with bits 28 and 29 on
+C5 rev 1.0. Without PHY startup, 1,800 C6 receive windows timed out.
+On the initialized C6, setting bit 26 or bit 28 individually left the
+fraction at its pre-start value in 480/480 windows. It changed in all
+1,200 comparison windows, including 240 with a complemented access
+address. The ordinary controls verified 377 advertisements. The two
+interventions produced one address event and zero verified packets.
+This measures the readback transition. Its physical mechanism is open.
+[Cross-chip comparison](../experiments/c6air/PAIR.md) and
+[aggregate logs](../experiments/c6air/results/pair).

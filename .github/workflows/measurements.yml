@@ -27,6 +27,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 2   # the merge commit and the base it is compared with
       - run: python3 -m compileall -q tools/trace
+      - name: Replay ESP32-S3 channel 39 measurements
+        working-directory: experiments/phy-link
+        run: python3 check_burst.py burst-samples.txt.gz | diff - burst-results.csv
       - name: Reject personal paths in published files
         run: |
           if git grep -nIE '/Use[r]s/[A-Za-z]|/ho[m]e/[a-z]+/' -- .; then

@@ -10992,3 +10992,25 @@ not measured independently. A 1/6 line can come from divider leakage. External
 reception at 433/446 MHz or 5 GHz needs a known RF source with on/off and
 frequency controls. These runs establish neither a ROM-free cold start nor
 a working link layer on those bands.
+
+### ESP32-S3 reception of a known BLE advertisement without libphy (2027-01-01)
+
+**Experiment.** [phy-link](../experiments/phy-link) ran from RAM on an
+ESP32-S3 rev v0.2 and an ESP32-C3 rev v0.4 with ESP-IDF v5.4.4. After a
+loader reset and analog power cycle, the S3 held the synthesiser at word
+`32 AA AB`, sampled I/Q and decoded channel 39 in software. The C3 ran
+the stock controller and PHY. It advertised `RWAIR?` for 2600 ms during
+each paired run. Idle runs omitted the test advertiser.
+
+**Observation (MEASURED).** The first receiver image recorded 12, 0, 14,
+10, 3, 0 and 12 matches in successive ten-second runs. The rebuilt pair
+recorded 6, 0 and 9. All three zeroes were idle runs. Every accepted
+frame matched the address, payload and CRC. Replaying the first saved
+window from each paired run recovered the same CRC bytes `16 CD B4`.
+[Console and samples](../experiments/phy-link/burst-samples.txt.gz) ·
+[Replay results](../experiments/phy-link/burst-results.csv)
+
+**Conclusion (MEASURED).** The S3 received this known packet on one
+channel without linking the vendor controller, `libphy.a` or `libbtbb.a`.
+These measurements leave cold power-on, general scanning and transmit
+calibration untested.

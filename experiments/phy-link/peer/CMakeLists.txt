@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.16)
+set(COMPONENTS main)
+set(idf_target "${IDF_TARGET}")
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(stock_peer)

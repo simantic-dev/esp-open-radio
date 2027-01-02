@@ -1,6 +1,6 @@
 # Experiments
 
-This folder is the lab notebook in firmware form: 60 small programs, each written to answer one question
+This folder is the lab notebook in firmware form: small programs, each written to answer one question
 about the hardware. **None of this is the controller, and none of it is meant to be used in a product.** The
 controller is `components/blecore`; the apps to flash are in `examples/`.
 
@@ -70,6 +70,7 @@ one run and have not been built since. "Used by scripts" marks the ones a tool o
 | `hijack` | Can WE make the scheduler run an event, on a machine that already works? |  |
 | `irq` | Can we take an interrupt from the core, and get out again? |  |
 | `ownphy` | Open PHY (issue #52): bringing the C3's radio up with our own register writes, as a baseline for understanding. |  |
+| [`phy-link`](phy-link) | Can an S3 receive and verify a known C3 advertisement on channel 39 without the PHY library? Both images load into RAM. | host replay |
 | `phytrace` | Open PHY, step 0 (issue #52): bracket the vendor PHY bring-up so a simulator access log can be cut at it. | yes |
 | `phyup` | Why does esp_phy_enable() never return, and what does the vendor do first? |  |
 | `powerdomain` | Power domain experiment: periph_module_enable() only handles clock enable and reset de-assert. |  |

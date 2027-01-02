@@ -6,8 +6,9 @@ We drive the radio registers directly. Our [Bluetooth LE controller](components/
 works with NimBLE in C and TrouBLE in Rust. Our [Wi-Fi firmware](fw/openwifi)
 is experimental and targets the ESP32-C6.
 
-Both still use Espressif's closed radio library, `libphy`, for startup and RF
-calibration. [Open PHY](#open-phy) is our effort to replace that binary.
+The controller and Wi-Fi firmware still use Espressif's `libphy` for radio
+startup and RF calibration. In a separate [Open PHY experiment](#open-phy),
+an ESP32-S3 received and verified BLE advertisements without that library.
 
 The [radio register reference](#radio-register-reference) covers five chips. Each chapter links register
 fields to experiments you can repeat on a board.
@@ -110,6 +111,13 @@ The station and access point [simulator results](docs/simulator.md) are tracked 
 `libphy`.** We want to publish the startup code, calibration routines and
 hardware tests for all five chips. Our first end-to-end test will be two
 ESP32 boards exchanging BLE data without the radio binary on either board.
+
+**ESP32-S3 receive test.** The S3 [decoded 66 advertisements on channel 39](experiments/phy-link)
+from a stock ESP-IDF C3 advertiser. All seven paired runs passed. Three runs
+with the advertiser off produced zero matches. The S3 tuned the radio,
+sampled I/Q and checked the payload and CRC in software without `libphy`,
+`libbtbb` or the vendor Bluetooth controller. This RAM test used a known
+packet after a loader reset. Cold power-on and channel hopping remain open.
 
 On the ESP32-C6 we can [tune the receiver directly](docs/open-phy-register-map.md#6649-receive-divider-and-direct-tuning-e278)
 after vendor startup. In a [RAM-only test without `libphy`](https://github.com/simantic-dev/esp-open-radio/issues/298)

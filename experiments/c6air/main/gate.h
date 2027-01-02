@@ -112,10 +112,11 @@ static int offsets(int reverse)
 }
 #endif
 
+enum probe { PROBE_DEFAULT, PROBE_DRIVE, PROBE_BURST };
 #include "path.h"
 
 #if AIR_NO_PHY
-static int independent(int reverse, int drive)
+static int independent(int reverse, enum probe mode)
 {
     modem_clock_module_enable(PERIPH_PHY_MODULE);
     REG(0x600a9814u) |= 0x1e000;
@@ -128,14 +129,16 @@ static int independent(int reverse, int drive)
     POWER = power | 0xe0000000u;
     esp_rom_delay_us(2000);
     int ok = POWER == 0xec000000 && read_fraction(0) == 0xdddd;
-    if (ok) ok = drive ? drive_bits(reverse) : compare_words(reverse, RELEASE) && offsets(reverse);
+    if (ok && mode == PROBE_BURST) ok = burst_run(reverse);
+    else if (ok) ok = mode == PROBE_DRIVE ? drive_bits(reverse) : compare_words(reverse, RELEASE) && offsets(reverse);
     int restored = select_word(RELEASE);
     POWER = power;
     return ok && restored && POWER == power;
 }
 
-static int drive_run(int reverse) { return independent(reverse, 1); }
-static int pair_run(int reverse) { return independent(reverse, 0); }
+static int burst_probe(int reverse) { return independent(reverse, PROBE_BURST); }
+static int drive_run(int reverse) { return independent(reverse, PROBE_DRIVE); }
+static int pair_run(int reverse) { return independent(reverse, PROBE_DEFAULT); }
 #else
 static int pair_run(int reverse)
 {

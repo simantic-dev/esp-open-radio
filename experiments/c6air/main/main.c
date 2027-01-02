@@ -218,6 +218,9 @@ void app_main(void)
             );
 #if AIR_PAIR
 #if AIR_GATE
+        } else if (!strcmp(line, "burst") || !strcmp(line, "burst_reverse")) {
+            if (!burst_probe(line[5] != 0)) puts("FAIL burst");
+            else puts("COMPLETE");
         } else if (!strcmp(line, "drive") || !strcmp(line, "drive_reverse")) {
             if (!drive_run(line[5] != 0)) puts("FAIL drive");
             else puts("COMPLETE");

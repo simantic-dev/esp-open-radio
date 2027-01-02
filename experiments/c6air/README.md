@@ -1,5 +1,8 @@
 # C6 packet reception and the channel controller
 
+The [modem I²C burst test](BURST.md) programs both frequency bytes with
+one request and checks the effect on BLE reception.
+
 The [channel offset comparison](OFFSET.md) tests two ways to select
 the same BLE channel and checks both with and without PHY startup.
 

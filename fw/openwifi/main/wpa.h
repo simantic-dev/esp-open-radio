@@ -12,6 +12,8 @@
 #define STA_FRAME_MAX (26 + 8 + 8 + STA_MTU + 8)        /* QoS header, CCMP header, 802.2 with EtherType, packet, CCMP check */
 extern const uint8_t WPA_RSNE[22];                       /* what we ask for: CCMP, CCMP, PSK */
 
+bool wpa_pmk(const char *password, const uint8_t *ssid, size_t len, uint8_t pmk[32]);
+
 struct wpa {
     uint8_t pmk[32], ptk[48], next_ptk[48], anonce[32], snonce[32], replay[8];
     uint8_t gtk[16], gtk_id, ap_rsne[64], ap_rsne_len;   /* the RSN element of the beacon, compared with the one of message 3 */

@@ -26,7 +26,8 @@ void sta_tx(const uint8_t *frame, size_t len);   /* provided by the user: put on
 void sta_found(const uint8_t *ssid, size_t ssid_len, const uint8_t bssid[6], int channel, const char *security);
 
 /* password NULL: an open network. An empty ssid: only scan, report every network to sta_found(), never join. */
-void sta_init(struct sta *s, const uint8_t mac[6], const char *ssid, const char *password);
+/* Returns false on invalid credentials, leaving state unchanged. */
+bool sta_init(struct sta *s, const uint8_t mac[6], const char *ssid, const char *password);
 void sta_tick(struct sta *s, uint32_t now_ms);   /* call every few ms: sends and repeats the request of the current state */
 /* One received frame without FCS. Returns the length of the Ethernet frame written to eth (at least STA_FRAME_MAX bytes), or 0. */
 size_t sta_rx(struct sta *s, const uint8_t *f, size_t len, uint8_t *eth);

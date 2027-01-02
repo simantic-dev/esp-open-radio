@@ -1,0 +1,155 @@
+# Mac mini, 2027-01-01 UTC. esptool 4.12.0. Port and loader messages omitted.
+# alias: address data off initial pages[0..7] late restored (hex)
+# forward ESP32-C6 ESP32-C6 (QFN40) (revision v0.2) power=08000000 mask=f0000000
+04 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+05 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+24 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+25 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+44 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+45 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+64 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+65 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+84 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+85 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+a4 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+a5 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+c4 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+c5 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+e4 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+e5 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+# reverse ESP32-C6 ESP32-C6 (QFN40) (revision v0.2) power=08000000 mask=f0000000
+e4 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+e5 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+c4 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+c5 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+a4 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+a5 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+84 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+85 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+64 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+65 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+44 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+45 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+24 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+25 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+04 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+05 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+# cycle ESP32-C6 ESP32-C6 (QFN40) (revision v0.2) power=08000000 mask=f0000000
+04 dc 0000 dddd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dcdd dddd
+05 dc 0000 dddd dddc dddc dddc dddc dddc dddc dddc dddc dddc dddd
+24 df 0000 dddd dfdd dfdd dfdd dfdd dfdd dfdd dfdd dfdd dfdd dddd
+25 df 0000 dddd dddf dddf dddf dddf dddf dddf dddf dddf dddf dddd
+44 d9 0000 dddd d9dd d9dd d9dd d9dd d9dd d9dd d9dd d9dd d9dd dddd
+45 d9 0000 dddd ddd9 ddd9 ddd9 ddd9 ddd9 ddd9 ddd9 ddd9 ddd9 dddd
+64 d5 0000 dddd d5dd d5dd d5dd d5dd d5dd d5dd d5dd d5dd d5dd dddd
+65 d5 0000 dddd ddd5 ddd5 ddd5 ddd5 ddd5 ddd5 ddd5 ddd5 ddd5 dddd
+84 cd 0000 dddd cddd cddd cddd cddd cddd cddd cddd cddd cddd dddd
+85 cd 0000 dddd ddcd ddcd ddcd ddcd ddcd ddcd ddcd ddcd ddcd dddd
+a4 fd 0000 dddd fddd fddd fddd fddd fddd fddd fddd fddd fddd dddd
+a5 fd 0000 dddd ddfd ddfd ddfd ddfd ddfd ddfd ddfd ddfd ddfd dddd
+c4 9d 0000 dddd 9ddd 9ddd 9ddd 9ddd 9ddd 9ddd 9ddd 9ddd 9ddd dddd
+c5 9d 0000 dddd dd9d dd9d dd9d dd9d dd9d dd9d dd9d dd9d dd9d dddd
+e4 5d 0000 dddd 5ddd 5ddd 5ddd 5ddd 5ddd 5ddd 5ddd 5ddd 5ddd dddd
+e5 5d 0000 dddd dd5d dd5d dd5d dd5d dd5d dd5d dd5d dd5d dd5d dddd
+# latch ESP32-C6 ESP32-C6 (QFN40) (revision v0.2) power=08000000 mask=f0000000
+# input before unforced forced released restored late (each sample = 62.2,6,12)
+10 180c00 100c00 900005 100005 180005 180005
+11 180c00 110c00 910105 110105 180105 180105
+12 180c00 120c00 920205 120205 180205 180205
+13 180c00 130c00 930305 130305 180305 180305
+14 180c00 140c00 940405 140405 180405 180405
+15 180c00 150c00 950505 150505 180505 180505
+16 180c00 160c00 960601 160601 180601 180601
+17 180c00 170c00 970701 170701 180701 180701
+18 180c00 180c00 980801 180801 180801 180801
+19 180c00 190c00 990901 190901 180901 180901
+1a 180c00 1a0c00 9a0a01 1a0a01 180a01 180a01
+1b 180c00 1b0c00 9b0b00 1b0b00 180b00 180b00
+1c 180c00 1c0c00 9c0c00 1c0c00 180c00 180c00
+1d 180c00 1d0c00 9d0d00 1d0d00 180d00 180d00
+1e 180c00 1e0c00 9e0e00 1e0e00 180e00 180e00
+1f 180c00 1f0c00 9f0f00 1f0f00 180f00 180f00
+00 180c00 000c00 800005 000005 180005 180005
+01 180c00 010c00 810105 010105 180105 180105
+02 180c00 020c00 820205 020205 180205 180205
+03 180c00 030c00 830305 030305 180305 180305
+04 180c00 040c00 840405 040405 180405 180405
+05 180c00 050c00 850505 050505 180505 180505
+06 180c00 060c00 860601 060601 180601 180601
+07 180c00 070c00 870701 070701 180701 180701
+08 180c00 080c00 880801 080801 180801 180801
+09 180c00 090c00 890901 090901 180901 180901
+0a 180c00 0a0c00 8a0a01 0a0a01 180a01 180a01
+0b 180c00 0b0c00 8b0b00 0b0b00 180b00 180b00
+0c 180c00 0c0c00 8c0c00 0c0c00 180c00 180c00
+0d 180c00 0d0c00 8d0d00 0d0d00 180d00 180d00
+0e 180c00 0e0c00 8e0e00 0e0e00 180e00 180e00
+0f 180c00 0f0c00 8f0f00 0f0f00 180f00 180f00
+# latch-reverse ESP32-C6 ESP32-C6 (QFN40) (revision v0.2) power=08000000 mask=f0000000
+# input before unforced forced released restored late (each sample = 62.2,6,12)
+0f 180c00 0f0c00 8f0f00 0f0f00 180f00 180f00
+0e 180c00 0e0c00 8e0e00 0e0e00 180e00 180e00
+0d 180c00 0d0c00 8d0d00 0d0d00 180d00 180d00
+0c 180c00 0c0c00 8c0c00 0c0c00 180c00 180c00
+0b 180c00 0b0c00 8b0b00 0b0b00 180b00 180b00
+0a 180c00 0a0c00 8a0a00 0a0a00 180a00 180a00
+09 180c00 090c00 890901 090901 180901 180901
+08 180c00 080c00 880801 080801 180801 180801
+07 180c00 070c00 870701 070701 180701 180701
+06 180c00 060c00 860601 060601 180601 180601
+05 180c00 050c00 850505 050505 180505 180505
+04 180c00 040c00 840405 040405 180405 180405
+03 180c00 030c00 830305 030305 180305 180305
+02 180c00 020c00 820205 020205 180205 180205
+01 180c00 010c00 810105 010105 180105 180105
+00 180c00 000c00 800005 000005 180005 180005
+1f 180c00 1f0c00 9f0f00 1f0f00 180f00 180f00
+1e 180c00 1e0c00 9e0e00 1e0e00 180e00 180e00
+1d 180c00 1d0c00 9d0d00 1d0d00 180d00 180d00
+1c 180c00 1c0c00 9c0c00 1c0c00 180c00 180c00
+1b 180c00 1b0c00 9b0b00 1b0b00 180b00 180b00
+1a 180c00 1a0c00 9a0a00 1a0a00 180a00 180a00
+19 180c00 190c00 990901 190901 180901 180901
+18 180c00 180c00 980801 180801 180801 180801
+17 180c00 170c00 970701 170701 180701 180701
+16 180c00 160c00 960601 160601 180601 180601
+15 180c00 150c00 950505 150505 180505 180505
+14 180c00 140c00 940405 140405 180405 180405
+13 180c00 130c00 930305 130305 180305 180305
+12 180c00 120c00 920205 120205 180205 180205
+11 180c00 110c00 910105 110105 180105 180105
+10 180c00 100c00 900005 100005 180005 180005
+# latch-full ESP32-C6 ESP32-C6 (QFN40) (revision v0.2) power=08000000 mask=f8000000
+# input before unforced forced released restored late (each sample = 62.2,6,12)
+10 180c00 100c00 900005 100005 180005 180005
+11 180c00 110c00 910105 110105 180105 180105
+12 180c00 120c00 920205 120205 180205 180205
+13 180c00 130c00 930305 130305 180305 180305
+14 180c00 140c00 940405 140405 180405 180405
+15 180c00 150c00 950501 150505 180505 180505
+16 180c00 160c00 960601 160601 180601 180601
+17 180c00 170c00 970701 170701 180701 180701
+18 180c00 180c00 980801 180801 180801 180801
+19 180c00 190c00 990901 190901 180901 180901
+1a 180c00 1a0c00 9a0a01 1a0a01 180a01 180a01
+1b 180c00 1b0c00 9b0b00 1b0b00 180b00 180b00
+1c 180c00 1c0c00 9c0c00 1c0c00 180c00 180c00
+1d 180c00 1d0c00 9d0d00 1d0d00 180d00 180d00
+1e 180c00 1e0c00 9e0e00 1e0e00 180e00 180e00
+1f 180c00 1f0c00 9f0f00 1f0f00 180f00 180f00
+00 180c00 000c00 800005 000005 180005 180005
+01 180c00 010c00 810105 010105 180105 180105
+02 180c00 020c00 820205 020205 180205 180205
+03 180c00 030c00 830305 030305 180305 180305
+04 180c00 040c00 840405 040405 180405 180405
+05 180c00 050c00 850505 050505 180505 180505
+06 180c00 060c00 860601 060601 180601 180601
+07 180c00 070c00 870701 070701 180701 180701
+08 180c00 080c00 880801 080801 180801 180801
+09 180c00 090c00 890901 090901 180901 180901
+0a 180c00 0a0c00 8a0a01 0a0a01 180a01 180a01
+0b 180c00 0b0c00 8b0b00 0b0b00 180b00 180b00
+0c 180c00 0c0c00 8c0c00 0c0c00 180c00 180c00
+0d 180c00 0d0c00 8d0d00 0d0d00 180d00 180d00
+0e 180c00 0e0c00 8e0e00 0e0e00 180e00 180e00
+0f 180c00 0f0c00 8f0f00 0f0f00 180f00 180f00

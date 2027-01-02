@@ -1,0 +1,170 @@
+# E272 ESP32-C6 rev v0.2, USB Serial/JTAG, IDF v5.4.4, esptool 4.14.0
+# RAM image SHA256 f9ad8f3ca800d4dfc891316c6ab17aa4808c342f4f7a998c0ce515534e8afa64
+# ROM download mode, dump reset pulse
+date=02202221
+# selector done_before done_after index
+0 0 0 0
+1 0 0 0
+2 0 0 0
+3 0 0 0
+4 0 0 0
+5 0 0 0
+6 0 0 0
+7 0 0 0
+8 0 0 0
+9 0 0 0
+10 0 0 0
+11 0 0 0
+12 0 0 0
+13 0 0 0
+14 0 0 0
+15 0 1 16
+# owner n trigger done index1 index2 | 40800000..40850000 step 10000 hex
+# Each group probes word 0 15 16 16382 16383. W=changed .=marker
+00200 16 0 0 0 0 ..... ..... ..... ..... ..... .....
+00000 16 1 1 16 16 ..... ..... ..... ..... ..... .....
+00100 16 1 1 16 16 WW... ..... ..... ..... ..... .....
+10100 16 1 1 16 16 ..... WW... ..... ..... ..... .....
+00200 16 1 1 16 16 ..... ..... WW... ..... ..... .....
+10200 16 1 1 16 16 ..... ..... ..... WW... ..... .....
+00400 16 1 1 16 16 ..... ..... ..... ..... WW... .....
+10400 16 1 1 16 16 ..... ..... ..... ..... ..... WW...
+00200 16383 1 1 16383 16383 ..... ..... WWWW. ..... ..... .....
+00200 16384 1 1 16384 16384 ..... ..... WWWWW ..... ..... .....
+00200 16385 1 0 21304 27708 ..... ..... WWWWW ..... ..... .....
+00200 32767 1 0 17200 20167 ..... ..... WWWWW ..... ..... .....
+00200 0 1 0 20638 16744 ..... ..... WWWWW ..... ..... .....
+# RAM load 1
+C6 dump RAM cycles/us=160
+before PHY
+n=16 div=0 trigger=0 done=0 index=0 cycles=480009 written=0 guard=1 changes=0 varying=00000000
+n=4096 div=0 trigger=1 done=1 index=4096 cycles=8234 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32042 written=16000 guard=1 changes=0 varying=00000000 field0=0/0/0 field10=0/0/0
+n=4096 div=1 trigger=1 done=1 index=4096 cycles=16418 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64038 written=16000 guard=1 changes=0 varying=00000000
+n=4096 div=2 trigger=1 done=1 index=4096 cycles=24614 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96034 written=16000 guard=1 changes=0 varying=00000000
+n=4096 div=3 trigger=1 done=1 index=4096 cycles=41002 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160038 written=16000 guard=1 changes=0 varying=00000000
+RX channel 6
+n=16 div=0 trigger=0 done=0 index=0 cycles=480013 written=0 guard=1 changes=0 varying=00000000
+run=0 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80042 written=16000 guard=1 changes=15994 varying=000fffff field0=547537/747512/579463 field10=584828/809096/3011774
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15998 varying=f01fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240030 written=16000 guard=1 changes=15627 varying=f7ffffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400046 written=16000 guard=1 changes=15999 varying=f7ffffff
+run=0 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32042 written=16000 guard=1 changes=15995 varying=000fffff field0=280164/801984/307496 field10=300221/848087/1845245
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64034 written=16000 guard=1 changes=15998 varying=000fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96034 written=16000 guard=1 changes=15999 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15998 varying=000fffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=182 done=0 pos=211 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+run=1 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80042 written=16000 guard=1 changes=15726 varying=f7dfffff field0=330027/329008/2389697 field10=355158/357303/2584374
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15937 varying=f7ffffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240042 written=16000 guard=1 changes=15892 varying=f7ffffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400042 written=16000 guard=1 changes=15967 varying=ffffffff
+run=1 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32674 written=16000 guard=1 changes=15988 varying=000fffff field0=249586/742339/270346 field10=272907/803007/1568183
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64034 written=16000 guard=1 changes=15980 varying=77ffffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96038 written=16000 guard=1 changes=15984 varying=f7afffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15996 varying=000fffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=182 done=0 pos=211 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+run=2 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80042 written=16000 guard=1 changes=15995 varying=000fffff field0=589696/825676/605016 field10=626377/873927/2882345
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15998 varying=f7ffffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240038 written=16000 guard=1 changes=15994 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400046 written=16000 guard=1 changes=15999 varying=000fffff
+run=2 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32034 written=16000 guard=1 changes=15937 varying=ffffffff field0=1115122/1733642/2709270 field10=1193534/1833737/3072544
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64042 written=16000 guard=1 changes=15998 varying=000fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96038 written=16000 guard=1 changes=15994 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15998 varying=000fffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=182 done=0 pos=211 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+run=3 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80042 written=16000 guard=1 changes=15999 varying=000fffff field0=837853/976343/854451 field10=895244/1024109/4251688
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15997 varying=000fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240038 written=16000 guard=1 changes=15999 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400046 written=16000 guard=1 changes=15999 varying=ffffffff
+run=3 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32042 written=16000 guard=1 changes=15990 varying=f05fffff field0=192697/659075/222423 field10=203106/707734/853414
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64042 written=16000 guard=1 changes=15986 varying=ffffffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96038 written=16000 guard=1 changes=15811 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15959 varying=f7ffffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=182 done=0 pos=211 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+C6 dump end
+# RAM load 2
+C6 dump RAM cycles/us=160
+before PHY
+n=16 div=0 trigger=0 done=0 index=0 cycles=480005 written=0 guard=1 changes=0 varying=00000000
+n=4096 div=0 trigger=1 done=1 index=4096 cycles=8234 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32042 written=16000 guard=1 changes=0 varying=00000000 field0=0/0/0 field10=0/0/0
+n=4096 div=1 trigger=1 done=1 index=4096 cycles=16418 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64042 written=16000 guard=1 changes=0 varying=00000000
+n=4096 div=2 trigger=1 done=1 index=4096 cycles=24614 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96034 written=16000 guard=1 changes=0 varying=00000000
+n=4096 div=3 trigger=1 done=1 index=4096 cycles=40998 written=4096 guard=1 changes=0 varying=00000000
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160038 written=16000 guard=1 changes=0 varying=00000000
+RX channel 6
+n=16 div=0 trigger=0 done=0 index=0 cycles=480013 written=0 guard=1 changes=0 varying=00000000
+run=0 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80050 written=16000 guard=1 changes=15968 varying=000fffff field0=143853/391823/2979127 field10=153019/419763/2702093
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15999 varying=000fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240030 written=16000 guard=1 changes=15996 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400046 written=16000 guard=1 changes=15999 varying=000fffff
+run=0 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32042 written=16000 guard=1 changes=15994 varying=000fffff field0=252481/761640/380635 field10=266728/810662/1491272
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64034 written=16000 guard=1 changes=15999 varying=000fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96030 written=16000 guard=1 changes=15999 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160038 written=16000 guard=1 changes=15999 varying=f01fffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=182 done=0 pos=211 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+run=1 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80042 written=16000 guard=1 changes=15997 varying=000fffff field0=613834/846917/856090 field10=656133/894783/2368733
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15999 varying=f01fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240030 written=16000 guard=1 changes=15999 varying=f7ffffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400050 written=16000 guard=1 changes=15999 varying=f7ffffff
+run=1 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32042 written=16000 guard=1 changes=15984 varying=000fffff field0=274732/803556/600426 field10=294767/845417/1470325
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64034 written=16000 guard=1 changes=15997 varying=000fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96030 written=16000 guard=1 changes=15998 varying=f85fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160038 written=16000 guard=1 changes=15999 varying=000fffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=182 done=0 pos=211 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+run=2 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80042 written=16000 guard=1 changes=15998 varying=f81fffff field0=674955/1166372/1437633 field10=729459/1261322/3272815
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160038 written=16000 guard=1 changes=15997 varying=77ffffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240030 written=16000 guard=1 changes=15998 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400050 written=16000 guard=1 changes=15999 varying=f05fffff
+run=2 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32034 written=16000 guard=1 changes=15997 varying=000fffff field0=794153/1545003/2451427 field10=855666/1600174/2803830
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64034 written=16000 guard=1 changes=15999 varying=000fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96038 written=16000 guard=1 changes=15998 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160038 written=16000 guard=1 changes=15999 varying=f00fffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=182 done=0 pos=211 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+run=3 mux=0
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=80042 written=16000 guard=1 changes=15994 varying=f07fffff field0=447449/639923/1627213 field10=472722/680281/2042962
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15998 varying=ffffffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=240038 written=16000 guard=1 changes=15998 varying=000fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=400046 written=16000 guard=1 changes=15999 varying=f83fffff
+run=3 mux=1
+n=16000 div=0 trigger=1 done=1 index=16000 cycles=32038 written=16000 guard=1 changes=15599 varying=f7dfffff field0=419036/699340/3573028 field10=449219/757642/2485799
+n=16000 div=1 trigger=1 done=1 index=16000 cycles=64038 written=16000 guard=1 changes=15996 varying=f01fffff
+n=16000 div=2 trigger=1 done=1 index=16000 cycles=96038 written=16000 guard=1 changes=15999 varying=f01fffff
+n=16000 div=3 trigger=1 done=1 index=16000 cycles=160042 written=16000 guard=1 changes=15999 varying=f77fffff
+history change=0 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=0 disorder=0
+history change=1 stop=0 moving=183 done=0 pos=212 written=257 guard=1 new=257 disorder=0
+history change=1 stop=1 moving=182 done=1 pos=33 written=257 guard=1 new=98 disorder=0
+C6 dump end

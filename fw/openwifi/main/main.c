@@ -99,22 +99,33 @@ static void ping_gateway(void)
     if (esp_ping_new_session(&c, &cb, &h) == ESP_OK) esp_ping_start(h);
 }
 
+static const char password_error[] = "expected 8-63 printable ASCII characters or 64 hexadecimal digits";
+
 static void command(char *l)
 {
     char *end; uint32_t a = strtoul(l + 1, &end, 16), b = strtoul(end, NULL, 16);
     if (*l == 'r') { printf("R %08" PRIx32, a); for (uint32_t i = 0; i < b; i++) printf(" %08" PRIx32, *(volatile uint32_t *)(a + 4 * i)); printf("\n"); }
     else if (*l == 'w') { *(volatile uint32_t *)a = b; printf("W %08" PRIx32 " %08" PRIx32 "\n", a, *(volatile uint32_t *)a); }
-    else if (*l == 'j' && !IS_AP) { char *name = strtok(l + 1, " "), *pw = strtok(NULL, " "); xSemaphoreTake(lock, portMAX_DELAY); sta_init(&sta, mac, name ? name : "", pw); xSemaphoreGive(lock); printf("J %s\n", sta.ssid_len ? name : "(scan)"); }
+    else if (*l == 'j' && !IS_AP) {
+        char *name = strtok(l + 1, " "), *pw = strtok(NULL, "");
+        xSemaphoreTake(lock, portMAX_DELAY);
+        bool ok = sta_init(&sta, mac, name ? name : "", pw);
+        xSemaphoreGive(lock);
+        if (!ok) printf("J invalid password: %s\n", password_error);
+        else printf("J %s\n", name ? name : "(scan)");
+    }
 }
 
 void app_main(void)
 {
     static const char *const NAME[] = { "scan", "auth", "assoc", "keys", "up" };
     static uint8_t frame[STA_FRAME_MAX], eth[STA_FRAME_MAX];
-    static char line[64]; size_t ln = 0; uint64_t beacon = 0; uint32_t said = 0; enum sta_state was = STA_SCAN;
+    static char line[128]; size_t ln = 0; uint64_t beacon = 0; uint32_t said = 0; enum sta_state was = STA_SCAN;
     nvs_flash_init(); esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    lock = xSemaphoreCreateMutex(); sta_init(&sta, mac, OPENWIFI_SSID, OPENWIFI_PASSWORD);
-    if (IS_AP) ap_init(&ap, mac, OPENWIFI_SSID, OPENWIFI_PASSWORD, OPENWIFI_CHANNEL);
+    bool ok = IS_AP ? ap_init(&ap, mac, OPENWIFI_SSID, OPENWIFI_PASSWORD, OPENWIFI_CHANNEL)
+                    : sta_init(&sta, mac, OPENWIFI_SSID, OPENWIFI_PASSWORD);
+    if (!ok) { printf("Invalid OPENWIFI_PASSWORD: %s\n", password_error); return; }
+    lock = xSemaphoreCreateMutex();
     printf("OPENWIFI ready " MACSTR "\n", MAC2STR(mac)); fflush(stdout);
     radio_on(OPENWIFI_CHANNEL); printf("radio on, channel %d\n", OPENWIFI_CHANNEL);
     tcpip_init(NULL, NULL); tcpip_callback(add_netif, NULL);
@@ -150,7 +161,11 @@ void app_main(void)
             printf("S %s rx %" PRIu32 " dropped %" PRIu32 " tx %" PRIu32 " failed %" PRIu32 "\n", IS_AP ? "ap" : NAME[st], radio_rx_count, radio_rx_dropped, radio_tx_count, radio_tx_failed);
         }
         for (int c; (c = fgetc(stdin)) != EOF;) {
-            if (c == '\n' || c == '\r') { line[ln] = 0; if (ln) command(line); ln = 0; } else if (ln < sizeof line - 1) line[ln++] = c;
+            if (c == '\n' || c == '\r') {
+                if (ln == sizeof line) puts("Command too long");
+                else if (ln) { line[ln] = 0; command(line); }
+                ln = 0;
+            } else if (ln < sizeof line) line[ln++] = c;
         }
         vTaskDelay(1);
     }

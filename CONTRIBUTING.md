@@ -103,10 +103,34 @@ So, for any experiment that feeds `docs/measured-behaviour.md`:
 
 ## Maintenance and CI
 
-PRs must pass `tests/host/run.sh`. The same workflow (`.github/workflows/ci.yml`)
-runs the simulator fault cases, and maintainers run the hardware matrix before a
-release (see `docs/status.md`). A silicon finding the simulator misses is filed as a
-model gap, not dismissed.
+### What each kind of change has to show
+
+| Change | Evidence |
+|---|---|
+| Bluetooth or Wi-Fi firmware: `components/`, `examples/`, `fw/openwifi/` | The `Pyrite` check passes: every simulator suite, for forks too. Link-layer changes also need a scenario or a board test that [covers them](#verifying-link-layer-changes) |
+| Captures and experiments: `docs/reference/`, `experiments/`, `fw/poke/` | A real board. Name the chip, its silicon revision and the ESP-IDF or esptool version in the first 10 lines of a log; for `.jsonl` and `.pcap`, in the `docs/measured-behaviour.md` entry |
+| Tools and tests | `tests/host/run.sh` passes |
+
+For a pull request from a fork, CI builds the images without secrets, then
+[`fork-simulator.yml`](.github/workflows/fork-simulator.yml) runs `main`'s tests on them. It uses the pull request's
+`docs/simulator.md` but not its changes to the tests or to `fw/poke`: for those a maintainer reviews the commit and pushes
+it to a `sim/<name>` branch, and the result shows on the pull request. The simulator checks that firmware has not
+regressed. It is never evidence of what silicon does.
+
+GitHub applies labels from [changed paths](.github/labeler.yml). Labels describe
+the PR. Editing a label never changes which checks run.
+
+- Ordinary Markdown and documentation images or PDFs skip firmware builds and simulation.
+- Board logs directly under `docs/reference/` (`.txt`, `.jsonl`), `experiments/` and standalone
+  `tools/trace/*.py` probes get a [measurement check](.github/workflows/measurements.yml)
+  for Python syntax, personal paths and the hardware named in new logs. It does not run the probes on hardware.
+- [Full CI](.github/workflows/ci.yml) includes `tests/host/run.sh` and simulator
+  cases. It runs if **any** changed file needs it, including firmware, tests,
+  `docs/simulator.md`, chip requirements tables and simulator fixtures.
+  When adding a simulator input under a skipped path, include it in `ci_paths`.
+
+Maintainers run the hardware matrix before a release (see `docs/status.md`).
+File a model gap when the simulator misses a silicon finding.
 
 ### What the simulator can run
 
@@ -169,13 +193,7 @@ just the ESP32-C3 peripheral and run that case:
 Remove `--only chmap/9ch` to run the quick tier. Include the case ID and result
 in your PR.
 
-**No Pyrite account?** You can still contribute scenarios. Include the case ID
-and expected behavior in your PR and ask a maintainer to run it. For BLE changes
-from forks, CI runs the host tests first. After review, a maintainer can push
-the reviewed commit to a `sim/<name>` branch in this repository to run simulator
-CI, including the quick BLE link-layer cases.
-
-**Wi-Fi is the exception.** For a fork, CI builds the station's images without secrets, and `fork-wifi.yml` then runs
-`main`'s tests on them and reports on the pull request. It uses the pull request's `docs/simulator.md` but not its
-changes to the tests: those need a `sim/<name>` branch. The open rows are in
+**No Pyrite account?** You don't need one: see the `Pyrite` check above. To contribute a scenario, include the case ID and
+expected behavior in your PR and ask a maintainer to run it, because a fork's changes to the tests need a `sim/<name>`
+branch. The open Wi-Fi rows are in
 [`fw/openwifi/README.md`](fw/openwifi/README.md#goalposts-what-a-pull-request-is-judged-by).

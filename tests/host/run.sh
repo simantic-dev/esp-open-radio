@@ -16,7 +16,7 @@ for f in "" "-DBLECORE_MD_POLICY=1" "-DBLECORE_PHY_2M"; do
 done
 cc -std=c11 -Wall -Wextra -Werror -I../../components/blecore/include test_priv.c -o "$out/p"
 "$out/p"
-cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_rx.c -o "$out/r"
+cc -std=c11 -Wall -Wextra -Werror -DBLECORE_DROP_BADRX -Istub -I../../components/blecore/include test_rx.c -o "$out/r"
 "$out/r"
 cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_adv.c -o "$out/a"
 "$out/a"
@@ -32,6 +32,7 @@ for t in "conformance_c5.py --chip esp32c6" "ll_brute.py --quick" "fault_matrix.
 done
 echo "refused-simulator check passed"
 python3 ../../tools/sim_split.py --selftest
+python3 test_c6_divider.py
 PYTHONPATH=../../tools python3 test_gatt_access.py
 # nothing that should not be published: captures hold only our own boards, and no file names a home directory
 python3 ../../tools/pcap_filter.py --check ../../docs/reference/pcap/*.pcap

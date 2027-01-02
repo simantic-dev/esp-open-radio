@@ -12,10 +12,7 @@ if(DEFINED ENV{OPENBLE_TRACE})
     idf_build_set_property(COMPILE_OPTIONS "-DBLECORE_TRACE=1" APPEND)
 endif()
 # OPENBLE_EVCAP=1: RAM-only per-event capture dumped after each disconnect (E142); off in the kit images
-# KEEP_PARITY and DROP_BADRX_LEN defaults live in components/blecore/CMakeLists.txt
-if("$ENV{OPENBLE_DROP_BADRX}" STREQUAL "1")   # E145
-    idf_build_set_property(COMPILE_OPTIONS "-DBLECORE_DROP_BADRX=1" APPEND)
-endif()
+# KEEP_PARITY and DROP_BADRX defaults live in components/blecore/CMakeLists.txt
 if("$ENV{OPENBLE_DATA_FIRST}" STREQUAL "1")   # E157 idea B; default off
     idf_build_set_property(COMPILE_OPTIONS "-DBLECORE_DATA_FIRST=1" APPEND)
 endif()

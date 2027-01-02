@@ -59,15 +59,15 @@ the same central (E134), so the cause is in how we drive the core.
 - **Power use is not measured and not optimised.** The RF stays on while the
   controller runs.
 - **One connection, one PHY (1M).** From a host: peripheral, and central on the C3 for one link (PR #106). (The central role and the ESP32-S3 were run on the bench as measured in E169, not as supported features: S3 rev v0.2, 6 + 12 runs, empty-PDU links at 30 ms only.)
-- **No Wi-Fi alongside Bluetooth.** Nothing here shares the radio with a Wi-Fi
-  stack and it has not been tried. Open Wi-Fi is a separate project,
-  [esp32-open-mac](https://github.com/esp32-open-mac), which by its own README
-  does not run on the C3.
+- **Wi-Fi coexistence is untested.** [Our C6 Wi-Fi firmware](../fw/openwifi/README.md)
+  and the Bluetooth LE controller run separately. E264 tested receive and transmit
+  register writes on a C6. E265 and E266 tested station joins in simulation.
+  The [simulator suite](simulator.md) also covers access point behaviour.
 - **No Bluetooth Classic.** The ESP32-C3 has no BR/EDR radio.
 - **The ESP32-S3 is less measured than the C3.** It ran our controller on the bench
   as central and peripheral (E169 to E172) and runs the simulator cases in CI; one data
-  channel showed violations with an unexplained cause (E170, #20). The ESP32-C5, C6 and
-  S31 have register references and no controller (see the README).
+  channel showed violations with an unexplained cause (E170, #20). The ESP32-C5 and C6
+  have experimental peripheral support (E260). The S31 has register experiments only.
 - **Soaks and a second silicon revision have not been run.**
 
 These are tracked as issues and listed under Help wanted.
@@ -115,7 +115,7 @@ The steps to run and the simulator-against-board table are in [`test-matrix.md`]
 | Sleep between events, RF off when idle | not implemented | #15 to #17 |
 | TX power control | fixed at what `libphy` sets | #14 |
 | Wi-Fi coexistence | not implemented, not tried | #137 |
-| Open PHY (replacing `libphy`) | not planned | #44 |
+| Open PHY (replacing `libphy`) | Active research on ESP32-C6. Direct tuning demonstrated after vendor startup. Cold-start reception is the first milestone. | [Open PHY roadmap](../README.md#open-phy) |
 | Bluetooth Classic | not planned | #47 |
 | Other chips: original ESP32, C2, H2, H4, C61, H21 | not planned | #46 |
 | Central role and scanning on the ESP32-C5 and C6; any controller on the S31 | not started | #133, #42, #43 |
@@ -134,10 +134,10 @@ what this project is short of.
    to confirm that boards show no MIC failure where the simulator does.
 5. **Confirm the simulator findings on boards (#39):** the connection update with a
    non-zero WinOffset (#28) and the 500 ppm connect (#40).
-6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set and
-   len > 0 (`OPENBLE_DROP_BADRX_LEN`, now the default, E159) took 7.5 ms encrypted
+6. **Why the fix works.** Dropping receptions whose RX status has bit 3 set
+   (`OPENBLE_DROP_BADRX`, the default; until E282 only those with len > 0) took 7.5 ms encrypted
    link ends from 28/85 to 0/85. We do not know *why* those receptions are bad
-   (E145, E148). Set `OPENBLE_DROP_BADRX_LEN=0` to turn the fix off.
+   (E145, E148). Set `OPENBLE_DROP_BADRX=0` to turn the fix off.
 7. **Central role: the rest (#19).** See "Not implemented"; also the 3 in 15 failed
    links with our controller on both ends.
 8. **Small HCI commands (#23, #24, #25).** Good first issues, each with a test.
@@ -240,8 +240,22 @@ rely on their code or documentation, and we are not affiliated with them; this p
 our own captures and measurements (`CONTRIBUTING.md`). The one exception is the Wi-Fi register
 exploration in `docs/open-phy-register-map.md`, which took esp32-open-mac's published register names
 for the original ESP32 as claims to test, and lists a function only where our own board showed it.
-The same document took the register addresses of the sample capture engine on the S3 and S31 from the
-ESP-SDR project's documentation (ESPARGOS/esp-sdr), again as claims to test (E223, E224).
+For raw I/Q capture we thank the [ESPARGOS team](https://espargos.net/espsdr/). Their
+[ESP-SDR capture notes](https://github.com/ESPARGOS/esp-sdr/blob/main/docs/how-it-works.md)
+gave us the S3 and S31 register addresses to test in E223 and E224. ESPARGOS also credits
+`h0m3us3r` for the first public S3 demonstration. Our [capture code](../fw/poke/main/main.c)
+uses our own measurements of the trigger, memory handover and sample format (E223 to E225,
+E227 to E229). It runs without ESP-SDR firmware. We still use Espressif's RF test calls to
+bring up the receiver and generate a reference tone. The [C6 RAM experiment](../experiments/c6dump/main/main.c)
+uses the S31 date word as a lead and measures the C6 trigger and SRAM selection directly (E272-C6).
+
+For the receive divider we credit [h0m3us3r's eSpDR](https://github.com/h0m3us3r/eSpDR)
+for the bit and 5/6 ratio, and [Konrad Beckmann's esp32-multiband-sdr](https://github.com/kbeckmann/esp32-multiband-sdr)
+for the C6 harmonic model, crystal reference method and external receive tests.
+[Our C6 measurements](measured-behaviour.md#e278----c6-receive-divider-and-direct-tuning-2026-12-31)
+confirm the 5/6 slope and direct fractional tuning after vendor startup. We have
+not reproduced external sub-GHz or 5 GHz reception.
+
 Jonathan Muller's [NoModem](https://github.com/jonathanmuller/NoModem) uses the S3 capture engine
 for cellular radio. Its driver builds on ESPARGOS's ESP-SDR via
 [esp-sdr-zephyr](https://github.com/cyber-murmel/esp-sdr-zephyr). We thank the NoModem team for documenting how

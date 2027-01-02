@@ -5,11 +5,14 @@ import argparse
 from bench import board, read
 
 
-def run(port, expected, order, reference=False):
-    with board(port, expected, "reference" if reference else "pair") as rx:
+def run(port, expected, order, reference=False, gate=False):
+    mode = "reference" if reference else "pair"
+    if gate:
+        mode = "gate_ref" if reference else "gate"
+    with board(port, expected, mode) as rx:
         rx.write((order + "\n").encode())
-        for _ in range(80):
-            line = read(rx, ("REF ", "POWER ", "MASK ", "OBS ", "COMPLETE"))
+        for _ in range(320):
+            line = read(rx, ("DRIVE ", "ENTRY ", "PATH ", "REF ", "CODE ", "STEP ", "BIT ", "POWER ", "MASK ", "OBS ", "COMPLETE"))
             print(line, flush=True)
             if line == "COMPLETE":
                 break
@@ -24,5 +27,14 @@ if __name__ == "__main__":
     parser.add_argument("expected")
     parser.add_argument("order", choices=("forward", "reverse"))
     parser.add_argument("--reference", action="store_true", help="use the PHY-assisted control image")
+    parser.add_argument("--gate", action="store_true", help="compare channel bit 23")
+    probe = parser.add_mutually_exclusive_group()
+    probe.add_argument("--path", action="store_true", help="clear selected fields after PHY startup")
+    probe.add_argument("--drive", action="store_true", help="drive individual bits at 0x600A00D8")
     args = parser.parse_args()
-    run(args.port, args.expected, args.order, args.reference)
+    if args.path or args.drive:
+        if not args.gate or (args.path and not args.reference):
+            parser.error("both probes require --gate and --path also requires --reference")
+        command = "path" if args.path else "drive"
+        args.order = command + ("_reverse" if args.order == "reverse" else "")
+    run(args.port, args.expected, args.order, args.reference, args.gate)

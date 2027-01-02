@@ -3448,6 +3448,44 @@ See the [channel results](reference/c6-channel.txt),
 [AGC results](reference/c6-bb-clock.txt) and
 [test conditions](../experiments/c6bb/CHANNEL.md).
 
+### 6.9.1 Channel code at manual completion and BLE RX READY
+
+ESP32-C6 rev 0.2, 40 MHz, IDF RAM startup after UART loader reset.
+Bit 25 was set and bit 30 released. The measurements use the modem
+clocks and receive power conditions in the
+[access procedure and results](../experiments/c6air/OFFSET.md).
+
+| Register | Bits | Measured behavior |
+|---|---|---|
+| `0x600A00C0` | 13–7 | Manual input. With bit 14 pulsed, the channel code followed this field. |
+| `0x600A00C0` | 24–21 | Signed four-bit adjustment to the automatic RX input, −8 through +7. Bit 23 alone adds four. |
+| `0x600A00C4` | 14–8 | After a manual pulse, the manual input. At RX READY without a pulse, the BTMAC input plus the signed adjustment, modulo 128. |
+| `0x600A206C` | 12–6 | At READY, the unadjusted seven-bit input written to BTMAC `0x600A1508`. |
+
+These are readback relationships. They do not establish frequency or lock.
+[Manual and RX samples](../experiments/c6air/results/pair/gate.txt) ·
+[Initialized RX comparison](../experiments/c6air/results/pair/gate_ref.txt).
+
+### 6.9.2 Automatic receive fraction bytes
+
+On C6 rev 0.2 with a 40 MHz crystal after PHY startup, four five-bit
+fields of `0x600A00D8` showed the same behavior at RX READY. The tested
+fields were [9:5], [14:10], [19:15] and [24:20]. Control was
+`0x42000000`, with the request at BTMAC +0x508 and no manual pulse.
+
+| Field value | Block 0x63 readback |
+|---|---|
+| 7 | Offset 5 followed the low byte of the fraction. |
+| 8 | Offset 4 followed the high byte of the fraction. |
+
+With the two values in adjacent fields and the rest of D8 zero,
+either order gave `floor(code × 65536 / 60) mod 65536` for codes
+0, 1, 2, 4, 28, 59, 60 and 82. The same writes without PHY startup
+left both bytes at DD. The fraction alone cannot confirm packet
+reception. [E289](measured-behaviour.md#e289----c6-channel-code-to-synthesizer-fraction-2027-01-02) ·
+[Initialized readings](../experiments/c6air/results/pair/drive_ref.txt) ·
+[Independent readings](../experiments/c6air/results/pair/drive.txt).
+
 ## 7. ESP32-C5
 
 The ESP32-C5 has separate low-power and modem-side masters. The RF blocks listed in Table 7-2 answer on the modem side (E182).

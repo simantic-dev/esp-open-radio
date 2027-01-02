@@ -80,3 +80,135 @@ def check_reference(filename):
 assert check_reference("reference.txt") == [117, 124, 115]
 assert check_reference("idle.txt") == [117, 135, 125]
 print("C6 initialized and idle comparisons passed")
+
+
+def check_offsets(mode):
+    totals = [[0, 0, 0] for _ in range(14)]
+    assisted = mode == "gate_ref"
+    for rows, reverse in boots(mode + ".txt", mode):
+        order = list(range(14))
+        if reverse:
+            order[3:7] = reversed(order[3:7])
+            order[9:12] = reversed(order[9:12])
+        for stage in order:
+            if not assisted and stage in (0, 1, 2, 8):
+                continue
+            correction = {1: 0, 3: 0, 5: 0, 9: 2, 11: 6}.get(stage, 4)
+            for i in range(3):
+                channel = 39 - i if reverse else 37 + i
+                code = (0, 24, 78)[channel - 37] + correction
+                key, ch, label, raw, count = next(rows).split()
+                assert (key, int(ch), int(label)) == ("CODE", channel, stage)
+                assert int(raw, 16) >> 8 == code
+                entry = stage in (0, 1, 2, 8)
+                assert int(count) == (1 if entry and not i else 40)
+                key, *v = next(rows).split()
+                assert key == "REF"
+                ch, wrong, arm, mirror, same, other, addr, good, ready, end, off, idle, alias, sentinel, blank = map(int, v)
+                assert (ch, arm, wrong) == (channel, stage, stage in (7, 12))
+                assert mirror == ready == end == alias == sentinel == 40 and off == 0
+                assert 0 <= good <= addr <= 40
+                if assisted:
+                    assert same == (40 if correction == 4 else 0)
+                    assert other == (40 if stage else 0)
+                    assert blank == (40 if code == 0 else 0)
+                    if wrong or correction != 4:
+                        assert addr == 0
+                    else:
+                        assert good > 0 and idle == 0
+                else:
+                    assert same == idle == 40 and other == addr == blank == 0
+                totals[stage][channel - 37] += good
+        if not assisted:
+            check_steps(rows, reverse)
+    return totals
+
+
+def check_steps(rows, reverse):
+    for bit in range(14)[::(-1 if reverse else 1)]:
+        code = 1 << (bit - 7) if bit >= 7 else 0
+        assert next(rows) == f"BIT {bit} {int(bit >= 4)} 1 {code}"
+    inputs = [0, 1, 24, 78, 127]
+    for arm in range(32)[::(-1 if reverse else 1)]:
+        field = arm & 15
+        delta = field if field < 8 else field - 16
+        for i in range(5)[::(-1 if reverse else 1)]:
+            auto = inputs[i]
+            manual = inputs[(i + 2) % 5] if arm >= 16 else 0
+            expected = (auto + delta) % 128
+            assert next(rows) == f"STEP {field} {manual} {auto} {manual} {expected} {auto} dddd dddd"
+
+
+assisted = check_offsets("gate_ref")
+assert [sum(row) for row in assisted] == [119, 0, 113, 0, 108, 0, 115, 0, 105, 0, 110, 0, 0, 105]
+assert assisted[10] == [33, 34, 43]
+assert not any(map(sum, check_offsets("gate")))
+print("C6 manual and automatic offsets and compensated BLE reception passed")
+
+
+def check_path():
+    masks = [(0xc4, 0xffff0000)] + [(r, 0xffffffff) for r in (0xc8, 0xd0, 0xd4, 0xd8, 0xdc)]
+    masks += [(r, 255 << b) for r in (0xc8, 0xd4, 0xd8) for b in range(0, 32, 8)]
+    counts = [[0, 0, 0] for _ in masks]
+    controls = [0, 0, 0]
+    for rows, rev in boots("path.txt", "gate_ref"):
+        for group in range(38):
+            wrong = group == 37
+            arm = 17 - group // 2 if rev else group // 2
+            reg, mask = masks[arm] if group % 2 and not wrong else (0, 0)
+            for i in range(3):
+                idx = 2 - i if rev else i
+                code = (4, 28, 82)[idx]
+                assert next(rows) == f"CODE {37+idx} {reg} {code:02x}00 12"
+                key, *values = next(rows).split()
+                assert key == "REF"
+                ch, bad, off, mirror, same, other, addr, good, ready, end, done, idle, alias, check, blank = map(int, values)
+                assert (ch, bad, off) == (37 + idx, wrong, reg)
+                assert mirror == ready == end == alias == check == 12 and done == 0
+                assert other == (12 if group else 0)
+                changed = reg == 0xd8 and mask & 0xffff00
+                assert same == (0 if changed else 12)
+                assert idle == blank == (12 if reg == 0xd8 and mask == 0xffffffff else 0)
+                silent = (reg == 0xc8 and mask & 255 or reg == 0xd4 and mask & 0xff00 and idx
+                          or reg == 0xd8 and mask & 0xffff0000)
+                if wrong or silent:
+                    assert good == addr == 0
+                else:
+                    assert 0 < good <= addr <= 12
+                (counts[arm] if reg else controls)[idx] += good
+            nonzero = reg not in (0, 0xc4) and (reg != 0xd4 or mask not in (255, 0xff000000))
+            assert next(rows) == f"PATH {group} {reg:02x} {mask:08x} {int(nonzero)} 1 1"
+    assert controls == [191, 254, 215]
+    assert counts[3] == [14, 0, 0] and counts[11] == [10, 0, 0]
+    assert counts[15] == [16, 21, 19]
+
+
+check_path()
+print("C6 channel word and byte clears passed")
+
+
+def check_drive(filename, assisted):
+    words = [1 << bit for bit in range(8, 24)]
+    words += [0x110, 0x120, 0x140, 0x180, 0x300, 0x500, 0x900, 0x1100,
+              0xf0, 0xe0, 0xc0, 0x1c0, 7 << 10, 7 << 15, 7 << 20]
+    words += [(a | b << 5) << shift for shift in (5, 10, 15) for a, b in ((7, 8), (8, 7))]
+    codes = [0, 1, 2, 4, 28, 59, 60, 82]
+    for rows, rev in boots(filename, "gate_ref" if assisted else "gate"):
+        if not assisted:
+            assert next(rows) == "ENTRY 00000000"
+        idle = 0x0888 if assisted else 0xdddd
+        for word in [0] + (words[::-1] if rev else words) + [0]:
+            fields = {(word >> shift) & 31 for shift in (5, 10, 15, 20)}
+            mask = (0xff00 if 8 in fields else 0) | (0xff if 7 in fields else 0)
+            if not assisted:
+                mask = 0
+            for code in codes[::-1] if rev else codes:
+                fraction = (code << 16) // 60
+                ready = (idle & ~mask) | (fraction & mask)
+                assert next(rows) == f"DRIVE {word:08x} {code} {code} {idle:04x} {ready:04x}"
+                idle &= ~mask
+
+
+check_drive("drive_ref.txt", True)
+check_drive("drive.txt", False)
+print("C6 automatic fraction byte selection passed")

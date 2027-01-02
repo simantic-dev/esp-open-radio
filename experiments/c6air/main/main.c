@@ -67,7 +67,7 @@ static int event(unsigned offset, int timeout)
 }
 
 #if AIR_PAIR
-#if AIR_REFERENCE
+#if AIR_REFERENCE || AIR_GATE
 #include "reference.h"
 #else
 #include "pair.h"
@@ -195,7 +195,13 @@ void app_main(void)
         if (!strcmp(line, "id")) {
             printf("ID %s %s\n", CONFIG_IDF_TARGET,
 #if AIR_PAIR
-#if AIR_REFERENCE
+#if AIR_GATE
+#if AIR_NO_PHY
+                   "gate"
+#else
+                   "gate_ref"
+#endif
+#elif AIR_REFERENCE
                    "reference"
 #else
                    "pair"
@@ -211,6 +217,16 @@ void app_main(void)
 #endif
             );
 #if AIR_PAIR
+#if AIR_GATE
+        } else if (!strcmp(line, "drive") || !strcmp(line, "drive_reverse")) {
+            if (!drive_run(line[5] != 0)) puts("FAIL drive");
+            else puts("COMPLETE");
+#endif
+#if AIR_GATE && !AIR_NO_PHY
+        } else if (!strcmp(line, "path") || !strcmp(line, "path_reverse")) {
+            if (!path_run(line[4] != 0)) puts("FAIL path");
+            else puts("COMPLETE");
+#endif
         } else if (!strcmp(line, "forward") || !strcmp(line, "reverse")) {
             if (!pair_run(line[0] == 'r')) puts("FAIL pair");
             else puts("COMPLETE");

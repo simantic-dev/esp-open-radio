@@ -1,0 +1,26 @@
+image rx ESP32-C6 (QFN40) (revision v0.2) 5f1e13d09e91de6c74efcc2f2de9a12f9c95c072b9c5b66efed80a61a256dc0f
+ID esp32c6 phy
+image tx ESP32-C5 (revision v1.0) d8f1b898c8bab684037e1be7a65163e47acf1c82498d01c6db0634237bee1c64
+ID esp32c5 phy
+arm 0 37 A
+RX 37 A 42 16 42 12 0
+checked 0 37 A 0 -
+arm 37 37 B
+RX 37 B 42 20 42 16 0
+checked 37 37 B 0 -
+arm 37 38 C
+RX 38 C 42 15 42 14 0
+checked 37 38 C 0 -
+arm 38 38 D
+RX 38 D 42 18 42 16 0
+checked 38 38 D 0 -
+arm 39 39 E
+RX 39 E 42 20 42 17 0
+checked 39 39 E 0 -
+arm 39 37 F
+RX 37 F 42 17 42 10 0
+checked 39 37 F 0 -
+arm 0 39 G
+RX 39 G 42 16 42 13 0
+checked 0 39 G 0 -
+reset both

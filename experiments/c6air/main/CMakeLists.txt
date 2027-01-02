@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+if(IDF_TARGET STREQUAL "esp32s3")
+    idf_component_register(SRCS "s3.c" REQUIRES blecore esp_phy)
+else()
+    idf_component_register(SRCS "main.c" REQUIRES esp_phy esp_hw_support)
+endif()
+if(AIR_NO_PHY)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE AIR_NO_PHY=1)
+endif()
+if(AIR_OPEN)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE AIR_OPEN=1)
+endif()

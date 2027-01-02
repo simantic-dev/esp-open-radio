@@ -16,6 +16,8 @@ Start with the first five. Everything else is reference or record.
 
 ## Diagrams and measurements
 
+[ESP32-C6 receive path](open-phy-register-map.md#610-receive-path) links the hardware blocks to the register writes and packet checks.
+
 [See the controller diagrams and eight-page overview](visuals/), including the C3 event scheduler and the C5 radio experiment.
 
 ## Reference

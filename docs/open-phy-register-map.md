@@ -17,7 +17,7 @@ By Ahnaf Shahriar, Simantic. An esp-open-radio document. Not an Espressif public
 
 **Second radio: ESP32-C6, ESP32-C5 and ESP32-S31**
 
-6. [ESP32-C6](#6-esp32-c6): analog bus, Bluetooth register block, Wi-Fi MAC block, [analog side](#66-analog-side-analog-bus-power-bits-nine-analog-blocks-and-the-synthesiser), [channel request](#69-channel-request-and-receive-clocks)
+6. [ESP32-C6](#6-esp32-c6): analog bus, Bluetooth register block, Wi-Fi MAC block, [analog side](#66-analog-side-analog-bus-power-bits-nine-analog-blocks-and-the-synthesiser), [receive path](#610-receive-path), [channel request](#69-channel-request-and-receive-clocks)
 7. [ESP32-C5](#7-esp32-c5): analog bus, Bluetooth register block, Wi-Fi MAC block, [Bluetooth programming sequences](#76-bluetooth-subsystem-blocks-registers-and-programming-sequences)
 8. [ESP32-S31](#8-esp32-s31): analog bus, modem window, Bluetooth MAC, Wi-Fi MAC block, open items
 
@@ -2124,6 +2124,8 @@ or transmitter. Receive statistics depend on the channel and gain setting.
 
 ## 6. ESP32-C6
 
+For BLE reception, start with the [hardware diagram and programming sequence](#610-receive-path).
+
 ### 6.1 Access and power conditions
 
 #### 6.1.1 Measurement conditions
@@ -2539,7 +2541,7 @@ blocks in Table 6-16a did not take effect. E271 verified the writes after select
 |---|---|---|---|---|
 | [31] | `XPD_PLL_I2C` | 0x62, 0x63 | `I2C_ANA_MST_ANA_CONF0` [27] reads 1 | MEASURED |
 | [30] | `XPD_CKGEN_I2C` | none | none | MEASURED |
-| [29] | `XPD_RFRX_PBUS` | none | none | MEASURED |
+| [29] | `XPD_RFRX_PBUS` | none | Clearing it reduced the tone bin in [Wi-Fi test RX](#610-receive-path) (E290) | MEASURED |
 | [28] | `XPD_TXRF_I2C` | 0x6B | none | MEASURED |
 | [27] | `XPD_PERIF_I2C` | 0x69, together with [26] | With [27] alone 0x69 reads `ff` | MEASURED |
 | [26] | `PERIF_I2C_RSTB` | 0x69, together with [27] | With [26] alone 0x69 reads `00` | MEASURED |
@@ -3504,6 +3506,72 @@ The probe cleared the request after 100 µs and checked the fraction
 20 µs later. No minimum delay was measured. Transfers worked without
 PHY startup. [E291](measured-behaviour.md#e291----c6-modem-i2c-command-pairs-and-ble-reception-2027-01-02) ·
 [Commands, conditions and readback](../experiments/c6air/BURST.md).
+
+### 6.10 Receive path
+
+![ESP32-C6 receive path from RF input through BTBB and BTMAC to SRAM, with two tuning paths and a separate I/Q capture](assets/c6-receiver.svg)
+
+**Figure 6-1. ESP32-C6 receive controls and data paths**
+
+Read left to right from the antenna for packets. Follow the arrow up from BTMAC for channel selection.
+The two arrows into the synthesiser show ways to supply its fraction. A burst replaces only the two
+byte updates. The channel controller still runs.
+
+The arrows show functional relationships. The exact I/Q tap is unknown.
+The [external tone test](../experiments/c6tone/README.md) used Wi-Fi test RX with PHY startup.
+Clearing [RF power bit 29](#6625-power-bits) reduced the tone bin by about 25 dB. Clearing
+[0x62.0 bit 5](#6642-enable) removed the line. BLE reception needs no dump bank.
+
+#### 6.10.1 Listening for a BLE advertisement
+
+On the tested C6 rev 0.2 with a 40 MHz crystal, the working receiver calls
+`esp_phy_enable(PHY_MODEM_BT)` once. Open Radio then runs the packet engine.
+The settings below come from the [RAM receiver](../experiments/c6air/main/main.c).
+All MAC offsets use base `0x600A1000`. BTBB uses `0x600A2000`.
+
+| Block | What to program | What to check |
+|---|---|---|
+| [Clocks and reset](chips/esp32c6.md#61-initialisation) | Enable `PERIPH_BT_MODULE`. Pulse `0x600A9810[18:17]`, then [16:15]. Run PHY startup. | A later BTBB reset loses part of the setup. |
+| [BTBB](chips/esp32c6.md#33-four-writes-that-make-the-radio-work) | Clear `+0x008[19]`, set `+0x00C[29:24]` to `0x3E`, clear `+0x050[9]` and write zero to `+0x8C8`. | These are the C6 probe settings. Leave `+0x82C` alone. |
+| [BTMAC packet format](chips/esp32c6.md#43-packet-buffers-and-the-access-address) | Write `0x89BED600` to `+0x51C`, `0x8E` to `+0x524`, `0x020300FF` to `+0x518`, 1 to `+0x530` and `0x555555` to `+0x53C`. | Advertising access address `0x8E89BED6` and CRC seed `0x555555`. |
+| [Packet SRAM](chips/esp32c6.md#63-receive-one-packet) | Reserve a word-aligned 264-byte buffer. Write its address masked by `0xFFF00000` to `+0x844` and its low 20 bits to `+0x834`. Set `+0x854` to 21000 and `+0x200` to 1. | Keep the buffer valid through DISABLED. |
+| [Channel controller](#691-channel-code-at-manual-completion-and-ble-rx-ready) | Keep the automatic selectors and check for a +4 adjustment. Write the offset to `+0x508` and the whitening value from §6.10.2 to `+0x554`. | At READY compare the request in `0x600A206C[12:6]` with the adjusted code in `0x600A00C4[14:8]`. |
+| [BTMAC events](chips/esp32c6.md#41-commands-and-events) | Clear `+0x100`, `+0x104`, `+0x10C`, `+0x110` and `+0x130` before each window. Write 1 to `+0x004`. | Wait for READY at `+0x100`, then END at `+0x10C`. Write 1 to `+0x010` and wait for DISABLED at `+0x110`. Bound each wait. |
+| [Packet check](../experiments/c6air/main/reference.h) | Require ADDRESS at `+0x104`, CRC good at `+0x130` and zero timeout at `+0x860`. | Check PDU type 0–6 and payload length 6–37 in SRAM. Recompute CRC-24 over header and payload and compare with `+0x40C`. |
+
+#### 6.10.2 Checking the tuning word
+
+With `0x600A00C0 = 0x42800000`, the signed adjustment adds four.
+The [automatic selectors](#692-automatic-receive-fraction-bytes) update the fraction at READY
+after PHY startup. The [burst test](../experiments/c6air/BURST.md) (§6.9.3) instead writes it before START.
+The fraction is the low 16 bits of `floor(code × 65536 / 60)`. It wraps at code 60.
+
+| BLE channel | MAC +0x508 | Whitening +0x554 | Code | 0x63.4 high / 0x63.5 low | Burst slots |
+|---|---|---|---|---|---|
+| 37 | 0 | `0x65` | 4 | `0x11` / `0x11` | 0, 1 |
+| 38 | 24 | `0x66` | 28 | `0x77` / `0x77` | 2, 3 |
+| 39 | 78 | `0x67` | 82 | `0x5D` / `0xDD` | 4, 5 |
+
+For channel 38 the [burst probe](../experiments/c6air/main/burst.h) loads `0x00770463` and
+`0x00770563` at `0x600AFC08` and `0x600AFC0C`. Under channel reset it clears only the
+five-bit fields of `0x600A00D8` containing 7 or 8. After release it requests slots 2–3 with
+`0x80C20000` at `0x600AF810`. It clears the request after 100 µs and
+[reads both bytes](#6624-a-transaction) 20 µs later. Expect `0x7777` then and at READY.
+The probe saves and restores the command memory and selector state.
+
+#### 6.10.3 Where independent startup stops
+
+Without the PHY call, the [second RAM build](../experiments/c6air/main/gate.h) enabled
+`PERIPH_PHY_MODULE`, set mask `0x1E000` in `0x600A9814` and `0x600A9818`, and enabled
+the [modem I²C clocks](#6623-clock-and-reset-of-the-bus-master). It required
+[RF power](#6625-power-bits) to read `0x0C000000` before setting [31:29] with TXRF [28] clear.
+These are observed test conditions. Both builds used UART loader resets, IDF startup and ROM delays.
+Earlier flash execution was possible.
+
+The [burst words matched at READY](../experiments/c6air/BURST.md#packet-test) on all three channels
+without PHY startup. No ADDRESS event followed. DONE, READY and matching bytes leave oscillator
+lock and front-end operation unverified. A controlled tone in the [dump buffer](#68-data-dump-block)
+can test RF response separately. A verified PDU demonstrates BLE reception.
 
 ## 7. ESP32-C5
 

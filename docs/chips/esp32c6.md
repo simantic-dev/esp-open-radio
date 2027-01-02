@@ -84,6 +84,8 @@ replace it (Section 3.3).
 
 ### 2.1 Blocks
 
+The [C6 receive path](../open-phy-register-map.md#610-receive-path) connects these blocks to RF tuning, the front end and SRAM.
+
 ![Figure 2-1: Bluetooth subsystem blocks](../assets/c6-bt-blocks.svg)
 
 **Figure 2-1: Bluetooth subsystem blocks and their clock, reset and data paths**

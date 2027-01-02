@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="762" viewBox="0 0 900 762" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32-C6 receive path and tuning controls</title>
+  <desc id="desc">Power, clocks and reset support the modem. A software I²C burst or automatic channel selection after PHY startup supplies the synthesiser fraction. The RF front end feeds the Bluetooth baseband and MAC, which writes packets to SRAM. A separate Wi-Fi test captures I/Q samples in a reserved SRAM bank. Without PHY startup the burst word read back, but no BLE address was detected.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M0 0 10 5 0 10Z"/>
+    </marker>
+  </defs>
+  <rect width="900" height="762" fill="white"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="black">
+    <text x="12" y="36" font-size="33" font-weight="bold">ESP32-C6 receive path</text>
+    <text x="888" y="35" font-size="21" text-anchor="end">Rev 0.2  ·  40 MHz crystal</text>
+    <g fill="none" stroke="black" stroke-width="2.5">
+      <rect x="12" y="60" width="876" height="78"/>
+      <path d="M303 60V138M597 60V138"/>
+      <rect x="12" y="186" width="222" height="110"/>
+      <rect x="320" y="186" width="238" height="110"/>
+      <rect x="644" y="186" width="244" height="110"/>
+      <rect x="161" y="385" width="236" height="110" stroke-dasharray="9 6"/>
+      <rect x="439" y="385" width="193" height="110"/>
+      <rect x="674" y="385" width="214" height="110"/>
+      <rect x="12" y="555" width="254" height="105"/>
+      <rect x="320" y="555" width="568" height="105" fill="#b4dcff"/>
+      <path d="M598 555V660"/>
+      <path d="M65 445V379m-31 0h62l-31 47-31-47"/>
+      <g marker-end="url(#arrow)">
+        <path d="M234 241H317"/>
+        <path d="M644 241H561"/>
+        <path d="M360 296V382"/>
+        <path d="M781 385V299"/>
+        <path d="M65 445H158"/>
+        <path d="M397 440H436"/>
+        <path d="M632 440H671"/>
+        <path d="M215 495V552"/>
+        <path d="M266 608H317"/>
+        <path d="M781 495V552"/>
+      </g>
+    </g>
+    <g text-anchor="middle">
+      <g font-size="23" font-weight="bold">
+        <text x="157" y="91">RF power</text>
+        <text x="450" y="91">Clocks and reset</text>
+        <text x="743" y="91">Modem I²C clocks</text>
+        <text x="123" y="218">I²C master 1</text>
+        <text x="439" y="218">Synthesiser</text>
+        <text x="766" y="218">Channel controller</text>
+        <text x="279" y="418">RF front end</text>
+        <text x="535" y="418">BTBB</text>
+        <text x="781" y="418">BTMAC</text>
+        <text x="139" y="587">Data dump</text>
+        <text x="459" y="587">SRAM · I/Q samples</text>
+        <text x="743" y="587">SRAM · BLE packet</text>
+      </g>
+      <g font-family="Menlo, Consolas, monospace" font-size="20">
+        <text x="157" y="120">0x600B0154</text>
+        <text x="450" y="120">0x600A9800</text>
+        <text x="743" y="120">0x600AF000</text>
+        <text x="123" y="250">0x600AFC00</text>
+        <text x="123" y="278">0x600AF810</text>
+        <text x="439" y="250">0x63.4 / 0x63.5</text>
+        <text x="439" y="278">0x62.0[5]</text>
+        <text x="766" y="250">0x600A00C0</text>
+        <text x="766" y="278">0x600A00D8</text>
+        <text x="535" y="450">0x600A2000</text>
+        <text x="781" y="450">0x600A1000</text>
+        <text x="139" y="618">0x600A9000</text>
+        <text x="459" y="618">0x60095004</text>
+        <text x="743" y="618">+0x844 / +0x834</text>
+      </g>
+      <g font-size="20">
+        <text x="277" y="227">Burst</text>
+        <text x="601" y="227">Auto*</text>
+        <text x="66" y="479">2.4 GHz</text>
+        <text x="279" y="450">Amplifier, mixer,</text>
+        <text x="279" y="477">filter and ADC</text>
+        <text x="535" y="477">Baseband</text>
+        <text x="781" y="477">Packet engine</text>
+        <text x="139" y="645">Wi-Fi baseband active</text>
+        <text x="459" y="645">Bank selection</text>
+        <text x="743" y="645">BTMAC buffer pointer</text>
+      </g>
+    </g>
+    <g font-size="20">
+      <text x="373" y="347">Local oscillator</text>
+      <text x="768" y="347" text-anchor="end">Offset +0x508</text>
+      <text x="228" y="532">Wi-Fi test I/Q</text>
+      <text x="768" y="532" text-anchor="end">Packet bytes</text>
+      <path d="M12 698H70" stroke="black" stroke-width="2.5" stroke-dasharray="9 6"/>
+      <text x="86" y="705">The dashed box groups inferred stages. Their individual controls remain unmapped.</text>
+      <text x="35" y="746" font-size="30">*</text>
+      <text x="86" y="742">Without PHY startup, only the burst updated the pair. Neither test saw a BLE address.</text>
+    </g>
+  </g>
+</svg>

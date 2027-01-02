@@ -117,18 +117,26 @@ disable. Check for an initial low before counting a new completion.
 
 ### Receive results
 
-The [measurements](../../docs/reference/c5-cold-listen.txt) cover a single
-48 MHz C5 v1.0. The board was unplugged and reconnected with BOOT held.
-The first ROM read showed `08000000`. The first RAM build stopped before
-enabling the radio because its power check expected the same word at app
-entry and found `0C000000`. Subsequent images entered ROM directly over USB.
-No installed application startup was observed. The reported reset reason
-was `15` hex (USB_UART_HPSYS). The final reverse and forward runs therefore
-share a power cycle and can retain state from earlier RAM probes, including
-additional clock enables. They are separate from the warm results above.
+The [measurements](../../docs/reference/c5-cold-listen.txt) cover one
+48 MHz C5 v1.0 across two physical power cycles with BOOT held. The
+same forward binary ran after both a USB loader reset and a power-on reset.
 
-Each final run reached READY, END and disabled in all 780 windows. All
-720 standard-address windows and 60 complemented-address windows timed
+| Run | Reset reason (hex) | ROM power | RAM entry power | Clock word at 0x600A9C14 after setup |
+|---|---|---|---|---|
+| Reverse, after earlier RAM probes | `15` USB_UART_HPSYS | `0C000000` | `0C000000` | `003FFDFF` |
+| Forward, after reverse | `15` USB_UART_HPSYS | `0C000000` | `0C000000` | `003FFDFF` |
+| Forward, first image after power removal | `01` POWERON_RESET | `08000000` | `0C000000` | `003FE000` |
+
+The first two runs shared a power cycle. The initial RAM probe in that
+session stopped before enabling the radio because it expected the ROM
+power word at app entry. Later probes used direct USB reloads. The third
+run entered ROM after a separate power cut. ROM and RAM both reported
+the power-on reason. The installed application did not run between ROM
+and the listener. Every recorded trial result matched the earlier forward
+run despite the different clock word.
+
+Each run reached READY, END and disabled in all 780 windows. All 720
+standard-address windows and 60 complemented-address windows per run timed
 out with BTMAC +0x860 equal to 1. No address match or verified packet
 occurred. We used ambient traffic without a simultaneous reference receiver.
 

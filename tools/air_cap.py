@@ -7,9 +7,14 @@ usage: air_cap.py OUTDIR SECONDS [--sniffer PORT CHANNEL] NAME=PORT ...
 Writes OUTDIR/NAME.log per board and OUTDIR/sniffer.log ("F <ch> <rssi> <len> <hex>" lines, see the sniffer README).
 """
 import pathlib, sys, threading, time
-import serial
 
 a = sys.argv[1:]
+if a and a[0] in ("-h", "--help"):
+    print(__doc__.strip())
+    sys.exit(0)
+if len(a) < 2:
+    sys.exit("usage: air_cap.py OUTDIR SECONDS [--sniffer PORT CHANNEL] NAME=PORT ...")
+import serial
 out, dur = pathlib.Path(a[0]), float(a[1]); a = a[2:]
 out.mkdir(parents=True, exist_ok=True)
 sn = None

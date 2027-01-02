@@ -1,18 +1,34 @@
 # SPDX-License-Identifier: MIT
 # Copyright 2026 The esp-open-radio contributors
-"""pair.py -- two boards with fw/poke as a link bench: Node(port, chip) sets up the Bluetooth MAC block of a C5 or C6 from our own writes.
+"""pair.py -- two boards with fw/poke as a link bench: Node(chip) sets up the Bluetooth MAC block of a C5 or C6 from our own writes.
+Set C5 and C6 in the environment to the serial ports of the ESP32-C5 and ESP32-C6 boards (or pass port= to Node).
 A private access address keeps the room out: only packets of the other board are counted. Imported by the e255+ scripts.
 The bench C6 sends at +0x50c = 0xd or less: at 0xf its USB hub drops the port within seconds (seen on channels 0 and 17)."""
 import os, sys, time
-sys.path.insert(0, __file__.rsplit("/", 2)[0])
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fw_poke
 M, B = 0x600a1000, 0x600a2000
 RSTC = {"esp32c5": 0x600a9c10, "esp32c6": 0x600a9810}
 AA, CRCI = 0x71764129, 0x123456          # ours; the Core specification's rules for access addresses hold
-PORT = {"esp32c5": os.environ.get("C5", "/dev/cu.usbmodem31101"), "esp32c6": os.environ.get("C6", "/dev/cu.usbmodem5B8F0881531")}
+PORT_ENV = {"esp32c5": "C5", "esp32c6": "C6"}
+
+def port_for(chip):
+    env = PORT_ENV[chip]
+    p = os.environ.get(env)
+    if not p:
+        sys.exit(f"missing {chip} serial port: set the {env} environment variable")
+    return p
+
+class _Ports:
+    def __getitem__(self, chip): return port_for(chip)
+    def get(self, chip, default=None): return os.environ.get(PORT_ENV[chip], default) if chip in PORT_ENV else default
+    def __contains__(self, chip): return chip in PORT_ENV
+
+PORT = _Ports()
+
 class Node:
-    def __init__(self, chip, aa=AA, crci=CRCI):
-        fw_poke.CHIP = chip; self.chip = chip; self.f = fw_poke.Fw(PORT[chip]); self.aa, self.crci = aa, crci   # Fw checks the boot banner
+    def __init__(self, chip, aa=AA, crci=CRCI, port=None):
+        fw_poke.CHIP = chip; self.chip = chip; self.f = fw_poke.Fw(port or port_for(chip)); self.aa, self.crci = aa, crci   # Fw checks the boot banner
         self.f.cmd("m b"); self.reset(0xc); self.reset(3); self.f.cmd("p b", 20); self.buf = int(self.f.cmd("b").split()[1], 16)
         if chip == "esp32c5": self.f.w(B + 0x82c, 0)
         else:

@@ -3,6 +3,21 @@
 Host-side scripts and the bench firmware they drive. Run them from the repository root unless a script says otherwise.
 This is an index only: the files sit in one flat folder because they import each other by name.
 
+## Python packages
+
+Most simulator and analysis scripts use only the Python standard library. The third-party packages used by the bench,
+sniffer, phone and trace tools are listed in `requirements.txt` (`pip install -r tools/requirements.txt`). Several are
+only needed by a few scripts:
+
+| Package | Used by |
+|---|---|
+| `pyserial` | Serial console, sniffer and `fw/poke` drivers (`air_cap.py`, `cap.py`, `fw_poke.py`, `run_cycles.py`, `silicon_conformance.py`, `sniff.py`, `sniff_follow.py`, `trace/e235_s31_conn.py`, `trace/e57_bisect.py`, and scripts importing `trace/pair.py`). |
+| `esptool` | Download-mode register pokes (`phy_poke.py`, `trace/e245_example.py`), flash bisecting (`trace/e57_bisect.py`), and image-merging/flashing shell scripts (already included in an activated ESP-IDF Python environment). |
+| `bleak` | Host Bluetooth central/scanner scripts (`mac_gatt_read.py`, `run_cycles.py`, `phone/mac_sheet.py`, `trace/e218_scan.py`, `trace/e219_adv.py`, `trace/e220_conn.py`, `trace/e235_s31_conn.py`). |
+| `cryptography` | Only three CCM/CCMP trace checks (`trace/e257_ccm.py`, `trace/e257_mic.py`, `trace/e266_ccmp_check.py`). |
+| `bumble[android]` | Only `phone/android_bridge.py` (`phone/run.sh android`, bridging onto the Android Emulator's netsim radio). |
+| `logic2-automation` | Only `saleae_capture.py` (Saleae Logic 2 Automation server). |
+
 ## Sniffer and on-air capture
 
 | File | What it does |

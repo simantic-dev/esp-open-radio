@@ -21,6 +21,8 @@ cc -std=c11 -Wall -Wextra -Werror -DBLECORE_DROP_BADRX -Istub -I../../components
 cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test_adv.c -o "$out/a"
 "$out/a"
 cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -fsanitize=address,undefined -I../../fw/openwifi/main -Istub test_sta.c ../../fw/openwifi/main/sta.c ../../fw/openwifi/main/wpa.c -o "$out/w"
+cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -fsanitize=address,undefined -I../../fw/openwifi/main -Istub test_sta_fuzz.c ../../fw/openwifi/main/sta.c ../../fw/openwifi/main/wpa.c -o "$out/f"
+"$out/f"
 "$out/w"
 cc -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -fsanitize=address,undefined -I../../fw/openwifi/main -Istub test_ap.c ../../fw/openwifi/main/ap.c ../../fw/openwifi/main/sta.c ../../fw/openwifi/main/wpa.c -o "$out/ap"
 "$out/ap"

@@ -150,8 +150,15 @@ bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_
 /* The LLData of a CONNECT_IND into `c`; false if a value is out of range. */
 bool blecore_conn_parse(blecore_conn_t *c, const uint8_t ll[22]);
 
+/* Peripheral: true if this event's start is already past. An entry programmed then never runs and blocks every later one, so a dummy
+ * listen just ahead of now is armed instead (it advances the channel sequence) and the central's schedule resumes after it. */
+bool blecore_conn_late(blecore_conn_t *c);
+
 /* The timer-fire handler: per-event CS1 fields, the entry for this event, START. */
 unsigned blecore_conn_fire(blecore_conn_t *c);
+
+/* Move a waiting LL reply into the TX ring, encrypted if the link is. Call before waiting for the event: it takes about 650 us on the S3. */
+void blecore_conn_queue_reply(blecore_conn_t *c);
 
 /* The event-end handler. If a central packet arrived this event pass its RX
  * timestamp: the next entry is re-anchored on it; otherwise the window widens. */
@@ -184,7 +191,7 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
 extern void (*blecore_conn_acl_rx)(uint8_t llid, const uint8_t *pdu, uint8_t len);
 /* M6: queue one PDU for the next event (LLID 1/2 = host data, 3 = LL control, <= 27 bytes; `last`: final fragment of a host buffer). False if the ring is full (control: not empty), or (host data only) LL control replies are waiting: those go first and the
  * caller keeps its data and retries. LL replies from blecore_conn_rx wait in c->llq and are moved to a
- * TX descriptor by blecore_conn_fire, so they can never overwrite a queued PDU. */
+ * TX descriptor by blecore_conn_queue_reply, so they can never overwrite a queued PDU. */
 bool blecore_conn_tx(blecore_conn_t *c, uint8_t llid, const uint8_t *payload, uint8_t len, bool last);
 
 /* The host answered LE Long Term Key Request: ltk (16 bytes, LSO first as on HCI) or NULL for the negative reply.

@@ -140,6 +140,8 @@ end, event skipped, AES complete, three timers, software doorbell.
 already gone by, the scheduler declares the event unserviceable and raises a
 *skip* — it does not run it late. A controller that assumes "late is better than
 never" will be wrong about this chip.
+On the ESP32-S3 such an entry also blocks every later one until the chip is reset (E238), so
+`blecore_conn_late()` and the advertising loop check the time before each event.
 
 Related, and equally counter-intuitive: the link layer programs a connection's
 first event exactly one `transmitWindowDelay` (1.25 ms) *before* the window it

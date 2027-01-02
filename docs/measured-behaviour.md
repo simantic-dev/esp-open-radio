@@ -11104,3 +11104,24 @@ execution is possible. The field test did not measure lock or packets.
 [Packet comparisons](../experiments/c6air/results/pair/path.txt) ·
 [Initialized](../experiments/c6air/results/pair/drive_ref.txt) ·
 [Without PHY startup](../experiments/c6air/results/pair/drive.txt).
+
+### E290 -- C6 receive tuning against an external tone (2027-01-02)
+
+One ESP32-C6 rev 0.2, 40 MHz, UART loader reset, ESP-IDF v5.4.4,
+Espressif's RF test RX on Wi-Fi channel 7. An ESP32-C3 rev 0.4 sent
+ESP-IDF's public single tone from a RAM image. In one boot of 36
+captures the tone appeared only while it was sent: at +4.92 MHz for
+2437 MHz in 15/15 captures and at -5.08 MHz for 2447 MHz in 3/3, so
+the offset is receiver centre minus tone. Our own writes of B000 and
+D000 to `0x63.4` and `0x63.5` moved the line by -0.75 and +6.76 MHz in
+6/6 captures, against -0.750 and +6.750 from the E247 formula, with
+`0x62.16` bit 3 clear. Clearing `0x62.0` bit 5 removed the line in 3/3
+and writing it back restored it in 3/3. Clearing `PMU_RF_PWC` bit 29
+lowered the tone bin by about 25 dB.
+
+With no tone, clearing the FE 160 MHz clock enable or the FE gate map,
+or holding the WIFIBB reset, gave constant samples in 3/3 captures each
+and live samples after write-back. A pulse of the FE reset left the
+samples constant in 6/6 captures in two boots. These need PHY startup
+on the C6. Lock time, the standalone receiver and packets were not
+measured. [Method and logs](../experiments/c6tone/README.md).

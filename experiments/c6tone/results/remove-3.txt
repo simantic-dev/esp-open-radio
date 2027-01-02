@@ -1,0 +1,25 @@
+synth_enable: was 00000068, our bits set before: 20 of 20
+  as found  power=  32.7 dB live meanI=   -8.2 meanQ=  -14.1 field[27:20]=2a..2a rails=0
+  as found  power=  44.7 dB live meanI=  +51.1 meanQ=  -26.0 field[27:20]=49..49 rails=0
+  as found  power=  43.2 dB live meanI=  +27.8 meanQ=  -26.5 field[27:20]=40..45 rails=0
+  cleared, reads 00000048
+  removed   power=  38.9 dB live meanI=  -76.0 meanQ=  +38.2 field[27:20]=48..48 rails=0
+  removed   power=  39.3 dB live meanI=  -92.3 meanQ=  +50.8 field[27:20]=48..48 rails=0
+  removed   power=  37.7 dB live meanI=  -82.8 meanQ=  +51.8 field[27:20]=47..47 rails=0
+  written back, reads 00000068
+  restored  power=  39.1 dB live meanI=  +45.7 meanQ=   -2.9 field[27:20]=46..46 rails=0
+  restored  power=  36.4 dB live meanI=  +10.1 meanQ=  -16.2 field[27:20]=43..43 rails=0
+  restored  power=  46.8 dB live meanI=  +88.0 meanQ=  +20.5 field[27:20]=4a..4c rails=3
+pll_i2c: was fc000000, our bits set before: 80000000 of 80000000
+  as found  power=  47.2 dB live meanI=  +90.5 meanQ=  -12.0 field[27:20]=4e..4e rails=14
+  as found  power=  46.6 dB live meanI=  +99.9 meanQ=  -38.9 field[27:20]=4e..4e rails=10
+  as found  power=  47.2 dB live meanI= +113.2 meanQ=  -11.0 field[27:20]=4e..4e rails=13
+  cleared, reads 7c000000
+  removed   power=  14.2 dB live meanI= +284.6 meanQ= +486.4 field[27:20]=4e..4e rails=0
+  removed   power=  14.1 dB live meanI= +283.7 meanQ= +486.4 field[27:20]=4e..4e rails=0
+  removed   power=  14.1 dB live meanI= +281.6 meanQ= +486.6 field[27:20]=4e..4e rails=0
+  written back, reads fc000000
+  restored  power=  35.8 dB live meanI=  +25.1 meanQ=  -14.7 field[27:20]=43..43 rails=0
+  restored  power=  37.8 dB live meanI=  +27.3 meanQ=  -12.3 field[27:20]=43..43 rails=0
+  restored  power=  47.0 dB live meanI=   +0.4 meanQ=   -7.7 field[27:20]=35..4e rails=52
+X ok

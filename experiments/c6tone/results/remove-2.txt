@@ -1,0 +1,13 @@
+rst_fe: was 00000000, our bits set before: 0 of 4000
+  as found  power=  41.7 dB live meanI=  +38.1 meanQ=  -39.9 field[27:20]=48..48 rails=0
+  as found  power=  30.8 dB live meanI=   -1.8 meanQ=  -16.3 field[27:20]=3c..3c rails=0
+  as found  power=  28.6 dB live meanI=   -3.5 meanQ=  -18.9 field[27:20]=3c..3c rails=0
+  held in reset, reads 00004000
+  in reset  power=  -inf dB FLAT meanI=   +0.0 meanQ=   +0.0 field[27:20]=00..32 rails=0
+  in reset  power=  -inf dB FLAT meanI=   +0.0 meanQ=   +0.0 field[27:20]=00..00 rails=0
+  in reset  power=  -inf dB FLAT meanI=   +0.0 meanQ=   +0.0 field[27:20]=00..00 rails=0
+  written back, reads 00000000
+  restored  power=  -inf dB FLAT meanI=  -63.0 meanQ=  -63.0 field[27:20]=4e..4e rails=0
+  restored  power=  -inf dB FLAT meanI=  -63.0 meanQ=  -63.0 field[27:20]=4e..4e rails=0
+  restored  power=  -inf dB FLAT meanI=  -63.0 meanQ=  -63.0 field[27:20]=4e..4e rails=0
+X ok

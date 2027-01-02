@@ -55,6 +55,49 @@ window, checks the settings, waits for READY and END with timeouts, then
 disables RX before sampling the events. It exports aggregate counts only.
 The two boots reverse the order within each sweep.
 
+## Independent check with an nRF Sniffer
+
+On 2 January 2027 UTC an nRF Sniffer for Bluetooth LE supplied the
+advertising frames and its CRC flag over USB. This checks the host
+CRC routine in [bench.py](bench.py) against a second implementation.
+It does not exercise the C6 or identify the designer of either radio.
+
+From the repository root, with Python and pyserial installed, use a
+dedicated sniffer running Nordic sniffer firmware.
+
+```sh
+python3 experiments/c6air/nrf_check.py "$SNIFFER"
+```
+
+The [checker](nrf_check.py) requests passive scanning and waits for
+a ping reply before counting for six seconds. Reports from a previous
+scan were still arriving after an idle request in the pilot, so the
+checker discards the backlog through the reply. It requests idle on
+exit. The firmware can still emit reports. No address, payload or raw
+capture is written to disk.
+
+The check accepts complete legacy advertising frames of types 0, 1, 2
+and 6 on channels 37–39, with payload length 6–37 and the advertising
+access address. It skips the sniffer pad byte and reverses the bit
+order of each received CRC octet to compare against the C6 convention.
+
+| Run | Channel | Frames | Both accepted | Both rejected | Disagreements |
+|---|---|---|---|---|---|
+| 1 | 37 | 329 | 318 | 11 | 0 |
+| 1 | 38 | 371 | 359 | 12 | 0 |
+| 1 | 39 | 372 | 363 | 9 | 0 |
+| 2 | 37 | 322 | 317 | 5 | 0 |
+| 2 | 38 | 370 | 366 | 4 | 0 |
+| 2 | 39 | 367 | 358 | 9 | 0 |
+
+In both runs combined the sniffer and software accepted 2,081 frames
+and rejected 50. For each accepted frame the checker repeated the
+calculation twice, first changing the seed to 0x555554, then changing
+only bit 0 of the last payload byte with the normal seed. Neither negative
+control passed. The changes were made to local copies only. Repeated
+advertisements can contribute more than once. These counts give no
+estimate of receiver sensitivity.
+
 ## Reproduction
 
 Build the [gate_ref image](OFFSET.md#method-and-replay) with ESP-IDF

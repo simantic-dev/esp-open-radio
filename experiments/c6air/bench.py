@@ -7,9 +7,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-def crc24(data):
+def crc24(data, seed=0x555555):
     """E263. First bit in bit 23, as at BTMAC+0x40c."""
-    reg = 0x555555
+    reg = seed
     for b in data:
         for i in range(8):
             feedback = ((reg >> 23) ^ (b >> i)) & 1

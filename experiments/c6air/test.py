@@ -1,12 +1,42 @@
 # SPDX-License-Identifier: MIT
 """Replay synthetic bench frames and check the controller's CRC register independently."""
 import sys
+from collections import Counter
 from pathlib import Path
 
 from bench import check_packet, crc24
+from nrf_check import observe, synchronize
 
 # E217 recorded the transmitted octets 97 f5 b9, low bit first.
 assert crc24(bytes.fromhex("420f15e2c5eeffc0020106050945323135")) == 0xe9af9d
+
+
+# A backlog can precede the sniffer response. Ignore stale records.
+class QueuedSniffer:
+    def send(self, command):
+        assert command == 13
+        self.queued = iter([[b"old!!\x02"], [b"reply\x0e"], [b"fresh\x02"]])
+
+    def read_packets(self):
+        return next(self.queued)
+
+
+sniffer = QueuedSniffer()
+synchronize(sniffer, 13, 14)
+assert sniffer.read_packets() == [b"fresh\x02"]
+
+# Wrap the E217 PDU in a synthetic nRF header and pad. Record no payload.
+totals = {38: Counter()}
+frame = bytes.fromhex("0a012600000000000000 d6be898e 420f 00 15e2c5eeffc0020106050945323135 97f5b9")
+observe(frame, totals)
+assert totals[38] == {"frames": 1, "both": 1, "mutated": 0, "wrong_seed": 0, "sniffer_only": 0, "software_only": 0}
+observe(frame[:-1] + b"\xb8", totals)
+observe(frame[:1] + b"\x00" + frame[2:], totals)
+assert totals[38]["sniffer_only"] == totals[38]["software_only"] == 1
+for invalid in (frame[:-1], frame + b"\x00", frame[:10] + b"\x00" + frame[11:], frame[:2] + b"\x00" + frame[3:]):
+    observe(invalid, totals)
+assert totals[38]["frames"] == 3
+
 example = "P 37 42110601c6eeffc002010607084f52362d4241 b0bb9a -70 1"
 assert check_packet(example, 37, "B") == ("A", -70)
 for bad in ["b0bb9a", "4241", "37 ", "-70 1"]:

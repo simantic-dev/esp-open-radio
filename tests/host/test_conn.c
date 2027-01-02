@@ -16,7 +16,8 @@ uint8_t *blecore_em_ptr(uint32_t off) { return em + off; }
 void blecore_em_w16(uint32_t off, uint16_t v) { em[off] = (uint8_t)v; em[off + 1] = (uint8_t)(v >> 8); }
 uint16_t blecore_em_r16(uint32_t off) { return (uint16_t)(em[off] | em[off + 1] << 8); }
 void blecore_em_publish(void) {}
-bool blecore_time_now(blecore_time_t *t) { t->halfslot = 0; t->fine = 0; return true; }
+static uint32_t s_now_hs;
+bool blecore_time_now(blecore_time_t *t) { t->halfslot = s_now_hs; t->fine = 0; return true; }
 void hci_random(uint8_t *out, size_t n) { for (size_t i = 0; i < n; i++) { out[i] = (uint8_t)(0x40 + i); } }
 void hci_aes128_ecb(const uint8_t k[16], const uint8_t in[16], uint8_t out[16]) { for (int i = 0; i < 16; i++) { out[i] = k[i] ^ in[i]; } }
 static unsigned ccm_calls; static bool ccm_ok = true; static uint8_t ccm_dir;
@@ -128,6 +129,21 @@ static void rx_window(void)
     air_link(&c, &a, 24, 5, 0);
     uint64_t e = c.entry, ts = a.at + 2u * (40u + 1024u); blecore_conn_fire(&c); blecore_conn_end(&c, true, (uint32_t)(ts / 625u), (uint16_t)(624u - ts % 625u)); a.at += 2500u * 24u;
     assert(c.entry <= e + 2500u * 24u && air_event(&c, &a, false));
+    /* the task was held up past the start of several events: each becomes a dummy just ahead of now, then the central is heard again (#145) */
+    for (int sign = -1; sign <= 1; sign += 2) { for (uint8_t sca = 0; sca < 8; sca++) { for (int n = 1; n <= 12; n++) {
+        air_link(&c, &a, 40, sca, sign * (int)ll_sca_ppm(sca));
+        s_now_hs = c.T - 10u; assert(!blecore_conn_late(&c));   /* in time: nothing changes */
+        for (int i = 0; i < n; i++) { s_now_hs = c.T + 5u; assert(blecore_conn_late(&c) && c.T == s_now_hs + 8u && !blecore_conn_late(&c)); air_event(&c, &a, true); }
+        for (int i = 0; i < 20; i++) { assert(air_event(&c, &a, false)); }
+    } } }
+    s_now_hs = 0;
+    /* an encrypted reply is queued before the wait, never in the time left before the start: that event goes without it */
+    for (int enc = 0; enc < 2; enc++) {
+        static const uint8_t REP[2] = { 0x07, 0x3f };
+        fresh(&c); c.cs = 0x200; c.synced = true; c.interval = 24; c.enc_tx = enc;
+        llq_push(&c.llq, 3u, REP, 2u); blecore_conn_fire(&c); assert(c.q_act == (enc ? 0u : 1u));
+        if (enc) { blecore_conn_end(&c, false, 0, 0); blecore_conn_queue_reply(&c); blecore_conn_fire(&c); assert(c.q_act == 1u); }
+    }
     /* events without a packet are counted in the interval they had: 49 at 15 ms are 14 at 50 ms, not 49 */
     assert(ll_missed_rescale(49, 12, 40) == 14 && ll_missed_rescale(0, 12, 40) == 0 && ll_missed_rescale(10, 40, 12) == 33);
 }

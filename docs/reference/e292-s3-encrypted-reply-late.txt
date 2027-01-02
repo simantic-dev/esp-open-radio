@@ -1,0 +1,62 @@
+# E292, ESP32-S3 rev v0.2 peripheral (examples/nimble-peripheral, ESP-IDF v5.4.4), ESP32-C6 rev v0.2 central on Espressif's controller, 2027-01-02.
+# The sources were a test merge of main, #277, #294 and #146, plus the step named. Bond stores cleared before each run.
+
+## Links per run (a run stops when three connects in a row fail). Every run has one 0x208 before cycle 1.
+b1-with-146            links 5 failed connects 7 disconnect reasons {'0x213': 4, '0x208': 1}
+b2-with-146            links 6 failed connects 3 disconnect reasons {'0x208': 2, '0x213': 5}
+b3-with-146            links 3 failed connects 3 disconnect reasons {'0x208': 2, '0x213': 2}
+f1-146-wait            links 13 failed connects 0 disconnect reasons {'0x208': 1, '0x213': 12}
+f2-146-wait            links 13 failed connects 0 disconnect reasons {'0x208': 1, '0x213': 12}
+f3-146-wait            links 2 failed connects 3 disconnect reasons {'0x208': 2, '0x213': 1}
+h1-reply-early         links 13 failed connects 0 disconnect reasons {'0x208': 1, '0x213': 12}
+h2-reply-early         links 13 failed connects 0 disconnect reasons {'0x208': 1, '0x213': 12}
+h3-reply-early         links 13 failed connects 0 disconnect reasons {'0x208': 1, '0x213': 12}
+h4-reply-early-110     links 110 failed connects 0 disconnect reasons {'0x208': 1, '0x213': 110}
+
+## Time left before the event's start when its entry is written (us): smallest without and with an LL reply queued in it (op, event), one line per link
+events 104 past 0 left-us min 468 with-reply min 810 (op 15 cev 5)
+events 214 past 0 left-us min 485 with-reply min 179 (op 06 cev 158)
+events 145 past 0 left-us min 441 with-reply min 168 (op 10 cev 91)
+events 145 past 0 left-us min 470 with-reply min 190 (op 10 cev 91)
+events 145 past 0 left-us min 424 with-reply min 180 (op 10 cev 91)
+events 144 past 0 left-us min 500 with-reply min 162 (op 10 cev 91)
+events 144 past 0 left-us min 522 with-reply min 180 (op 10 cev 91)
+events 145 past 0 left-us min 824 with-reply min 181 (op 10 cev 91)
+events 145 past 0 left-us min 437 with-reply min 178 (op 10 cev 91)
+events 145 past 0 left-us min 818 with-reply min 186 (op 10 cev 91)
+events 146 past 0 left-us min 431 with-reply min 178 (op 10 cev 92)
+events 146 past 0 left-us min 427 with-reply min 181 (op 10 cev 91)
+events 145 past 0 left-us min 422 with-reply min 174 (op 10 cev 91)
+events 105 past 0 left-us min 529 with-reply min 809 (op 15 cev 5)
+events 213 past 0 left-us min 820 with-reply min 180 (op 06 cev 157)
+events 145 past 0 left-us min 428 with-reply min 178 (op 10 cev 91)
+events 144 past 0 left-us min 441 with-reply min 176 (op 10 cev 91)
+events 146 past 0 left-us min 436 with-reply min 179 (op 10 cev 92)
+events 145 past 0 left-us min 526 with-reply min 183 (op 10 cev 91)
+events 145 past 0 left-us min 821 with-reply min 183 (op 10 cev 91)
+events 145 past 0 left-us min 822 with-reply min 181 (op 10 cev 91)
+events 146 past 0 left-us min 825 with-reply min 186 (op 10 cev 92)
+events 146 past 0 left-us min 432 with-reply min 174 (op 10 cev 92)
+events 145 past 0 left-us min 466 with-reply min 184 (op 10 cev 91)
+events 145 past 0 left-us min 429 with-reply min 178 (op 10 cev 91)
+events 145 past 0 left-us min 824 with-reply min 178 (op 10 cev 91)
+
+## First events after a catch-up listen, before the wait covered its receive window: lead in half-slots at four points, end = event end seen, w = us waited
+cev=0 T=156413 lead 6 6 3 3 late 00 end=0 w=3364 q=0 dur=1359 wid=0 st=f812
+cev=1 T=156565 lead 141 141 3 3 late 00 end=1 w=3 q=0 dur=3916 wid=7 st=f80a
+cev=2 T=156725 lead 162 162 3 3 late 00 end=1 w=2 q=1 dur=3973 wid=14 st=f80a
+cev=3 T=156885 lead 162 162 3 3 late 00 end=1 w=2 q=1 dur=4030 wid=21 st=f80a
+cev=4 T=157045 lead 163 163 3 3 late 00 end=1 w=3 q=1 dur=4087 wid=28 st=f80a
+cev=5 T=157205 lead 161 160 3 3 late 00 end=1 w=9 q=1 dur=4144 wid=35 st=f80a
+cev=0 T=184377 lead 6 6 3 3 late 00 end=0 w=3363 q=0 dur=1359 wid=0 st=f812
+cev=1 T=184527 lead 139 139 3 3 late 00 end=1 w=4 q=0 dur=3916 wid=7 st=f80a
+cev=2 T=184687 lead 163 163 3 3 late 00 end=1 w=2 q=1 dur=3973 wid=14 st=f80a
+cev=3 T=184847 lead 163 163 3 3 late 00 end=1 w=3 q=1 dur=4030 wid=21 st=f80a
+cev=4 T=185007 lead 163 163 3 3 late 00 end=1 w=2 q=1 dur=4087 wid=28 st=f80a
+cev=5 T=185167 lead 161 161 3 3 late 00 end=1 w=9 q=1 dur=4144 wid=35 st=f80a
+cev=0 T=254855 lead 1 8 3 3 late 10 end=0 w=3363 q=0 dur=1359 wid=0 st=f812
+cev=1 T=255008 lead 142 142 3 3 late 00 end=1 w=4 q=0 dur=3916 wid=7 st=f80a
+cev=2 T=255168 lead 162 162 3 3 late 00 end=1 w=3 q=1 dur=3973 wid=14 st=f80a
+cev=3 T=255328 lead 162 162 3 3 late 00 end=1 w=2 q=1 dur=4030 wid=21 st=f80a
+cev=4 T=255488 lead 163 163 3 3 late 00 end=1 w=2 q=1 dur=4087 wid=28 st=f80a
+cev=5 T=255648 lead 161 160 3 3 late 00 end=1 w=9 q=1 dur=4144 wid=35 st=f80a

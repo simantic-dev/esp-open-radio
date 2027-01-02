@@ -695,6 +695,26 @@ bool blecore_conn_start_central(blecore_conn_t *c, const uint8_t ll[22], uint32_
     return true;
 }
 
+bool blecore_conn_late(blecore_conn_t *c)
+{
+    blecore_time_t now;
+    if (c->central || !blecore_time_now(&now)) { return false; }
+    uint32_t lead = (c->T - now.halfslot) & BLECORE_BASETIME_MASK;
+    if (lead >= 2u && lead <= BLECORE_BASETIME_MASK / 2u) { return false; }
+    if (!c->resume) { c->resume = c->entry + 2u * c->widen; }   /* when it would start with no drift: blecore_conn_end() widens from there */
+    set_entry_time(c, (uint64_t)(now.halfslot + 8u) * 625u);
+    c->dur_us = US_DUR_STEADY;
+    arm(c);
+    return true;
+}
+
+void blecore_conn_queue_reply(blecore_conn_t *c)
+{
+    if (c->q_n) { return; }   /* a queued LL reply goes out on the next event, alone; host data already queued keeps its place */
+    uint8_t llid, len, pdu[LLQ_MAX];
+    if (llq_pop(&c->llq, &llid, pdu, &len)) { queue_tx(c, pdu, len, llid, 0u); }
+}
+
 unsigned blecore_conn_fire(blecore_conn_t *c)
 {
     MARK_HI(MARK_EV);
@@ -702,14 +722,11 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     /* the timer-fire handshake, as advertising (E54/E68) */
     (void)blecore_rd(BLECORE_O_INTSTAT);
     blecore_wr(BLECORE_O_EVTHANDSHAKE, blecore_rd(BLECORE_O_EVTHANDSHAKE) | 1u);
-    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT);
+    blecore_wr(BLECORE_O_INTACK, BLECORE_INT_EVT | BLECORE_INT_EVTEND);   /* a leftover event end would be read as this event's (E237) */
     uint32_t cntl = blecore_rd(BLECORE_O_INTCNTL) & ~BLECORE_INT_EVT;
     blecore_wr(BLECORE_O_INTCNTL, cntl);
     blecore_wr(BLECORE_O_INTACK2, 0x800u);
-    if (!c->q_n) {   /* a queued LL reply goes out on this event, alone; host data already queued keeps its place */
-        uint8_t llid, len, pdu[LLQ_MAX];
-        if (llq_pop(&c->llq, &llid, pdu, &len)) { queue_tx(c, pdu, len, llid, 0u); }
-    }
+    if (!c->enc_tx) { blecore_conn_queue_reply(c); }   /* encrypting takes most of the time left before the start: that reply waits for the next event */
     MARK_HI(MARK_RX);
     {   /* E134: announce only as many queued PDUs as the event window holds (the others are not in the ring yet); announcing more sent PDUs twice at 7.5 ms */
         uint32_t dur = c->dur_us, room = 1250u * c->interval > BLECORE_ROOM_MARGIN_US ? 1250u * c->interval - BLECORE_ROOM_MARGIN_US : 0u;
@@ -794,7 +811,7 @@ entry:
         uint32_t dur = c->dur_us, room = 1250u * c->interval > BLECORE_ROOM_MARGIN_US ? 1250u * c->interval - BLECORE_ROOM_MARGIN_US : 0u;
         for (unsigned k = 1; BLECORE_DUR_WIDEN && k < c->q_act; k++) { dur += (c->q_len[(c->q_head + k) % TXQ_N] + 14u) * 8u + 300u + (c->rx_octets + 10u) * 8u; }
         if (dur > room && dur > c->dur_us) { dur = room > c->dur_us ? room : c->dur_us; }
-        blecore_em_w16(off + 0xau, (uint16_t)dur); c->fire_dur = (uint16_t)dur;
+        blecore_em_w16(off + 0xau, (uint16_t)dur); c->fire_dur = (uint16_t)(dur > 2u * c->rxwin ? dur : 2u * c->rxwin);   /* a catch-up listen lasts as long as its receive window */
     }
     blecore_em_w16(off + 0xcu, 0x0000u);
     blecore_em_w16(off + 0xeu, 0x0f00u);
@@ -939,7 +956,7 @@ void blecore_conn_end(blecore_conn_t *c, bool got_rx, uint32_t rx_hs, uint16_t r
     } else {
         /* no anchor: keep the interval, widen by both clocks' drift over it (spec SCA; ours taken as 500 ppm) */
         uint64_t from = c->resume ? c->resume : c->entry + 2u * c->widen;
-        drift_us += c->resume ? 0u : c->widen; c->widen = (uint16_t)(drift_us < WIDEN_MAX_US ? drift_us : WIDEN_MAX_US);
+        drift_us += c->widen; c->widen = (uint16_t)(drift_us < WIDEN_MAX_US ? drift_us : WIDEN_MAX_US);
         set_entry_time(c, from + 2u * (interval_us + win_us - c->widen));
         if (c->resume) { c->resume = 0; c->dur_us = (uint16_t)(US_DUR_STEADY + 1250u * c->winsize); }
         uint32_t dur = c->dur_us + wide_us + 2u * (ll_sca_ppm(c->sca) + 500u) * (interval_us / 1000u) / 1000u;

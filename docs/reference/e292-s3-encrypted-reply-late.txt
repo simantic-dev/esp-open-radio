@@ -60,3 +60,8 @@ cev=2 T=255168 lead 162 162 3 3 late 00 end=1 w=3 q=1 dur=3973 wid=14 st=f80a
 cev=3 T=255328 lead 162 162 3 3 late 00 end=1 w=2 q=1 dur=4030 wid=21 st=f80a
 cev=4 T=255488 lead 163 163 3 3 late 00 end=1 w=2 q=1 dur=4087 wid=28 st=f80a
 cev=5 T=255648 lead 161 160 3 3 late 00 end=1 w=9 q=1 dur=4144 wid=35 st=f80a
+
+## This change without #277 (S3, then ESP32-C3 rev v0.4), and with it (C3). 0x23d: an encrypted packet failed its check, at the long write
+i1-pr-s3               links 11 failed connects 0 disconnect reasons {'0x208': 1, '0x23d': 11}
+i2-pr-c3-110           links 110 failed connects 0 disconnect reasons {'0x208': 1, '0x23d': 110}
+i3-pr-277-c3-110       links 110 failed connects 0 disconnect reasons {'0x208': 1, '0x213': 110}

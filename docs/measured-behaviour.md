@@ -11073,6 +11073,9 @@ encrypt, read, write, change the PHY, update the interval twice, disconnect. ESP
   carried an encrypted reply, and 420 us or more before it otherwise.
 - **With replies encrypted before the wait, no loss.** 39 of 39 links in three runs, then 110 of 110 in one. Every link encrypted; no 0x3d, no stall.
 
+- **The C3 (rev v0.4) passes the same test, 110 of 110**, on this change with #277.
+- **#277 is required.** Without it every link failed its encryption check (0x3d) at the long write: 11 of 11 on the S3, 110 of 110 on the C3.
+
 **INFERRED.** That the last loss was an entry written too late: the time left is small and the step is the same, but no failing event was traced.
 
 **Not measured:** a flood of notifications at the same time.

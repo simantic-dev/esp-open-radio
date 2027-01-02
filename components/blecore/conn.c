@@ -500,9 +500,6 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
     return c->terminated;
 }
 
-#if defined(BLECORE_KEEP_PARITY) && !defined(BLECORE_GEN2)
-static uint16_t s_p18 = 0xffffu;
-#endif
 #ifdef BLECORE_EVCAP
 static struct blecore_evrec s_evc[BLECORE_EVCAP_N]; static unsigned s_evc_n;   /* s_evc_n records committed; s_evc[s_evc_n % N] is the event in flight */
 /* E146: receptions with RX status bit 3 set, per link: how many were seen, how many dropped (BLECORE_DROP_BADRX), and the first 8 */
@@ -606,8 +603,8 @@ bool blecore_conn_start(blecore_conn_t *c, const uint8_t *p, uint8_t hdr_lo, uin
     blecore_em_w16(c->cs + 0x16u, c->csa1 ? (uint16_t)(0x8000u | c->hop << 8) : 0xce00u);
     blecore_em_w16(c->cs + 0x18u, 0x0000u);
     blecore_em_w16(c->cs + 0x18u, 0x000bu);
-#ifdef BLECORE_KEEP_PARITY
-    s_p18 = 0xffffu;
+#ifdef BLECORE_KEEP_PARITY   /* bits 13:12 are the SN and NESN the core sent last (E149): written here and never again. A write after a missed or refused packet acknowledges that packet, and the central never sends it again. SN 1, NESN 0: nothing received yet (#279, E293) */
+    blecore_em_w16(c->cs + 0x18u, 0x600bu);
 #endif
     blecore_em_w16(c->cs + 0x20u, twoint);
     blecore_em_w16(c->cs + 0x1eu, twoint);
@@ -776,10 +773,7 @@ unsigned blecore_conn_fire(blecore_conn_t *c)
     /* per-event CS1 fields (E91 values; E95 order) */
     blecore_em_w16(c->cs + 0x50u, c->counter);
     if (c->central) { blecore_em_w16(c->cs, c->q_act ? 0x0602u : 0x0002u); goto entry; }   /* master.c held 701/701 events without +0x18, +0x330, +0x1a (E165) */
-#ifdef BLECORE_KEEP_PARITY   /* E143: leave the hardware's rewrite of the parity word (it tracks SN/NESN state) */
-    { uint16_t want = (c->counter & 1u) ? 0x600bu : 0x500bu;
-      if (s_p18 == 0xffffu || blecore_em_r16(c->cs + 0x18u) == s_p18) { blecore_em_w16(c->cs + 0x18u, want); s_p18 = want; } }
-#else
+#ifndef BLECORE_KEEP_PARITY
     blecore_em_w16(c->cs + 0x18u, (c->counter & 1u) ? 0x600bu : 0x500bu);
 #endif
     if (c->counter == 0u) {   /* +0x330: the vendor builds it up on the first event (E95), E89 saw 0x00850050 on silicon */

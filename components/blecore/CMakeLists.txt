@@ -13,7 +13,7 @@ idf_component_register(
     PRIV_REQUIRES freertos esp_hw_support soc esp_common heap esp_timer esp_phy mbedtls esp_rom
 )
 # Defaults that every project using this controller needs, set here so no example can forget them.
-# KEEP_PARITY (E143): leave the hardware's rewrite of CS1 +0x18 alone; OPENBLE_KEEP_PARITY=0 restores the old overwrite.
+# KEEP_PARITY (E143, E293): CS1 +0x18 is the core's once the link has started; OPENBLE_KEEP_PARITY=0 restores the old overwrite.
 # DROP_BADRX (E145, E159, E282): drop receptions with status bit 3; OPENBLE_DROP_BADRX=0 turns it off.
 if(NOT "$ENV{OPENBLE_KEEP_PARITY}" STREQUAL "0")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE BLECORE_KEEP_PARITY=1)

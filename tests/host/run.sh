@@ -11,7 +11,7 @@ cc -std=c11 -Wall -Wextra -Werror -Istub -I../../components/blecore/include test
 sed 's|#include "blecore_regs.h"|#include "host_regs.h"|' ../../components/blecore/conn.c > "$out/conn.c"
 # the default image's configuration first (no -D flags), then the variants it can be built with
 for f in "" "-DBLECORE_MD_POLICY=1" "-DBLECORE_PHY_2M"; do
-    cc -std=c11 -Wall -Wextra -Werror -Wno-int-to-pointer-cast $f -Istub -I../../components/blecore -I../../components/blecore/include test_conn.c "$out/conn.c" -o "$out/c"
+    cc -std=c11 -DBLECORE_KEEP_PARITY -Wall -Wextra -Werror -Wno-int-to-pointer-cast $f -Istub -I../../components/blecore -I../../components/blecore/include test_conn.c "$out/conn.c" -o "$out/c"
     "$out/c"
 done
 cc -std=c11 -Wall -Wextra -Werror -I../../components/blecore/include test_priv.c -o "$out/p"

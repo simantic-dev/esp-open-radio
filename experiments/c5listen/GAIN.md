@@ -9,6 +9,10 @@ without recovering a valid packet.
 [Board log](../../docs/reference/c5-rx-gain.txt) · [Check the counts](check_gain.py)
 · [Channel offset](OFFSET.md)
 
+After a separate power removal, the same four inputs produced no
+change from idle to READY. The [cold tests](#power-on-and-two-usb-reloads)
+are separate from the retained comparisons below.
+
 ## What stayed fixed
 
 The five retained images ran in order on one 48 MHz board after the
@@ -120,6 +124,55 @@ All 480 READY pairs with `0x180` matched their channel reference. The
 passed verification. These readings establish neither RF lock nor a
 working receive setup from power-on.
 
+## Power-on and two USB reloads
+
+The board was disconnected for ten seconds and reconnected with BOOT
+held. PAIR78 was the first RAM program. ROM and RAM both reported reset
+reason `01`, with power `08000000` and `0C000000` respectively. WALK
+and MARKER followed through native USB resets (reason `15`, both power
+readings `0C000000`). This is one power cycle. No installed application
+or PHY startup ran between these three images.
+
+| Image | Ordinary windows | Complemented address | Pair changes at READY | Matches |
+|---|---:|---:|---:|---:|
+| PAIR78 | 1,440 | 240 | 0 | 0 |
+| WALK | 0 | 840 | 0 | 0 |
+| MARKER | 0 | 792 | 0 | 0 |
+
+The digital result was 4, 28 or 82 in all 3,312 windows. DONE was high
+at READY and END and low at the post-disable check. Each READY pair
+matched its +32 alias, and offset 1 matched the nonblank initial value.
+Only PAIR78 tested ordinary packet reception. It verified zero packets.
+All three images used RX power `EC000000` and kept TXRF off.
+
+**PAIR78.** Entry at `0x600A0034` was zero. Stages and channel order
+matched the retained run. In particular, writing `0x180` gave no pair
+change in the 160 channel 39 windows across both address settings.
+The reference for this image is its own first READY pair per channel.
+
+**WALK.** The cold build writes explicit values to `0x600A0034` under
+channel reset. These tests were motivated by the C6 channel +0x18
+comparison. Each `slots` row records pass, word and three idle/READY
+pairs in channel order. Test 0–31 shifted by 5, 10, 15 and 20, then
+place adjacent codes (7, 8), (8, 7), (11, 12) and (12, 11) in fields
+starting at bits 5, 10 and 15, lower field first. Reverse word and
+channel order on the second pass. All 840 pairs read `6667` at both
+samples. These are trial inputs. No C5 field meaning follows from them.
+
+**MARKER.** For each target word `0`, `180`, `3160` and `20E0` (hex),
+write zero then one bit at a time to `0x600A0024` under channel reset.
+The logged readback before each group of three matched in 264/264
+groups. The second pass reversed word, bit and channel order, still
+starting each word with zero. Before each trial write and verify
+`0x63.5` on select 4. Alternate `66` and `67` by group, starting with
+`66` in pass 0 and `67` in pass 1. Each `marker` row gives pass, target
+word, bit (−1 for zero), readback and three idle/READY pairs.
+The explicit select-4 write leaves that route selected for the trial.
+All 396 samples of each marker held at both endpoints. The probe
+restored the selector, both control words and the low byte. This tests
+software access and endpoint equality. It cannot exclude a transient
+change between samples.
+
 ## Reproduce
 
 Use the [ROM reload procedure](README.md#reproduce-the-three-entries)
@@ -157,3 +210,13 @@ The cold variant requires a zero entry word at `0x600A0034`. Its analog
 reference is local to this image. Compare the change counts to the zero
 word on the same entry. A reference match across two different images
 cannot be inferred from these counters.
+
+After PAIR78 reports DONE, reload directly into ROM for each additional
+image in order. Use the same `--cold` loader option for each.
+
+```sh
+for probe in WALK MARKER; do
+    idf.py -B "build-first-$probe" -D IDF_TARGET=esp32c5 -D COLD_RX=ON \
+        -D PHY_CONTROL=OFF -D RX_PROBE="$probe" build
+done
+```

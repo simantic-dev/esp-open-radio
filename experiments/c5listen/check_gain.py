@@ -7,6 +7,26 @@ from pathlib import Path
 LOG = Path(__file__).resolve().parents[2] / "docs/reference/c5-rx-gain.txt"
 
 
+def check_slots(lines, reverse):
+    words = [x << shift for shift in (5, 10, 15, 20) for x in range(32)]
+    for shift in (5, 10, 15):
+        for a, b in ((7, 8), (8, 7), (11, 12), (12, 11)):
+            words.append((a | (b << 5)) << shift)
+    for word in (words[::-1] if reverse else words):
+        assert lines.pop(0) == f"slots {reverse} {word:08x}" + " 6667/6667" * 3
+
+
+def check_markers(lines, reverse):
+    words = [0, 0x180, 0x3160, 0x20e0]
+    bits = range(31, -1, -1) if reverse else range(32)
+    for word in (words[::-1] if reverse else words):
+        for i, bit in enumerate([-1, *bits]):
+            aux = 0 if bit < 0 else 1 << bit
+            pair = "6667" if (reverse + i) % 2 else "6666"
+            prefix = f"marker {reverse} {word:04x} {bit} {aux:08x}"
+            assert lines.pop(0) == prefix + f" {pair}/{pair}" * 3
+
+
 def check(run, lines):
     counts = Counter()
     assert lines.pop() == "DONE"
@@ -14,10 +34,19 @@ def check(run, lines):
     if cold:
         assert lines.pop(0) == "ROM reset=01 strap=0008 power=08000000"
         assert lines.pop(0) == "C5 RAM reset=01 strap=0008 entry=0c000000"
+    elif run in ("slotscold", "markercold"):
+        assert lines.pop(0) == "ROM reset=15 strap=0008 power=0c000000"
+        assert lines.pop(0) == "C5 RAM reset=15 strap=0008 entry=0c000000"
     else:
         assert lines.pop(0) == "ROM reset=15 strap=0008 power=ff800000"
     assert lines.pop(0) == "No PHY call"
     for p in range(2):
+        if run == "slotscold":
+            check_slots(lines, p)
+            continue
+        if run == "markercold":
+            check_markers(lines, p)
+            continue
         if run == "walk":
             bits = range(31, -1, -1) if p else range(32)
             for i in [-1, *bits, 32, 33]:
@@ -57,7 +86,9 @@ def check(run, lines):
                 g, c, idle, r, e, off, change, ret, alias, stable, mirror, addr, good = map(int, row[1:])
                 assert g == wrong and c == ch and r == e == alias == stable == mirror == 40
                 assert off == 0 and 0 <= good <= addr <= 40 and (not wrong or good == 0)
-                if not cold:
+                if cold:
+                    assert change == addr == good == 0 and ret == int(matched) == 40
+                else:
                     blocked = (key == "34" and stage == 1) or (run == "pair78" and 1 <= stage <= 3)
                     assert change == 40 * (ch == 39 and not blocked)
                     assert int(matched) == 40 * (ch != 39 or not blocked)
@@ -73,7 +104,7 @@ if __name__ == "__main__":
     sections = LOG.read_text().strip().split("\n\n")[1:]
     runs = [section.split(".")[0] for section in sections]
     assert runs[:5] == ["gain", "edges", "neighbor", "walk", "pair78"]
-    assert runs[5:] in ([], ["pair78cold"])
+    assert runs[5:] == ["pair78cold", "slotscold", "markercold"]
     for section in sections:
         header, *data = section.splitlines()
         check(header.split(".")[0], data)

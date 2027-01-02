@@ -32,6 +32,10 @@ static int fraction(int page)
 #include "activity.h"
 #endif
 
+#ifdef RX_STAGE
+static unsigned expected_pair;
+#endif
+
 static bool observe(int ch, int group, int sentinel)
 {
     static const unsigned offsets[] = {0, 24, 78};
@@ -44,7 +48,7 @@ static bool observe(int ch, int group, int sentinel)
 #ifdef RX_GAIN
     unsigned agc_off = 0, adc_on = 0, pwdet_on = 0;
 #endif
-#if defined(RX_GAIN) || defined(RX_NEIGHBOR) || defined(RX_PAIR78)
+#if defined(RX_GAIN) || defined(RX_NEIGHBOR) || defined(RX_PAIR78) || defined(RX_STAGE)
     int add = 4;
 #else
     static const int correction[] = {4, 0, 0, 0, 4, -4};
@@ -68,6 +72,9 @@ static bool observe(int ch, int group, int sentinel)
     MAC(0x554) = 0x40 | (37 + ch);
 #ifdef RX_ROUTE
     unsigned marker_count = 0;
+#endif
+#ifdef RX_STAGE
+    unsigned staged = 0;
 #endif
     unsigned changed = 0, returned = 0, alias = 0, stable = 0, mirror = 0;
     unsigned idle = 0, ready = 0, end = 0, off = 0, addr = 0, good = 0;
@@ -99,6 +106,9 @@ static bool observe(int ch, int group, int sentinel)
 #endif
 #endif
         int word = fraction(0);
+#ifdef RX_STAGE
+        staged += word == expected_pair;
+#endif
 #ifdef RX_SUM
         if (reference[ch] < 0 && group == 0) reference[ch] = word;
         matched += word == reference[ch];
@@ -140,12 +150,29 @@ static bool observe(int ch, int group, int sentinel)
 #endif
     printf("gates %u %u %u\n", agc_off, adc_on, pwdet_on);
 #endif
+#ifdef RX_STAGE
+    printf("staged %u\n", staged);
+#endif
     printf("sum %u %d %u %u %u %u %u\n", freq, add, summed, matched, low, flag, high);
 #endif
     printf("RX %d %d %u %u %u %u %u %u %u %u %u %u %u\n", group, 37 + ch,
            idle, ready, end, off, changed, returned, alias, stable, mirror, addr, good);
     return true;
 }
+
+#if defined(RX_TIMING) || defined(RX_OVERLAP)
+#define HW_CTRL REG(0x600af82c)
+#define SW_CTRL REG(0x600af828)
+#define SELECT REG(0x600af81c)
+
+static inline unsigned cycles(void)
+{
+    unsigned n;
+    __asm__ volatile ("rdcycle %0" : "=r"(n) :: "memory");
+    return n;
+}
+
+#endif
 
 #ifdef RX_WALK
 #include "walk.h"
@@ -159,6 +186,18 @@ static bool observe(int ch, int group, int sentinel)
 #include "path.h"
 #elif defined(RX_FRONT)
 #include "front.h"
+#elif defined(RX_WIDTH)
+#include "width.h"
+#elif defined(RX_BANK)
+#include "bank.h"
+#elif defined(RX_STAGE)
+#include "stage.h"
+#elif defined(RX_BURST)
+#include "burst.h"
+#elif defined(RX_OVERLAP)
+#include "overlap.h"
+#elif defined(RX_TIMING)
+#include "timing.h"
 #elif defined(RX_REQUEST)
 #include "request.h"
 #elif defined(RX_ROUTE)
@@ -334,6 +373,8 @@ static bool transition(void)
     ok = ok && gain_pass(sentinel);
 #elif defined(RX_WALK)
     ok = ok && walk_pass(sentinel);
+#elif defined(RX_STAGE)
+    ok = ok && stage_pass(sentinel);
 #elif defined(RX_PAIR78)
     ok = ok && pair78_pass(sentinel);
 #elif defined(RX_NEIGHBOR)
@@ -378,6 +419,16 @@ static bool transition(void)
     ok = ok && path_pass(sentinel);
 #elif defined(RX_FRONT)
     ok = ok && front_pass(sentinel);
+#elif defined(RX_WIDTH)
+    ok = ok && width_pass(sentinel);
+#elif defined(RX_BANK)
+    ok = ok && bank_pass(sentinel);
+#elif defined(RX_BURST)
+    ok = ok && burst_pass(sentinel);
+#elif defined(RX_OVERLAP)
+    ok = ok && overlap_pass(sentinel);
+#elif defined(RX_TIMING)
+    ok = ok && timing_pass(sentinel);
 #elif defined(RX_REQUEST)
     ok = ok && request_pass(sentinel);
 #elif defined(RX_ROUTE)

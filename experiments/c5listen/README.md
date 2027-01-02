@@ -7,6 +7,9 @@ and reports aggregate counts. No addresses or payloads are printed.
 [Front-end clocks and channel control](GAIN.md) covers the ADC clock test,
 channel readback and packet verification after PHY startup.
 
+[Channel memory and analog commands](TIMING.md) records how to stage
+both bytes before RX without PHY startup and how to check them at READY.
+
 ## Reproduce
 
 Use an idle C5 v1.0 with native USB Serial/JTAG. The loader resets the chip on

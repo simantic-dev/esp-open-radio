@@ -110,8 +110,18 @@ int main(void)
     uint8_t se[2] = { 1, 0 }; expect_cc(0x200c, se, 2, 0x0c);                    /* ctrl said disallowed */
     /* unsupported vs unknown */
     { uint8_t e[28] = { 1, 0 }; e[10] = 0x34; e[11] = 0x12; e[12] = 0x77; expect_cs(0x2019, e, 28, 0); assert(se_ediv == 0x1234 && se_ltk0 == 0x77); expect_cs(0x2019, e, 27, 0x12); }
-    expect_cs(0x200d, z, 25, 0x00); expect_cs(0x200d, z, 24, 0x12);   /* Create_Connection: public peer, public own address, no accept list  */
-    { uint8_t r[25] = { 0 }; r[5] = 1; expect_cs(0x200d, r, 25, 0x00); r[5] = 2; expect_cs(0x200d, r, 25, 0x11); }   /* random peer address: accepted; resolving-list identity: not */
+    /* Create_Connection: public own address, no accept list; scan interval = window = 30 ms, interval 30 ms, latency 0, timeout 720 ms */
+    { const uint8_t ok[25] = { 0x30, 0, 0x30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 24, 0, 0, 0, 72, 0 }; uint8_t r[25]; memcpy(r, ok, 25);
+      expect_cs(0x200d, r, 25, 0x00); expect_cs(0x200d, r, 24, 0x12); expect_cs(0x200d, z, 25, 0x12);
+      r[5] = 1; expect_cs(0x200d, r, 25, 0x00); r[5] = 2; expect_cs(0x200d, r, 25, 0x11);   /* random peer address: accepted; resolving-list identity: not */
+      static const struct { uint8_t at; uint16_t v; uint8_t want; } t[] = {
+          { 0, 0x4000, 0x00 }, { 0, 0x4001, 0x12 }, { 0, 0x2f, 0x12 },                      /* scan interval: at most 0x4000, not below the window */
+          { 2, 0x0004, 0x00 }, { 2, 0x0003, 0x12 }, { 2, 0x31, 0x12 },                      /* scan window: at least 0x0004, not above the interval */
+          { 13, 6, 0x00 }, { 13, 5, 0x12 }, { 13, 25, 0x12 },                               /* minimum interval: at least 6, not above the maximum */
+          { 15, 3201, 0x12 }, { 17, 500, 0x12 }, { 19, 9, 0x12 }, { 19, 3201, 0x12 },       /* maximum interval, latency, timeout: out of range */
+          { 17, 11, 0x12 }, { 17, 10, 0x00 } };                                             /* 720 ms must be longer than (1 + latency) * 30 ms * 2 */
+      for (unsigned i = 0; i < sizeof t / sizeof t[0]; i++) {
+          memcpy(r, ok, 25); r[t[i].at] = (uint8_t)t[i].v; r[t[i].at + 1] = (uint8_t)(t[i].v >> 8); expect_cs(0x200d, r, 25, t[i].want); } }
     expect_cs(0x2025, z, 0, 0x01);
     /* disconnect */
     uint8_t d[3] = { 1, 0, 0x13 }; expect_cs(0x0406, d, 3, 0); assert(last_reason == 0x13);

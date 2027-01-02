@@ -69,6 +69,9 @@ static int event(unsigned offset, int timeout)
 #if AIR_PAIR
 #if AIR_REFERENCE || AIR_GATE
 #include "reference.h"
+#if AIR_GATE && !AIR_NO_PHY
+#include "count.h"
+#endif
 #else
 #include "pair.h"
 #endif
@@ -226,6 +229,9 @@ void app_main(void)
             else puts("COMPLETE");
 #endif
 #if AIR_GATE && !AIR_NO_PHY
+        } else if (!strcmp(line, "count") || !strcmp(line, "count_reverse")) {
+            if (!count_run(line[5] != 0)) puts("FAIL count");
+            else puts("COMPLETE");
         } else if (!strcmp(line, "path") || !strcmp(line, "path_reverse")) {
             if (!path_run(line[4] != 0)) puts("FAIL path");
             else puts("COMPLETE");

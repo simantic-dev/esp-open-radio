@@ -10,6 +10,9 @@ channel readback and packet verification after PHY startup.
 [Channel memory and analog commands](TIMING.md) records how to stage
 both bytes before RX without PHY startup and how to check them at READY.
 
+[Automatic RX and disable](TABLE.md) shows how the C5 applies a selected
+record at READY and what changes after RX stops.
+
 ## Reproduce
 
 Use an idle C5 v1.0 with native USB Serial/JTAG. The loader resets the chip on

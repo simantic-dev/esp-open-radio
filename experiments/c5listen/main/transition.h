@@ -32,8 +32,16 @@ static int fraction(int page)
 #include "activity.h"
 #endif
 
-#ifdef RX_STAGE
+#if defined(RX_STAGE) || defined(RX_TABLE)
 static unsigned expected_pair;
+#endif
+
+#ifdef RX_TABLE
+static bool prime_pair(void)
+{
+    return analog(0x63, 4, 4, 0x66) >= 0 && analog(0x63, 4, 5, 0x67) >= 0 &&
+           fraction(0) == 0x6667;
+}
 #endif
 
 static bool observe(int ch, int group, int sentinel)
@@ -48,7 +56,7 @@ static bool observe(int ch, int group, int sentinel)
 #ifdef RX_GAIN
     unsigned agc_off = 0, adc_on = 0, pwdet_on = 0;
 #endif
-#if defined(RX_GAIN) || defined(RX_NEIGHBOR) || defined(RX_PAIR78) || defined(RX_STAGE)
+#if defined(RX_GAIN) || defined(RX_NEIGHBOR) || defined(RX_PAIR78) || defined(RX_STAGE) || defined(RX_TABLE)
     int add = 4;
 #else
     static const int correction[] = {4, 0, 0, 0, 4, -4};
@@ -73,8 +81,12 @@ static bool observe(int ch, int group, int sentinel)
 #ifdef RX_ROUTE
     unsigned marker_count = 0;
 #endif
-#ifdef RX_STAGE
+#if defined(RX_STAGE) || defined(RX_TABLE)
     unsigned staged = 0;
+#endif
+#ifdef RX_TABLE
+    int first = -1, final = -1;
+    unsigned same = 0, at_end = 0, settled = 0, late = 0;
 #endif
     unsigned changed = 0, returned = 0, alias = 0, stable = 0, mirror = 0;
     unsigned idle = 0, ready = 0, end = 0, off = 0, addr = 0, good = 0;
@@ -83,6 +95,9 @@ static bool observe(int ch, int group, int sentinel)
         MAC(0x100) = MAC(0x104) = MAC(0x10c) = MAC(0x110) = MAC(0x130) = 0;
 #ifdef RX_ACTIVITY
         if (wrong) sample_activity(0);
+#endif
+#ifdef RX_TABLE
+        if (!prime_pair()) return false;
 #endif
         int before = fraction(0);
         idle += ACK;
@@ -106,7 +121,7 @@ static bool observe(int ch, int group, int sentinel)
 #endif
 #endif
         int word = fraction(0);
-#ifdef RX_STAGE
+#if defined(RX_STAGE) || defined(RX_TABLE)
         staged += word == expected_pair;
 #endif
 #ifdef RX_SUM
@@ -123,12 +138,25 @@ static bool observe(int ch, int group, int sentinel)
 #endif
         bool ended = wait_event(0x10c, 30000);
         end += ACK;
+#ifdef RX_TABLE
+        at_end += fraction(0) == word;
+#endif
         MAC(0x10) = 1;
         if (!wait_event(0x110, 200) || !ended) return false;
         off += ACK;
         int after = fraction(0);
         if (before < 0 || word < 0 || copy < 0 || check < 0 || after < 0 ||
             (CHANNEL & HOLD) != hold) return false;
+#ifdef RX_TABLE
+        if (!n) first = word;
+        same += word == first;
+        esp_rom_delay_us(200);
+        int last = fraction(0);
+        if (last < 0 || last != fraction(32)) return false;
+        if (!n) final = last;
+        settled += last == final;
+        late += ACK;
+#endif
         alias += word == copy;
         stable += check == sentinel;
         changed += before != word;
@@ -150,8 +178,11 @@ static bool observe(int ch, int group, int sentinel)
 #endif
     printf("gates %u %u %u\n", agc_off, adc_on, pwdet_on);
 #endif
-#ifdef RX_STAGE
+#if defined(RX_STAGE) || defined(RX_TABLE)
     printf("staged %u\n", staged);
+#endif
+#ifdef RX_TABLE
+    printf("pair %04x %u %u %04x %u %u\n", first, same, at_end, final, settled, late);
 #endif
     printf("sum %u %d %u %u %u %u %u\n", freq, add, summed, matched, low, flag, high);
 #endif
@@ -186,6 +217,8 @@ static inline unsigned cycles(void)
 #include "path.h"
 #elif defined(RX_FRONT)
 #include "front.h"
+#elif defined(RX_TABLE)
+#include "table.h"
 #elif defined(RX_WIDTH)
 #include "width.h"
 #elif defined(RX_BANK)
@@ -373,6 +406,8 @@ static bool transition(void)
     ok = ok && gain_pass(sentinel);
 #elif defined(RX_WALK)
     ok = ok && walk_pass(sentinel);
+#elif defined(RX_TABLE)
+    ok = ok && table_pass(sentinel);
 #elif defined(RX_STAGE)
     ok = ok && stage_pass(sentinel);
 #elif defined(RX_PAIR78)

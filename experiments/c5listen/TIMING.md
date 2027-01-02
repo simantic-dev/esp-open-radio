@@ -97,8 +97,8 @@ We held channel reset low throughout the temporary patterns.
   00, FF, i & 255 and i >> 8 respectively. All 6,656 checks passed.
   With the selector cleared all 6,656 reads were zero. The last
   selected address tested was `0x600AECFC`. All 832 original bytes
-  matched after restoration. Which entries a channel request consumes
-  remains unknown.
+  matched after restoration. The [follow-up RX test](TABLE.md) selects
+  records at starts 0, 6 and 12.
 
 ## Separating hardware timing from software reads
 

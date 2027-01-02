@@ -22,3 +22,6 @@ done
 for name in 252000 152000 52000 250000 212000 2d2000 2f2000 232000 270000 72000 172000 272000; do
     build request REQUEST_CASE "$name"
 done
+for name in 0 1 2 3 4 5 6 7 a b; do
+    build window WINDOW_CASE "$name"
+done

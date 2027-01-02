@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 524" width="1040" height="524" role="img" aria-labelledby="title desc">
+<title id="title">ESP32-C6 coarse code window at 29 frequency settings</title>
+<desc id="desc">A band of four to six codes per sweep descends from D6 at 2402 MHz to B8 at 2458 MHz. Each column combines eight sweeps. These are requested frequencies. Actual oscillator frequency was not measured.</desc>
+<rect width="1040" height="524" fill="white"/>
+<g fill="#161616" font-family="Helvetica,Arial,sans-serif">
+<text x="36" y="37" font-family="monospace" font-size="14" letter-spacing="2">OPEN RADIO    /    ESP32-C6    /    REV 0.2</text>
+<text x="36" y="81" font-size="31" font-weight="700">The tuning window moves with the frequency word</text>
+<text x="36" y="112" font-size="18">Four boots, two sweep directions per boot. Each mark spans the codes seen inside the window.</text>
+<g font-size="16" font-family="monospace" text-anchor="end">
+<path d="M96 162.0H984" stroke="#d6d6d6"/><text x="80" y="167.0">D8</text>
+<path d="M96 214.8H984" stroke="#d6d6d6"/><text x="80" y="219.8">D0</text>
+<path d="M96 267.6H984" stroke="#d6d6d6"/><text x="80" y="272.6">C8</text>
+<path d="M96 320.4H984" stroke="#d6d6d6"/><text x="80" y="325.4">C0</text>
+<path d="M96 373.2H984" stroke="#d6d6d6"/><text x="80" y="378.2">B8</text>
+<path d="M96 426.0H984" stroke="#d6d6d6"/><text x="80" y="431.0">B0</text>
+</g>
+<path d="M120 159.0V191.4" stroke="#b6b6b6" stroke-width="16"/><path d="M120 159.0V191.4" stroke="#181818" stroke-width="16"/>
+<text x="120" y="455" font-family="monospace" font-size="15" text-anchor="middle">2402</text>
+<path d="M150 165.6V198.0" stroke="#b6b6b6" stroke-width="16"/><path d="M150 165.6V198.0" stroke="#181818" stroke-width="16"/>
+<path d="M180 172.2V204.6" stroke="#b6b6b6" stroke-width="16"/><path d="M180 172.2V204.6" stroke="#181818" stroke-width="16"/>
+<path d="M210 178.8V211.2" stroke="#b6b6b6" stroke-width="16"/><path d="M210 178.8V211.2" stroke="#181818" stroke-width="16"/>
+<path d="M240 185.4V217.8" stroke="#b6b6b6" stroke-width="16"/><path d="M240 192.0V217.8" stroke="#181818" stroke-width="16"/>
+<text x="240" y="455" font-family="monospace" font-size="15" text-anchor="middle">2410</text>
+<path d="M270 192.0V231.0" stroke="#b6b6b6" stroke-width="16"/><path d="M270 192.0V224.4" stroke="#181818" stroke-width="16"/>
+<path d="M300 205.2V231.0" stroke="#b6b6b6" stroke-width="16"/><path d="M300 205.2V231.0" stroke="#181818" stroke-width="16"/>
+<path d="M330 205.2V244.2" stroke="#b6b6b6" stroke-width="16"/><path d="M330 205.2V237.6" stroke="#181818" stroke-width="16"/>
+<path d="M360 218.4V244.2" stroke="#b6b6b6" stroke-width="16"/><path d="M360 218.4V244.2" stroke="#181818" stroke-width="16"/>
+<text x="360" y="455" font-family="monospace" font-size="15" text-anchor="middle">2418</text>
+<path d="M390 225.0V257.4" stroke="#b6b6b6" stroke-width="16"/><path d="M390 225.0V250.8" stroke="#181818" stroke-width="16"/>
+<path d="M420 231.6V257.4" stroke="#b6b6b6" stroke-width="16"/><path d="M420 231.6V257.4" stroke="#181818" stroke-width="16"/>
+<path d="M450 238.2V270.6" stroke="#b6b6b6" stroke-width="16"/><path d="M450 238.2V264.0" stroke="#181818" stroke-width="16"/>
+<path d="M480 244.8V277.2" stroke="#b6b6b6" stroke-width="16"/><path d="M480 244.8V277.2" stroke="#181818" stroke-width="16"/>
+<text x="480" y="455" font-family="monospace" font-size="15" text-anchor="middle">2426</text>
+<path d="M510 251.39999999999998V283.8" stroke="#b6b6b6" stroke-width="16"/><path d="M510 251.39999999999998V283.8" stroke="#181818" stroke-width="16"/>
+<path d="M540 258.0V290.4" stroke="#b6b6b6" stroke-width="16"/><path d="M540 258.0V290.4" stroke="#181818" stroke-width="16"/>
+<path d="M570 264.6V297.0" stroke="#b6b6b6" stroke-width="16"/><path d="M570 264.6V297.0" stroke="#181818" stroke-width="16"/>
+<path d="M600 271.2V303.6" stroke="#b6b6b6" stroke-width="16"/><path d="M600 271.2V297.0" stroke="#181818" stroke-width="16"/>
+<text x="600" y="455" font-family="monospace" font-size="15" text-anchor="middle">2434</text>
+<path d="M630 277.8V310.2" stroke="#b6b6b6" stroke-width="16"/><path d="M630 277.8V310.2" stroke="#181818" stroke-width="16"/>
+<path d="M660 284.4V310.2" stroke="#b6b6b6" stroke-width="16"/><path d="M660 284.4V310.2" stroke="#181818" stroke-width="16"/>
+<path d="M690 291.0V330.0" stroke="#b6b6b6" stroke-width="16"/><path d="M690 291.0V330.0" stroke="#181818" stroke-width="16"/>
+<path d="M720 297.6V336.6" stroke="#b6b6b6" stroke-width="16"/><path d="M720 297.6V336.6" stroke="#181818" stroke-width="16"/>
+<text x="720" y="455" font-family="monospace" font-size="15" text-anchor="middle">2442</text>
+<path d="M750 304.2V343.2" stroke="#b6b6b6" stroke-width="16"/><path d="M750 304.2V343.2" stroke="#181818" stroke-width="16"/>
+<path d="M780 310.79999999999995V349.79999999999995" stroke="#b6b6b6" stroke-width="16"/><path d="M780 310.79999999999995V349.79999999999995" stroke="#181818" stroke-width="16"/>
+<path d="M810 317.4V349.79999999999995" stroke="#b6b6b6" stroke-width="16"/><path d="M810 317.4V349.79999999999995" stroke="#181818" stroke-width="16"/>
+<path d="M840 330.6V363.0" stroke="#b6b6b6" stroke-width="16"/><path d="M840 330.6V363.0" stroke="#181818" stroke-width="16"/>
+<text x="840" y="455" font-family="monospace" font-size="15" text-anchor="middle">2450</text>
+<path d="M870 337.2V363.0" stroke="#b6b6b6" stroke-width="16"/><path d="M870 337.2V363.0" stroke="#181818" stroke-width="16"/>
+<path d="M900 343.79999999999995V376.2" stroke="#b6b6b6" stroke-width="16"/><path d="M900 343.79999999999995V369.6" stroke="#181818" stroke-width="16"/>
+<path d="M930 350.4V382.79999999999995" stroke="#b6b6b6" stroke-width="16"/><path d="M930 350.4V376.2" stroke="#181818" stroke-width="16"/>
+<path d="M960 357.0V389.4" stroke="#b6b6b6" stroke-width="16"/><path d="M960 357.0V389.4" stroke="#181818" stroke-width="16"/>
+<text x="960" y="455" font-family="monospace" font-size="15" text-anchor="middle">2458</text>
+<text transform="translate(37 289) rotate(-90)" text-anchor="middle" font-size="16">Coarse code (hex)</text>
+<rect x="99" y="488" width="14" height="14"/><text x="123" y="500" font-size="16">All eight sweeps</text>
+<rect x="280" y="488" width="14" height="14" fill="#b6b6b6"/><text x="304" y="500" font-size="16">Some sweeps</text>
+<text x="984" y="500" text-anchor="end" font-size="16">Requested frequency (MHz)</text>
+</g></svg>

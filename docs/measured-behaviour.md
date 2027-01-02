@@ -11039,3 +11039,15 @@ PHY startup there were no address events in 1,218 windows including
 controls. Neither board was power-cycled for these trials.
 [Setup and counts](../experiments/c6air/README.md) and
 [board logs](../experiments/c6air/results).
+
+### E286 -- C6 coarse oscillator window and BLE receive checks (2027-01-02)
+
+One ESP32-C6 rev 0.2 with a 40 MHz crystal, UART loader resets. At 29
+requested settings from 2402 to 2458 MHz on four boots, status at
+`0x62.12` was zero in 50/116 automatic results and 116/116 selected
+midpoints. Automatic search ran first. Neither absolute RF frequency
+nor lock was measured. In a separate RAM receiver build without PHY
+startup, the selected code and zero status held at READY in 420/420
+windows. Address events stayed at zero. The PHY-assisted controls verified
+81 S3 rev 0.2 test packets. [Method and packet logs](../experiments/c6bb/WINDOW.md)
+and [sweep data](reference/c6-window.csv).

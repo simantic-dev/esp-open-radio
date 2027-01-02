@@ -36,7 +36,7 @@ def replay(path):
             count = None
             command = "air"
             set_word = None
-            ack = None
+            ack = held = None
         elif row[0] == "command":
             command = row[1]
         elif row[0] == "SET":
@@ -44,7 +44,13 @@ def replay(path):
             set_word = row[2]
             assert int(set_word, 16) == round((freq - 2400) * 65536 / 60)
         elif row[0] == "END":
-            assert row[1:] == ["0", "14", set_word]
+            assert row[1:4] == ["0", "14", set_word]
+            if image == "center":
+                center = {"37": "d6", "38": "c9"}[ch]
+                assert row[4:] == [center, "42"]
+                held = True
+            else:
+                assert len(row) == 4
         elif row[0] == "ACK":
             ack = list(map(int, row[1:]))
             assert ack[3:] == [42, 42, 42 if command == "bit" else 0]
@@ -56,6 +62,8 @@ def replay(path):
             hits[seq] = level
         elif row[0] == "RX":
             assert row[1:3] == [ch, tag] and row[3] == row[5] == "42"
+            if image == "center":
+                assert row[4] == "0"
             count = int(row[-1])
             assert count <= int(row[-2]) <= int(row[4])
         elif row[0] == "checked":
@@ -64,7 +72,9 @@ def replay(path):
             assert row[5] == ("".join(hits) or "-")
             if image != "rx":
                 assert not count
-                assert (set_word is not None) == (image == "open")
+                assert (set_word is not None) == (image in ("open", "center"))
+            if image == "center":
+                assert held and ack and ack[3:] == [42, 42, 0]
             if command == "bit":
                 assert not hits and ack == [1, 1, 42, 42, 42, 42]
             counts.append(count)
@@ -93,3 +103,8 @@ else:
     for key in ("s3-open1", "s3-open2", "ack-open"):
         assert counts[key] == [0] * 5
     assert sum(map(sum, counts.values())) == 403
+    window = logs / "window"
+    assert replay(window / "0-rx.txt") == [20, 21]
+    assert replay(window / "1-center.txt") == [0] * 5
+    assert replay(window / "2-center.txt") == [0] * 5
+    assert replay(window / "3-rx.txt") == [19, 21]

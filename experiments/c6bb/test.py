@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Check flat I/Q under changing status and reject damaged instrument logs."""
+import csv
 import io
+from pathlib import Path
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
 import domains
 import run
+import window
 
 
 def synthetic():
@@ -81,3 +84,41 @@ assert run.summarise(channel, out)
 assert out.getvalue().count("channel_done=011") == 10
 for corrupt in ("10f 0 f8000000", "103 0 e8000000", "10f 0 08000000"):
     assert not run.summarise([channel[0], channel[1].replace("10f 0 e8000000", corrupt), *channel[2:]], io.StringIO())
+
+# Complete paired sweeps, a valid return to center, and damaged controls.
+sample = ["P a 08000000 4087e580"]
+for i in range(29):
+    word = round((2 + 2*i)*65536/60)
+    sample += [f"G {i:02x} {word:04x} 088 003 004 e8000000",
+               "D 0 " + "4"*68 + "0"*5 + "8"*24,
+               "D 1 " + "8"*24 + "0"*5 + "4"*68,
+               f"G {i:02x} d6 003 000 {word >> 8:03x} {word & 255:03x}"]
+sample.append("Z")
+assert len(window.rows(sample)) == 29
+for n, bad in [(2, "D 0 " + "0"*97), (3, "D 1 " + "8"*97), (3, sample[3][:-1]),
+               (4, sample[4].replace("d6", "d5")), (4, sample[4][:-1]+"0"), (-1, "X")]:
+    changed = sample.copy()
+    changed[n] = bad
+    try:
+        window.rows(changed)
+    except ValueError:
+        continue
+    raise AssertionError(bad)
+
+with (Path(__file__).resolve().parents[2] / "docs/reference/c6-window.csv").open() as f:
+    records = list(csv.DictReader(f))
+cross, grid = records[:32], records[32:]
+assert len(grid) == 116 and all(r["iq"] == "constant" for r in cross)
+assert {r["case"] for r in cross} == set("01234567")
+assert {r["case"] for r in grid} == set("ab")
+assert sum(r["auto_status"] == "0" for r in grid) == 50
+assert sum(r["up"] == r["down"] for r in grid) == 111
+for r in records:
+    bounds = [window.interval(r[key]) for key in ("up", "down")]
+    if r["case"] in "23ab":
+        center = int(r["center_hex"], 16)
+        assert r["reg12"] == "0" and all(a <= center <= b for a, b in bounds)
+        assert center == sum(bounds[int(r["case"], 16) & 1]) // 2
+    else:
+        assert not r["center_hex"] and bounds == [None, None]
+print("C6 tuning windows and paired sweep controls passed")

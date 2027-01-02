@@ -17,6 +17,9 @@ into the ROM loader. The program inherits its stack, UART and initial
 clock state. The flash app can run between resets. Power-on with no prior
 firmware execution is untested.
 
+The [C6 oscillator window study](WINDOW.md) tests manual coarse
+tuning without PHY startup and repeats the BLE check at the selected code.
+
 ## A clock needed for writes
 
 With the clock state map at `0x600A980C` reading zero, set bit 1 in

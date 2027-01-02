@@ -105,6 +105,9 @@ static void trial(unsigned ch, unsigned tag, int detune)
     unsigned before = ACK(), on = 0, at_ready = 0, at_end = 0, stopped = 0;
     esp_rom_delay_us(2000);
     unsigned idle = ACK();
+#if AIR_WINDOW
+    unsigned held = 0;
+#endif
     unsigned ready = 0, addr = 0, end = 0, good = 0, matched = 0;
     for (int i = 0; i < 42; i++) {
         memset(rx, 0xa5, sizeof rx);
@@ -115,6 +118,9 @@ static void trial(unsigned ch, unsigned tag, int detune)
         on += ACK();
         if (!event(0x100, 1000)) { MAC(0x10) = 1; puts("FAIL ready"); return; }
         at_ready += ACK();
+#if AIR_WINDOW
+        held += analog(0x62, 1, -1) == center && analog(0x62, 12, -1) == 0;
+#endif
         int ended = event(0x10c, 25000);
         at_end += ACK();
         MAC(0x10) = 1;
@@ -133,8 +139,12 @@ static void trial(unsigned ch, unsigned tag, int detune)
         printf(" %06x %d %u\n", (unsigned)MAC(0x40c), (int8_t)MAC(0x548), !!MAC(0x11c));
     }
 #if AIR_OPEN
-    printf("END %u %u %02x%02x\n", !!DONE, (unsigned)(POWER >> 28),
+    printf("END %u %u %02x%02x", !!DONE, (unsigned)(POWER >> 28),
            analog(0x63, 4, -1), analog(0x63, 5, -1));
+#if AIR_WINDOW
+    printf(" %02x %u", center, held);
+#endif
+    putchar('\n');
 #endif
     printf("ACK %u %u %u %u %u %u\n", before, idle, on, at_ready, at_end, stopped);
     printf("RX %u %c %u %u %u %u %u\n", ch, tag, ready, addr, end, good, matched);
@@ -173,7 +183,9 @@ void app_main(void)
         line[n] = 0;
         if (!strcmp(line, "id")) {
             printf("ID %s %s\n", CONFIG_IDF_TARGET,
-#if AIR_OPEN
+#if AIR_WINDOW
+                   "center"
+#elif AIR_OPEN
                    "open"
 #elif AIR_NO_PHY
                    "noinit"

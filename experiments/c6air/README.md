@@ -12,6 +12,9 @@ and ended. None detected an access address. These builds still use IDF
 startup, clocks, ROM delay functions and a ROM loader reset. No power
 cycle was performed.
 
+The [C6 oscillator window study](../c6bb/WINDOW.md) tests manual coarse
+tuning without PHY startup and repeats the BLE check at the selected code.
+
 ## Recheck the evidence
 
 From the repository root run `python3 experiments/c6air/test.py`. The

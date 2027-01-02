@@ -1,4 +1,4 @@
-ESP32-C5 v1.0, 48 MHz crystal, ESP-IDF v6.1.1, esptool 4.12.0, 2027-01-02 UTC.
+ESP32-C5 revision v1.0, 48 MHz crystal, ESP-IDF v6.1.1, esptool 4.12.0, 2027-01-02 UTC.
 Two RAM reloads in one no-PHY session. Loader chatter and warnings omitted.
 See experiments/c5listen/TABLE.md. Each group contains 40 RX windows.
   table pass divisor mode config slots manualPairOrFFFF targetPair

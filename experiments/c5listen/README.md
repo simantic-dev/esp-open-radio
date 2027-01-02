@@ -16,6 +16,9 @@ record at READY and what changes after RX stops.
 [Channel-indexed analog writes](INDEX.md) gives the lookup rule, a
 two-byte example and a six-byte test across blocks 0x63 and 0x68.
 
+[Controlled BLE reception test](AIR.md) compares the C5 with an nRF
+sniffer while a C3 broadcasts a fresh test identifier.
+
 ## Reproduce
 
 Use an idle C5 v1.0 with native USB Serial/JTAG. The loader resets the chip on

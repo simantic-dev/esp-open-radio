@@ -58,16 +58,24 @@ static const struct { uint8_t octet, bit; } SUPPORTED[] = {
     {14,4}, /* Read_Local_Supported_Commands */ {14,5}, /* Read_Local_Supported_Features */ {15,1}, /* Read_BD_ADDR */
     {22,2}, /* Set_Event_Mask_Page_2 */ {25,0}, /* LE_Set_Event_Mask */ {25,1}, /* LE_Read_Buffer_Size */
     {25,2}, /* LE_Read_Local_Supported_Features */ {25,5}, /* LE_Set_Advertising_Parameters */ {25,7}, /* LE_Set_Advertising_Data */
-    {26,0}, /* LE_Set_Scan_Response_Data */ {26,1}, /* LE_Set_Advertise_Enable */ {26,2}, /* LE_Set_Scan_Parameters */
+    {26,0}, /* LE_Set_Scan_Response_Data */ {26,1}, /* LE_Set_Advertise_Enable */
+#ifndef BLECORE_GEN2
+    {26,2}, /* LE_Set_Scan_Parameters */
     {26,3}, /* LE_Set_Scan_Enable */ {26,4}, /* LE_Create_Connection */ {26,5}, /* LE_Create_Connection_Cancel */
+#endif
     {2,7},  /* Read_Remote_Version_Information */ {27,4}, /* LE_Read_Channel_Map */ {27,5}, /* LE_Read_Remote_Features */ {27,6}, /* LE_Encrypt */ {27,7}, /* LE_Rand */
-    {28,0}, /* LE_Enable_Encryption */ {28,1}, /* LE_Long_Term_Key_Request_Reply */ {28,2}, /* LE_Long_Term_Key_Request_Negative_Reply */
+    #ifndef BLECORE_GEN2
+    {28,0}, /* LE_Enable_Encryption */
+#endif
+    {28,1}, /* LE_Long_Term_Key_Request_Reply */ {28,2}, /* LE_Long_Term_Key_Request_Negative_Reply */
     {27,2}, /* LE_Connection_Update */
     {36,0}, /* LE_Set_Advertising_Set_Random_Address */ {36,1}, /* LE_Set_Extended_Advertising_Parameters (legacy PDUs only) */ {36,2}, /* LE_Set_Extended_Advertising_Data */
     {36,3}, /* LE_Set_Extended_Scan_Response_Data (length 0 only) */ {36,4}, /* LE_Set_Extended_Advertising_Enable */ {36,5}, /* LE_Read_Maximum_Advertising_Data_Length */
     {36,6}, /* LE_Read_Number_of_Supported_Advertising_Sets */ {36,7}, /* LE_Remove_Advertising_Set */ {37,0}, /* LE_Clear_Advertising_Sets */
     {26,6}, /* LE_Read_Filter_Accept_List_Size */ {26,7}, /* LE_Clear_Filter_Accept_List */ {27,0}, /* LE_Add_Device_To_Filter_Accept_List */ {27,1}, /* LE_Remove_Device_From_Filter_Accept_List */
+    #ifndef BLECORE_GEN2
     {37,4}, /* LE_Set_Extended_Scan_Parameters (1M, passive) */ {37,5}, /* LE_Set_Extended_Scan_Enable */
+#endif
     {35,4}, /* LE_Read_PHY */ {35,5}, /* LE_Set_Default_PHY */ {35,6}, /* LE_Set_PHY */
     {25,4}, /* LE_Set_Random_Address */
     {33,4}, /* LE_Remote_Connection_Parameter_Request_Reply */ {33,5}, /* ..._Negative_Reply */ {33,6}, /* LE_Set_Data_Length */ {33,7}, /* LE_Read_Suggested_Default_Data_Length */

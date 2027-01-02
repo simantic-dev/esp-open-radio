@@ -1,5 +1,7 @@
 # C6 packet reception and the channel controller
 
+See the [receive path and register sequence](../../docs/open-phy-register-map.md#610-receive-path) for the hardware behind these tests.
+
 The [modem I²C burst test](BURST.md) programs both frequency bytes with
 one request and checks the effect on BLE reception.
 

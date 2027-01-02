@@ -2,6 +2,9 @@
 
 See the [receive path and register sequence](../../docs/open-phy-register-map.md#610-receive-path) for the hardware behind these tests.
 
+The [Nordic RADIO comparison](COUNT.md) tests predictions for the C6
+channel map, bit counter and CRC error event.
+
 The [modem I²C burst test](BURST.md) programs both frequency bytes with
 one request and checks the effect on BLE reception.
 

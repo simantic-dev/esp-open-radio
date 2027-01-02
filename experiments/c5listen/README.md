@@ -4,6 +4,9 @@ This RAM experiment counts legacy advertising-channel PDUs without sending a
 scan request. It uses the [C5 Bluetooth register sequence](../../docs/chips/esp32c5.md)
 and reports aggregate counts. No addresses or payloads are printed.
 
+[Front-end clocks and channel control](GAIN.md) covers the ADC clock test,
+channel readback and packet verification after PHY startup.
+
 ## Reproduce
 
 Use an idle C5 v1.0 with native USB Serial/JTAG. The loader resets the chip on

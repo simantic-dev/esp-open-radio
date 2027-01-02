@@ -20,6 +20,18 @@ static int fraction(int page)
     return hi < 0 || lo < 0 ? -1 : hi * 256 + lo;
 }
 
+#ifdef RX_GAIN
+#define GAIN_CLOCKS REG(0x600a9c14)
+#define AGC_CONF REG(0x600a7030)
+#define AGC_DIS (1u << 29)
+#define FE_ADC (1u << 20)
+#define PWDET (1u << 19)
+#endif
+
+#ifdef RX_ACTIVITY
+#include "activity.h"
+#endif
+
 static bool observe(int ch, int group, int sentinel)
 {
     static const unsigned offsets[] = {0, 24, 78};
@@ -27,12 +39,19 @@ static bool observe(int ch, int group, int sentinel)
     bool wrong = group == 1;
 #ifdef RX_SUM
     static int reference[3] = {-1, -1, -1};
-    static const int correction[] = {4, 0, 0, 0, 4, -4};
-    static const unsigned shift[] = {0, 4, 0, 4, 4, 8};
     unsigned hold = 0, matched = 0, summed = 0;
     unsigned low = 0, flag = 0, high = 0;
+#ifdef RX_GAIN
+    unsigned agc_off = 0, adc_on = 0, pwdet_on = 0;
+#endif
+#if defined(RX_GAIN) || defined(RX_NEIGHBOR) || defined(RX_PAIR78)
+    int add = 4;
+#else
+    static const int correction[] = {4, 0, 0, 0, 4, -4};
+    static const unsigned shift[] = {0, 4, 0, 4, 4, 8};
     int add = correction[group];
     freq += shift[group];
+#endif
     unsigned control = AUTO | ((add & 15u) << 24);
     CHANNEL = control;
     esp_rom_delay_us(10);
@@ -55,6 +74,9 @@ static bool observe(int ch, int group, int sentinel)
     for (int n = 0; n < 40; n++) {
         rx[1] = 255;
         MAC(0x100) = MAC(0x104) = MAC(0x10c) = MAC(0x110) = MAC(0x130) = 0;
+#ifdef RX_ACTIVITY
+        if (wrong) sample_activity(0);
+#endif
         int before = fraction(0);
         idle += ACK;
         MAC(4) = 1;
@@ -70,6 +92,11 @@ static bool observe(int ch, int group, int sentinel)
         low += (state & 255) != 0;
         flag += (state >> 15) & 1;
         high += (state >> 16) != 0;
+#ifdef RX_GAIN
+        agc_off += !!(AGC_CONF & AGC_DIS);
+        adc_on += !!(GAIN_CLOCKS & FE_ADC);
+        pwdet_on += !!(GAIN_CLOCKS & PWDET);
+#endif
 #endif
         int word = fraction(0);
 #ifdef RX_SUM
@@ -81,6 +108,9 @@ static bool observe(int ch, int group, int sentinel)
 #endif
         int copy = fraction(32);
         int check = read63(1);
+#ifdef RX_ACTIVITY
+        if (wrong) sample_activity(1);
+#endif
         bool ended = wait_event(0x10c, 30000);
         end += ACK;
         MAC(0x10) = 1;
@@ -104,6 +134,12 @@ static bool observe(int ch, int group, int sentinel)
 #endif
 #ifdef RX_SUM
     if (reference[ch] < 0 || alias != 40 || stable != 40) return false;
+#ifdef RX_GAIN
+#ifdef RX_ACTIVITY
+    if (wrong) report_activity();
+#endif
+    printf("gates %u %u %u\n", agc_off, adc_on, pwdet_on);
+#endif
     printf("sum %u %d %u %u %u %u %u\n", freq, add, summed, matched, low, flag, high);
 #endif
     printf("RX %d %d %u %u %u %u %u %u %u %u %u %u %u\n", group, 37 + ch,
@@ -111,7 +147,15 @@ static bool observe(int ch, int group, int sentinel)
     return true;
 }
 
-#ifdef RX_PATH
+#ifdef RX_WALK
+#include "walk.h"
+#elif defined(RX_PAIR78)
+#include "pair78.h"
+#elif defined(RX_NEIGHBOR)
+#include "neighbor.h"
+#elif defined(RX_GAIN)
+#include "gain.h"
+#elif defined(RX_PATH)
 #include "path.h"
 #elif defined(RX_FRONT)
 #include "front.h"
@@ -286,7 +330,15 @@ static bool transition(void)
 #endif
     PWC = 0xec000000;
     esp_rom_delay_us(2000);
-#ifdef RX_UPPER
+#ifdef RX_GAIN
+    ok = ok && gain_pass(sentinel);
+#elif defined(RX_WALK)
+    ok = ok && walk_pass(sentinel);
+#elif defined(RX_PAIR78)
+    ok = ok && pair78_pass(sentinel);
+#elif defined(RX_NEIGHBOR)
+    ok = ok && neighbor_pass(sentinel);
+#elif defined(RX_UPPER)
     // Only change the upper half while the channel FSM is held in reset.
     unsigned high = REG(0x600a0020) & 0xffff0000;
     for (int pass = 0; ok && pass < 2; pass++) {

@@ -229,6 +229,9 @@ void app_main(void)
             else puts("COMPLETE");
 #endif
 #if AIR_GATE && !AIR_NO_PHY
+        } else if (!strcmp(line, "edges") || !strcmp(line, "edges_reverse")) {
+            if (!edges(line[5] != 0)) puts("FAIL edges");
+            else puts("COMPLETE");
         } else if (!strcmp(line, "count") || !strcmp(line, "count_reverse")) {
             if (!count_run(line[5] != 0)) puts("FAIL count");
             else puts("COMPLETE");

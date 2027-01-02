@@ -235,7 +235,7 @@ of each and its writable bits.
 
 ### 4.1 Commands and events
 
-Commands are write-only bits. Each event has its own register, which reads 1 when the event has happened and holds
+Write 1 to issue a command. Each event has its own register, which reads 1 when the event has happened and holds
 until written 0.
 
 **Table 4-1: Command bits**
@@ -246,6 +246,8 @@ until written 0.
 | `BTMAC+0x004[0]` | WO | Start receive | Event `+0x100` | MEASURED |
 | `BTMAC+0x008[0]` | WO | Go: run the packet after a start | Events `+0x104`, then `+0x10C`. Written without a start: event `+0x13C` | MEASURED |
 | `BTMAC+0x010[0]` | WO | Disable: end the operation, required before the next start | Event `+0x110`, 5.5 µs later | MEASURED |
+| `BTMAC+0x01C[0]` | Write 1 | Enable packet comparison | Allows a subsequent threshold match (Section 4.2) | MEASURED |
+| `BTMAC+0x020[0]` | Write 1 | Suppress packet comparison | Prevents a future match without clearing an existing event | MEASURED |
 
 **Table 4-2: Event registers**
 
@@ -256,7 +258,9 @@ until written 0.
 | `BTMAC+0x108` | Payload | The packet has a payload | Write 0 | MEASURED |
 | `BTMAC+0x10C` | End | End of the packet | Write 0 | MEASURED |
 | `BTMAC+0x110` | Disabled | After `+0x010[0]` | Write 0 | MEASURED |
+| `BTMAC+0x128` | Threshold match | Enabled comparison reaches `+0x560` on BLE 1M RX (Section 4.2) | Write 0 | MEASURED |
 | `BTMAC+0x130` | CRC good | A packet arrived with a good CRC | Write 0 | MEASURED |
+| `BTMAC+0x134` | CRC error | Received CRC failed, coincident with receive status `+0x860 = 0x10` in E292 | Write 0 | MEASURED |
 | `BTMAC+0x13C` | Illegal command | A command was written that the current state cannot take | Write 0 | MEASURED |
 
 **Table 4-3: Interrupt registers**
@@ -300,13 +304,15 @@ Specification in both directions.
 | [3] | Disabled to receive | R/W | A receive start follows the disable | INFERRED |
 | [4] | Measure the signal level | R/W | Each receive measures the level (Section 4.10) | MEASURED |
 | [5] | | R/W | After a receive `+0x40C` reads 0 | MEASURED, meaning NOT MEASURED |
-| [7:6] | | R/W | No effect seen after a receive or a send | MEASURED, meaning NOT MEASURED |
+| [6] | Packet comparison | R/W | Enables the threshold event during reception. Clearing this bit alone does not stop later matches | MEASURED |
+| [7] | | R/W | No effect seen after a receive or a send | MEASURED, meaning NOT MEASURED |
 
 **Table 4-6: Chain values used**
 
 | Value | Written | Effect |
 |---|---|---|
 | `0x01` (`0b0001`) | Before a start | One command runs one packet |
+| `0x41` | Before a receive start | Run one packet and enable threshold comparison |
 | `0x0B` (`0b1011`) | Before a transmit start | Transmit, then receive |
 | `0x07` (`0b0111`) | During a receive | A transmit follows whatever is received |
 | `0x03` (`0b0011`) | During the last packet | The sequence stops after it |
@@ -315,6 +321,12 @@ Specification in both directions.
 > **HW QUIRK.** The chain does not check what it answers. With `0x07` during a receive, a response follows any
 > received packet. Firmware has to decide between the end of the
 > request and the start of the response, and rewrite `BTMAC+0x200` (Section 6.4).
+
+For BLE 1M receive, write 32 to `+0x560`, clear `+0x128` and set the chain to `0x41` before starting.
+The median time from Address to the match was 32.9 µs by CPU polling. A threshold change from 8 to 64
+moved the match by 56 µs. To stop further matches, return the chain to `0x01` and write 1 to `+0x020`.
+Clear the latched event separately. A match can occur on a packet that later fails CRC.
+[E292 measurements](../../experiments/c6air/COUNT.md#packet-progress-at-0x128).
 
 The gap from a received packet to the response is set by `BTMAC+0x650[9:0]` (Table 4-13). The `0x07` write has to land while the
 receive is running; how late it may come is NOT MEASURED.
@@ -345,11 +357,13 @@ removed.
 | `+0x004` | WO | n/a | [0] start receive | 4.1 | MEASURED |
 | `+0x008` | WO | n/a | [0] go | 4.1 | MEASURED |
 | `+0x010` | WO | n/a | [0] disable | 4.1 | MEASURED |
+| `+0x01C`, `+0x020` | Write 1 | | Enable, suppress packet comparison | 4.2 | MEASURED |
 | `+0x100`..`+0x110` | W0C | | Events: Ready, Address, Payload, End, Disabled | 4.1 | MEASURED |
 | `+0x11C` | W0C | | Event: signal level measured | 4.10 | MEASURED |
 | `+0x548` | RO | | [7:0] signal level | 4.10 | MEASURED |
 | `+0x114`, `+0x118` | W0C | | Events: device address matched, not matched | 4.8 | MEASURED |
-| `+0x130` | W0C | | Event: CRC good | 4.1 | MEASURED |
+| `+0x128` | W0C | | Threshold match | 4.2 | MEASURED |
+| `+0x130`, `+0x134` | W0C | | CRC good, CRC error | 4.1 | MEASURED |
 | `+0x13C` | W0C | | Event: illegal command | 4.1 | MEASURED |
 | `+0x200` | R/W | | Chain | 4.2 | MEASURED, [3:2] INFERRED |
 | `+0x304`, `+0x308`, `+0x30C` | R/W, WO, RO | | Interrupt enable set, enable clear, pending | 4.1 | MEASURED |
@@ -371,6 +385,7 @@ removed.
 | `+0x538` | R/W | `0x00065B` | CRC polynomial | 4.5 | MEASURED |
 | `+0x53C` | R/W | `0x555555` | CRC initial value | 4.5 | MEASURED |
 | `+0x554` | R/W | | Whitening initial value | 4.5 | MEASURED |
+| `+0x560` | R/W | | [11:0] packet comparison threshold | 4.2 | MEASURED |
 | `+0x600`..`+0x63C`, `+0x640` | R/W | | Device address filter, eight entries | 4.8 | MEASURED |
 | `+0x650` | R/W | `0x00280064` | [9:0] gap before an answer | 4.5 | MEASURED, [24:16] NOT MEASURED |
 | `+0x654` | R/W | | [14:9] start delay | 4.2 | MEASURED |
@@ -395,6 +410,7 @@ A blank Reset cell means the value is in Table D-2 and is not repeated here.
 | Register | Bits | Description | Confidence |
 |---|---|---|---|
 | `+0x508` | [6:0] | Frequency = 2402 MHz + value in MHz. Channels 37, 38, 39: 0, 24, 78. Data channel k: 2 + 2k for k below 11, 4 + 2k from 11 | MEASURED |
+| `+0x508` | [8] | Writable. At inputs 24 and 64 the baseband input, adjusted code and fraction were unchanged with either setting (E292) | MEASURED, meaning NOT MEASURED |
 | `+0x50C` | [4:0] | Output level. Acts on the front end at a transmit start | MEASURED |
 
 **Table 4-9: Output level against `BTMAC+0x50C`, at a sniffer next to the board**
@@ -871,7 +887,7 @@ The driver does the encryption in software and answers a request for 2M by stayi
 - What separates the four writes from the vendor call for the weakest packets (Table 3-4).
 - The answer gap on the 2M and coded PHYs. Connections on them.
 - A start at a programmed time, and a receive window inside a chain.
-- What bits [7:5] of `BTMAC+0x200` are for.
+- What bits [7] and [5] of `BTMAC+0x200` are for.
 
 ## Appendix A: Evidence index
 
@@ -892,6 +908,7 @@ not measure. How each was learned is in `docs/provenance-gen2.md`.
 | E261 | Signal level of a received packet | 4.10 |
 | E262 | BTMAC table, access addresses, device address filter, chain bits | 4.2, 4.7, 4.8, D.2 |
 | E263 | Timeline, packet format, interrupts, resets, timer, output level, every BTBB and BTMAC word on a working link | 2.3, 2.4, 3.5, 4, 5, D |
+| [E292](../../experiments/c6air/COUNT.md) | BLE 1M packet comparison, CRC error and frequency bit 8 after PHY startup | 4.1, 4.2, 4.5 |
 
 ## Appendix B: Files and open issues
 
@@ -1111,7 +1128,7 @@ no packet in either direction (E263).
 | `+0x538` | `0x0000065B` | `0x00FFFFFF` | CRC polynomial (4.5) |
 | `+0x53C` | `0x00555555` | `0x00FFFFFF` | CRC initial value (4.5) |
 | `+0x554` | `0x00000000` | `0x0000007F` | Whitening initial value (4.5) |
-| `+0x560` | `0x00000000` | `0x00000FFF` | no effect seen |
+| `+0x560` | `0x00000000` | `0x00000FFF` | Packet comparison threshold (4.2, E292) |
 | `+0x600` | `0x00000000` | `0xFFFFFFFF` | Device address filter, eight entries (4.8) |
 | `+0x604` | `0x00000000` | `0xFFFFFFFF` | Device address filter, eight entries (4.8) |
 | `+0x608` | `0x00000000` | `0xFFFFFFFF` | Device address filter, eight entries (4.8) |

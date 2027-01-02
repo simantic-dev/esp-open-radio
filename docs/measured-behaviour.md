@@ -11147,3 +11147,23 @@ measures a software-triggered burst and leaves the independent automatic
 update unresolved. [Method](../experiments/c6air/BURST.md) ·
 [Independent log](../experiments/c6air/results/pair/burst.txt) ·
 [Initialized log](../experiments/c6air/results/pair/burst_ref.txt).
+
+### E292 -- C6 BLE packet comparison and CRC error (2027-01-02)
+
+One ESP32-C6 rev 0.2, 40 MHz crystal, four UART RAM boots with ESP-IDF
+v5.4.4 PHY startup. Open Radio programmed BLE 1M reception. In 1,056
+windows, 663 address matches produced 430 verified packets and 233 CRC
+errors. BTMAC+0x134 bit 0 agreed with +0x860 equal to 0x10 throughout.
+Flipping one CRC seed bit made all 85 address matches in that group
+fail in hardware. Software verified 64 with the original seed.
+At inputs 24 and 64, +0x508 bit 8 left the observed tuning fields unchanged.
+
+A separate 1,280 windows gave 753 verified packets. With +0x200 = 0x41,
+raising +0x560 from 8 to 64 delayed +0x128 by 56 µs in both sweeps.
+At threshold 32, writing 1 to +0x01C at 16 µs after ADDRESS still
+gave a match near 33 µs. At 48 µs the same command missed it.
+Writing 1 to +0x020 before the threshold suppressed the event.
+These tests leave independent PHY startup and other rates open.
+[Method](../experiments/c6air/COUNT.md#c6-results-e292) ·
+[Counts](../experiments/c6air/results/pair/count.txt) ·
+[Timing](../experiments/c6air/results/pair/edges.txt).

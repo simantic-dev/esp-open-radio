@@ -265,5 +265,21 @@ int main(void)
     nev = 0; { const uint8_t m[8] = { 0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff }; expect_cc(0x2001, m, 8, 0); expect_cc(0x0c01, m, 8, 0); }
     hci_ev_conn_update(0, 24, 0, 400);   /* LE Connection Update Complete, if enabled (default LE mask 0x1f has it) */
     assert(nev == 1 && ev[0][3] == 0x03 && ev[0][4] == 0 && ev[0][7] == 24 && ev[0][11] == 0x90 && ev[0][12] == 0x01);
+    /* Reset: everything the host set is gone (Vol 4 Part E 7.3.2), so a host that starts over can add its bonded devices again */
+    { const uint8_t on = 1, pub[6] = { 0x10, 0x20, 0x30, 0x40, 0x50, 0x60 }; uint8_t out[6]; bool rnd;
+      uint8_t dev[39] = { 0, 1, 2, 3, 4, 5, 6 }, id[6] = { 1, 2, 3, 4, 5, 6 }, rpa[6] = { 0x93, 0x89, 0x79, 0x94, 0x81, 0x70 }; for (int i = 7; i < 39; i++) { dev[i] = (uint8_t)(i < 23 ? i : 0x40 + i); }
+      uint8_t ap3[15] = { 0x40, 0, 0x40, 0, 0, 3, 0, 1, 2, 3, 4, 5, 6, 7, 2 }, ra[6] = { 1, 2, 3, 4, 5, 0xc6 }, to[2] = { 16, 0 }, all[8] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+      expect_cc(0x0c03, 0, 0, 0); hci_cfg_t clean = g_hci;
+      expect_cc(0x2005, ra, 6, 0); expect_cc(0x2006, ap3, 15, 0); expect_cc(0x2027, dev, 39, 0); expect_cc(0x202e, to, 2, 0); expect_cc(0x202d, &on, 1, 0);
+      hci_adv_own_addr(100, out, &rnd); assert(hci_rpa_expires() == 116 && hci_peer_has_irk(0, id)); hci_conn_resolve(rpa, true);
+      expect_cc(0x0c03, 0, 0, 0);
+      assert(!memcmp(g_hci.addr, pub, 6) && g_hci.own_type == clean.own_type && g_hci.peer_type == clean.peer_type && !memcmp(g_hci.peer_addr, clean.peer_addr, 6) && !g_hci.rnd_set && g_hci.adv_filter == 0);
+      assert(hci_rpa_expires() == 0xffffffffu); hci_adv_own_addr(101, out, &rnd); assert(!rnd && !memcmp(out, pub, 6));   /* the public address again, not the cached RPA */
+      nev = 0; expect_cc(0x0c01, all, 8, 0); expect_cc(0x2001, all, 8, 0); hci_ev_conn_complete(rpa, 1, 24, 0, 400, 0, false);
+      assert(ev[0][3] == 0x0a && ev[0][8] == 1 && !memcmp(ev[0] + 9, rpa, 6)); nev = 0;                                    /* the last peer's identity is forgotten */
+      ap3[5] = 1; expect_cc(0x2006, ap3, 15, 0); expect_cc(0x200a, &on, 1, 0x0d);                                          /* random own address: to be set again */
+      expect_cc(0x2027, dev, 39, 0); assert(!hci_peer_has_irk(0, id));                                                     /* same device accepted; resolution is off until enabled */
+      ap3[5] = 2; expect_cc(0x2006, ap3, 15, 0); expect_cc(0x202d, &on, 1, 0); hci_adv_own_addr(100, out, &rnd); assert(rnd && hci_rpa_expires() == 1000);   /* timeout back to 900 s */
+      expect_cc(0x0c03, 0, 0, 0); }
     puts("hci host tests passed"); return 0;
 }

@@ -30,6 +30,9 @@ static bool observe(int ch, int group, int sentinel)
     MAC(0x524) = wrong ? 0x71 : 0x8e;
     MAC(0x508) = offsets[ch];
     MAC(0x554) = 0x40 | (37 + ch);
+#ifdef RX_ROUTE
+    unsigned marker_count = 0;
+#endif
     unsigned changed = 0, returned = 0, alias = 0, stable = 0, mirror = 0;
     unsigned idle = 0, ready = 0, end = 0, off = 0, addr = 0, good = 0;
     for (int n = 0; n < 40; n++) {
@@ -45,6 +48,9 @@ static bool observe(int ch, int group, int sentinel)
         ready += ACK;
         mirror += ((REG(0x600a206c) >> 6) & 127) == offsets[ch];
         int word = fraction(0);
+#ifdef RX_ROUTE
+        if (before != 0x6666 || word != 0x6666) marker_count++;
+#endif
         int copy = fraction(32);
         int check = read63(1);
         bool ended = wait_event(0x10c, 30000);
@@ -65,10 +71,156 @@ static bool observe(int ch, int group, int sentinel)
                 (rx[0] & 15) <= 6 && crc24(len + 2) == MAC(0x40c);
         vTaskDelay(1);
     }
+#ifdef RX_ROUTE
+    printf("marker_misses %u\n", marker_count);
+#endif
     printf("RX %d %d %u %u %u %u %u %u %u %u %u %u %u\n", group, 37 + ch,
            idle, ready, end, off, changed, returned, alias, stable, mirror, addr, good);
     return true;
 }
+
+#ifdef RX_ROUTE
+// Repeat the cold 0x68 experiment with bit 26 set and a one-bit readback marker.
+static bool route_pass(void)
+{
+    unsigned select = REG(0x600af81c);
+    bool ok = true;
+    for (int pass = 0; ok && pass < 2; pass++) {
+        for (int n = 0; ok && n < 4; n++) {
+            int stage = pass ? 3 - n : n;
+            int sentinel = stage == 3 ? 0xaa : 0xab;
+            PWC = 0x6c000000;
+            esp_rom_delay_us(2000);
+            PWC = 0xec000000;
+            esp_rom_delay_us(2000);
+            ok = PWC == 0xec000000 && fraction(0) == 0x6667 && put(0x63, 4, 5, 0x66);
+            if (ok && stage) ok = put(0x63, 4, 19, 0x91);
+            if (ok && stage >= 2) {
+                ok = put(0x63, 4, 1, sentinel) && put(0x68, 5, 7, 8) && put(0x68, 5, 0, 0x20);
+                esp_rom_delay_us(200);
+                if (ok) ok = put(0x68, 5, 0, 0x30);
+                esp_rom_delay_us(2000);
+            }
+            if (!ok || read63(1) != sentinel) { ok = false; break; }
+            int hi = analog(0x68, 5, 2, -1);
+            int lo = analog(0x68, 5, 3, -1);
+            REG(0x600af81c) = select;
+            if (hi < 0 || lo < 0) { ok = false; break; }
+            printf("route %d %d %02x%02x\n", pass, stage, hi, lo);
+            CHANNEL = AUTO | (1u << 26);
+            esp_rom_delay_us(10);
+            CHANNEL |= RELEASE;
+            esp_rom_delay_us(500);
+            for (int k = 0; ok && k < 3; k++) ok = observe(pass ? 2 - k : k, 0, sentinel);
+            if (ok && stage == 2) ok = observe(0, 1, sentinel);
+        }
+    }
+    REG(0x600af81c) = select;
+    return ok;
+}
+#elif defined(RX_POWER)
+static bool power_pass(int sentinel)
+{
+    const unsigned full = 0xff800000, rx_only = 0xec000000;
+    if (PWC != full) return false;
+    // Drop one control at a time, then all three and finally peripheral power.
+    const unsigned low[] = {full, rx_only, 0xcc000000, 0xac000000, 0x6c000000,
+                            0x0c000000, 0x04000000, full};
+    bool ok = true;
+    for (unsigned n = 0; ok && n < sizeof(low) / sizeof(low[0]); n++) {
+        unsigned i = n;
+#ifdef REVERSE
+        if (n >= 2 && n <= 4) i = 6 - n;
+#endif
+        unsigned target = low[i] == full ? full : rx_only;
+        PWC = low[i];
+        esp_rom_delay_us(2000);
+        ok = PWC == low[i];
+        PWC = target;
+        esp_rom_delay_us(2000);
+        ok = ok && PWC == target;
+        printf("power %u %08x %08x\n", i, low[i], target);
+        for (int k = 0; ok && k < 3; k++) {
+#ifdef REVERSE
+            int ch = 2 - k;
+#else
+            int ch = k;
+#endif
+            ok = observe(ch, 0, sentinel) && PWC == target;
+        }
+        if (ok && (i == 1 || i == 6)) ok = observe(0, 1, sentinel) && PWC == target;
+    }
+    PWC = full;
+    esp_rom_delay_us(2000);
+    return ok && PWC == full;
+}
+#elif defined(RX_FIELDS) || defined(RX_BITS) || defined(RX_PAIR)
+static bool mask_pass(int sentinel, unsigned saved)
+{
+    const unsigned initial = PWC;
+#ifdef COLD_RX
+    if (initial != 0xec000000) return false;
+#else
+    if (initial != 0xff800000) return false;
+#endif
+    PWC = 0xec000000;
+    esp_rom_delay_us(2000);
+    bool ok = PWC == 0xec000000;
+#ifdef RX_PAIR
+    const unsigned base = AUTO | RELEASE;
+    const unsigned pair = base | (1u << 26);
+    const unsigned words[] = {base, pair, base, pair};
+    const unsigned count = sizeof(words) / sizeof(words[0]);
+#else
+    // Reset with the other fields preserved, then test the cold listener word.
+    const unsigned clear[] = {0, 0, ~(AUTO | RELEASE), 0,
+#ifdef RX_BITS
+                              1u << 23, 1u << 24, 1u << 25, 1u << 26, 1u << 27,
+#else
+                              0xff, 0x1ff00, 0x7c0000, 0x0f800000, 0x80000000,
+#endif
+                              0};
+    const unsigned count = sizeof(clear) / sizeof(clear[0]);
+#endif
+    for (int pass = 0; ok && pass < 2; pass++) {
+        for (unsigned n = 0; ok && n < count; n++) {
+#ifdef RX_PAIR
+            unsigned stage = n;
+            unsigned word = words[stage];
+            bool reset_channel = true;
+#else
+            unsigned stage = pass && n >= 4 && n <= 8 ? 12 - n : n;
+            unsigned word = saved & ~clear[stage];
+            bool reset_channel = stage != 0;
+#endif
+            if (reset_channel) {
+                CHANNEL = word & ~RELEASE;
+                esp_rom_delay_us(10);
+                CHANNEL = word;
+                esp_rom_delay_us(500);
+            }
+            printf("mask %d %u\n", pass, stage);
+            for (int k = 0; ok && k < 3; k++)
+                ok = CHANNEL == word && observe(pass ? 2 - k : k, 0, sentinel) &&
+                     PWC == 0xec000000 && CHANNEL == word;
+#ifdef RX_PAIR
+            if (ok && stage == 3)
+                for (int k = 0; ok && k < 3; k++) ok = observe(k, 1, sentinel);
+#else
+            if (ok && stage == 2) ok = observe(0, 1, sentinel);
+#endif
+        }
+    }
+#ifdef RX_PAIR
+    CHANNEL = saved & ~RELEASE;
+    esp_rom_delay_us(10);
+    CHANNEL = saved;
+#endif
+    PWC = initial;
+    esp_rom_delay_us(2000);
+    return ok && PWC == initial;
+}
+#endif
 
 static bool transition(void)
 {
@@ -89,6 +241,13 @@ static bool transition(void)
     MAC(0x530) = 1;
     MAC(0x854) = 21000;
     MAC(0x200) = 1;
+#ifdef RX_ROUTE
+    ok = ok && route_pass();
+#elif defined(RX_POWER)
+    ok = ok && power_pass(sentinel);
+#elif defined(RX_FIELDS) || defined(RX_BITS) || defined(RX_PAIR)
+    ok = ok && mask_pass(sentinel, saved);
+#else
     for (int pass = 0; ok && pass < 2; pass++) {
         printf("order %d\n", pass);
         for (int group = 0; ok && group < 5; group++) {
@@ -98,6 +257,7 @@ static bool transition(void)
             if (group == 3) CHANNEL &= ~HOLD;
         }
     }
+#endif
     CHANNEL = saved;
     return ok && CHANNEL == saved;
 }

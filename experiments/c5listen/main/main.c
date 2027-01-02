@@ -64,15 +64,17 @@ static bool wait_event(int off, int us)
 
 #endif
 
-#ifdef RX_TRANSITION
-#include "transition.h"
-#else
-#ifdef COLD_RX
+#if defined(COLD_RX) && (!defined(RX_TRANSITION) || defined(RX_ROUTE))
 static bool put(int block, int sel, int reg, int value)
 {
     return analog(block, sel, reg, value) >= 0 && analog(block, sel, reg, -1) == value;
 }
+#endif
 
+#ifdef RX_TRANSITION
+#include "transition.h"
+#else
+#ifdef COLD_RX
 static int request(unsigned set, bool pulse)
 {
     CHANNEL = set;

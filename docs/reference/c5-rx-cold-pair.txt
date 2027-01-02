@@ -1,0 +1,117 @@
+ESP32-C5 revision v1.0, ESP-IDF v6.1.1, esptool 4.12.0, 2027-01-02 UTC.
+One 48 MHz board. Native USB. Power removed before PAIR, ROM reload before ROUTE. RAM only.
+Only aggregate measurements. Loader output and flash warnings omitted.
+RX group channel idle ready end off changed returned alias stable mirror address verified
+40 windows per row. Group 1 wrong AA. No PHY startup since power removal.
+mask pass stage. PAIR alternates 50000000 and 54000000.
+route pass stage 68.2/.3 hex. marker_misses applies to next RX row.
+
+cold-pair.bin SHA256 494b7362e1868ae57cb92b7261c2c47ec6bf103c5ec02532648029a34eff312b
+ROM reset=01 strap=0008 power=08000000
+C5 RAM reset=01 strap=0008 entry=0c000000
+No PHY call
+mask 0 0
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+mask 0 1
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+mask 0 2
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+mask 0 3
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+RX 1 37 40 40 40 0 0 40 40 40 40 0 0
+RX 1 38 40 40 40 0 0 40 40 40 40 0 0
+RX 1 39 40 40 40 0 0 40 40 40 40 0 0
+mask 1 0
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+mask 1 1
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+mask 1 2
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+mask 1 3
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+RX 1 37 40 40 40 0 0 40 40 40 40 0 0
+RX 1 38 40 40 40 0 0 40 40 40 40 0 0
+RX 1 39 40 40 40 0 0 40 40 40 40 0 0
+DONE
+
+route.bin SHA256 28a1f57d46fb443f60172c06a872531519e6e61d3f4c805332e695202f435c01
+ROM reset=15 strap=0008 power=0c000000
+C5 RAM reset=15 strap=0008 entry=0c000000
+No PHY call
+route 0 0 0000
+marker_misses 0
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+route 0 1 3f79
+marker_misses 0
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+route 0 2 3f7f
+marker_misses 0
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 1 37 40 40 40 0 0 40 40 40 40 0 0
+route 0 3 3f40
+marker_misses 0
+RX 0 37 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 39 40 40 40 0 0 40 40 40 40 0 0
+route 1 3 3f40
+marker_misses 0
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+route 1 2 3f7f
+marker_misses 0
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 1 37 40 40 40 0 0 40 40 40 40 0 0
+route 1 1 3f79
+marker_misses 0
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+route 1 0 0000
+marker_misses 0
+RX 0 39 39 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 38 40 40 40 0 0 40 40 40 40 0 0
+marker_misses 0
+RX 0 37 40 40 40 0 0 40 40 40 40 0 0
+DONE

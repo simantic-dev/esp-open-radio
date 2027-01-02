@@ -1,0 +1,308 @@
+ESP32-C5 revision v1.0, ESP-IDF v6.1.1, esptool 4.12.0, 2027-01-02 UTC.
+One 48 MHz board, native USB. RAM only, PHY_CONTROL=OFF, COLD_RX=ON.
+No packet contents. Loader messages and unrelated flash size warnings omitted.
+Register values hex, pulse and counts decimal. 32 manual requests per mask/pulse setting.
+20 RX windows per channel line. donebit counts at READY/END/disabled.
+status, bb, gate, frac and 68 sampled on first READY of each channel group.
+Reverse SHA256 59d8f647cfe0ada4873e128a828eb4e087046042e4dfa40e7ea65112606f1470
+Forward SHA256 e0423cc9e06afe8afa7734277d99a71a207c9f665c3e64ec512b07d4fa41e6a9
+
+Reverse, ROM reload after other RAM tests
+ROM reset=15 strap=0008 power=0c000000
+C5 RAM reset=15 strap=0008 entry=0c000000
+No PHY call
+baseline 63.19=10 68=00 65=00
+start power=ec000000
+clocks=003ffdff force=00000000 channel=40000000 status=00000000
+mask=30000000 pulse=1 done=32 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=30000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=10000000 pulse=1 done=32 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=10000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=02000000 pulse=1 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=02000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=00000000 pulse=1 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=00000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+wrong-AA ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+wrong-AA ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+wrong-AA ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=aa pair=3f40
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=ab pair=3f7f
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=aa pair=3f40
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=ab pair=3f7f
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+exit power=0c000000
+DONE
+
+Forward, ROM reload after reverse
+ROM reset=15 strap=0008 power=0c000000
+C5 RAM reset=15 strap=0008 entry=0c000000
+No PHY call
+baseline 63.19=10 68=00 65=00
+start power=ec000000
+clocks=003ffdff force=00000000 channel=40000000 status=00000000
+mask=00000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=00000000 pulse=1 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=02000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=02000000 pulse=1 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=10000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=10000000 pulse=1 done=32 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=30000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=30000000 pulse=1 done=32 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+wrong-AA ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+wrong-AA ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+wrong-AA ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=ab pair=3f7f
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=aa pair=3f40
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=ab pair=3f7f
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=aa pair=3f40
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+exit power=0c000000
+DONE
+
+Forward, first RAM image after power removal with BOOT held
+ROM reset=01 strap=0008 power=08000000
+C5 RAM reset=01 strap=0008 entry=0c000000
+No PHY call
+baseline 63.19=10 68=00 65=00
+start power=ec000000
+clocks=003fe000 force=00000000 channel=40000000 status=00000000
+mask=00000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=00000000 pulse=1 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=02000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=02000000 pulse=1 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=10000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=10000000 pulse=1 done=32 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=30000000 pulse=0 done=0 errors=0 gate=10
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=0/0/0 status=00000000 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+mask=30000000 pulse=1 done=32 errors=0 gate=10
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+trial ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+trial ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/20 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+trial ch=39 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=10 frac=6667 68=00
+wrong-AA ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=10 frac=6667 68=00
+wrong-AA ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=10 frac=6667 68=00
+wrong-AA ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=ab pair=3f7f
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=aa pair=3f40
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=ab pair=3f7f
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+route 63.1=aa pair=3f40
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004006 gate=91 frac=6667 68=30
+route ch=37 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01004606 gate=91 frac=6667 68=30
+route ch=38 end=20 address=0 hw=0 verified=0 off=20
+ready=20 timeout=20 donebit=20/20/0 status=00000100 bb=01005386 gate=91 frac=6667 68=30
+route ch=39 end=20 address=0 hw=0 verified=0 off=20
+exit power=0c000000
+DONE

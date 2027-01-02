@@ -64,7 +64,7 @@ static bool wait_event(int off, int us)
 
 #endif
 
-#if defined(COLD_RX) && (!defined(RX_TRANSITION) || defined(RX_ROUTE))
+#if defined(COLD_RX) && (!defined(RX_TRANSITION) || defined(RX_ROUTE) || defined(RX_REQUEST))
 static bool put(int block, int sel, int reg, int value)
 {
     return analog(block, sel, reg, value) >= 0 && analog(block, sel, reg, -1) == value;

@@ -260,11 +260,15 @@ different entry state. It does not test automatic channel selection.
 
 ## Channel-control bit 26
 
+**Follow-up.** [The signed offset experiment](OFFSET.md) shows that
+`0x600A001C[27:24]` supplies a correction. Adding four to the BTMAC input
+allows reception with bit 26 clear. The comparison below kept BTMAC fixed.
+
 On a C5 v1.0 with prior PHY startup, writing `0x54000000` to
 `0x600A001C` gave verified advertisements on all three channels.
 Clearing just bit 26 produced zero address matches. After removing
 power, **neither word produced an address match**. This comparison
-identifies a requirement in the tested retained state. Cold reception
+holds BTMAC +0x508 at 0, 24 and 78. Cold reception
 remains open.
 
 | Entry | Channel word | Windows | Matches | Verified on 37 / 38 / 39 |

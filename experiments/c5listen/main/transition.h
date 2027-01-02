@@ -23,12 +23,29 @@ static int fraction(int page)
 static bool observe(int ch, int group, int sentinel)
 {
     static const unsigned offsets[] = {0, 24, 78};
+    unsigned freq = offsets[ch];
     bool wrong = group == 1;
+#ifdef RX_SUM
+    static int reference[3] = {-1, -1, -1};
+    static const int correction[] = {4, 0, 0, 0, 4, -4};
+    static const unsigned shift[] = {0, 4, 0, 4, 4, 8};
+    unsigned hold = 0, matched = 0, summed = 0;
+    unsigned low = 0, flag = 0, high = 0;
+    int add = correction[group];
+    freq += shift[group];
+    unsigned control = AUTO | ((add & 15u) << 24);
+    CHANNEL = control;
+    esp_rom_delay_us(10);
+    CHANNEL = control | RELEASE;
+    esp_rom_delay_us(500);
+    if (CHANNEL != (control | RELEASE)) return false;
+#else
     unsigned hold = group == 3 ? HOLD : 0;
+#endif
     if ((CHANNEL & (REQUEST | HOLD | AUTO | RELEASE)) != (RELEASE | AUTO | hold)) return false;
     MAC(0x51c) = wrong ? 0x76412900 : 0x89bed600;
     MAC(0x524) = wrong ? 0x71 : 0x8e;
-    MAC(0x508) = offsets[ch];
+    MAC(0x508) = freq;
     MAC(0x554) = 0x40 | (37 + ch);
 #ifdef RX_ROUTE
     unsigned marker_count = 0;
@@ -46,8 +63,19 @@ static bool observe(int ch, int group, int sentinel)
             return false;
         }
         ready += ACK;
-        mirror += ((REG(0x600a206c) >> 6) & 127) == offsets[ch];
+        mirror += ((REG(0x600a206c) >> 6) & 127) == freq;
+#ifdef RX_SUM
+        unsigned state = REG(0x600a0020);
+        summed += ((state >> 8) & 127) == freq + add;
+        low += (state & 255) != 0;
+        flag += (state >> 15) & 1;
+        high += (state >> 16) != 0;
+#endif
         int word = fraction(0);
+#ifdef RX_SUM
+        if (reference[ch] < 0 && group == 0) reference[ch] = word;
+        matched += word == reference[ch];
+#endif
 #ifdef RX_ROUTE
         if (before != 0x6666 || word != 0x6666) marker_count++;
 #endif
@@ -74,12 +102,22 @@ static bool observe(int ch, int group, int sentinel)
 #ifdef RX_ROUTE
     printf("marker_misses %u\n", marker_count);
 #endif
+#ifdef RX_SUM
+    if (reference[ch] < 0 || alias != 40 || stable != 40) return false;
+    printf("sum %u %d %u %u %u %u %u\n", freq, add, summed, matched, low, flag, high);
+#endif
     printf("RX %d %d %u %u %u %u %u %u %u %u %u %u %u\n", group, 37 + ch,
            idle, ready, end, off, changed, returned, alias, stable, mirror, addr, good);
     return true;
 }
 
-#ifdef RX_ROUTE
+#ifdef RX_PATH
+#include "path.h"
+#elif defined(RX_FRONT)
+#include "front.h"
+#elif defined(RX_REQUEST)
+#include "request.h"
+#elif defined(RX_ROUTE)
 // Repeat the cold 0x68 experiment with bit 26 set and a one-bit readback marker.
 static bool route_pass(void)
 {
@@ -241,7 +279,56 @@ static bool transition(void)
     MAC(0x530) = 1;
     MAC(0x854) = 21000;
     MAC(0x200) = 1;
-#ifdef RX_ROUTE
+#ifdef RX_SUM
+    const unsigned power = PWC;
+#ifndef COLD_RX
+    if (power != 0xff800000) return false;
+#endif
+    PWC = 0xec000000;
+    esp_rom_delay_us(2000);
+#ifdef RX_UPPER
+    // Only change the upper half while the channel FSM is held in reset.
+    unsigned high = REG(0x600a0020) & 0xffff0000;
+    for (int pass = 0; ok && pass < 2; pass++) {
+        for (int stage = 0; ok && stage < 4; stage++) {
+            CHANNEL = AUTO | (1u << 26);
+            esp_rom_delay_us(10);
+            bool before = (REG(0x600a0020) >> 16) != 0;
+            if (stage == 1) REG(0x600a0020) &= 0xffff;
+            if (stage == 2) REG(0x600a0020) = (REG(0x600a0020) & 0xffff) | high;
+            esp_rom_delay_us(10);
+            bool after = (REG(0x600a0020) >> 16) != 0;
+            printf("upper %d %d %d %d %d\n", pass, stage, !!high, before, after);
+            for (int k = 0; ok && k < 3; k++)
+                ok = observe(pass ? 2 - k : k, stage == 3, sentinel);
+        }
+    }
+    CHANNEL = AUTO;
+    esp_rom_delay_us(10);
+    REG(0x600a0020) = (REG(0x600a0020) & 0xffff) | high;
+#else
+    const int groups[] = {0, 2, 3, 4, 5, 1, 0};
+    const unsigned count = sizeof(groups) / sizeof(groups[0]);
+    for (int pass = 0; ok && pass < 2; pass++) {
+        printf("order %d\n", pass);
+        for (unsigned n = 0; ok && n < count; n++)
+            for (int k = 0; ok && k < 3; k++)
+                ok = PWC == 0xec000000 && observe(pass ? 2 - k : k, groups[pass ? count - 1 - n : n], sentinel);
+    }
+#endif
+    CHANNEL = saved & ~RELEASE;
+    esp_rom_delay_us(10);
+    CHANNEL = saved;
+    PWC = power;
+    esp_rom_delay_us(2000);
+    ok = ok && PWC == power;
+#elif defined(RX_PATH)
+    ok = ok && path_pass(sentinel);
+#elif defined(RX_FRONT)
+    ok = ok && front_pass(sentinel);
+#elif defined(RX_REQUEST)
+    ok = ok && request_pass(sentinel);
+#elif defined(RX_ROUTE)
     ok = ok && route_pass();
 #elif defined(RX_POWER)
     ok = ok && power_pass(sentinel);

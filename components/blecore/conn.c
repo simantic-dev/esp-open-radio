@@ -340,6 +340,12 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
     if (c->op_rx[pdu[0] & 31u] < 255u) { c->op_rx[pdu[0] & 31u]++; }
     if (pdu[0] == 1u) { c->r01_hdr = hdr; c->r01_len = len; c->r01_at = c->counter; memcpy(c->r01_pdu, pdu, len > 12u ? 12u : len); }
 #endif
+    static const uint32_t FROM_CENTRAL = 1u << LL_CONNECTION_UPDATE_IND | 1u << LL_CHANNEL_MAP_IND | 1u << LL_ENC_REQ | 1u << LL_PAUSE_ENC_REQ | 1u << LL_PHY_UPDATE_IND;
+    if (c->central && pdu[0] < 32u && (FROM_CENTRAL >> pdu[0] & 1u)) {   /* #185: only we may send these */
+        const uint8_t rsp[2] = { LL_UNKNOWN_RSP, pdu[0] };
+        ll_reply(c, rsp, sizeof rsp, 3u);
+        return c->terminated;
+    }
     switch (pdu[0]) {
     case LL_TERMINATE_IND:
         c->terminated = true;
@@ -351,12 +357,13 @@ bool blecore_conn_rx(blecore_conn_t *c, const uint8_t *pdu, uint8_t hdr, uint8_t
             c->upd_winoffset = (uint16_t)(pdu[2] | pdu[3] << 8); c->upd_interval = (uint16_t)(pdu[4] | pdu[5] << 8);
             c->upd_latency = (uint16_t)(pdu[6] | pdu[7] << 8);   c->upd_timeout = (uint16_t)(pdu[8] | pdu[9] << 8);
             c->upd_instant = (uint16_t)(pdu[10] | pdu[11] << 8);
-            if (!ll_instant_ahead(c->counter, c->upd_instant) || c->upd_interval < 6u || c->upd_winoffset > c->upd_interval) { c->instant_passed = true; }
+            if (!ll_instant_ahead(c->counter, c->upd_instant) || !ll_link_valid(c->upd_winsize, c->upd_winoffset, c->upd_interval, c->upd_latency, c->upd_timeout)) { c->instant_passed = true; }   /* the central moves whatever we do: end the link rather than run on it */
             else { c->upd_pending = true; }
         }
         break;
     case LL_CHANNEL_MAP_IND:   /* E100: no reply defined; apply at the instant, in blecore_conn_fire */
-        if (len == 8u) {
+        if (len == 8u && !ll_chmap_valid(pdu + 1)) { c->instant_passed = true; }
+        else if (len == 8u) {
             memcpy(c->pending_chmap, pdu + 1, 5);
             c->chmap_instant = (uint16_t)(pdu[6] | (uint16_t)pdu[7] << 8);
             c->chmap_pending = true; c->chmap_rx_at = c->counter;
@@ -568,7 +575,7 @@ bool blecore_conn_parse(blecore_conn_t *c, const uint8_t ll[22])
     memcpy(c->chmap, ll + 16, 5);
     c->hop = ll[21] & 0x1fu;
     c->sca = ll[21] >> 5;
-    if (c->interval < 6u || c->winoffset > c->interval || c->hop < 5u) { printf("cs-fail params int=%u win=%u hop=%u\n", c->interval, c->winoffset, c->hop); return false; }
+    if (!ll_link_valid(c->winsize, c->winoffset, c->interval, c->latency, c->timeout) || !ll_chmap_valid(c->chmap) || c->hop < 5u) { printf("cs-fail params int=%u win=%u hop=%u\n", c->interval, c->winoffset, c->hop); return false; }
     return true;
 }
 

@@ -287,9 +287,6 @@ static unsigned s_desc, s_empty = N_DESC - 1u;
 /* Silicon (E109): an event that runs its exchange twice (n >= 4 descriptors) can deliver the central's PDU twice. */
 static unsigned s_ev, s_dups, s_resync_log, s_badop_log; static uint8_t s_nesn; static int s_last_sn = -1;   /* the NESN we owe the peer (Vol 6 Part B 4.5.9): a PDU is new iff its SN equals it */
 
-#ifdef BLECORE_DROP_BADRX
-static unsigned s_badrx;
-#endif
 static bool drain_rx(rx_t *r, blecore_conn_t *conn)
 {
     const uint8_t *em = blecore_em_ptr(0);
@@ -331,14 +328,7 @@ static bool drain_rx(rx_t *r, blecore_conn_t *conn)
 #endif
             ); }
 #endif
-#ifdef BLECORE_DROP_BADRX   /* E145: status bit 3 marks a reception the hardware flagged bad (hdr 0xf442 / 0x800d, len 244 / 128 on an idle link, MIC failure when decrypted); drop it unseen, as a CRC-failed packet is */
-#ifdef BLECORE_DROP_BADRX_LEN   /* E156: only a flagged reception that carries a payload (len > 0) is dropped; flagged len-0 rows stay (none seen, E148) */
-        if (conn && (own & 8u) && len) { s_badrx++; } else
-#else
-        if (conn && (own & 8u)) { s_badrx++; } else
-#endif
-#endif
-        if (conn && !(own & 1u)) {   /* E97: every descriptor that holds a reception. Bit 0 of the status word is the miss marker (E98b): such a descriptor still holds the previous packet of its buffer, which under encryption is a MIC failure (E110: hdr 0x21, 128 octets, run827) */
+        if (conn && blecore_rx_good(own)) {   /* E97: every descriptor that holds a reception. Bit 0 of the status word is the miss marker (E98b): such a descriptor still holds the previous packet of its buffer, which under encryption is a MIC failure (E110: hdr 0x21, 128 octets, run827) */
             /* new iff its SN differs from the previous accepted PDU's: self-heals if a descriptor was ever missed (a mirrored NESN then drops every later PDU, which the core has already acknowledged) */
             uint8_t sn = (r->hdr_lo >> 3) & 1u;
             bool is_new = s_last_sn < 0 || sn != s_last_sn;

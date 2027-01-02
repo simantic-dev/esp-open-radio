@@ -23,11 +23,15 @@ static size_t put_ssid(struct sta *s, uint8_t *f, size_t n) { f[n] = 0; f[n + 1]
 
 static void enter(struct sta *s, enum sta_state st) { s->state = st; s->tries = 0; s->next_ms = 0; }
 
-void sta_init(struct sta *s, const uint8_t mac[6], const char *ssid, const char *password)
+bool sta_init(struct sta *s, const uint8_t mac[6], const char *ssid, const char *password)
 {
+    uint8_t pmk[32];
+    size_t len = strnlen(ssid, 32);
+    if (password && !wpa_pmk(password, (const uint8_t *)ssid, len, pmk)) return false;
     memset(s, 0, sizeof *s); memcpy(s->mac, mac, 6); s->last_rx_seq = 0xffff;
-    s->ssid_len = strnlen(ssid, 32); memcpy(s->ssid, ssid, s->ssid_len);
-    if (password) { s->secure = true; pbkdf2_sha1(password, s->ssid, s->ssid_len, 4096, s->wpa.pmk, 32); }
+    s->ssid_len = len; memcpy(s->ssid, ssid, s->ssid_len);
+    if (password) { s->secure = true; memcpy(s->wpa.pmk, pmk, 32); }
+    return true;
 }
 
 void sta_tick(struct sta *s, uint32_t now)

@@ -4,6 +4,31 @@
 #include <string.h>
 #include "wpa.h"
 
+static int hex_digit(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+bool wpa_pmk(const char *password, const uint8_t *ssid, size_t len, uint8_t pmk[32])
+{
+    size_t n = strlen(password);
+    if (n == 64) {
+        for (size_t i = 0; i < 32; i++) {
+            int hi = hex_digit(password[2*i]), lo = hex_digit(password[2*i + 1]);
+            if (hi < 0 || lo < 0) return false;
+            pmk[i] = (hi << 4) | lo;
+        }
+        return true;
+    }
+    if (n < 8 || n > 63) return false;
+    for (size_t i = 0; i < n; i++)
+        if (password[i] < ' ' || password[i] > '~') return false;
+    return pbkdf2_sha1(password, ssid, len, 4096, pmk, 32) == 0;
+}
+
 /* EAPOL-Key frame, 12.7.2: offsets from the EAPOL header, and key information bits */
 enum { INFO = 5, KEYLEN = 7, REPLAY = 9, NONCE = 17, RSC = 65, MIC = 81, DLEN = 97, DATA = 99 };
 enum { VER = 2, PAIRWISE = 8, INSTALL = 0x40, ACK = 0x80, HAS_MIC = 0x100, SECURE = 0x200, ERR = 0x400, REQUEST = 0x800, ENCRYPTED = 0x1000 };

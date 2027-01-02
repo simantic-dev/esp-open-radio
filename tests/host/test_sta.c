@@ -135,8 +135,26 @@ static void wpa_tests(void)
     from_ap_data(bad, 107, 0, NULL, 0, 0, 0); assert(!answered());
 }
 
+static void passwords(void)
+{
+    char pw[66];
+    memset(pw, 'a', 65); pw[65] = 0;
+    assert(!sta_init(&s, me, "ab", pw));
+    pw[64] = 0; pw[63] = 'g';
+    assert(!sta_init(&s, me, "ab", pw));
+    pw[63] = 0;
+    assert(sta_init(&s, me, "ab", pw) && s.secure);
+    assert(!sta_init(&s, me, "ab", "1234567"));
+    assert(!sta_init(&s, me, "ab", "1234567\t"));
+    assert(sta_init(&s, me, "ab", "123456 ~") && s.secure);
+    assert(sta_init(&s, me, "ab", "000102030405060708090A0b0C0d0E0f101112131415161718191a1B1c1D1e1F"));
+    assert(s.secure);
+    for (int i = 0; i < 32; i++) assert(s.wpa.pmk[i] == i);
+}
+
 int main(void)
 {
+    passwords();
     sta_init(&s, me, "ab", NULL);
     sta_tick(&s, 1000);
     static const uint8_t probe[] = { 0x40, 0, 0, 0, ALL, ME, ALL, 0, 0, 0, 2, 'a', 'b', 1, 4, 0x82, 0x84, 0x8b, 0x96 };

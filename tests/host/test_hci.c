@@ -72,7 +72,12 @@ int main(void)
     m = cmd(0x1002, 0, 0, o); assert(m == 71 && (o[7 + 5] & 0xc0) == 0xc0 && (o[7 + 2] & 0x80) && (o[7 + 27] & 0xc0) == 0xc0 && (o[7 + 35] & 0x70) == 0x70  && (o[7 + 27] & 0x04));   /* Reset+SetEventMask, Read_Remote_Version, Encrypt+Rand, PHY x3, Connection_Update yes */
     { const uint8_t *sc = o + 7;   /* every command the controller answers is claimed, and the ones it does not have (P-256, DHKey, central, test) are not */
       assert((sc[25] & 0x10) && (sc[34] & 0xf9) == 0xf9 && (sc[35] & 0x0f) == 0x0f && (sc[33] & 0xf0) == 0xf0);   /* Set_Random_Address; resolving list, RPAs, privacy timeout; data length; remote connection parameter reply */
-      assert(!(sc[34] & 0x06) && (sc[26] & 0x30) == 0x30 && (sc[28] & 0xf1) == 0x01); }   /* no P-256 key / DHKey; Create_Connection (+Cancel); Enable_Encryption, no test commands */
+      assert(!(sc[34] & 0x06));
+#ifdef BLECORE_GEN2
+    assert(!(sc[26] & 0x3c) && !(sc[37] & 0x30) && (sc[28] & 0xf1) == 0x00 && (sc[26] & 0x03) == 0x03); }
+#else
+    assert((sc[26] & 0x3c) == 0x3c && (sc[37] & 0x30) == 0x30 && (sc[28] & 0xf1) == 0x01); }
+#endif   /* no P-256 key / DHKey; Create_Connection (+Cancel); Enable_Encryption, no test commands */
     m = cmd(0x1003, 0, 0, o); assert(m == 15 && o[7 + 4] == 0x60);
     m = cmd(0x2002, 0, 0, o); assert(m == 10 && o[7] == HCI_ACL_MAX && o[8] == 0 && o[9] == HCI_ACL_BUFS);
     m = cmd(0x2003, 0, 0, o); { const uint8_t f[8] = { BLECORE_LL_FEATURES }; assert(m == 15 && !memcmp(o + 7, f, 8) && (o[7] & 0x01) && (o[7] & 0x02)); }   /* encryption yes, connection parameters request yes */

@@ -156,3 +156,104 @@ at 0x68 offset 0. The RF effect remains unresolved.
 Set `-D REVERSE=ON` in the cold build to reverse the order of both tests.
 The two cold link maps had no libphy.a object contributions in the linked
 memory map. No vendor controller writes were traced.
+
+## Bit 29 during passive reception
+
+[Three runs and a standalone request](../../docs/reference/c5-transition.txt)
+on the same C5 v1.0 distinguish an uninitialized receiver from one that
+retains state across a USB loader reset. The first run followed earlier RAM
+tests without PHY startup. All three reported USB reset reason `15`. Only
+the separate first-image experiment above confirmed a power-on reset.
+
+| Entry | ROM power | Ordinary address matches / 720 | Software CRC passes on 37 / 38 / 39 | Total verified | Verified after clearing bit 29 / 240 |
+|---|---|---:|---|---:|---:|
+| Before PHY startup | `0C000000` | 0 | 0 / 0 / 0 | 0 | 0 |
+| Call PHY once | `0C000000` | 459 | 148 / 138 / 122 | 408 | 138 |
+| USB reload, no further PHY call | `FF800000` | 464 | 142 / 146 / 122 | 410 | 142 |
+
+Each run used five groups of 40 windows per channel, first in order 37–39
+then 39–37. Groups 0, 2 and 4 used the normal address. Group 1 complemented
+the address. Group 3 set only bit 29 of `0x600A001C` before receiving and
+cleared it before group 4. Bit 28 was set throughout. Both negative controls
+had zero matches in 240 windows each per run. The last column is part of
+the ordinary total. Traffic was ambient.
+
+- All 3,600 windows reached READY, END and disabled. DONE was high at READY
+  and END. Immediately after disable it was high only in group 3. Unlike
+  the reset-per-arm experiment above, each group followed previous RX
+  windows without resetting the channel register. DONE was already high
+  before RX in 3,590 windows. A high sample need not be a fresh completion.
+- Compare block 0x63 offsets 4–5 immediately before RX and at READY.
+  Before PHY startup the pair never changed. In **each** of the two working
+  runs it changed on 37 and 38 in 640/640 windows with bit 29 clear,
+  including the wrong-address group. It stayed equal in 320/320 such
+  windows on 39 and 240/240 windows with bit 29 set across all channels.
+  Channel 39 received valid packets with equal samples. These reads alone
+  cannot establish tuning or lock.
+- At READY, all 3,600 channel mirrors at BTBB +0x06C[12:6] matched
+  BTMAC +0x508. The pair matched its +32 alias and offset 1 matched a
+  nonblank initial sample every time. No analog byte values from the
+  initialized state, vendor writes or packet contents were recorded.
+
+Each `RX` row gives group, channel, four DONE counts (before RX, READY,
+END, disabled), changed pair, post-disable pair equal to pre-RX, alias
+match, offset 1 match, channel mirror match, address matches and verified
+packets. The post-disable read happens after sampling DONE and before
+the one-tick delay. The rows report counts independently.
+
+### Reproduce the three entries
+
+Use the same tool versions and ROM entry procedure as above. Build into
+separate directories. The first and third link maps had no libphy.a object
+contributions. The middle image explicitly initializes the PHY.
+
+```sh
+idf.py -B build-pre -D IDF_TARGET=esp32c5 -D RX_TRANSITION=ON -D COLD_RX=ON -D PHY_CONTROL=OFF build
+idf.py -B build-phy -D IDF_TARGET=esp32c5 -D RX_TRANSITION=ON -D COLD_RX=OFF -D PHY_CONTROL=ON build
+idf.py -B build-keep -D IDF_TARGET=esp32c5 -D RX_TRANSITION=ON -D COLD_RX=OFF -D PHY_CONTROL=OFF build
+```
+
+Wait for DONE before each reload. To return to ROM between runs without
+launching the flash app, use the native USB port with esptool 4.12
+(`PORT` is a shell variable here).
+
+```sh
+reload_rom() {
+    python -c 'import esptool.cmds, sys
+chip = esptool.cmds.detect_chip(sys.argv[1], connect_attempts=2)
+chip._port.close()' "$PORT"
+}
+python ../../tools/trace/c5_listen.py --cold "$PORT" build-pre/c5listen.bin
+reload_rom
+python ../../tools/trace/c5_listen.py --cold "$PORT" build-phy/c5listen.bin
+reload_rom
+python ../../tools/trace/c5_listen.py --retained "$PORT" build-keep/c5listen.bin
+```
+
+The flags check the **incoming** ROM power and suppress resets. The image
+determines whether the PHY starts. The third run requires the retained
+power word. Losing power invalidates that comparison.
+
+### Standalone request check
+
+[request.c](request.c) isolates the manual request on the same board after
+one further USB reload. It enables the measured clock mask and the two
+I2C clock bits, leaves power alone, and never starts RX. It writes a
+short result on UART0 and native USB. Build with riscv32-esp-elf GCC
+14.2.0 and esptool 4.14.0 for image conversion.
+
+```sh
+riscv32-esp-elf-gcc -march=rv32imac -mabi=ilp32 -mno-relax -Os -ffreestanding -nostdlib \
+    -Wall -Wextra -Werror -Wl,-Ttext=0x40800000,-e,_start -o build-keep/request.elf request.c
+python -m esptool --chip esp32c5 elf2image -o build-keep/request.bin build-keep/request.elf
+# Back in the runner environment
+reload_rom
+python ../../tools/trace/c5_listen.py --retained "$PORT" build-keep/request.bin
+```
+
+Require `C5 0000080880800000` followed by `DONE`. A leading X means a
+guard failed. Each digit counts DONE in eight trials. The first eight
+digits cover masks none, 25, 28 and 28+29, each without then with a bit
+17 pulse. The last eight reverse the entire order. The bounded poll
+checks occurrence only. This repeats the earlier cold manual result in a
+different entry state. It does not test automatic channel selection.

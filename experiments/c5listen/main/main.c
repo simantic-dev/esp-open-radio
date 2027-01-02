@@ -55,13 +55,19 @@ static bool wait_event(int off, int us)
     return MAC(off) != 0;
 }
 
-#ifdef COLD_RX
+#if defined(COLD_RX) || defined(RX_TRANSITION)
 /* C5-specific addresses from ESP-IDF v6.1.1 sleep_phy.c. */
 #define CHANNEL REG(0x600a001cu)
 #define STATUS REG(0x600a0028u)
 #define REQUEST (1u << 17)
 #define RELEASE (1u << 30)
 
+#endif
+
+#ifdef RX_TRANSITION
+#include "transition.h"
+#else
+#ifdef COLD_RX
 static bool put(int block, int sel, int reg, int value)
 {
     return analog(block, sel, reg, value) >= 0 && analog(block, sel, reg, -1) == value;
@@ -163,6 +169,8 @@ static void listen(const char *stage, bool control)
     }
 }
 
+#endif
+
 void app_main(void)
 {
     vTaskDelay(pdMS_TO_TICKS(1000));
@@ -195,9 +203,18 @@ void app_main(void)
         puts("unexpected RX power");
         return;
     }
+#ifndef RX_TRANSITION
     printf("baseline 63.19=%02x 68=%02x 65=%02x\n", analog(0x63, 4, 19, -1),
            analog(0x68, 5, 0, -1), analog(0x65, 12, 0, -1));
 #endif
+#endif
+#ifdef RX_TRANSITION
+    bool ok = transition();
+#ifdef COLD_RX
+    PWC = 0x0c000000;
+#endif
+    puts(ok ? "DONE" : "unexpected transition check");
+#else
     printf("start power=%08x\n", (unsigned)PWC);
 #ifdef COLD_RX
     printf("clocks=%08x force=%08x channel=%08x status=%08x\n",
@@ -300,4 +317,5 @@ void app_main(void)
     listen("wrong-AA", true);
 #endif
     puts("DONE");
+#endif
 }

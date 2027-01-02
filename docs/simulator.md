@@ -24,7 +24,7 @@ Counts from simulator 0.11.11. The current ones are in the summary of each CI ru
 | `conformance-esp32c6`, `conformance-esp32c5` | the same requirements plus the C5 and C6 rows, on our second-generation controller (`gen2.c`) | 38, 38 |
 | `faults-esp32c6`, `faults-esp32c5` | the fault cases above with the C6 or C5 as the peripheral | 8 of 10 cases, 3 seeds each, per chip |
 | `fault-matrix` | every link-layer procedure with a fault at each step (quick subset) | 110 of 334 |
-| `ll-brute` | link-layer PDUs enumerated from the specification (quick tier) | 280 of 444 |
+| `ll-brute` | link-layer PDUs enumerated from the specification (quick tier) | 281 of 444 |
 | `central` | our central (C3) against a stock peripheral, and against our own on the C3, S3, C5 and C6: connect, read, change the timing, pair, reconnect with the bond | 9 per peripheral |
 | `ble-checks-esp32c3`, `ble-checks-esp32s3` | Bluetooth registers read back as on a board | 29, 201 |
 | `wifi-checks-esp32c3`, `wifi-checks-esp32s3` | writable bits of the Wi-Fi MAC as on a board | 1, 1 |
@@ -72,14 +72,13 @@ The fault cases match failures by symptom, not by row, so their open bugs are in
 | fault-matrix | `LOSS/enc-restart/*`, `PDU/enc-restart/*-LL_ENC_REQ/drop`, `PDU/enc-restart/*-LL_ENC_RSP/drop`, `PDU/enc-restart/*-LL_START_ENC_REQ/drop` | test | Encryption pause and restart does not finish even with no loss, on Espressif's controller either |
 | fault-matrix | `LOSS/param-req/loss30/*`, `LOSS/phy-update/loss30/*`, `LOSS/length-update/loss30/*`, `LOSS/feature-exch/loss30/*`, `LOSS/ping/loss30/*`, `LOSS/data-md/loss10/*`, `LOSS/data-md/loss30/*`, `LOSS/data-md/corrupt30/*` | test | The run ends before the procedure finishes under this much loss |
 | fault-matrix | `INST/channel-map/instant-past` | test | Espressif's controller fails it too |
-| fault-matrix | `PDU/enc-start/0-LL_ENC_REQ/drop` | controller | No LL_START_ENC_REQ after the first LL_ENC_REQ is lost |
+| fault-matrix | `PDU/enc-start/0-LL_ENC_REQ/drop` | simulator | The same fault (simulator issue 4732, #30): our last pairing packet is acknowledged by the repeated LL_ENC_REQ, and the simulated radio sends it again as a new one, so the central ends the pairing (#223) |
 | fault-matrix | `PDU/data-md/0-ATT request/drop` | controller | One response is sent twice after a lost request; may be the simulator's repeat of #30, not traced |
 | ll-brute | `skip (peer: raw-adv)`, `skip (peer: peer-phy)` | simulator | The scripted peer cannot send raw advertising PDUs or change PHY (simulator issues 5497, 5498) |
 | ll-brute | `skip (peer: peer-timing)` | test | The simulator can now shift one packet (simulator issue 5499, closed); the cases do not use it yet |
 | ll-brute | `LL/prto/*` | test | Procedure response timeout: Espressif's controller fails or does not reach these either |
 | ll-brute | `LL/seq/sn0-nesn?-md1-x?` | test | Espressif's controller fails these too |
 | ll-brute | `LL/ctrl/periph/idle/03-ENC_REQ/len23`, `LL/ctrl/periph/idle/0f-CONNECTION_PARAM_REQ/len24`, `LL/ctrl/periph/idle/14-LENGTH_REQ/len9`, `LL/ctrl/periph/idle/16-PHY_REQ/len3` | controller | No reply to a control PDU that is one octet too long (#35) |
-| ll-brute | `LL/late/central+1024us` | controller | The link is lost after one central packet 1024 us late |
 | ble-checks-esp32s3 | `* power-on` | simulator | The simulator starts with the Bluetooth core already out of reset |
 | ble-checks-esp32s3 | `60008094 *`, `6002600c *`, `60026014 *`, `60026018 *`, `600c002c *` | simulator | Clock and power words differ from the board after bring-up |
 | wifi-checks-esp32c3, wifi-checks-esp32s3 | `SLOT-*`, `RXL-1 *`, `INT-*` | simulator | Wi-Fi MAC transmit slots, receive list and interrupt words do not behave as on the board |

@@ -40,6 +40,9 @@ static inline unsigned ll_supervision_events(uint16_t timeout, uint16_t interval
     return n ? n : 1u;
 }
 
+/* Missed events after an interval change: the silence so far stays the same time, now counted in events of the new interval. */
+static inline unsigned ll_missed_rescale(unsigned missed, uint16_t before, uint16_t now) { return missed * before / now; }
+
 /* Sleep clock accuracy field of the CONNECT_IND (Vol 6 Part B 2.3.3.1), worst case in ppm. */
 static inline uint32_t ll_sca_ppm(uint8_t sca)
 {

@@ -83,10 +83,60 @@ static void csa1(void)
     assert(ll_csa1(&u, 7, HIGH) == 16 && ll_csa1(&u, 7, HIGH) == 14);   /* 7 is off: used[7 mod 28] = 16; the unmapped channel goes on from 7 */
 }
 
+/* A central on the air and the core's receive window as measured (E105): a packet is heard only if it starts inside
+ * entry .. entry + 2 x CS +0x1a us. `drift` is the central's clock error in ppm; packets start 48 us after a fresh entry (E92). */
+typedef struct { uint64_t at; int drift; uint16_t interval; } air_t;   /* half-us */
+static bool air_event(blecore_conn_t *c, air_t *a, bool lost)
+{
+    blecore_conn_fire(c);
+    uint64_t win = 4u * (blecore_em_r16(c->cs + 0x1au) & 0x7fffu), ts = a->at + 2u * 40u;
+    bool heard = !lost && a->at >= c->entry && a->at - c->entry <= win;
+    blecore_conn_end(c, heard, (uint32_t)(ts / 625u), (uint16_t)(624u - ts % 625u));
+    int64_t step = 2500 * (int64_t)a->interval; a->at += (uint64_t)(step + step * a->drift / 1000000);
+    return heard;
+}
+static void air_link(blecore_conn_t *c, air_t *a, uint16_t interval, uint8_t sca, int drift)
+{
+    fresh(c); c->cs = 0x200; c->synced = true; c->interval = interval; c->sca = sca; c->entry = 1000000;
+    *a = (air_t){ .at = c->entry + 96u, .drift = drift, .interval = interval };
+    for (int i = 0; i < 20; i++) { assert(air_event(c, a, false)); }
+}
+/* Vol 6 Part B 4.2.4 (window widening), 4.5.7, 5.1.1 */
+static void rx_window(void)
+{
+    blecore_conn_t c; air_t a;
+    /* an interval change: the central may send anywhere in the transmit window, and the event that finds it need not be the first */
+    for (unsigned ws = 1; ws <= 8; ws++) { for (unsigned at = 0; at <= 1250u * ws; at += 125u) { for (unsigned miss = 0; miss < 3; miss++) {
+        air_link(&c, &a, 24, 5, 0);
+        uint16_t inst = (uint16_t)(c.counter + 6u); uint8_t u[12] = { 0, (uint8_t)ws, 2, 0, 12, 0, 0, 0, 0x90, 1, (uint8_t)inst, (uint8_t)(inst >> 8) }; ctl(&c, u, 12);
+        for (int i = 0; i < 6; i++) { assert(air_event(&c, &a, false)); }
+        assert(c.interval == 12); a.interval = 12; a.at += 2u * (2u * 1250u + at);
+        for (unsigned i = 0; i < miss; i++) { air_event(&c, &a, true); }
+        for (int i = 0; i < 20; i++) { assert(air_event(&c, &a, false)); }
+        assert(blecore_em_r16(c.cs + 0x1au) < 0x80u);   /* narrow again once found */
+    } } }
+    /* silence, then the central again: it has drifted by its stated accuracy; and a 2 s interval needs the same with no loss */
+    for (int sign = -1; sign <= 1; sign += 2) {
+        for (uint8_t sca = 0; sca < 8; sca++) {
+            air_link(&c, &a, 40, sca, sign * (int)ll_sca_ppm(sca));
+            for (int i = 0; i < 60; i++) { air_event(&c, &a, true); }   /* 3 s */
+            for (int i = 0; i < 20; i++) { assert(air_event(&c, &a, false)); }
+            air_link(&c, &a, 1600, sca, sign * (int)ll_sca_ppm(sca));
+        }
+    }
+    /* one packet far outside the window is no anchor: the schedule stays (#224) */
+    air_link(&c, &a, 24, 5, 0);
+    uint64_t e = c.entry, ts = a.at + 2u * (40u + 1024u); blecore_conn_fire(&c); blecore_conn_end(&c, true, (uint32_t)(ts / 625u), (uint16_t)(624u - ts % 625u)); a.at += 2500u * 24u;
+    assert(c.entry <= e + 2500u * 24u && air_event(&c, &a, false));
+    /* events without a packet are counted in the interval they had: 49 at 15 ms are 14 at 50 ms, not 49 */
+    assert(ll_missed_rescale(49, 12, 40) == 14 && ll_missed_rescale(0, 12, 40) == 0 && ll_missed_rescale(10, 40, 12) == 33);
+}
+
 int main(void)
 {
     bad_values();
     csa1();
+    rx_window();
     blecore_conn_t c; uint8_t p[40], n;
 
     /* connection update: applied by the end of the event before the instant, with the transmit window on the instant event */

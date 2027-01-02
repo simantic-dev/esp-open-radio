@@ -11079,3 +11079,24 @@ encrypt, read, write, change the PHY, update the interval twice, disconnect. ESP
 **INFERRED.** That the last loss was an entry written too late: the time left is small and the step is the same, but no failing event was traced.
 
 **Not measured:** a flood of notifications at the same time.
+
+### E293 -- S3: writing CS `+0x18` during a link acknowledges packets we never received; left to the core, 108 of 108 links are good (2027-01-02)
+
+Setup: ESP32-S3 rev v0.2 as peripheral (`examples/nimble-peripheral`), ESP32-C3 rev v0.4 as central on Espressif's controller, ESP-IDF v5.4.4, main with
+#277, #294 and #324. No sniffer. Output `docs/reference/e293-s3-sequence-bits.txt`. On this pair the S3 refuses many receptions (status bit 3), up to 27 in
+a link, so the fault of #279 comes in every link and not 1 in 15.
+
+**MEASURED.**
+
+- **Before: no link of 3 runs was good.** Reads stayed unanswered while the link was up; encrypted links ended with 0x3d.
+- **The lost packet was acknowledged.** In the traced link a refused packet with SN 0 was followed by SN 1, so the central had seen our acknowledgement.
+- **The write was ours.** Since E143 the event counter's parity went into `+0x18` unless the core had changed the word. After an event without a good
+  reception it has not, so the write flipped SN and NESN (bits 13:12, E149).
+- **Written only at event 0: 12 of 12 links good**, with up to 17 refused receptions in a link.
+- **The starting value matters too.** With `0x500b` written at the start, link 6 lost its first packet and acknowledged it. With `0x600b` (SN 1, NESN 0:
+  nothing received yet) **108 of 108 links were good**. 2 of 110 connects failed with 0x3e: the S3 never saw the CONNECT_IND. The next one worked.
+- **The C3 (rev v0.4) as peripheral, with a C6 on Espressif's controller: 110 of 110** with this change. It also passed before it, so this shows no harm, not the fix.
+
+**INFERRED.** That the bits are what the core sends next to an empty reception; no register meaning was read from documentation.
+
+**Not measured:** why this pair has so many refused receptions.

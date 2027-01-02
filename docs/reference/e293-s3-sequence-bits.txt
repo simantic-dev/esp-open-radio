@@ -1,0 +1,17 @@
+# E293, ESP32-S3 rev v0.2 peripheral (examples/nimble-peripheral), ESP32-C3 rev v0.4 central on Espressif's controller (tools/sim_central_exerciser), ESP-IDF v5.4.4, 2027-01-02.
+# Sources: main with #277, #294 and #324; "fixed" adds this change. j2, k1, k2 and k3 are OPENBLE_EVCAP=1 builds. A run stops when time is up or three connects in a row fail.
+# refused receptions: status bit 3, one number per link, the first one before cycle 1.
+
+j1-c3-central        before                             connected 2/2  alive at the end 0  steps without an answer 6  0x23d 1  refused receptions (not counted)
+j2-c3-central-ev     before                             connected 2/2  alive at the end 0  steps without an answer 3  0x23d 0  refused receptions 3 23
+k1-par               +0x18 written at event 0 (0x500b)  connected 7/7  alive at the end 6  steps without an answer 0  0x23d 0  refused receptions 1 4 3 7 6 7 9
+k2-old               before                             connected 2/2  alive at the end 0  steps without an answer 5  0x23d 1  refused receptions 5 27
+k3-par               +0x18 written at event 0 (0x500b)  connected 7/7  alive at the end 6  steps without an answer 0  0x23d 0  refused receptions 0 10 9 8 6 17 5
+l1-fix-110           +0x18 written at start (0x500b)    connected 5/9  alive at the end 5  steps without an answer 1  0x23d 0  refused receptions (not counted)
+l2-fix600-110        fixed: written at start (0x600b)   connected 108/110  alive at the end 108  steps without an answer 0  0x23d 0  refused receptions (not counted)
+
+## l1, cycle 6: the first packet was lost and acknowledged; the central's host then waited for an answer and gave up
+nesn-resync mirror=0 sn-rule=1 len=0 sn=1 nesn=0 ev=1
+
+## m1: ESP32-C3 rev v0.4 peripheral, ESP32-C6 rev v0.2 central on Espressif's controller, fixed
+connected 110/110  alive at the end 110  steps without an answer 0

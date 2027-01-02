@@ -74,6 +74,16 @@ static void bad_values(void)
     }
 }
 
+/* CS +0x18 holds the core's SN and NESN: once the link has started only the core changes it, whatever was received, also when the event counter wraps (#279) */
+static void sequence_bits(void)
+{
+    blecore_conn_t c; fresh(&c); c.cs = 0x200; c.synced = true; c.interval = 24; c.counter = 0xfffeu;
+    for (unsigned i = 0; i < 4u; i++) {
+        uint16_t core = (uint16_t)(0x400bu | i << 12); blecore_em_w16(c.cs + 0x18u, core);
+        for (int k = 0; k < 3; k++) { blecore_conn_fire(&c); blecore_conn_end(&c, false, 0, 0); assert(blecore_em_r16(c.cs + 0x18u) == core); }
+    }
+}
+
 /* Vol 6 Part B 4.5.8.2, worked by hand: hop 7 from 0, then the same with channels 0 to 8 off (28 used, 9 to 36). */
 static void csa1(void)
 {
@@ -150,6 +160,7 @@ static void rx_window(void)
 
 int main(void)
 {
+    sequence_bits();
     bad_values();
     csa1();
     rx_window();
